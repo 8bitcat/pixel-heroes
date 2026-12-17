@@ -1,41 +1,31 @@
-# Överlämning – grenen forslag/rapport (worktree pixel-heroes-forslag), 17 dec 2026
+# Överlämning – grenen forslag/rapport (worktree pixel-heroes-forslag), 17 dec 2026 kväll
 
 ## Läget nu
-- **Carls beslut 17 dec: grafiken först.** Stridsgrafiken ska lyftas (stora detaljerade monster, en tecknad bakgrund
-  per område, en stridspanel, tydligare hjältar) innan bygge 2 skickas. Rapportförslagen är pausade.
-- **Ängsmarken är klar som prov** (commit 3ad2bc9). Carl har fått bilden före och efter samt monsterarket och **ska
-  svara om stil och storlek är rätt**. Inget arbete pågår, och det finns inga bakgrundsjobb eller vakter.
-- Bygge 2 (byggrad 157) står QUEUED och startas inte förrän Carl säger att grafiken räcker. Sessionen «Pixel Heroes»
-  äger master och bygget.
+- **Carls beslut 17 dec: grafiken först.** Bygge 2 (byggrad 157, QUEUED) startas inte förrän Carl säger att grafiken
+  räcker. Sessionen «Pixel Heroes» äger master och bygget. Rapportförslagen är pausade.
+- Carl underkände första försöket («ser ut som ett barn som pixlat»). Förebilden nu: hans referensbilder och hans egen skiss
+  i scratchpad `ref\` (`ref5.png` = huvudstilen, `carl-skiss.png` = hjältarna). Fable (model fable) ritar.
+- **Ängsmarken är klar i den nya stilen** och skickad till Carl. Han har inte svarat än.
+  - c5f4205: hjältarna efter Carls skiss (`js/form.js`, `js/stridshjalte.js`), 7 klasser, alla poser.
+  - 7c73052: Ängsmarkens monster (`js/angsmonster.js`), den målade bakgrunden (`js/angsmark.js`) och bysterna.
+  - 2f999ab: stridspanelen längst ner (`drawPanel` i `js/strid.js`): hjältarnas liv/magi/genombrott, en byst för den som
+    har turen och kommandona i två kolumner. Scenen fyller allt ovanför.
+  - 61479c4: lugnare mark, rättade hjältar och nya hjältestilen i hela spelet (`art.js`, `modals.js`, `screens.js`).
+- Proven gick igenom efter 61479c4: stridprov (en tidsberoende miss av fyra körningar före det), guideprov, vagprov och
+  i18n-koll.
 
-## Klart på grenen (rebasad på master f3ced39)
-- Rapportförslagen u2–u8, m3, m6, m8, m11, m12, m14 och a1–a8 (21 av 39, markerade i framsteg.mjs).
-- Grafiken i Ängsmarken:
-  - `js/monster.js`: skuggningshjälparna `boll`, `stav`, `gren`, `vinge` och `flytta`, samt sex nya monster (jelly,
-    boar, goblin, bee, haygolem och bossen oak) med `face` för ikonen i turordningen.
-  - `js/strid.js`: scenen fyller hela höjden. `SC` och `depthY` ger fötterna, och `drawMeadow` ritar lagren
-    (`mClouds`, `mFar`, `mMid`, `mGround`). De andra områdena använder den gamla bilden, flyttad så att marken
-    börjar där fältet börjar.
-
-## Nästa steg (när Carl har svarat)
-1. Rätta Ängsmarken om Carl vill ha något annorlunda.
-2. Gör samma sak för Dystermyren, Vrakkusten, Sotödemarken och Himlaruinerna: monstren i `MON` (vanliga ca 30–56
-   bildpunkter höga, bossar ca 100) och en egen bakgrund i stil med `drawMeadow`.
-3. Bygg stridspanelen längst ner, där rutan mellan hjältelistan och knapparna i dag är tom.
-4. Gör hjältarna tydligare (`js/hjaltar.js`). De ser små ut bredvid de nya monstren.
-5. Efter det:
-   - kör proven ett i taget: `node tools/stridprov.mjs sv`, `node tools/guideprov.mjs sv`, `node tools/vagprov.mjs` och
-     `node tools/i18n-koll.mjs`,
-   - rebasa på master och merga i samförstånd med «Pixel Heroes»,
-   - säg till «Pixel Heroes» att bygge 2 kan starta.
-6. De pausade rapportförslagen: a9, s1–s8 och p1–p6. p7 (festpasset) och p8 (reklamvideo) kräver Carls uttryckliga ja.
-
-## Öppna frågor
-- Carls omdöme om Ängsmarken före och efter (stil, storlek, mängden himmel).
+## Nästa steg
+1. Rätta det Carl säger om Ängsmarken.
+2. Samma sak för Dystermyren, Vrakkusten, Sotödemarken och Himlaruinerna: monster och bakgrund i Fables stil (`form.js`).
+3. Kvar att putsa: jägaren med mörkast hy är mörk under hatten, och den gamla `hero`/`mini` i `js/hjaltar.js` används inte
+   längre.
+4. Kör proven ett i taget, ta bort den här filen, rebasa på master och merga i samförstånd med «Pixel Heroes». Säg sedan
+   till att bygge 2 kan starta.
+5. De pausade rapportförslagen: a9, s1–s8 och p1–p6. p7 och p8 kräver Carls uttryckliga ja.
 
 ## Bevis
-- Skärmbilderna ligger i scratchpad `C:\Users\palss\AppData\Local\Temp\claude\s\460622900288\scratchpad\g\`
-  (`fore-efter.png`, `ark1.png`, `efter-liten.png`).
-- Skript i samma scratchpad: `shot.mjs` tar en stillbild av en strid med valda monster (`node shot.mjs <worktree> <ut>
-  <region> <typer> [b h]`), och `ark.mjs` ritar monsterarket.
+- Bilder i scratchpad `C:\Users\palss\AppData\Local\Temp\claude\s\460622900288\scratchpad\`: `g4\` (senaste),
+  `g3\` (panelen), `g2\` (Fables första runda), `g\` (det underkända försöket).
+- `shot.mjs` tar en stillbild av en strid (`node shot.mjs <worktree> <ut> <region> <typer> [b h]`), och `ark.mjs` ritar
+  monsterarket.
 - Ta bort den här filen före merge till master.
