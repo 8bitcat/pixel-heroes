@@ -490,7 +490,6 @@ export default {
   "{0} days in a row: +20% gold on gifts!": "{0} dage i træk: +20% guld på gaverne!",
   "Come back tomorrow for the next card. Day 7 is a treasure chest.": "Kom tilbage i morgen for næste kort. Dag 7 er en skattekiste.",
   "+{0} potions": "+{0} eliksirer",
-  "+1 Swift Horses": "+1 Hurtige Heste",
   "Thank you!": "Tak!",
   "Open the gift": "Åbn gaven",
   "Come back tomorrow": "Kom tilbage i morgen",
@@ -720,4 +719,7 @@ export default {
   "Next quest": "Næste opgave",
   "Change": "Skift",
   "Sell {0}": "Sælg {0}",
+  "+1 Homeward Scroll": "+1 Hjemrejserulle",
+  "Treasure chest": "Skattekiste",
+  "Market (gold)": "Marked (guld)",
 };

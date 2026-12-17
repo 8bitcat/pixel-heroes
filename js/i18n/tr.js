@@ -490,7 +490,6 @@ export default {
   "{0} days in a row: +20% gold on gifts!": "{0} gün üst üste: hediyelerde +%20 altın!",
   "Come back tomorrow for the next card. Day 7 is a treasure chest.": "Sıradaki kart için yarın tekrar gel. 7. gün bir hazine sandığı.",
   "+{0} potions": "+{0} iksir",
-  "+1 Swift Horses": "+1 Hızlı Atlar",
   "Thank you!": "Teşekkürler!",
   "Open the gift": "Hediyeyi aç",
   "Come back tomorrow": "Yarın tekrar gel",
@@ -720,4 +719,7 @@ export default {
   "Next quest": "Sonraki görev",
   "Change": "Değiştir",
   "Sell {0}": "Sat {0}",
+  "+1 Homeward Scroll": "+1 Dönüş Parşömeni",
+  "Treasure chest": "Hazine sandığı",
+  "Market (gold)": "Pazar (altın)",
 };

@@ -490,7 +490,6 @@ export default {
   "{0} days in a row: +20% gold on gifts!": "{0} hari berturut-turut: +20% emas dari hadiah!",
   "Come back tomorrow for the next card. Day 7 is a treasure chest.": "Kembali besok untuk kartu berikutnya. Hari ke-7 adalah peti harta.",
   "+{0} potions": "+{0} ramuan",
-  "+1 Swift Horses": "+1 Kuda Kilat",
   "Thank you!": "Terima kasih!",
   "Open the gift": "Buka hadiah",
   "Come back tomorrow": "Kembali besok",
@@ -720,4 +719,7 @@ export default {
   "Next quest": "Misi berikutnya",
   "Change": "Ganti",
   "Sell {0}": "Jual {0}",
+  "+1 Homeward Scroll": "+1 Gulungan Pulang",
+  "Treasure chest": "Peti harta",
+  "Market (gold)": "Pasar (emas)",
 };

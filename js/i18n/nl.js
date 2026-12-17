@@ -490,7 +490,6 @@ export default {
   "{0} days in a row: +20% gold on gifts!": "{0} dagen op rij: +20% goud op cadeaus!",
   "Come back tomorrow for the next card. Day 7 is a treasure chest.": "Kom morgen terug voor de volgende kaart. Dag 7 is een schatkist.",
   "+{0} potions": "+{0} drankjes",
-  "+1 Swift Horses": "+1 Snelle Paarden",
   "Thank you!": "Bedankt!",
   "Open the gift": "Open het cadeau",
   "Come back tomorrow": "Kom morgen terug",
@@ -720,4 +719,7 @@ export default {
   "Next quest": "Volgende opdracht",
   "Change": "Wissel",
   "Sell {0}": "Verkoop {0}",
+  "+1 Homeward Scroll": "+1 Thuisrol",
+  "Treasure chest": "Schatkist",
+  "Market (gold)": "Markt (goud)",
 };

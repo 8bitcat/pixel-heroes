@@ -490,7 +490,6 @@ export default {
   "{0} days in a row: +20% gold on gifts!": "{0} dias seguidos: +20% de ouro nos presentes!",
   "Come back tomorrow for the next card. Day 7 is a treasure chest.": "Volte amanhã para o próximo cartão. O dia 7 é um baú de tesouro.",
   "+{0} potions": "+{0} poções",
-  "+1 Swift Horses": "+1 Cavalos Velozes",
   "Thank you!": "Obrigado!",
   "Open the gift": "Abrir o presente",
   "Come back tomorrow": "Volte amanhã",
@@ -720,4 +719,7 @@ export default {
   "Next quest": "Próxima missão",
   "Change": "Trocar",
   "Sell {0}": "Vender {0}",
+  "+1 Homeward Scroll": "+1 Pergaminho de Retorno",
+  "Treasure chest": "Baú do tesouro",
+  "Market (gold)": "Mercado (ouro)",
 };

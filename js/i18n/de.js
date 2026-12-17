@@ -490,7 +490,6 @@ export default {
   "{0} days in a row: +20% gold on gifts!": "{0} Tage am Stück: +20 % Gold auf Geschenke!",
   "Come back tomorrow for the next card. Day 7 is a treasure chest.": "Komm morgen für die nächste Karte wieder. Tag 7 ist eine Schatztruhe.",
   "+{0} potions": "+{0} Tränke",
-  "+1 Swift Horses": "+1 Schnelle Pferde",
   "Thank you!": "Danke!",
   "Open the gift": "Geschenk öffnen",
   "Come back tomorrow": "Komm morgen wieder",
@@ -720,4 +719,7 @@ export default {
   "Next quest": "Nächster Auftrag",
   "Change": "Wechseln",
   "Sell {0}": "Verk. {0}",
+  "+1 Homeward Scroll": "+1 Heimkehrrolle",
+  "Treasure chest": "Schatztruhe",
+  "Market (gold)": "Markt (Gold)",
 };

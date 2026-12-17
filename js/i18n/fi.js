@@ -490,7 +490,6 @@ export default {
   "{0} days in a row: +20% gold on gifts!": "{0} päivää putkeen: +20 % kultaa lahjoista!",
   "Come back tomorrow for the next card. Day 7 is a treasure chest.": "Tule huomenna takaisin seuraavaa korttia varten. Päivä 7 on aarrearkku.",
   "+{0} potions": "+{0} juomaa",
-  "+1 Swift Horses": "+1 Pikaratsut",
   "Thank you!": "Kiitos!",
   "Open the gift": "Avaa lahja",
   "Come back tomorrow": "Tule huomenna",
@@ -720,4 +719,7 @@ export default {
   "Next quest": "Seuraava tehtävä",
   "Change": "Vaihda",
   "Sell {0}": "Myy {0}",
+  "+1 Homeward Scroll": "+1 Kotiinpaluukäärö",
+  "Treasure chest": "Aarrearkku",
+  "Market (gold)": "Tori (kulta)",
 };

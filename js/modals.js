@@ -387,14 +387,14 @@ M.gift = (c) => {
     const cur = d.res ? (S.gift.i - 1) % 7 : day, x = r.x + i * (cw + 2), y = r.y + 10, taken = i < cur;
     panel(c, x, y, cw, 46, i === cur ? 'gold' : taken ? 'note' : 'pap');
     text(c, String(i + 1), x + cw / 2, y + 4, { align: 'c', color: PAL.ink2 });
-    A.icon(c, g.chest ? 'chest' : g.potion ? 'potion' : g.horse ? 'horse' : 'coin', x + cw / 2 - 8, y + 15);
+    A.icon(c, g.chest ? 'chest' : g.potion ? 'potion' : g.horse ? 'scroll' : 'coin', x + cw / 2 - 8, y + 15);
     text(c, g.gold ? String(g.gold) : `×${g.potion || g.horse || 1}`, x + cw / 2, y + 34, { align: 'c', color: PAL.ink });
   });
   const sn = streakNow();
   para(c, sn >= 3 ? L(['{0} days in a row: +20% gold on gifts!', '{0} dagar i rad: +20 % guld på gåvorna!'], sn) : L(['Come back tomorrow for the next card. Day 7 is a treasure chest.', 'Kom tillbaka i morgon för nästa kort. Dag 7 är en skattkista.']), r.x, r.y + 64, r.w, { color: PAL.ink2, align: 'c' });
   if (d.res) {
     const g = d.res;
-    const t = [g.gold ? `+${g.gold + g.bonus}` : '', g.potion ? L(['+{0} potions', '+{0} drycker'], g.potion) : '', g.horse ? L(['+1 Swift Horses', '+1 snabba hästar']) : '', g.item ? L(ITEM[g.item].n) : ''].filter(Boolean).join(' · ');
+    const t = [g.gold ? `+${g.gold + g.bonus}` : '', g.potion ? L(['+{0} potions', '+{0} drycker'], g.potion) : '', g.horse ? L(['+1 Homeward Scroll', '+1 Hemfärdsrulle']) : '', g.item ? L(ITEM[g.item].n) : ''].filter(Boolean).join(' · ');
     text(c, t, r.x + r.w / 2, r.y + 100, { align: 'c', color: PAL.gras4 });
     button(c, r.x + 30, r.y + r.h - 24, r.w - 60, 22, L(['Thank you!', 'Tack!']), close, { kind: 'go' });
   } else button(c, r.x + 30, r.y + r.h - 24, r.w - 60, 22, giftReady() ? L(['Open the gift', 'Öppna gåvan']) : L(['Come back tomorrow', 'Kom tillbaka i morgon']), () => { const res = takeGift(); if (res) { play('gift'); d.res = res; G.mdata = d; G.st8('gava'); } else G.close(); }, { kind: 'go', icon: 'gift', disabled: !giftReady() && !d.res, onDisabled: close });
@@ -418,7 +418,7 @@ function offerBox(c, k, title, body, onNo) {
   button(c, r.x + 40, r.y + r.h - 24, r.w - 80, 20, L(['Not now', 'Inte nu']), () => { close(); onNo?.(); }, { kind: 'pap' });
   return r;
 }
-const SHOP_ICON = { guldnyckel: 'crown', askkarta: 'map', bord3: 'friends', startgille: 'bow', hastar: 'horse', frostkarta: 'star', lyktpaket: 'lantern' };
+const SHOP_ICON = { guldnyckel: 'crown', askkarta: 'map', bord3: 'friends', startgille: 'gift', hastar: 'scroll', frostkarta: 'map', lyktpaket: 'lantern' };
 M.offer = (c) => {
   const r = offerBox(c, 'startgille', productName('startgille'), L(['A great start! Get a Rogue, one more party slot forever, 3 potions and 500 gold. Only for the next {0}.', 'En fin start! Få en skälm, en gruppplats till för alltid, 3 drycker och 500 guld. Bara de närmaste {0}.'], fmtTime(offerLeft())));
   void r;

@@ -429,6 +429,7 @@ const PNAME = {
   frostkarta: [['Skyreach Map', 'Himlaruinernas karta'], ['Opens the Skyreach Ruins right now, and a Sky Bard joins the guild.', 'Öppnar Himlaruinerna direkt, och en himlabarde går med i gillet.']],
   lyktpaket: [['Lantern Pack', 'Lyktpaketet'], ['The Starry Night banner, a Snow Owl by the fire and 300 gold.', 'Fanan Stjärnnatten, en snöuggla vid brasan och 300 guld.']],
 };
+const SHOP_ORDER = ['startgille', 'hastar', 'bord3', 'guldnyckel', 'lyktpaket', 'frostkarta', 'askkarta'];
 export const productName = (k) => L(PNAME[k][0]);
 export const productDesc = (k) => L(PNAME[k][1]);
 export async function doBuy(k) {
@@ -442,12 +443,22 @@ export async function doBuy(k) {
 SCR.shop = (c) => {
   const a = area();
   rect(c, 0, a.y, V.W, a.h, PAL.nat3);
-  const x = a.x + 4, w = a.w - 8, mk = market(), list = ORDER.filter(hasProduct);
+  // två flikar: skattkistan (köpen) och marknaden (utrustning för guld). Köpen i den ordning som hjälper
+  // en ny spelare mest, och det som redan är köpt sist (rapporten u6). ORDER (köpens id) ändras inte.
+  const x = a.x + 4, w = a.w - 8, mk = market(), tab = G.shopTab || 'kista';
+  const own1 = (k) => PRODUCTS[k].once && owns(k);
+  const list = SHOP_ORDER.filter(hasProduct).sort((p, q) => own1(p) - own1(q));
+  const tw2 = Math.floor((w - 4) / 2);
+  [['kista', L(['Treasure chest', 'Skattkistan'])], ['marknad', L(['Market (gold)', 'Marknaden (guld)'])]].forEach(([id, lab], i) => {
+    button(c, x + i * (tw2 + 4), a.y + 5, tw2, 24, fit(lab, tw2 - 8), () => { G.shopTab = id; }, { kind: tab === id ? 'go' : 'pap' });
+    R('tab_shop_' + id, x + i * (tw2 + 4), a.y + 3, tw2, 26);
+  });
+  const top = a.y + 33;
   const hOf = (k) => Math.max(50, 15 + wrap(productDesc(k), w - 108).length * LINE + (k === 'startgille' && offerLeft() > 0 ? 22 : 12));
-  const total = list.reduce((t, k) => t + hOf(k), 0) + 24 + mk.length * 32 + 40;
-  const off = scroll(c, 'shop', a.x, a.y + 2, a.w, a.h - 2, total);
-  let y = a.y + 6 - off;
-  list.forEach((k) => {
+  const total = tab === 'kista' ? list.reduce((t, k) => t + hOf(k), 0) + 40 : 24 + Math.max(1, mk.length) * 32 + 10;
+  const off = scroll(c, 'shop_' + tab, a.x, top, a.w, a.y + a.h - top, total);
+  let y = top + 6 - off;
+  if (tab === 'kista') list.forEach((k) => {
     const rowH = hOf(k), own = PRODUCTS[k].once && owns(k), best = k === 'guldnyckel', pop = k === 'bord3';
     panel(c, x, y, w, rowH - 5, best ? 'gold' : 'pap');
     rect(c, x + 5, y + 8, 26, 26, PAL.tra3); rect(c, x + 6, y + 9, 24, 24, PAL.pap2); A.icon(c, PRODUCTS[k].icon, x + 10, y + 13);
@@ -461,8 +472,9 @@ SCR.shop = (c) => {
     y += rowH;
   });
   // marknaden: utrustning för guld
-  text(c, L(['Market (new wares every day)', 'Marknaden (nya varor varje dag)']), x + 2, y + 6, { color: PAL.pap0 });
-  y += 20;
+  if (tab === 'marknad') {
+  text(c, L(['Market (new wares every day)', 'Marknaden (nya varor varje dag)']), x + 2, y + 2, { color: PAL.pap0 });
+  y += 16;
   mk.forEach((id) => {
     const it = ITEM[id];
     panel(c, x, y, w, 28, 'note');
@@ -473,7 +485,8 @@ SCR.shop = (c) => {
     y += 32;
   });
   if (!mk.length) { text(c, L(['Sold out until tomorrow.', 'Slutsålt till i morgon.']), x + 4, y + 2, { color: PAL.tra1 }); y += 16; }
-  button(c, x + 20, y + 6, w - 40, 20, L(['Restore purchases', 'Återställ köp']), async () => { const n = await restore(); say1(n === 'web' ? L(['Purchases work in the app.', 'Köp fungerar i appen.']) : n === 'error' ? L(['Could not reach the App Store.', 'Kunde inte nå App Store.']) : L(['Purchases restored.', 'Köpen är återställda.'])); }, { kind: 'pap' });
+  }
+  if (tab === 'kista') button(c, x + 20, y + 6, w - 40, 20, L(['Restore purchases', 'Återställ köp']), async () => { const n = await restore(); say1(n === 'web' ? L(['Purchases work in the app.', 'Köp fungerar i appen.']) : n === 'error' ? L(['Could not reach the App Store.', 'Kunde inte nå App Store.']) : L(['Purchases restored.', 'Köpen är återställda.'])); }, { kind: 'pap' });
   endScroll(c);
   void canBuy;
 };
