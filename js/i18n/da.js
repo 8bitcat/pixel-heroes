@@ -717,4 +717,5 @@ export default {
   "All heroes are out. Recruit one more to take the next quest now.": "Alle helte er ude. Hverv en til, så kan du tage næste opgave nu.",
   "All heroes are out. The first is home in {0}.": "Alle helte er ude. Den første er hjemme om {0}.",
   "Recruit a hero ({0} gold)": "Hverv en helt ({0} guld)",
+  "Limit {0}%": "Gennembrud {0} %",
 };

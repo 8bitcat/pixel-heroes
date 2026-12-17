@@ -717,4 +717,5 @@ export default {
   "All heroes are out. Recruit one more to take the next quest now.": "Alle helden zijn op pad. Werf er nog een om nu de volgende opdracht te doen.",
   "All heroes are out. The first is home in {0}.": "Alle helden zijn op pad. De eerste is over {0} thuis.",
   "Recruit a hero ({0} gold)": "Held werven ({0} goud)",
+  "Limit {0}%": "Doorbraak {0}%",
 };

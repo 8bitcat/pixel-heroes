@@ -717,4 +717,5 @@ export default {
   "All heroes are out. Recruit one more to take the next quest now.": "Todos os heróis estão fora. Recruta mais um para aceitar já a próxima missão.",
   "All heroes are out. The first is home in {0}.": "Todos os heróis estão fora. O primeiro volta em {0}.",
   "Recruit a hero ({0} gold)": "Recrutar herói ({0} ouro)",
+  "Limit {0}%": "Limite {0}%",
 };

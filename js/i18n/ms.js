@@ -717,4 +717,5 @@ export default {
   "All heroes are out. Recruit one more to take the next quest now.": "Semua wira sedang keluar. Rekrut seorang lagi untuk terus ambil misi seterusnya.",
   "All heroes are out. The first is home in {0}.": "Semua wira sedang keluar. Yang pertama pulang dalam {0}.",
   "Recruit a hero ({0} gold)": "Rekrut wira ({0} emas)",
+  "Limit {0}%": "Puncak {0}%",
 };

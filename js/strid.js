@@ -267,14 +267,15 @@ export function drawBattle(c, dt) {
 
   // ---------- rubrik ----------
   let y = V.top + 2;
-  text(c, fit(qTitle(B.q), w - 92), x + 6, y + 2, { color: PAL.pap0 });
+  text(c, fit(qTitle(B.q), w - 100), x + 6, y + 2, { color: PAL.pap0 });
   text(c, L(REGIONS[B.q.r].name) + ' · ' + L(['Wave {0}/{1}', 'Våg {0}/{1}'], B.wave + 1, B.waves.length), x + 6, y + 12, { color: PAL.kri1 });
   if (!B.over) {
-    button(c, x + w - 84, y + 2, 40, 18, L(['Auto', 'Auto']), () => { Vs.auto = !Vs.auto; S.seen.autoOn = Vs.auto ? 1 : 0; Vs.pick = null; Vs.skillOpen = false; persist(); G.st8(Vs.auto ? 'auto_pa' : 'auto_av'); }, { kind: Vs.auto ? 'go' : 'dark' });
-    button(c, x + w - 42, y + 2, 38, 18, L(['Run', 'Fly']), () => G.show('flee'), { kind: 'wood' });
-    G.rects.auto = { x: x + w - 84, y: y + 2, w: 40, h: 18 };
+    button(c, x + w - 60, y + 1, 56, 22, L(['Auto', 'Auto']), () => { Vs.auto = !Vs.auto; S.seen.autoOn = Vs.auto ? 1 : 0; Vs.pick = null; Vs.skillOpen = false; persist(); G.st8(Vs.auto ? 'auto_pa' : 'auto_av'); }, { kind: Vs.auto ? 'go' : 'dark', icon: 'sword' });
+    button(c, x + w - 90, y + 1, 24, 22, '…', () => G.show('flee'), { kind: 'dark' });
+    G.rects.auto = { x: x + w - 60, y: y + 1, w: 56, h: 22 };
+    G.rects.more = { x: x + w - 90, y: y + 1, w: 24, h: 22 };
   }
-  y += 24;
+  y += 26;
   // ---------- turordningen ----------
   const nxt = L(['Next', 'Tur']), lw = Math.min(64, Math.max(34, textW(nxt) + 10));   // etiketten får plats på alla språk
   const ord = B.over ? [] : order(B, Math.floor((w - lw - 6) / 22));
@@ -289,7 +290,7 @@ export function drawBattle(c, dt) {
   y += 26;
   // ---------- scenen ----------
   const nH = B.units.filter((u) => u.side === 'h').length;
-  const extra = Math.max(0, Math.min(80, (V.H - V.bot - 70) - (y + SH + 6 + nH * 26)));
+  const extra = Math.max(0, Math.min(80, (V.H - V.bot - 78) - (y + SH + 6 + nH * 26)));
   const up = Math.round(extra * 0.4), top0 = y, sy = y + up, sh = Vs.shake > 0 ? Math.round(Math.sin(G.t * 70) * 2) : 0;
   c.save(); c.beginPath(); c.rect(x, top0, w, SH + extra); c.clip();
   const hx = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -305,13 +306,15 @@ export function drawBattle(c, dt) {
     if (u.side === 'h') {
       const lunge = vu.lunge ? Math.round(Math.sin(Math.min(1, (vu.lt || 0) / 0.45) * Math.PI) * 12) : 0;
       const won = Vs.end === 'win';
+      const mine = u.id === B.cur && !B.over && !Vs.busy && !vu.ko;
+      if (mine) { const g = Math.floor(G.t * 4) % 2 ? PAL.gul0 : PAL.gul1; rect(c, fx - 10, fy - 3, 20, 1, PAL.kontur); rect(c, fx - 10, fy - 2, 20, 1, g); rect(c, fx - 13, fy - 1, 26, 3, g); rect(c, fx - 10, fy + 2, 20, 1, g); rect(c, fx - 10, fy + 3, 20, 1, PAL.kontur); }
       shadow(c, fx, fy, 7, 1);
       const pose = won ? 8 : vu.ko ? 0 : vu.hurt > 0 ? 5 : vu.pose || (u.b.guard ? 7 : u.id === B.cur && !B.over ? 0 : 0);
       const step = !vu.ko && !won && !vu.pose && u.id === B.cur && !B.over ? Math.round(Math.sin(G.t * 6) * 1) : 0;
       if (vu.ko) drawHeroAt(c, u, fx, fy, { ko: true, alpha: 0.85 });
       else drawHeroAt(c, u, fx - lunge + (vu.hurt > 0 ? 2 : 0), fy - (won ? Math.abs(Math.round(Math.sin(G.t * 8 + u.slot) * 3)) : 0) + step, { pose, blink: Math.floor(G.t * 0.7 + u.slot) % 7 === 0, alpha: vu.hurt > 0 && Math.floor(G.t * 20) % 2 ? 0.55 : undefined });
       if (!vu.ko) buffPips(c, u, fx - 10, fy - 40);
-      if (u.id === B.cur && !B.over && !Vs.busy) { rect(c, fx - 1, fy - 46 + Math.round(Math.sin(G.t * 6) * 1.5), 3, 3, PAL.gul1); }
+      if (mine) { const ny = fy - 50 + Math.round(Math.sin(G.t * 6) * 1.5); for (let k = 0; k < 4; k++) { rect(c, fx - 4 + k, ny + k, 9 - k * 2, 1, PAL.gul0); rect(c, fx - 5 + k, ny + k, 1, 1, PAL.kontur); rect(c, fx + 4 - k, ny + k, 1, 1, PAL.kontur); } rect(c, fx - 5, ny - 1, 11, 1, PAL.kontur); }
       if (pickList.includes(u.id)) { arrow(c, fx, fy - 42); hit(fx - 14, fy - 40, 28, 42, () => pickTarget(B, u.id, w)); G.rects['tgt' + pickList.indexOf(u.id)] = { x: fx - 14, y: fy - 40, w: 28, h: 42 }; }
     } else {
       const s = monSize(u.type), fly = monFly(u.type) ? 12 + Math.round(Math.sin(G.t * 4 + u.slot) * 2) : 0;
@@ -378,7 +381,7 @@ export function drawBattle(c, dt) {
     y += rh + 2;
   }
   // ---------- kommandona ----------
-  const by = Math.max(y + 4, V.H - V.bot - 62);
+  const by = Math.max(y + 4, V.H - V.bot - 70);
   if (B.over) { if (Vs.end && Vs.endT > 1.2 && !Vs.busy) { button(c, x + 30, by + 14, w - 60, 26, L(['Continue', 'Fortsätt']), () => endBattle(B), { kind: 'go' }); G.rects.cont = { x: x + 30, y: by + 14, w: w - 60, h: 26 }; } }
   else if (cur?.side === 'h' && !Vs.busy && !Vs.q.length && !Vs.auto) drawCommands(c, B, cur, x, by, w);
   else if (Vs.auto) text(c, L(['Auto battle is on. Tap Auto to take over.', 'Automatisk strid. Tryck Auto för att ta över.']), x + w / 2, by + 24, { align: 'c', color: PAL.sten1 });
@@ -393,7 +396,7 @@ function drawCommands(c, B, u, x, y, w) {
     return;
   }
   if (Vs.skillOpen) { drawSkills(c, B, u, x, y, w); return; }
-  const bw = Math.floor((w - 16) / 3), bh = 24, gx = x + 5;
+  const bw = Math.floor((w - 16) / 3), bh = 28, gx = x + 5;
   text(c, L(['{0}’s turn', '{0}s tur'], u.name), x + 6, y - 9, { color: PAL.gul1 });
   const potLeft = B.pot - B.potUsed, full = u.lim >= 100;
   const cmds = [
@@ -401,14 +404,14 @@ function drawCommands(c, B, u, x, y, w) {
     [L(['Skills', 'Färdigheter']), 'book', () => { Vs.skillOpen = true; }, 'teal', !u.sk.length],
     [L(['Guard', 'Försvar']), 'armor', () => doCmd(B, { k: 'defend' }, w), 'wood', false],
     [L(['Potion ({0})', 'Dryck ({0})'], potLeft), 'potion', () => choose(B, { k: 'item' }, 'any'), 'pap', potLeft <= 0],
-    [L(['Limit', 'Genombrott']), 'star', () => { const Lm = LIMITS[CLASSES[u.cls].lim]; choose(B, { k: 'limit' }, Lm.t === 'foe' ? 'foe' : ''); }, full ? 'red' : 'dark', !full],
+    [full ? L(['Limit', 'Genombrott']) : L(['Limit {0}%', 'Genombrott {0} %'], Math.floor(u.lim)), 'star', () => { const Lm = LIMITS[CLASSES[u.cls].lim]; choose(B, { k: 'limit' }, Lm.t === 'foe' ? 'foe' : ''); }, full ? 'red' : 'dark', !full],
   ];
   cmds.forEach(([lab, ic, fn, kind, dis], i) => {
     const r = i < 3 ? 0 : 1, col = i < 3 ? i : i - 3, bx = r === 0 ? gx + col * (bw + 3) : gx + col * Math.floor((w - 13) / 2 + 3), bww = r === 0 ? bw : Math.floor((w - 13) / 2);
     button(c, bx, y + r * (bh + 4), bww, bh, fit(lab, bww - 22), fn, { kind, icon: ic, disabled: dis, onDisabled: i === 4 ? () => { Vs.msg = L(['The limit bar fills when heroes deal and take damage.', 'Genombrottet laddas när hjältarna slår och blir träffade.']); Vs.msgT = G.t; } : null });
     G.rects['cmd' + i] = { x: bx, y: y + r * (bh + 4), w: bww, h: bh };
   });
-  if (Vs.msg && G.t - Vs.msgT < 2.5) text(c, Vs.msg, x + w / 2, y + 58, { align: 'c', color: PAL.gul0 });
+  if (Vs.msg && G.t - Vs.msgT < 2.5) text(c, Vs.msg, x + w / 2, y + 66, { align: 'c', color: PAL.gul0 });
 }
 function drawSkills(c, B, u, x, y, w) {
   const Vs = vis(B);

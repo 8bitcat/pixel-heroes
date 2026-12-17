@@ -717,4 +717,5 @@ export default {
   "All heroes are out. Recruit one more to take the next quest now.": "Wszyscy bohaterowie są w drodze. Zwerbuj jeszcze jednego, by od razu wziąć kolejne zadanie.",
   "All heroes are out. The first is home in {0}.": "Wszyscy bohaterowie są w drodze. Pierwszy wróci za {0}.",
   "Recruit a hero ({0} gold)": "Zwerbuj bohatera ({0} złota)",
+  "Limit {0}%": "Przełom {0}%",
 };

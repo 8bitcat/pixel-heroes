@@ -717,4 +717,5 @@ export default {
   "All heroes are out. Recruit one more to take the next quest now.": "Kaikki sankarit ovat matkalla. Värvää vielä yksi, niin voit ottaa seuraavan tehtävän nyt.",
   "All heroes are out. The first is home in {0}.": "Kaikki sankarit ovat matkalla. Ensimmäinen on kotona {0} päästä.",
   "Recruit a hero ({0} gold)": "Värvää sankari ({0} kultaa)",
+  "Limit {0}%": "Läpimurto {0} %",
 };

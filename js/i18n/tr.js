@@ -717,4 +717,5 @@ export default {
   "All heroes are out. Recruit one more to take the next quest now.": "Tüm kahramanlar dışarıda. Sonraki görevi şimdi almak için bir tane daha topla.",
   "All heroes are out. The first is home in {0}.": "Tüm kahramanlar dışarıda. İlki {0} sonra evde.",
   "Recruit a hero ({0} gold)": "Kahraman topla ({0} altın)",
+  "Limit {0}%": "Atılım %{0}",
 };

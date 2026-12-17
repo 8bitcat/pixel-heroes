@@ -714,6 +714,7 @@
  "{0}’s turn": "{0}s tur",
  "Skills": "Färdigheter",
  "Limit": "Genombrott",
+ "Limit {0}%": "Genombrott {0} %",
  "The limit bar fills when heroes deal and take damage.": "Genombrottet laddas när hjältarna slår och blir träffade.",
  "Tap an enemy": "Tryck på en fiende",
  "Tap a fallen hero": "Tryck på en fallen hjälte",
