@@ -1,0 +1,322 @@
+// Stridens hjältar (Carl 17 dec, efter hans egen skiss): ca 26×40 bildpunkter, drygt 2,5 huvuden höga, dämpade
+// jordfärger, 5–6 toner per material, mörk kontur som följer varje form, hår i lockar, guldkanter längs manteln.
+// Figuren tittar åt vänster (monstren står till vänster). Skelettet (skel) ger lederna per pos, formerna ritas med
+// form.js. Poser: 0 stå, 1–2 gå, 3 anfall, 4 trolla, 5 träffad, 7 försvar, 8 seger. Fallen = pos 0 vriden.
+// Listor och gillesalen använder fortfarande den lilla figuren i hjaltar.js (deras rutor är 28×36).
+import { ITEM } from './data.js';
+import { Form, ramp, strimma } from './form.js';
+import { HAIR } from './hjaltar.js';
+
+const A = window.ARK, C = A.PAL;
+const K = 0x1c1218, VIT = 0xf6eedc;
+const r5 = (c, o) => ramp(c, 5, o), r6 = (c, o) => ramp(c, 6, o);
+const GOLD = r5(0xcda448, { mid: 1, cool: 20, shift: 18 }), LEATHER = r5(0x7c5438), DARKL = r5(0x4e3828), WOOD = r5(0x8e6038), BONE = r5(0xddd0b0, { mid: 1, cool: 300 });
+const CREAM = r5(0xcfc4ac, { mid: 1, cool: 280 }), STEEL = r6(0x8c96a6), BLADE = r5(0xc4ccd8, { mid: 1 }), WINE = r5(0x8c3038), LINNE = r5(0xa89e90, { mid: 1, cool: 280 });
+const EYES = [0x7a3c2a, 0x3c5c8a, 0x4a7a44, 0x8a3030, 0x5a4a8a, 0x8a6a2a];
+// klassens tyg och hur kroppen är byggd utan rustning
+const LOOK = {
+  guardian: { cloth: 0x3d6a74, fam: 'heavy', metal: 0x8c96a6 }, mage: { cloth: 0x4c3668, fam: 'robe' }, cleric: { cloth: 0xcfc4a8, fam: 'robe' },
+  rogue: { cloth: 0x463c62, fam: 'light' }, ranger: { cloth: 0x556e3c, fam: 'light' }, berserker: { cloth: 0x8a3c2e, fam: 'bare' }, bard: { cloth: 0x2f5a84, fam: 'light' },
+};
+// rustningens färg per familj och nivå (området den kommer från)
+const TIER = {
+  heavy: [0x8c96a6, 0x7c9670, 0x8ab4b0, 0x4e4658, 0xc8a44c], light: [0x8a6240, 0x6c9050, 0xb89a50, 0xa45a42, 0x86a6cc], robe: [0xc4b290, 0x6a9682, 0x5a8cc0, 0x8a4650, 0xa48cd0],
+};
+const GEM = [0x7cb84c, 0x5cb0a8, 0x5aa0d8, 0xe87a3c, 0xffe890];
+export const HERO_W = 28, HERO_H = 40, HERO_OX = 14, HERO_OY = 18;
+const CW = 56, CH = 60;
+
+function skel(pose, cls) {
+  const J = { hd: [13, 10], ch: [14, 20], hp: [14, 25], sN: [9.5, 18.5], eN: [8, 22], hN: [8.5, 25.5], sF: [18.5, 18.5], eF: [20, 22], hF: [20, 25.5], lN: [12, 27], kN: [11, 32], fN: [10.5, 37.5], lF: [16.5, 27], kF: [17.5, 32], fF: [18.5, 37.5] };
+  const mv = (ks, dx, dy) => { for (const k of ks) J[k] = [J[k][0] + dx, J[k][1] + dy]; };
+  const UP = ['hd', 'ch', 'sN', 'eN', 'hN', 'sF', 'eF', 'hF'], g = cls === 'guardian';
+  if (!g) { J.eN = [7, 22.5]; J.hN = [5, 24.5]; }
+  if (pose === 1) { mv([...UP, 'hp'], 0, -1); J.fN = [8.5, 37.5]; J.kN = [10, 32]; J.fF = [20, 36.5]; J.kF = [18.5, 32]; }
+  else if (pose === 2) { J.fN = [12.5, 36.5]; J.kN = [11, 32.5]; J.fF = [16.5, 37.5]; }
+  else if (pose === 3) {
+    mv(UP, -3, 1); mv(['hp'], -1.5, 0.5); J.fN = [6.5, 37.5]; J.kN = [8, 32.5]; J.fF = [21, 37.5]; J.kF = [18.5, 32.5];
+    if (g) { J.eF = [8, 20]; J.hF = [3, 21]; J.eN = [8, 24]; J.hN = [11, 26]; } else { J.eN = [4, 21.5]; J.hN = [1, 22]; J.eF = [19, 23]; J.hF = [21, 25]; }
+  }
+  else if (pose === 4) { if (g) { J.eF = [21.5, 15]; J.hF = [21, 10]; } else { J.eN = [6.5, 17]; J.hN = [6, 12]; J.eF = [21, 20.5]; J.hF = [23, 18]; } }
+  else if (pose === 5) { mv(UP, 2, 0); mv(['hd'], 1, 0); J.eN = [7.5, 21]; J.hN = [5.5, 23]; J.eF = [23, 21]; J.hF = [25, 22.5]; J.kN = [10, 32.5]; J.fN = [9.5, 37.5]; }
+  else if (pose === 7) { mv(UP, 0, 2); mv(['hp'], 0, 1); J.kN = [9.5, 32.5]; J.kF = [19, 32.5]; J.eN = [7, 23.5]; J.hN = [9, 24]; J.eF = [20.5, 24]; J.hF = [19, 26.5]; }
+  else if (pose === 8) { mv(UP, 0, -1); if (g) { J.eF = [21.5, 13]; J.hF = [21, 7]; } else { J.eN = [6.5, 15]; J.hN = [6, 9]; J.eF = [21.5, 17]; J.hF = [23, 12]; } }
+  return J;
+}
+
+// --------------------------------------------------------------------- vapnen
+// (x, y) = handen, (dx, dy) = riktningen mot spetsen. sida = åt vilket håll eggen/huvudet vetter (−1 vänster)
+function weapon(F, look, x, y, dx, dy, pose) {
+  const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n; let px = -dy, py = dx; if (px > 0 || (px === 0 && py < 0)) { px = -px; py = -py; }   // px,py pekar mot fienden/nedåt
+  const at = (a, b = 0) => [x + dx * a + px * b + 0.5, y + dy * a + py * b + 0.5];
+  const cap = (a0, a1, r0, r1, R, b0 = 0, b1 = 0, o) => { const p = at(a0, b0), q = at(a1, b1); F.cap(p[0] - 0.5, p[1] - 0.5, q[0] - 0.5, q[1] - 0.5, r0, r1, R, o); };
+  const blad = (len, wid, R, guard, curve = 0) => {
+    cap(-2, 1, 0.8, 0.8, DARKL); F.px(...at(-3).map(Math.floor), GOLD[1]);
+    const hw = wid / 2, side = (xx, yy) => ((xx - x) * px + (yy - y) * py) < 0 ? 0.35 : -0.25;
+    F.poly([at(2, -hw), at(len - 2.5, -hw + curve * 0.5), at(len, curve), at(len - 2, hw + curve * 0.6), at(2, hw)], R, { l: 0.45, bev: 0, f: side });
+    const g0 = at(1.6, -hw - 1.6), g1 = at(1.6, hw + 1.6); F.cap(g0[0] - 0.5, g0[1] - 0.5, g1[0] - 0.5, g1[1] - 0.5, 0.9, 0.9, guard);
+  };
+  const skaft = (a0, a1, R, r = 0.85) => cap(a0, a1, r, r, R);
+  F.part({ shadow: false });
+  if (look === 'sword') blad(13, 2.4, BLADE, GOLD);
+  else if (look === 'cutlass') blad(13, 3, BLADE, GOLD, 1.6);
+  else if (look === 'greatsword') { blad(17, 4, r5(0xb8d0ec, { mid: 1 }), GOLD); const p = at(4), q = at(13); F.addLine(p[0] - 0.5, p[1] - 0.5, q[0] - 0.5, q[1] - 0.5, -0.5); F.px(...at(1.6).map(Math.floor), 0x6cc0e8); }
+  else if (look === 'axe') {
+    skaft(-4, 12, WOOD); const R = STEEL;
+    F.poly([at(8.5, 0), at(11.5, 0), at(13.5, 5.5), at(10, 6.5), at(6.5, 5.5)], R, { l: 0.3, bev: 0.3, f: (xx, yy) => ((xx - x) * px + (yy - y) * py) > 4.2 ? 0.5 : 0 });
+    F.poly([at(9, 0), at(11, 0), at(11, -2.5), at(9, -2.5)], R, { l: 0, bev: 0.2 });
+  }
+  else if (look === 'hammer') {
+    skaft(-4, 11, DARKL); const R = r5(0x6a6068);
+    F.poly([at(9, -4.5), at(14, -4.5), at(14, 4.5), at(9, 4.5)], R, { l: 0.3, bev: 0.4 });
+    const e = at(11.5, 0).map(Math.floor); F.px(e[0], e[1], 0xffb060); F.px(e[0] + 1, e[1], 0xe8703c); F.px(e[0], e[1] + 1, 0xe8703c); F.px(e[0] - 1, e[1], 0xffe890);
+  }
+  else if (['staff', 'wand', 'coral', 'orb', 'star'].includes(look)) {
+    const long = look !== 'wand', len = long ? 13 : 8, down = pose === 3 || pose === 4 || pose === 8 || !long ? -3 : -Math.min(14, (38 - y) / Math.max(0.3, dy < 0 ? -dy : 0.3));
+    const SH = look === 'staff' ? WOOD : look === 'wand' ? BONE : look === 'coral' ? r5(0xc86a5c) : look === 'orb' ? r5(0x54485c) : GOLD;
+    skaft(down, len, SH, long ? 0.9 : 0.7);
+    const t = at(len + 1.5).map((v) => v - 0.5);
+    if (look === 'staff') { cap(len - 1, len + 2, 1.2, 1.8, WOOD, 0, 1.5); cap(len + 2, len + 1, 1.6, 1, WOOD, 1.5, -1.5); const gp = at(len + 0.6, 0.4).map(Math.floor); F.px(gp[0], gp[1], 0x9ad85c); F.px(gp[0], gp[1] - 1, 0xd8f8a0); }
+    else if (look === 'wand') { F.ell(t[0], t[1], 2, 2, r5(0xa8e890, { mid: 2 })); F.px(Math.round(t[0]) - 1, Math.round(t[1]) - 1, 0xf4ffd8); F.px(Math.round(t[0]) + 2, Math.round(t[1]) - 3, 0xd8f8a0); }
+    else if (look === 'coral') { cap(len - 1, len + 3, 1, 0.7, SH, 0, 2.5); cap(len - 1, len + 4, 1, 0.7, SH, 0, -1.5); cap(len + 1, len + 3, 0.8, 0.6, SH, -1, -3.5); F.ell(t[0], t[1] + 0.5, 1.6, 1.6, r5(0x5ab0d8, { mid: 2 })); F.px(Math.round(t[0]) - 1, Math.round(t[1]), 0xd8f4ff); }
+    else if (look === 'orb') { cap(len - 1, len + 2, 0.8, 0.6, SH, 2, 3); cap(len - 1, len + 2, 0.8, 0.6, SH, -2, -3); F.ell(t[0], t[1] - 0.5, 2.6, 2.6, r5(0xe8703c, { mid: 2, cool: 350 })); F.px(Math.round(t[0]) - 1, Math.round(t[1]) - 2, 0xffe8a0); }
+    else { const R = r5(0xf0d060, { mid: 2, cool: 30 }), c = at(len + 2.5); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.2, q = [c[0] + Math.cos(a) * 4.2, c[1] + Math.sin(a) * 4.2]; F.cap(c[0] - 0.5, c[1] - 0.5, q[0] - 0.5, q[1] - 0.5, 1.3, 0.4, R); } F.ell(c[0] - 0.5, c[1] - 0.5, 1.8, 1.8, R); F.px(Math.floor(c[0]) - 1, Math.floor(c[1]) - 1, VIT); }
+  }
+  else {   // bågar: greppet i handen, hornen böjda bakåt mot skytten
+    const half = look === 'longbow' || look === 'skybow' ? 9 : 7.5, R = look === 'bow' ? WOOD : look === 'longbow' ? BONE : look === 'harpoon' ? r5(0x4f9d9a) : r5(0x9cc0e8, { mid: 1 });
+    const bx = dx, by = dy; dx = 0; dy = -1; px = -1; py = 0; void bx; void by;
+    const P = (s) => at(s * half, -(Math.abs(s) ** 1.8) * 4.2).map((v) => v - 0.5), drawn = pose === 3, pull = drawn ? 6 : 0;
+    const top = P(1), bot = P(-1), mid = [x + pull, y];
+    F.line(Math.round(top[0]), Math.round(top[1]), Math.round(mid[0] + (drawn ? 0 : top[0] - x)), Math.round(mid[1]), LINNE, 0.6); F.line(Math.round(bot[0]), Math.round(bot[1]), Math.round(mid[0] + (drawn ? 0 : bot[0] - x)), Math.round(mid[1]), LINNE, 0.3);
+    F.part({ shadow: false });
+    for (let i = -8; i < 8; i++) { const p = P(i / 8), q = P((i + 1) / 8), r = 1.15 - Math.abs(i + 0.5) / 8 * 0.5; F.cap(p[0], p[1], q[0], q[1], r, r, R); }
+    F.cap(x, y - 1.5, x, y + 1.5, 1.3, 1.3, DARKL);
+    if (look === 'skybow') { F.px(Math.round(top[0]) + 1, Math.round(top[1]) - 1, VIT); F.px(Math.round(bot[0]) + 1, Math.round(bot[1]) + 1, VIT); }
+    if (drawn) { const sh = look === 'harpoon' ? STEEL : WOOD; F.cap(x + pull, y, x - 8, y, 0.5, 0.5, sh); F.pxs(BLADE[0], x - 9, y, x - 10, y); F.pxs(BLADE[2], x - 8, y - 1, x - 8, y + 1); if (look !== 'harpoon') F.pxs(0xb84a40, x + pull, y - 1, x + pull + 1, y - 1, x + pull, y + 1, x + pull + 1, y + 1); else F.pxs(BLADE[2], x - 7, y - 2, x - 7, y + 2); }
+  }
+}
+
+// --------------------------------------------------------------------- huvudet
+// (hx, hy) = skallens mitt. Skallen är 13 bred. Ansiktet tittar snett åt vänster.
+function head(F, h, hx, hy, pose, blink, M, hasArm) {
+  const cls = h.cls, sk = r5(C.hud[h.skin % 5][1], { mid: 1, cool: 350, shift: 16, dark: 0.6 }), hr = ramp(HAIR[h.hair % HAIR.length][1], 6, { mid: 2 }), iris = EYES[(h.hair + h.skin) % EYES.length];
+  const cl = r5(LOOK[cls].cloth), lock = (pts, o) => F.kedja(pts.map(([x, y, r]) => [hx + x, hy + y, r]), hr, o);
+  // bakom skallen: nackhår, huva, hästsvans
+  F.part();
+  if (cls === 'mage') lock([[3, -3, 3.5], [5.5, 3, 3], [5, 9, 2.2], [6.5, 13, 1]], { f: strimma(0.5, 3, 4, true) });
+  else if (cls === 'ranger') lock([[3, -3, 3.5], [5.5, 3, 2.8], [5, 8, 1.8], [4, 11, 0.8]], { f: strimma(0.5, 3, 4, true) });
+  else if (cls === 'bard') { lock([[3, -3, 3.5], [5.5, 2, 3], [6.5, 5, 2]], { f: strimma(0.5, 3, 3, true) }); F.ell(hx + 6.5, hy + 6, 1.8, 1.5, hr); }
+  else if (cls === 'rogue') { F.ell(hx + 2, hy - 0.5, 7.6, 7.8, cl); F.cap(hx + 5, hy + 4, hx + 4.5, hy + 8, 3.4, 3, cl); F.cap(hx + 6.5, hy - 6, hx + 9, hy - 3.5, 2, 0.6, cl); }
+  else if (cls === 'cleric') { const cw = r5(0xd8ceb6, { mid: 1, cool: 280 }); F.ell(hx + 1.5, hy - 0.5, 7.6, 7.6, cw); F.cap(hx + 4.5, hy + 4, hx + 4.5, hy + 8.5, 3.6, 3.4, cw); }
+  else if (cls !== 'guardian' && cls !== 'berserker') lock([[3, -2, 3.5], [5, 3, 2.5]]);
+  if (cls === 'berserker') lock([[3, -2, 3.5], [5.5, 3, 2.8], [6, 7, 1.6]], { f: strimma(0.5, 5, 3, true) });
+  // skallen
+  F.part({ line: cls !== 'rogue' && cls !== 'cleric' });
+  F.ell(hx, hy, 6, 6, sk, { flat: 0.3, dl: 0.08 });
+  F.ell(hx - 1.5, hy + 3.2, 4.2, 3.2, sk, { flat: 0.4, dl: 0.05 });                      // käken, lite smalare
+  F.adds(-0.3, hx - 5, hy + 4, hx - 4, hy + 5, hx - 3, hy + 6);                         // hakans kant
+  F.t(hx + 3.5, hy + 1, sk, 2); F.t(hx + 4, hy + 2, sk, 3); F.t(hx + 4, hy + 1, sk, 1);   // örat
+  // ögonen: bortre (smalt) och närmre
+  const ex = hx - 5, nx = hx - 2, ey = hy;
+  const shut = blink || pose === 5, glad = pose === 8;
+  if (shut) { F.pxs(K, ex, ey + 1, ex + 1, ey + 1, nx, ey + 1, nx + 1, ey + 1, nx + 2, ey + 1); if (pose === 5) F.pxs(K, ex + 1, ey, nx, ey); }
+  else if (glad) F.pxs(K, ex, ey + 1, ex + 1, ey, nx, ey + 1, nx + 1, ey, nx + 2, ey + 1);
+  else {
+    F.pxs(K, ex, ey, ex + 1, ey, nx, ey, nx + 1, ey, nx + 2, ey);
+    F.pxs(iris, ex, ey + 1, nx, ey + 1); F.pxs(A.mul(iris, 0.55), nx + 1, ey + 1); F.pxs(VIT, ex + 1, ey + 1, nx + 2, ey + 1);
+    F.pxs(A.mul(iris, 0.7), ex, ey + 2, nx, ey + 2, nx + 1, ey + 2); F.t(ex + 1, ey + 2, sk, 2); F.t(nx + 2, ey + 2, sk, 2);
+  }
+  F.t(ex + 2, ey + 3, sk, 2);                                                            // näsan
+  if (pose === 3 || pose === 8) { F.pxs(0x6a2a2a, hx - 4, hy + 4, hx - 3, hy + 4); F.px(hx - 4, hy + 5, 0x8a3a34); F.px(hx - 3, hy + 4, VIT); }
+  else { F.t(hx - 4, hy + 4, sk, 3); F.t(hx - 3, hy + 4, sk, 2); }
+  F.adds(-0.25, hx - 1, hy + 6, hx, hy + 6, hx + 1, hy + 5, hx + 2, hy + 5);              // skugga under hakan
+  // hår och huvudbonad
+  const lugg = (v) => {   // lockar från hjässan ner över pannan
+    F.part({ shadow: false });
+    const cp = F.clip; F.clip = (x, y) => y <= hy - 3 && (!cp || cp(x, y)); F.ell(hx + 0.8, hy - 2.6, 6.4, 4.4, hr, { f: strimma(0.35, 7, 3) }); F.clip = cp;
+    lock([[1, -5, 2.4], [-4, -4, 1.8], [-6.2, -2, 0.7]]); lock([[2, -5, 2.2], [-1.5, -3.5, 1.5], [-3, -1.6, 0.6]], { dl: -0.15 });
+    if (v !== 1) lock([[3, -5, 2.2], [1.5, -3, 1.4], [1, -1.4, 0.6]], { dl: 0.1 });
+    lock([[4.5, -3, 2], [5, 1, 1.4], [3.5, 4.5, 0.6]], { dl: -0.1 });
+    F.adds(0.5, hx - 1, hy - 6, hx - 2, hy - 5, hx - 3, hy - 4, hx + 2, hy - 6, hx + 1, hy - 5); F.adds(-0.35, hx - 1, hy - 3, hx, hy - 4, hx + 3, hy - 2, hx + 3, hy - 1);
+    
+  };
+  if (cls === 'guardian') {
+    const R = hasArm ? M : STEEL;
+    F.part(); F.clip = (x, y) => y <= hy - 1 || x >= hx + 2; F.ell(hx + 0.6, hy - 0.8, 6.9, 6.9, R); F.clip = null;
+    for (let x = hx - 6; x <= hx + 1; x++) { F.add(x, hy - 1, -0.55); F.add(x, hy - 2, 0.3); }             // brättet
+    F.addLine(hx + 2, hy, hx + 2, hy + 5, 0.35); F.addLine(hx - 1, hy - 7, hx + 5, hy - 5, -0.3); F.pxs(GOLD[1], hx + 3, hy - 1, hx - 3, hy - 2); F.px(hx + 3, hy - 2, GOLD[0]);
+    F.rect(hx - 3, hy - 1, 1, 3, R, { l: 0.5, bev: 0 });                                                     // nässkydd
+    F.part({ shadow: false }); F.kedja([[hx - 1, hy - 7, 1.6], [hx + 3, hy - 10, 2.2], [hx + 8, hy - 8, 1.8], [hx + 10, hy - 3, 0.8]], WINE, { f: strimma(0.4, 2, 3) });   // plymen
+  } else if (cls === 'mage') {
+    lugg(0);
+    const R = hasArm ? M : cl;
+    F.part(); F.ell(hx + 0.5, hy - 3.6, 10, 2.3, R, { rot: -0.08 });                                        // brättet
+    F.part({ shadow: false }); F.kedja([[hx + 0.5, hy - 5, 5.2], [hx + 2, hy - 9, 3.6], [hx + 4.5, hy - 13, 2], [hx + 8.5, hy - 14, 0.8]], R, { f: strimma(0.25, 4, 3) });
+    for (let x = hx - 4; x <= hx + 6; x++) if (F.has(x, hy - 6)) F.t(x, hy - 6, GOLD, x < hx - 1 ? 0 : x < hx + 3 ? 1 : 3);
+    F.pxs(GOLD[0], hx - 1, hy - 7, hx - 1, hy - 5, hx - 2, hy - 6); F.px(hx - 1, hy - 6, VIT);
+    F.addLine(hx + 2, hy - 10, hx + 4, hy - 9, -0.4); F.addLine(hx + 4, hy - 13, hx + 6, hy - 12, -0.4);
+  } else if (cls === 'cleric') {
+    lugg(1);
+    const cw = r5(0xd8ceb6, { mid: 1, cool: 280 });
+    F.part(); F.clip = (x, y) => { const u = (x - (hx - 2.2)) / 5.6, v = (y - (hy + 1.6)) / 6.2; return u * u + v * v > 1; };
+    F.ell(hx + 1.2, hy - 0.6, 7.4, 7.4, cw); F.clip = null;
+    for (let a = -2.3; a < 1.9; a += 0.12) { const x = Math.round(hx - 2.2 + Math.cos(a) * 6), y = Math.round(hy + 1.6 + Math.sin(a) * 6.6); if (F.has(x, y) && y < hy + 7) F.t(x, y, GOLD, a < -1 ? 0 : a < 0.5 ? 1 : 2); }
+    F.pxs(0xb84a40, hx - 2, hy - 6); F.pxs(GOLD[0], hx - 2, hy - 7, hx - 3, hy - 6, hx - 1, hy - 6);
+  } else if (cls === 'rogue') {
+    lugg(0);
+    F.part(); F.clip = (x, y) => { const u = (x - (hx - 2.6)) / 5.4, v = (y - (hy + 1.2)) / 6.4; return u * u + v * v > 1; };
+    F.ell(hx + 1.4, hy - 0.8, 7.5, 7.7, cl, { f: strimma(0.2, 9, 4, true) }); F.clip = null;
+    for (let a = -2.4; a < 2.2; a += 0.1) { const x = Math.round(hx - 2.6 + Math.cos(a) * 5.8), y = Math.round(hy + 1.2 + Math.sin(a) * 6.8); if (F.has(x, y) && y < hy + 7) F.t(x, y, GOLD, a < -1.2 ? 0 : a < 0.4 ? 1 : 2); }
+    F.part({ shadow: false, line: false }); lock([[-1, -4, 1.4], [-5, -2, 1.2], [-8, -0.5, 0.5]], { dl: 0.25 }); lock([[0, -3.5, 1.2], [-4, -0.5, 0.9], [-6, 2, 0.4]]);   // luggen sticker ut ur huvan
+  } else if (cls === 'ranger') {
+    lugg(0);
+    F.part(); F.clip = (x, y) => y <= hy - 3; F.ell(hx + 1, hy - 3, 7, 4.6, cl); F.clip = null;
+    F.cap(hx + 4, hy - 6, hx + 10, hy - 4.5, 2.2, 0.6, cl); F.cap(hx - 5, hy - 3.6, hx - 8, hy - 3, 1.2, 0.6, cl, { dl: -0.2 });
+    for (let x = hx - 6; x <= hx + 7; x++) F.add(x, hy - 3, -0.3);
+    F.part({ shadow: false }); F.cap(hx + 2, hy - 6, hx + 8, hy - 11, 1.3, 0.5, WINE); F.addLine(hx + 3, hy - 7, hx + 8, hy - 11, 0.4);
+  } else if (cls === 'berserker') {
+    const R = r5(0x5c6270);
+    F.part(); lock([[-2.5, 5.6, 2.3], [-2.5, 8, 2.5], [-1.5, 10.5, 1.1]], { f: strimma(0.5, 6, 3, true) }); lock([[2.5, 3.5, 1.4], [0.5, 6.5, 1.8]]);            // skägget
+    F.pxs(WINE[1], hx - 5, hy + 3, hx - 2, hy + 3, hx - 1, hy + 3);   // krigsmålning
+    F.part(); F.clip = (x, y) => y <= hy - 2; F.ell(hx + 0.6, hy - 1.4, 6.8, 6.2, R); F.clip = null;
+    for (let x = hx - 6; x <= hx + 7; x++) { F.add(x, hy - 2, -0.5); F.add(x, hy - 3, 0.25); } F.pxs(GOLD[1], hx - 4, hy - 3, hx, hy - 3, hx + 4, hy - 3);
+    F.part({ shadow: false }); F.kedja([[hx - 5, hy - 4.5, 1.7], [hx - 8.5, hy - 6.5, 1.5], [hx - 9, hy - 10.5, 0.5]], BONE); F.kedja([[hx + 6, hy - 4.5, 1.7], [hx + 9.5, hy - 6.5, 1.5], [hx + 10, hy - 10.5, 0.5]], BONE, { dl: -0.2 });
+  } else if (cls === 'bard') {
+    lugg(0);
+    F.part(); F.ell(hx + 1.6, hy - 5.2, 7.6, 3.4, cl, { rot: -0.22 }); for (let x = hx - 5; x <= hx + 7; x++) if (F.has(x, hy - 3) && !F.has(x, hy - 2 + 20)) F.add(x, hy - 3, -0.5);
+    F.px(hx - 3, hy - 4, GOLD[0]);
+    F.part({ shadow: false }); F.kedja([[hx + 4, hy - 6, 1.2], [hx + 8, hy - 10, 1.6], [hx + 12, hy - 11, 0.6]], r5(0xc8b89c, { mid: 1 })); F.addLine(hx + 5, hy - 7, hx + 11, hy - 11, -0.45);
+  }
+}
+
+// --------------------------------------------------------------------- figuren
+function drawHero(F, h, pose, blink) {
+  const cls = h.cls, look = LOOK[cls] || LOOK.guardian, g = h.gear || {}, wpn = g.w && ITEM[g.w], arm = g.a && ITEM[g.a], charm = g.t && ITEM[g.t];
+  const fam = arm ? arm.f : look.fam, J = skel(pose, cls), sk = r5(C.hud[h.skin % 5][1], { mid: 1, cool: 350, shift: 16, dark: 0.6 });
+  const cl = r5(look.cloth), M = arm ? (fam === 'heavy' ? r6 : r5)(TIER[arm.f][arm.t]) : fam === 'heavy' ? STEEL : cl;
+  const heavy = fam === 'heavy', robe = fam === 'robe', bare = fam === 'bare';
+  const trim = cls === 'cleric' && !arm ? r5(0xb84a40) : GOLD;
+  const limb = (a, b, c, r0, r1, R, o) => F.cap(a[0], a[1], b[0], b[1], r0, (r0 + r1) / 2, R, o).cap(b[0], b[1], c[0], c[1], (r0 + r1) / 2, r1, R, o);
+  const wlook = wpn ? wpn.look : null, farW = cls === 'guardian';
+  const wdir = () => {   // vapnets riktning per pos
+    const rod = ['staff', 'wand', 'coral', 'orb', 'star'].includes(wlook);
+    if (pose === 3) return rod ? [-1, -0.45] : [-1, 0.12];
+    if (pose === 4 || pose === 8) return farW ? [0.15, -1] : [-0.18, -1];
+    if (pose === 7) return farW ? [0.5, -1] : [-0.75, -0.7];
+    if (pose === 5) return farW ? [0.7, -0.8] : [-0.5, -1];
+    return rod ? [-0.06, -1] : farW ? [0.42, -1] : [-0.3, -1];
+  };
+  const drawW = (hand) => { if (wlook) { const [dx, dy] = wdir(); weapon(F, wlook, Math.round(hand[0]), Math.round(hand[1]), dx, dy, pose); } };
+  const armR = heavy ? M : bare ? sk : robe ? M : cls === 'bard' || cls === 'ranger' || cls === 'rogue' ? cl : LINNE;
+  const arm1 = (s, e, hd, far) => {
+    const o = far ? { dl: -0.2 } : undefined;
+    F.part(); limb(s, e, hd, 1.9, robe ? 2.1 : 1.6, armR, o);
+    if (bare) { const m = [(e[0] + hd[0]) / 2, (e[1] + hd[1]) / 2]; F.cap(m[0], m[1], hd[0], hd[1], 1.9, 1.8, LEATHER, o); }
+    else if (heavy) { F.ell(e[0], e[1], 2, 2, M, { dl: 0.1 }); }
+    else { const m = [e[0] + (hd[0] - e[0]) * 0.6, e[1] + (hd[1] - e[1]) * 0.6]; F.cap(m[0], m[1], hd[0], hd[1], robe ? 2.1 : 1.8, robe ? 2.2 : 1.8, robe || cls === 'rogue' ? GOLD : LEATHER, o); }
+    F.ell(hd[0], hd[1] + 0.3, 1.5, 1.5, heavy ? M : sk, o);
+    if (heavy) { F.part(); F.ell(s[0] + (far ? 0.6 : -0.6), s[1] - 0.6, 3, 2.6, M, far ? { dl: -0.15 } : undefined); F.add(s[0] - 1, s[1] + 1, -0.4); F.add(s[0], s[1] + 1, -0.4); }
+    else if (bare && !far) { F.part(); F.ell(s[0] - 0.5, s[1] - 0.8, 3.2, 2.6, r5(0x6e5038), { f: strimma(0.6, 4, 2, true) }); }
+  };
+
+  // --- bakom allt: mantel/kappa, luta, koger
+  const capeR = cls === 'guardian' ? WINE : cls === 'berserker' ? r5(0x6e5038) : cls === 'rogue' || cls === 'ranger' || cls === 'mage' ? cl : cls === 'bard' ? r5(0xb08a3c) : null;
+  const sway = pose === 3 ? 3 : pose === 5 ? -2 : pose === 1 ? 1 : 0, hemY = cls === 'bard' ? 27 : cls === 'berserker' ? 29 : 34;
+  if (capeR) {
+    F.part();
+    F.poly([[J.sN[0] - 1, J.sN[1] - 2], [J.sF[0] + 2.5, J.sF[1] - 2], [J.sF[0] + 5 + sway, hemY - 4], [J.sF[0] + 4 + sway, hemY + 1], [J.sN[0] - 3 + sway, hemY], [J.sN[0] - 3.5, hemY - 6]], capeR, { l: -0.1, bev: 0.25, f: (x) => [0.18, -0.12, 0.1, -0.25, 0.05, -0.1][(x + 60) % 6] });
+  }
+  if (cls === 'bard') { F.part(); F.cap(J.ch[0] + 3, J.ch[1] - 1, J.ch[0] + 9, J.ch[1] - 9, 0.9, 0.9, DARKL); F.ell(J.ch[0] + 5, J.ch[1] + 3, 3.6, 4.2, WOOD, { rot: 0.5 }); F.px(Math.round(J.ch[0] + 5), Math.round(J.ch[1] + 3), DARKL[3]); F.px(Math.round(J.ch[0] + 10), Math.round(J.ch[1] - 10), BONE[1]); }
+  if (cls === 'ranger' || (cls === 'rogue' && wpn?.f === 'bow')) { F.part(); F.cap(J.ch[0] + 3, J.ch[1] + 3, J.ch[0] + 7, J.ch[1] - 5, 2, 2, LEATHER); for (const [dx, dy] of [[6, -8], [8, -7], [9, -5]]) { F.px(Math.round(J.ch[0] + dx), Math.round(J.ch[1] + dy), 0xb84a40); F.px(Math.round(J.ch[0] + dx), Math.round(J.ch[1] + dy + 1), VIT); } }
+  // --- bortre armen (och väktarens vapen när det inte hugger)
+  const farFront = farW && pose === 3;
+  if (!farFront) { if (farW) drawW(J.hF); arm1(J.sF, J.eF, J.hF, true); }
+  // --- benen
+  const legR = heavy ? M : bare ? LEATHER : cls === 'rogue' || cls === 'mage' ? LINNE : cls === 'bard' ? r5(0x6a4a5a) : cls === 'ranger' ? r5(0x6a5a44) : LINNE;
+  const bootR = heavy ? M : cls === 'bard' ? DARKL : LEATHER;
+  const leg = (l, k, f, far) => {
+    const o = far ? { dl: -0.22 } : undefined;
+    F.part(); limb(l, k, f, 2.4, 1.8, legR, o);
+    const m = [k[0] + (f[0] - k[0]) * 0.35, k[1] + (f[1] - k[1]) * 0.35];
+    const ob = { dl: far ? -0.5 : -0.28 }; F.cap(m[0], m[1], f[0], f[1] - 0.6, 2.1, 2, bootR, heavy ? o : ob); F.ell(f[0] - 1.1, f[1] + 0.5, 2.7, 1.5, bootR, heavy ? o : ob);
+    F.addLine(m[0] - 2, m[1], m[0] + 2, m[1], 0.3); if (heavy) F.ell(k[0], k[1], 1.9, 1.9, M, { dl: 0.12 });
+  };
+  leg(J.lF, J.kF, J.fF, true); leg(J.lN, J.kN, J.fN, false);
+  // --- bålen
+  const bodyR = heavy ? M : bare ? sk : robe ? M : arm ? M : cls === 'rogue' ? r5(0x6e6480) : cl;
+  F.part();
+  F.ell(J.hp[0], J.hp[1], 4.2, 3, bare ? LEATHER : heavy ? r5(0x4a4650) : bodyR);
+  F.ell(J.ch[0], J.ch[1], 4.7, 4.2, bodyR);
+  F.cap(J.ch[0] - 0.5, J.ch[1] - 4.5, J.hd[0], J.hd[1] + 6, 1.8, 1.8, sk, { dl: -0.3 });   // halsen
+  const cx = Math.round(J.ch[0]), cy = Math.round(J.ch[1]), hy = Math.round(J.hp[1]);
+  if (heavy) {
+    F.addLine(cx - 4, cy + 2, cx + 3, cy + 2, -0.5); F.addLine(cx - 1, cy - 3, cx - 1, cy + 1, -0.3); F.adds(0.4, cx - 3, cy - 2, cx - 2, cy - 3, cx - 3, cy - 1);
+    F.rect(cx - 4, hy - 1, 9, 2, LEATHER, { l: 0.1 }); F.px(cx - 1, hy - 1, GOLD[0]); F.px(cx - 1, hy, GOLD[2]);
+    F.part(); F.poly([[cx - 5, hy + 1], [cx - 0.5, hy + 1], [cx - 1, hy + 5], [cx - 5.5, hy + 4]], M, { l: 0.35 }); F.poly([[cx + 0.5, hy + 1], [cx + 5, hy + 1], [cx + 5.5, hy + 4], [cx + 1, hy + 5]], M, { l: 0 });   // höftplåtar
+    if (cls === 'guardian') { F.poly([[cx - 2, cy - 2], [cx + 2, cy - 2], [cx + 2, hy + 6], [cx, hy + 7.5], [cx - 2, hy + 6]], cl, { l: 0.3, bev: 0.25 }); F.pxs(GOLD[1], cx - 1, cy + 1, cx, cy + 1, cx - 1, cy + 2, cx, cy, cx - 1, cy); F.addLine(cx - 2, hy, cx + 1, hy, -0.5); }   // vapenrock
+    else if (arm && arm.t >= 3) F.pxs(arm.t === 3 ? 0xe8703c : VIT, cx - 2, cy, cx - 1, cy - 1, cx - 1, cy + 1, cx, cy);
+  } else if (bare) {
+    F.adds(-0.35, cx - 3, cy + 1, cx - 2, cy + 1, cx, cy + 1, cx + 1, cy + 1, cx - 1, cy - 1, cx - 1, cy, cx - 1, cy + 3, cx - 3, cy + 3, cx + 1, cy + 3);   // bröst och mage
+    F.addLine(cx + 3, cy - 4, cx - 4, cy + 3, 0); F.cap(cx + 3.5, cy - 4, cx - 4, cy + 3, 0.7, 0.7, DARKL);                                              // rem
+    F.rect(cx - 4, hy - 1, 9, 2, DARKL, { l: 0.2 }); F.px(cx - 1, hy - 1, GOLD[0]); F.px(cx - 1, hy, GOLD[2]);
+    F.part(); F.poly([[cx - 5, hy + 1], [cx + 5, hy + 1], [cx + 5.5, hy + 5], [cx + 2, hy + 6.5], [cx, hy + 5], [cx - 3, hy + 6.5], [cx - 5.5, hy + 4.5]], cl, { l: 0.2, f: (x) => [0.1, -0.2, 0.15, -0.1][(x + 40) % 4] });
+  } else if (robe) {
+    const sw = pose === 3 ? -2 : pose === 5 ? 1 : 0, hem = pose === 1 || pose === 2 ? 37.5 : 38.5;
+    F.part({ shadow: false, line: false });
+    F.poly([[cx - 4.5, hy - 1], [cx + 5, hy - 1], [cx + 7.5, hem - 3], [cx + 7 + sw, hem], [cx - 6 + sw * 2, hem], [cx - 6.5 + sw, hem - 4]], M, { l: 0.22, bev: 0.3, f: (x, y) => [0.18, 0.1, 0, -0.12, -0.34][(x - cx + 40 + (y > 34 ? 1 : 0)) % 5] - (x > cx + 3 ? 0.25 : 0) });
+    for (let x = cx - 9; x <= cx + 9; x++) { if (F.has(x, hem - 1) && !F.has(x, hem)) F.t(x, hem - 1, trim, x < cx - 2 ? 0 : x < cx + 3 ? 1 : 3); }
+    F.rect(cx - 4, hy - 2, 9, 2, cls === 'cleric' ? r5(0xb84a40) : DARKL, { l: 0.25 }); F.px(cx - 2, hy - 2, GOLD[0]); F.px(cx - 2, hy - 1, GOLD[2]);
+    F.cap(cx - 2, hy, cx - 2.5, hy + 5, 0.8, 0.6, cls === 'cleric' ? r5(0xb84a40) : GOLD);                     // skärpets ände
+    if (cls === 'cleric') F.pxs(GOLD[1], cx - 1, cy - 2, cx - 1, cy - 1, cx - 1, cy, cx - 1, cy + 1, cx - 2, cy - 1, cx, cy - 1);   // lyktmärket
+    F.addLine(cx - 1, cy - 4, cx - 3, cy - 1, -0.35); F.addLine(cx + 1, cy - 3, cx + 2, cy + 2, -0.3);
+    F.pxs(trim[1], cx - 3, cy - 4, cx - 2, cy - 3, cx - 1, cy - 2 - (cls === 'cleric' ? 9 : 0));
+  } else {
+    // lätt: skjorta, väst, bälte med spänne och väska
+    F.addLine(cx - 1, cy - 4, cx - 1, cy + 2, -0.4); F.adds(0.3, cx - 2, cy - 4, cx - 2, cy - 3); F.t(cx - 1, cy - 4, LINNE, 0); F.t(cx - 2, cy - 4, LINNE, 1); F.t(cx - 1, cy - 3, LINNE, 1);
+    F.rect(cx - 4, hy - 2, 9, 2, DARKL, { l: 0.25 }); F.px(cx - 2, hy - 2, GOLD[0]); F.px(cx - 2, hy - 1, GOLD[2]);
+    if (cls === 'bard') F.pxs(GOLD[1], cx - 3, cy - 1, cx - 3, cy + 1); else F.cap(cx + 2.5, hy, cx + 3, hy + 1.5, 1.4, 1.4, LEATHER);
+    if (cls === 'rogue' || cls === 'ranger' || arm) { F.part({ shadow: false }); F.poly([[cx - 4.5, hy], [cx + 5, hy], [cx + 5, hy + 3.5], [cx + 1, hy + 4.5], [cx - 1, hy + 3], [cx - 4.5, hy + 4]], bodyR, { l: 0.15, f: (x) => [0.1, -0.2, 0.15, -0.1][(x + 40) % 4] }); }
+  }
+  if (charm) { F.px(cx - 1, cy - 3, GOLD[1]); F.px(cx - 1, cy - 2, GEM[charm.t] || GEM[0]); }
+  // mantelns framkanter över axlarna, med guldkant (skissen)
+  if (capeR && cls !== 'berserker' && cls !== 'bard') {
+    F.part({ shadow: false });
+    const sN = J.sN, sF = J.sF, len = cls === 'guardian' ? 3 : 9;
+    F.poly([[sN[0] - 2.5, sN[1] - 2.5], [sN[0] + 2.5, sN[1] - 3], [sN[0] + 2, sN[1] + len * 0.5], [sN[0] + 0.5 + sway * 0.4, sN[1] + len], [sN[0] - 4 + sway * 0.5, sN[1] + len + 1], [sN[0] - 3.5, sN[1] + 2]], capeR, { l: 0.25, f: (x, y) => (x + y) % 5 === 0 ? -0.3 : 0 });
+    F.poly([[sF[0] - 2, sF[1] - 3], [sF[0] + 3, sF[1] - 2], [sF[0] + 4.5, sF[1] + len], [sF[0] + 1, sF[1] + len + 0.5], [sF[0] - 0.5, sF[1] + len * 0.5]], capeR, { l: -0.15 });
+    for (let k = 0; k <= len; k++) { const t = k / len, x = Math.round(sN[0] + 2 - 1.5 * t * t + sway * 0.4 * t), y = Math.round(sN[1] - 2 + (len + 2) * t); if (F.has(x, y)) F.t(x, y, GOLD, k < 3 ? 0 : 1); const x2 = Math.round(sF[0] - 1.5 + 1.5 * t), y2 = Math.round(sF[1] - 2 + (len + 2) * t); if (F.has(x2, y2)) F.t(x2, y2, GOLD, 2); }
+    F.pxs(GOLD[0], cx - 2, cy - 4); F.pxs(GOLD[2], cx - 1, cy - 4);                                           // spännet
+  }
+  // --- huvudet
+  head(F, h, Math.round(J.hd[0]), Math.round(J.hd[1]), pose, blink, M, !!arm && heavy);
+  // --- närmre armen, vapnet och skölden
+  if (farFront) { arm1(J.sN, J.eN, J.hN, false); drawW(J.hF); arm1(J.sF, J.eF, J.hF, false); }
+  else if (farW) arm1(J.sN, J.eN, J.hN, false);
+  else { if (pose !== 3 || !wlook) { drawW(J.hN); arm1(J.sN, J.eN, J.hN, false); } else { arm1(J.sN, J.eN, J.hN, false); drawW(J.hN); F.part({ line: false, shadow: false }); F.ell(J.hN[0], J.hN[1] + 0.3, 1.4, 1.4, heavy ? M : sk); } }
+  if (cls === 'guardian') {
+    const sx = Math.round(pose === 7 ? J.hN[0] - 3 : pose === 3 ? J.hN[0] + 1 : J.hN[0] - 2), sy = Math.round(J.hN[1] - (pose === 7 ? 3 : 2)), R = arm ? M : STEEL;
+    F.part();
+    F.poly([[sx - 4, sy - 6], [sx + 4, sy - 6], [sx + 4.5, sy + 1], [sx + 0.5, sy + 7.5], [sx - 0.5, sy + 7.5], [sx - 4.5, sy + 1]], R, { l: 0.3, bev: 0.4 });
+    F.poly([[sx - 2.5, sy - 4.5], [sx + 2.5, sy - 4.5], [sx + 3, sy + 0.5], [sx, sy + 5.5], [sx - 3, sy + 0.5]], cl, { l: 0.3, bev: 0.2, f: (x) => x > sx ? -0.3 : 0 });
+    F.pxs(GOLD[0], sx - 1, sy - 2, sx - 1, sy - 1, sx - 1, sy, sx - 1, sy + 1, sx - 2, sy - 1); F.pxs(GOLD[2], sx, sy - 1, sx, sy - 2, sx, sy, sx, sy + 1, sx + 1, sy - 1);
+  }
+}
+
+const cache = new Map();
+export function hero(h, pose = 0, blink = false) {
+  const g = h.gear || {}, key = `${h.cls}:${h.skin}:${h.hair}:${g.w || ''}:${g.a || ''}:${g.t || ''}:${pose}:${blink ? 1 : 0}`;
+  let c = cache.get(key);
+  if (!c) { const F = Form(CW, CH); F.ox = HERO_OX; F.oy = HERO_OY; drawHero(F, h, pose, blink); c = F.bake().canvas(); cache.set(key, c); }
+  return c;
+}
+// rita figuren med fötterna mitt på (fx, fy). flip = tittar åt höger, ko = fallen (ligger)
+export function drawHeroAt(c, h, fx, fy, o = {}) {
+  const im = hero(h, o.pose || 0, !!o.blink), x = Math.round(fx - 14 - HERO_OX), y = Math.round(fy - 39 - HERO_OY);
+  if (o.alpha != null) { c.save(); c.globalAlpha = o.alpha; }
+  if (o.flip) { c.save(); c.translate(Math.round(fx) * 2, 0); c.scale(-1, 1); c.drawImage(im, x, y); c.restore(); }
+  else if (o.ko) { c.save(); c.translate(Math.round(fx) - 20, Math.round(fy) + 2); c.rotate(-Math.PI / 2); c.drawImage(im, -HERO_OX - 2, -HERO_OY); c.restore(); }
+  else c.drawImage(im, x, y);
+  if (o.alpha != null) c.restore();
+}
+// porträtt för turordningen och hjältelistan: huvud och axlar, 20×18
+export function portrait(c, h, x, y) { const im = hero(h, 0, false); c.drawImage(im, HERO_OX + 3, HERO_OY + 1, 20, 18, Math.round(x), Math.round(y), 20, 18); }

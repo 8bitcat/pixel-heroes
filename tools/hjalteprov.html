@@ -2,18 +2,19 @@
 <canvas id="c"></canvas>
 <script src="../js/kit.js"></script>
 <script type="module">
-import { hero, drawHeroAt, portrait, mini } from '../js/hjaltar.js';
+import { drawHeroAt, portrait } from '../js/stridshjalte.js';
+import * as SH from '../js/stridshjalte.js';
 import { CLS_ORDER } from '../js/data.js';
-const S = 4, c = document.getElementById('c'), poses = [0, 1, 2, 3, 4, 5, 7, 8, 6];
-const gears = [{ w: '', a: '', t: '' }, null, null];
+const q = new URLSearchParams(location.search), S = +(q.get('s') || 4), c = document.getElementById('c'), poses = q.get('p') ? q.get('p').split(',').map(Number) : [0, 1, 2, 3, 4, 5, 7, 8, 6];
+const only = q.get('cls');
 const best = { guardian: ['w2a', 'a2a'], mage: ['w3b', 'a3c'], cleric: ['w4b', 'a4c'], rogue: ['w1a', 'a1b'], ranger: ['w4c', 'a4b'], berserker: ['w3a', 'a3a'], bard: ['w2b', 'a2b'] };
-const startW = { guardian: 'w0a', mage: 'w0b', cleric: 'w0b', rogue: 'w0a', ranger: 'w0c', berserker: 'w1a', bard: 'w1b' };
+const startW = { guardian: 'w0a', mage: 'w0b', cleric: 'w0b', rogue: 'w2a', ranger: 'w0c', berserker: 'w1a', bard: 'w1b' };
 const rows = [];
-CLS_ORDER.forEach((cls, i) => { rows.push({ cls, skin: i % 5, hair: i % 6, gear: { w: startW[cls], a: '', t: '' } }); rows.push({ cls, skin: (i + 2) % 5, hair: (i + 3) % 6, gear: { w: best[cls][0], a: best[cls][1], t: 't3b' } }); });
-const W = 10 * 44, H = rows.length * 46 + 10;
+CLS_ORDER.forEach((cls, i) => { if (only && !only.split(',').includes(cls)) return; rows.push({ cls, skin: i % 5, hair: i % 6, gear: { w: startW[cls], a: '', t: '' } }); if (!q.get('en')) rows.push({ cls, skin: (i + 2) % 5, hair: (i + 3) % 6, gear: { w: best[cls][0], a: best[cls][1], t: 't3b' } }); });
+const CW = 50, RH = 56, big = SH.bust ? 52 : 0, W = (poses.length + 1) * CW + big, H = rows.length * RH + 10;
 c.width = W; c.height = H; c.style.width = W * S + 'px'; c.style.height = H * S + 'px';
 const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-g.fillStyle = '#6c8a5a'; g.fillRect(0, 0, W, H);
-rows.forEach((h, r) => { poses.forEach((p, i) => { const fx = 20 + i * 44, fy = 40 + r * 46; g.fillStyle = 'rgba(30,26,20,.26)'; g.fillRect(fx - 7, fy - 1, 14, 2); drawHeroAt(g, h, fx, fy, p === 6 ? { ko: true } : { pose: p }); }); portrait(g, h, 9 * 44 + 6, 14 + r * 46); g.drawImage(mini(h.cls, 0), 9 * 44 + 30, 20 + r * 46); });
+g.fillStyle = '#5f7f48'; g.fillRect(0, 0, W, H);
+rows.forEach((h, r) => { poses.forEach((p, i) => { const fx = 26 + i * CW, fy = 50 + r * RH; g.fillStyle = 'rgba(30,26,20,.3)'; g.fillRect(fx - 8, fy - 1, 16, 2); drawHeroAt(g, h, fx, fy, p === 6 ? { ko: true } : { pose: p }); }); g.fillStyle = '#36706e'; g.fillRect(poses.length * CW + 14, 20 + r * RH, 20, 20); portrait(g, h, poses.length * CW + 14, 21 + r * RH); if (SH.bust) SH.bust(g, h, (poses.length + 1) * CW, 4 + r * RH, 48); });
 window.klar = true;
 </script></body></html>

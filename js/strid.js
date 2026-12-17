@@ -7,7 +7,7 @@ import { hit, button, block } from './ui.js';
 import { G } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
-import { drawHeroAt, portrait } from './hjaltar.js';
+import { drawHeroAt, portrait } from './stridshjalte.js';
 import { monSpr, monSize, MON, boll, stav } from './monster.js';
 import { SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS } from './data.js';
 import { S, persist, bumpDaily, finishBattle } from './state.js';
@@ -206,7 +206,7 @@ function feet(B, u, w) {
 // mitten på figuren (för effekter och siffror)
 function centre(B, u, w) {
   const [fx, fy] = feet(B, u, w);
-  if (u.side === 'h') return [fx, fy - 16];
+  if (u.side === 'h') return [fx, fy - 20];
   const s = monSize(u.type), fly = MON[u.type] && monFly(u.type) ? 12 : 0;
   return [fx, fy - s.h / 2 - fly];
 }
@@ -469,7 +469,7 @@ export function drawBattle(c, dt) {
       const won = Vs.end === 'win';
       const mine = u.id === B.cur && !B.over && !Vs.busy && !vu.ko;
       if (mine) { const g = Math.floor(G.t * 4) % 2 ? PAL.gul0 : PAL.gul1; rect(c, fx - 10, fy - 3, 20, 1, PAL.kontur); rect(c, fx - 10, fy - 2, 20, 1, g); rect(c, fx - 13, fy - 1, 26, 3, g); rect(c, fx - 10, fy + 2, 20, 1, g); rect(c, fx - 10, fy + 3, 20, 1, PAL.kontur); }
-      shadow(c, fx, fy, 7, 1);
+      shadow(c, fx, fy, 9, 2);
       const pose = won ? 8 : vu.ko ? 0 : vu.hurt > 0 ? 5 : vu.pose || (u.b.guard ? 7 : u.id === B.cur && !B.over ? 0 : 0);
       const step = !vu.ko && !won && !vu.pose && u.id === B.cur && !B.over ? Math.round(Math.sin(G.t * 6) * 1) : 0;
       if (vu.ko) drawHeroAt(c, u, fx, fy, { ko: true, alpha: 0.85 });
@@ -478,9 +478,9 @@ export function drawBattle(c, dt) {
       if (!vu.ko && lm) drawHeroAt(c, u, fx - lunge + (lm.dx || 0), fy - lm.dy, { pose: lm.pose ?? pose });
       else if (vu.ko) { /* ritad ovan */ }
       else drawHeroAt(c, u, fx - lunge + (vu.hurt > 0 ? 2 : 0), fy - (won ? Math.abs(Math.round(Math.sin(G.t * 8 + u.slot) * 3)) : 0) + step, { pose, blink: Math.floor(G.t * 0.7 + u.slot) % 7 === 0, alpha: vu.hurt > 0 && Math.floor(G.t * 20) % 2 ? 0.55 : undefined });
-      if (!vu.ko) buffPips(c, u, fx - 10, fy - 40);
-      if (mine) { const ny = fy - 50 + Math.round(Math.sin(G.t * 6) * 1.5); for (let k = 0; k < 4; k++) { rect(c, fx - 4 + k, ny + k, 9 - k * 2, 1, PAL.gul0); rect(c, fx - 5 + k, ny + k, 1, 1, PAL.kontur); rect(c, fx + 4 - k, ny + k, 1, 1, PAL.kontur); } rect(c, fx - 5, ny - 1, 11, 1, PAL.kontur); }
-      if (pickList.includes(u.id)) { arrow(c, fx, fy - 42); hit(fx - 14, fy - 40, 28, 42, () => pickTarget(B, u.id, w)); G.rects['tgt' + pickList.indexOf(u.id)] = { x: fx - 14, y: fy - 40, w: 28, h: 42 }; }
+      if (!vu.ko) buffPips(c, u, fx - 10, fy - 52);
+      if (mine) { const ny = fy - 62 + Math.round(Math.sin(G.t * 6) * 1.5); for (let k = 0; k < 4; k++) { rect(c, fx - 4 + k, ny + k, 9 - k * 2, 1, PAL.gul0); rect(c, fx - 5 + k, ny + k, 1, 1, PAL.kontur); rect(c, fx + 4 - k, ny + k, 1, 1, PAL.kontur); } rect(c, fx - 5, ny - 1, 11, 1, PAL.kontur); }
+      if (pickList.includes(u.id)) { arrow(c, fx, fy - 52); hit(fx - 14, fy - 50, 28, 52, () => pickTarget(B, u.id, w)); G.rects['tgt' + pickList.indexOf(u.id)] = { x: fx - 14, y: fy - 50, w: 28, h: 52 }; }
     } else {
       if (vu.wait || vu.delay > 0) continue;
       fx -= Math.round((vu.enter || 0) ** 2 * 90);   // går in från vänster
