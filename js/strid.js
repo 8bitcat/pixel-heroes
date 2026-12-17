@@ -172,7 +172,7 @@ function playEvents(B, evs, w, snap = B.units) {
       const name = e.k === 'skill' ? L(SKILLS[e.id].n) : e.k === 'limit' ? L(LIMITS[e.id].n) : e.k === 'special' ? specialName(e.id) : e.k === 'item' ? L(['Potion', 'Dryck']) : e.k === 'defend' ? L(['Guard', 'Försvar']) : '';
       if (name) Vs.label = { s: name, t: 0, side: actor.side, lim: e.k === 'limit' };
       const magic = e.k === 'skill' && ['mag', 'heal', 'buff', 'revive', 'debuff'].includes(SKILLS[e.id].k) || e.k === 'limit' && ['mag', 'heal'].includes(LIMITS[e.id].k) || (e.k === 'special' && actor.side === 'm');
-      if (e.k === 'limit') { dur = 1.1; t = 0.45; Vs.flash = 0.5; play('levelup', 0.6, 1.3); }
+      if (e.k === 'limit') { dur = 1.1; t = 0.45; Vs.flash = 0.25; Vs.lim = { id: e.id, u: actor.id, t: 0 }; play('levelup', 0.6, 1.3); }
       at(0, () => { vu.pose = magic ? 4 : e.k === 'defend' ? 7 : e.k === 'item' ? 4 : 3; vu.lunge = magic || e.k === 'defend' || e.k === 'item' ? 0 : 1; vu.lt = 0; });
       at(dur, () => { vu.pose = 0; vu.lunge = 0; });
       if (e.k !== 'limit') t = 0.22;
@@ -241,6 +241,57 @@ function buffPips(c, u, x, y) {
   const ks = Object.keys(u.b || {}); let i = 0;
   for (const k of ks) { if (!BUFF_COL[k]) continue; rect(c, x + i * 5, y, 4, 4, PAL.kontur); rect(c, x + i * 5 + 1, y + 1, 2, 2, BUFF_COL[k]); i++; }
 }
+// ---------- genombrotten: egen färg, rörelse och effekt per klass (rapporten a3) ----------
+// Ingen zoom: pixelstilen tillåter bara heltalsförstoring, så scenen mörknar i stället och hjälten står i ljuset.
+const LIM_COL = { aegis: 'gul0', starfall: 'lila0', sanctuary: 'pap0', flurry: 'lila2', storm: 'gras0', quake: 'rod0', anthem: 'bla0' };
+const LIM_RGB = { aegis: '255,214,90', starfall: '196,160,255', sanctuary: '255,248,236', flurry: '150,110,200', storm: '160,230,120', quake: '255,120,90', anthem: '140,200,255' };
+const limEnv = (t) => Math.min(1, t / 0.15) * Math.min(1, Math.max(0, (1.2 - t) / 0.3));
+const limFlash = (id, f) => `rgba(${LIM_RGB[id] || '255,248,236'},${Math.min(0.7, f * 2.4).toFixed(2)})`;
+const ease = (k) => 1 - (1 - k) * (1 - k);
+// hjältens rörelse: dy uppåt, dx i sidled, ghosts = efterbilder [dx, alpha]
+function limHero(L0) {
+  const t = L0.t;
+  switch (L0.id) {
+    case 'aegis': return { dy: t < 0.3 ? Math.round(Math.sin(t / 0.3 * Math.PI / 2) * 14) : t < 0.36 ? Math.round(14 * (1 - (t - 0.3) / 0.06)) : 0, pose: t < 0.36 ? 3 : 7 };   // hoppar och slår i marken
+    case 'starfall': case 'sanctuary': case 'anthem': return { dy: Math.round(Math.min(1, t / 0.25) * 3 * limEnv(t)), pose: 4 };   // lyfter staven och svävar lite
+    case 'flurry': return { dy: 0, dx: t > 0.1 && t < 0.8 ? -Math.round(Math.sin((t - 0.1) / 0.7 * Math.PI) * 16) : 0, pose: 3, ghosts: t > 0.1 && t < 0.8 ? [[-6, 0.35], [-12, 0.2]] : null };
+    case 'storm': return { dy: 0, pose: t < 0.5 ? 3 : 0 };
+    case 'quake': return { dy: t < 0.25 ? Math.round(t / 0.25 * 6) : 0, pose: 3 };
+  }
+  return { dy: 0 };
+}
+function drawLimit(c, Vs, list, ox, oy, top, w) {
+  const L0 = Vs.lim, t = L0.t, col = PAL[LIM_COL[L0.id] || 'gul0'], k = limEnv(t);
+  const hs = list.filter((e) => e.u.side === 'h' && !Vs.u[e.u.id]?.ko).map((e) => [e.f[0] + ox, e.f[1] + oy, e.u]);
+  const ms = list.filter((e) => e.u.side === 'm' && !Vs.u[e.u.id]?.ko).map((e) => [e.f[0] + ox, e.f[1] + oy]);
+  const me = hs.find((h) => h[2].id === L0.u);
+  const mx0 = ms.length ? Math.min(...ms.map((m) => m[0])) - 16 : ox + 20, mx1 = ms.length ? Math.max(...ms.map((m) => m[0])) + 16 : ox + w / 2;
+  c.save();
+  // ljuset kring hjälten: en ring i klassens färg vid fötterna
+  if (me) { const r = 10 + Math.round(Math.sin(t * 12)), a = k; c.globalAlpha = a; for (let i = 0; i < 20; i++) { const an = i / 20 * Math.PI * 2; c.fillStyle = col; c.fillRect(Math.round(me[0] + Math.cos(an) * r), Math.round(me[1] + Math.sin(an) * r * 0.35), 2, 1); } c.globalAlpha = 1; }
+  if (L0.id === 'aegis' && me && t > 0.36) {   // stötvåg längs marken när skölden slår ner
+    if (!L0.shook) { L0.shook = 1; Vs.shake = 0.3; }
+    const R = (t - 0.36) * 170; c.globalAlpha = Math.max(0, 1 - (t - 0.36) / 0.6);
+    for (let i = 0; i < 36; i++) { const an = i / 36 * Math.PI * 2; c.fillStyle = i % 2 ? col : PAL.vit; c.fillRect(Math.round(me[0] + Math.cos(an) * R), Math.round(me[1] + Math.sin(an) * R * 0.3), 2, 1); }
+  } else if (L0.id === 'starfall' && t > 0.2) {   // stjärnor faller över fienderna
+    for (let i = 0; i < 12; i++) { const sx = Math.round(mx0 + ((i * 53) % 100) / 100 * (mx1 - mx0)), sy = Math.round(top + ((t - 0.2) * 220 + i * 29) % 110); c.globalAlpha = k; c.fillStyle = i % 3 ? col : PAL.gul0; c.fillRect(sx - 1, sy, 3, 1); c.fillRect(sx, sy - 1, 1, 3); c.fillStyle = PAL.vit; c.fillRect(sx, sy, 1, 1); }
+  } else if (L0.id === 'sanctuary') {   // ljuspelare över varje hjälte och gnistor som stiger
+    for (const [hx, hy] of hs) { c.globalAlpha = 0.35 * k; c.fillStyle = col; c.fillRect(Math.round(hx - 5), top, 10, Math.round(hy - top)); c.globalAlpha = k; for (let i = 0; i < 4; i++) { const py = Math.round(hy - ((t * 60 + i * 11) % 44)); c.fillRect(Math.round(hx - 4 + ((i * 7) % 9)), py, 1, 2); } }
+  } else if (L0.id === 'flurry' && t > 0.15) {   // snabba hugg över fienderna
+    for (let i = 0; i < 6; i++) { const ti = 0.15 + i * 0.1; if (t < ti || t > ti + 0.18) continue; const m = ms[i % Math.max(1, ms.length)]; if (!m) break; c.globalAlpha = 1 - (t - ti) / 0.18; c.fillStyle = i % 2 ? col : PAL.vit; for (let j = 0; j < 12; j++) c.fillRect(Math.round(m[0] - 8 + j * (i % 2 ? 1.4 : -1.4) + (i % 2 ? 0 : 16)), Math.round(m[1] - 22 + j * 1.6), 2, 1); }
+  } else if (L0.id === 'storm' && t > 0.3) {   // pilregn snett över fienderna
+    for (let i = 0; i < 16; i++) { const ax = Math.round(mx0 + ((i * 37) % 100) / 100 * (mx1 - mx0) + ((t - 0.3) * 260 + i * 17) % 40 - 20), ay = Math.round(top + ((t - 0.3) * 300 + i * 23) % 100); c.globalAlpha = k; c.fillStyle = PAL.tra1 || col; c.fillRect(ax, ay, 1, 1); c.fillRect(ax - 1, ay - 1, 1, 1); c.fillRect(ax - 2, ay - 2, 1, 1); c.fillStyle = col; c.fillRect(ax + 1, ay + 1, 1, 1); }
+  } else if (L0.id === 'quake' && me && t > 0.25) {   // marken spricker från hjälten mot fienderna
+    if (!L0.shook) { L0.shook = 1; Vs.shake = 0.45; }
+    const len = Math.min(1, (t - 0.25) / 0.35), x1 = me[0] - (me[0] - mx0) * len; c.globalAlpha = k;
+    for (let xx = me[0]; xx > x1; xx -= 2) { const yy = Math.round(me[1] + Math.sin(xx * 0.7) * 2); c.fillStyle = PAL.kontur; c.fillRect(Math.round(xx), yy, 2, 1); c.fillStyle = col; c.fillRect(Math.round(xx), yy - 1, 2, 1); }
+    for (const [fx, fy] of ms) if (len >= 1) { c.fillStyle = PAL.tra2; for (let i = 0; i < 5; i++) c.fillRect(Math.round(fx - 6 + i * 3), Math.round(fy - ((t * 40 + i * 5) % 12)), 1, 1); }
+  } else if (L0.id === 'anthem') {   // noter stiger kring hjältarna
+    for (const [hx, hy] of hs) for (let i = 0; i < 2; i++) { const nx = Math.round(hx - 8 + i * 14 + Math.sin(t * 6 + i) * 2), ny = Math.round(hy - 18 - ((t * 40 + i * 13) % 30)); c.globalAlpha = k; c.fillStyle = col; c.fillRect(nx, ny, 2, 2); c.fillRect(nx + 1, ny - 5, 1, 5); c.fillRect(nx + 2, ny - 5, 2, 1); }
+  }
+  c.restore();
+}
+
 // pekande pil över ett mål
 function arrow(c, x, y) {
   const b = Math.round(Math.sin(G.t * 8) * 2);
@@ -266,6 +317,7 @@ export function drawBattle(c, dt) {
   if (Vs.label) { Vs.label.t += dt; if (Vs.label.t > 1.0) Vs.label = null; }
   if (Vs.shake > 0) Vs.shake -= dt;
   if (Vs.flash > 0) Vs.flash -= dt;
+  if (Vs.lim && (Vs.lim.t += dt) > 1.25) Vs.lim = null;
   if (Vs.wait > 0) Vs.wait -= dt;
   const cur = current(B);
   const idle = !Vs.busy && !Vs.q.length && Vs.wait <= 0 && !B.over;
@@ -305,6 +357,7 @@ export function drawBattle(c, dt) {
   rect(c, x, top0, w, up + 2, hx(LAND[B.q.r].sky[0]));
   rect(c, x, sy + SH - 2, w, extra - up + 2, hx(LAND[B.q.r].ground[1]));
   drawLand(c, x + sh, sy, w, B.q.r);
+  if (Vs.lim) rect(c, x, top0, w, SH + extra, `rgba(26,16,34,${(0.55 * limEnv(Vs.lim.t)).toFixed(2)})`);   // scenen mörknar, figurerna lyser
   // allt sorteras efter fötterna så att de främre ritas över de bakre
   const list = B.units.filter((u) => { const vu = Vs.u[u.id]; return vu && !(u.side === 'm' && vu.ko && (vu.koT = (vu.koT || 0) + dt) > 0.6); }).map((u) => ({ u, f: feet(B, u, w) })).sort((a, b) => a.f[1] - b.f[1]);
   const pickList = Vs.pick ? Vs.pick.list : [];
@@ -320,6 +373,10 @@ export function drawBattle(c, dt) {
       const pose = won ? 8 : vu.ko ? 0 : vu.hurt > 0 ? 5 : vu.pose || (u.b.guard ? 7 : u.id === B.cur && !B.over ? 0 : 0);
       const step = !vu.ko && !won && !vu.pose && u.id === B.cur && !B.over ? Math.round(Math.sin(G.t * 6) * 1) : 0;
       if (vu.ko) drawHeroAt(c, u, fx, fy, { ko: true, alpha: 0.85 });
+      const lm = Vs.lim && Vs.lim.u === u.id && !vu.ko ? limHero(Vs.lim) : null;
+      if (lm?.ghosts) for (const [gx, ga] of lm.ghosts) drawHeroAt(c, u, fx + gx, fy, { pose: 3, alpha: ga });
+      if (!vu.ko && lm) drawHeroAt(c, u, fx - lunge + (lm.dx || 0), fy - lm.dy, { pose: lm.pose ?? pose });
+      else if (vu.ko) { /* ritad ovan */ }
       else drawHeroAt(c, u, fx - lunge + (vu.hurt > 0 ? 2 : 0), fy - (won ? Math.abs(Math.round(Math.sin(G.t * 8 + u.slot) * 3)) : 0) + step, { pose, blink: Math.floor(G.t * 0.7 + u.slot) % 7 === 0, alpha: vu.hurt > 0 && Math.floor(G.t * 20) % 2 ? 0.55 : undefined });
       if (!vu.ko) buffPips(c, u, fx - 10, fy - 40);
       if (mine) { const ny = fy - 50 + Math.round(Math.sin(G.t * 6) * 1.5); for (let k = 0; k < 4; k++) { rect(c, fx - 4 + k, ny + k, 9 - k * 2, 1, PAL.gul0); rect(c, fx - 5 + k, ny + k, 1, 1, PAL.kontur); rect(c, fx + 4 - k, ny + k, 1, 1, PAL.kontur); } rect(c, fx - 5, ny - 1, 11, 1, PAL.kontur); }
@@ -351,6 +408,7 @@ export function drawBattle(c, dt) {
     }
   }
   // effekter
+  if (Vs.lim) drawLimit(c, Vs, list, x + sh, sy, top0, w);
   for (const e of Vs.fx) drawFx(c, e, x + sh, sy);
   for (const n of Vs.nums) {
     if (n.t < 0) continue;
@@ -358,7 +416,7 @@ export function drawBattle(c, dt) {
     text(c, n.s, x + sh + n.x, yy, { align: 'c', color: n.col, outline: PAL.kontur, scale: n.big ? 2 : 1 });
     if (n.sub) text(c, n.sub, x + sh + n.x, yy - 10, { align: 'c', color: PAL.gul0, outline: PAL.kontur });
   }
-  if (Vs.flash > 0) rect(c, x, top0, w, SH + extra, `rgba(255,248,236,${Math.min(0.8, Vs.flash * 1.2).toFixed(2)})`);
+  if (Vs.flash > 0) rect(c, x, top0, w, SH + extra, Vs.lim ? limFlash(Vs.lim.id, Vs.flash) : `rgba(255,248,236,${Math.min(0.8, Vs.flash * 1.2).toFixed(2)})`);
   // namnet på det som görs
   if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14, ly = Math.max(top0 + 3, sy + 6 - Math.min(extra, 30)); panel(c, x + w / 2 - bw / 2, ly, bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, ly + 3, { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); }
   if (Vs.banner) { const s = Vs.banner.s, bw = textW(s, 2) + 20; panel(c, x + w / 2 - bw / 2, sy + 30, bw, 24, Vs.banner.boss ? 'dark' : 'pap'); text(c, s, x + w / 2, sy + 34, { align: 'c', color: Vs.banner.boss ? PAL.rod0 : PAL.ink, scale: 2 }); }
