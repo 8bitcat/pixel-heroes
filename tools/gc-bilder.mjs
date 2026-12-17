@@ -24,7 +24,7 @@ function stubCanvas(w = 0, h = 0) {
 globalThis.window = globalThis;
 globalThis.document = { createElement: () => stubCanvas() };
 vm.runInThisContext(fs.readFileSync(path.join(ROT, 'js', 'kit.js'), 'utf8'), { filename: 'kit.js' });
-const ART = await import('data:text/javascript;base64,' + Buffer.from(fs.readFileSync(path.join(ROT, 'js', 'art.js'), 'utf8')).toString('base64'));
+const ART = await import(new URL('file:///' + path.join(ROT, 'js', 'art.js').replace(/\\/g, '/')).href);
 const A = window.ARK, C = A.PAL;
 
 // en ikon ur spelet som 16×16 RGBA
@@ -78,14 +78,14 @@ const BILDER = {
   mistwood: ['tree', C.gras[3], C.gras[4]],
   saltcoast: ['shell', C.vatten[3], C.vatten[4]],
   ashpeaks: ['peak', C.tak[2], C.tak[3]],
-  frostfell: ['snow', C.skiffer[2], C.skiffer[3]],
-  frost_10: ['boot', C.bla[2], C.bla[3]],
+  frostfell: ['star', C.vatten[2], C.vatten[3]],
+  frost_10: ['star', C.bla[2], C.bla[3]],
   curios_all: ['curio', C.lila[2], C.lila[3]],
   week_quest: ['book', C.tak[2], C.tak[3]],
   hero_lv10: ['sword', C.sten[3], C.sten[4]],
   full_guild: ['guild', C.gras[3], C.gras[4]],
   streak_7: ['horse', C.jord[3], C.jord[4]],
-  festival: ['lantern', C.bla[2], C.bla[3]],
+  boss_1: ['crown', C.rod[2], C.rod[3]],
   daily_all: ['tasks', C.tra[3], C.tra[4]],
 };
 

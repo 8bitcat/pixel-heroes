@@ -19,7 +19,7 @@ const DONE = {
   hero_lv10: () => S.heroes.some((h) => h.lvl >= 10),
   full_guild: () => S.heroes.length >= 10,
   streak_7: () => Math.max(S.streak.best | 0, streakNow()) >= 7,
-  festival: () => S.fest.n >= FEST.notes,
+  boss_1: () => (S.stats.boss | 0) >= 1,
   daily_all: () => (S.stats.dailyAll | 0) >= 1,
 };
 export const achDone = (id) => !!DONE[id]?.();

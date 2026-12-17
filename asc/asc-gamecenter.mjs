@@ -164,7 +164,7 @@ export const PRESTATIONER = [
     da: ['En opgave hver dag', 'Send en gruppe ud 7 dage i træk.'], no: ['Et oppdrag hver dag', 'Send ut en gruppe 7 dager på rad.'],
     fi: ['Joka päivä tehtävä', 'Lähetä ryhmä matkaan 7 päivänä peräkkäin.'], pl: ['Codziennie zadanie', 'Wysyłaj drużynę przez 7 dni z rzędu.'],
     tr: ['Her Gün Bir Görev', '7 gün üst üste bir grup gönder.'], id: ['Setiap Hari Satu Misi', 'Kirim rombongan 7 hari berturut-turut.'], ms: ['Setiap Hari Satu Misi', 'Hantar kumpulan 7 hari berturut-turut.'] } },
-  { id: 'pixelheroes.ach.festival', ref: 'Frostlyktefesten', poang: 60, text: {
+  { id: 'pixelheroes.ach.boss_1', ref: 'Frostlyktefesten', poang: 60, text: {
     'en-US': ['Lantern Bearer', 'Finish 5 festival notes during the Frost Lantern Festival.'], sv: ['Lyktbärare', 'Klara 5 festlappar under Frostlyktefesten.'],
     'de-DE': ['Laternenträger', 'Erledige 5 Festzettel beim Frostlaternenfest.'], 'fr-FR': ['Porteur de lanterne', 'Termine 5 affiches de fête pendant la Fête des lanternes de givre.'],
     'es-ES': ['Portador de faroles', 'Completa 5 avisos de fiesta durante el Festival de los Faroles de Escarcha.'], it: ['Portatore di lanterne', 'Completa 5 avvisi della festa durante la Festa delle Lanterne di Brina.'],
@@ -189,23 +189,33 @@ export const TOPPLISTOR = [
     'es-ES': ['Fama del gremio'], it: ['Fama della gilda'], 'pt-BR': ['Reputação da guilda'], 'nl-NL': ['Reputatie van het gilde'],
     da: ['Laugets ry'], no: ['Laugets rykte'], fi: ['Killan maine'], pl: ['Sława gildii'], tr: ['Lonca Ünü'], id: ['Reputasi Serikat'], ms: ['Reputasi Persatuan'] } },
   { id: 'pixelheroes.lb.quests', ref: 'Klarade uppdrag', text: {
-    'en-US': ['Quests Finished', ' quests', ' quest'], sv: ['Klarade uppdrag', ' uppdrag', ' uppdrag'],
+    'en-US': ['Quests Won', ' quests', ' quest'], sv: ['Klarade uppdrag', ' uppdrag', ' uppdrag'],
     'de-DE': ['Erledigte Aufträge', ' Aufträge', ' Auftrag'], 'fr-FR': ['Quêtes terminées', ' quêtes', ' quête'],
     'es-ES': ['Misiones completadas', ' misiones', ' misión'], it: ['Missioni completate', ' missioni', ' missione'],
     'pt-BR': ['Missões concluídas', ' missões', ' missão'], 'nl-NL': ['Voltooide opdrachten', ' opdrachten', ' opdracht'],
     da: ['Fuldførte opgaver', ' opgaver', ' opgave'], no: ['Fullførte oppdrag', ' oppdrag', ' oppdrag'],
     fi: ['Suoritetut tehtävät', ' tehtävää', ' tehtävä'], pl: ['Ukończone zadania', ' zadań', ' zadanie'],
     tr: ['Tamamlanan görevler', ' görev', ' görev'], id: ['Misi selesai', ' misi', ' misi'], ms: ['Misi selesai', ' misi', ' misi'] } },
-  { id: 'pixelheroes.lb.great', ref: 'Storartade lyckanden', text: {
-    'en-US': ['Great Successes', ' great successes', ' great success'], sv: ['Storartade lyckanden', ' lyckanden', ' lyckande'],
-    'de-DE': ['Große Erfolge', ' Erfolge', ' Erfolg'], 'fr-FR': ['Grands succès', ' succès', ' succès'],
-    'es-ES': ['Grandes éxitos', ' éxitos', ' éxito'], it: ['Grandi successi', ' successi', ' successo'],
-    'pt-BR': ['Grandes sucessos', ' sucessos', ' sucesso'], 'nl-NL': ['Grote successen', ' successen', ' succes'],
-    da: ['Store succeser', ' succeser', ' succes'], no: ['Store suksesser', ' suksesser', ' suksess'],
-    fi: ['Suuret menestykset', ' menestystä', ' menestys'], pl: ['Wielkie sukcesy', ' sukcesów', ' sukces'],
-    tr: ['Büyük başarılar', ' başarı', ' başarı'], id: ['Sukses besar', ' sukses', ' sukses'], ms: ['Kejayaan besar', ' kejayaan', ' kejayaan'] } },
+  { id: 'pixelheroes.lb.great', ref: 'Felfria segrar', text: {
+    'en-US': ['Flawless Victories', ' flawless victories', ' flawless victory'], sv: ['Felfria segrar', ' segrar', ' seger'],
+    'de-DE': ['Makellose Siege', ' Siege', ' Sieg'], 'fr-FR': ['Victoires parfaites', ' victoires', ' victoire'],
+    'es-ES': ['Victorias perfectas', ' victorias', ' victoria'], it: ['Vittorie perfette', ' vittorie', ' vittoria'],
+    'pt-BR': ['Vitórias perfeitas', ' vitórias', ' vitória'], 'nl-NL': ['Foutloze overwinningen', ' overwinningen', ' overwinning'],
+    da: ['Fejlfri sejre', ' sejre', ' sejr'], no: ['Feilfrie seiere', ' seiere', ' seier'],
+    fi: ['Virheettömät voitot', ' voittoa', ' voitto'], pl: ['Bezbłędne zwycięstwa', ' zwycięstw', ' zwycięstwo'],
+    tr: ['Kusursuz zaferler', ' zafer', ' zafer'], id: ['Kemenangan sempurna', ' kemenangan', ' kemenangan'], ms: ['Kemenangan sempurna', ' kemenangan', ' kemenangan'] } },
 ];
 
+// Pixel Heroes (2026-12-17): engelska och svenska tas ur spelets egen lista (js/data.js ACHS), så att Game Center och
+// rutan Prestationer säger samma sak. Övriga språk följer då av js/i18n nedan (nyckel = den engelska texten).
+{
+  const { ACHS } = await import(new URL('../js/data.js', import.meta.url).href);
+  for (const p of PRESTATIONER) {
+    const a = ACHS.find((x) => 'pixelheroes.ach.' + x.id === p.id);
+    if (!a) throw new Error(`${p.id} finns inte i js/data.js ACHS`);
+    p.text['en-US'] = [a.n[0], a.d[0]]; p.text.sv = [a.n[1], a.d[1]]; p.ref = a.n[1];
+  }
+}
 // Spelets egna översättningar (js/i18n/<id>.js, nyckel = engelska texten) går före texterna ovan, så att butiken och
 // spelet säger samma sak; texterna ovan är bara reserv när spelet saknar en rad. Ändelserna på topplistorna är kvar.
 {

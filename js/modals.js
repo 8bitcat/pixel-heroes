@@ -6,6 +6,7 @@ import { hit, button, iconButton, modal, scroll, endScroll, focusOnly } from './
 import { G, say1 } from './app.js';
 import { L, LANG, LANGS, langName, setLang } from './i18n.js';
 import * as A from './art.js';
+import { gcAvailable, gcShow } from './gamecenter.js';
 import { drawHeroAt } from './hjaltar.js';
 import { monSpr, monSize } from './monster.js';
 import { plan, threat, recLevel, monStats, heroStats } from './battle.js';
@@ -593,12 +594,12 @@ M.decor = (c) => {
   else button(c, r.x + 30, r.y + r.h - 24, r.w - 60, 22, 'OK', close, { kind: 'go' });
 };
 
-// ---------- prestationer (Game Center kommer i en senare version) ----------
+// ---------- prestationer (+ Game Center) ----------
 M.ach = (c) => {
   seeAch();
   const r = modal(c, 226, 340, L(['Achievements', 'Prestationer']), close);
   text(c, L(['{0} of {1}', '{0} av {1}'], achCount(), ACHS.length), r.x + r.w / 2, r.y + 1, { align: 'c', color: PAL.ink2 });
-  const listH = r.h - 14;
+  const gc = gcAvailable(), listH = r.h - 14 - (gc ? 28 : 0);
   const off = scroll(c, 'ach', r.x - 2, r.y + 12, r.w + 4, listH, ACHS.length * 30);
   ACHS.forEach((a, i) => {
     const y = r.y + 12 + i * 30 - off, done = achDone(a.id);
@@ -609,6 +610,7 @@ M.ach = (c) => {
     text(c, `+${a.p * 3}`, r.x + r.w - 4, y + 4, { align: 'r', color: done ? PAL.gras4 : PAL.pap4 });
   });
   endScroll(c);
+  if (gc) button(c, r.x + 20, r.y + r.h - 24, r.w - 40, 22, 'Game Center', async () => { const res = await gcShow(); if (res === 'login') say1(L(['Sign in to Game Center in Settings.', 'Logga in i Game Center under Inställningar.']), 'bad'); }, { kind: 'teal', icon: 'medal' });
 };
 
 // ---------- Frostlyktefesten (händelsen som lanserar 1.1) ----------

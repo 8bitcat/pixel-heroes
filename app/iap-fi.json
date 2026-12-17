@@ -1,0 +1,9 @@
+{
+  "hastar": ["Kotiinpaluukäärö", "Kaikki kotimatkalla olevat ryhmät palaavat"],
+  "startgille": ["Aloituspaketti", "Veijari, ryhmäpaikka, 3 juomaa, 500 kultaa"],
+  "bord3": ["Kolmas viiri", "Yksi ryhmä lisää matkalle, pysyvästi"],
+  "askkarta": ["Tuhkaerämaan kartta", "Avaa Tuhkaerämaan ja tuo Berserkin heti"],
+  "guldnyckel": ["Sankarin kruunu", "Kaikki alueet ja luokat, tupla kulta"],
+  "frostkarta": ["Taivaskartta", "Avaa Taivasrauniot ja tuo Taivasbardin heti"],
+  "lyktpaket": ["Lyhtypaketti", "Tähtiyö-viiri, lumipöllö ja 300 kultaa"]
+}
