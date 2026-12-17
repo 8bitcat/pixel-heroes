@@ -144,7 +144,8 @@ function vis(B) {
     for (const u of B.units) VIS.u[u.id] = { hp: u.hp, mp: u.mp, ko: u.ko, a: 1, lunge: 0, pose: 0, hurt: 0, appear: 0 };
     VIS.banner = { s: B.waves.length > 1 ? L(['Wave {0}/{1}', 'Våg {0}/{1}'], 1, B.waves.length) : L(['Battle!', 'Strid!']), t: 0 };
   }
-  for (const u of B.units) if (!VIS.u[u.id]) VIS.u[u.id] = { hp: u.hp, mp: u.mp, ko: false, a: 0, lunge: 0, pose: 0, hurt: 0, appear: 1 };
+  // en ny våg syns inte förrän bannern har kommit (händelsen 'wave' nedan låter den gå in)
+  for (const u of B.units) if (!VIS.u[u.id]) VIS.u[u.id] = { hp: u.hp, mp: u.mp, ko: false, a: 0, lunge: 0, pose: 0, hurt: 0, appear: u.side === 'm' ? 0 : 1, wait: u.side === 'm' };
   return VIS;
 }
 // en handlings händelser blir en tidslinje
@@ -203,8 +204,8 @@ function playEvents(B, evs, w, snap = B.units) {
       at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); Vs.nums.push({ x: cx, y: cy - 18, s: (e.n > 0 ? '+' : '') + e.n + ' ' + L(['gold', 'guld']), col: PAL.gul0, t: 0, small: true }); play('coins', 0.4); });
     } else if (e.e === 'wave') {
       t += 0.4;
-      at(t, () => { Vs.banner = { s: e.boss ? L(['A boss appears!', 'En boss dyker upp!']) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], e.n, B.waves.length), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6); for (const u of B.units) if (u.side === 'm') { Vs.u[u.id] = { hp: u.hp, mp: 0, ko: false, a: 0, lunge: 0, pose: 0, hurt: 0, appear: 1 }; } });
-      t += 0.8;
+      at(t, () => { Vs.banner = { s: e.boss ? L(['A boss appears!', 'En boss dyker upp!']) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], e.n, B.waves.length), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6); for (const u of B.units) if (u.side === 'm') { Vs.u[u.id] = { hp: u.hp, mp: 0, ko: false, a: 1, lunge: 0, pose: 0, hurt: 0, appear: 0, enter: 1, delay: 0.45 + u.slot * 0.08 }; } });
+      t += 1.3;   // bannern först, sedan går monstren in från vänster (rapporten a1)
     } else if (e.e === 'win' || e.e === 'lose' || e.e === 'flee') {
       t += 0.3;
       at(t, () => { Vs.end = e.e; Vs.endT = 0; play(e.e === 'win' ? 'success' : 'fail', 0.8); });
@@ -251,7 +252,7 @@ export function drawBattle(c, dt) {
   while (Vs.q.length && Vs.q[0].t <= Vs.t) Vs.q.shift().fn();
   Vs.q.sort((a, b) => a.t - b.t);
   Vs.busy = Math.max(0, Vs.busy - dt);
-  for (const k in Vs.u) { const vu = Vs.u[k]; if (vu.hurt > 0) vu.hurt -= dt; if (vu.appear > 0) { vu.appear = Math.max(0, vu.appear - dt * 2); vu.a = 1 - vu.appear; } vu.lt = (vu.lt || 0) + dt; }
+  for (const k in Vs.u) { const vu = Vs.u[k]; if (vu.hurt > 0) vu.hurt -= dt; if (vu.appear > 0) { vu.appear = Math.max(0, vu.appear - dt * 2); vu.a = 1 - vu.appear; } if (vu.delay > 0) vu.delay -= dt; else if (vu.enter > 0) vu.enter = Math.max(0, vu.enter - dt / 0.6); vu.lt = (vu.lt || 0) + dt; }
   Vs.fx = Vs.fx.filter((f) => (f.t += dt) < 0.6);
   Vs.nums = Vs.nums.filter((n) => (n.t += dt) < 1.1);
   if (Vs.banner) { Vs.banner.t += dt; if (Vs.banner.t > 1.4) Vs.banner = null; }
@@ -317,10 +318,12 @@ export function drawBattle(c, dt) {
       if (mine) { const ny = fy - 50 + Math.round(Math.sin(G.t * 6) * 1.5); for (let k = 0; k < 4; k++) { rect(c, fx - 4 + k, ny + k, 9 - k * 2, 1, PAL.gul0); rect(c, fx - 5 + k, ny + k, 1, 1, PAL.kontur); rect(c, fx + 4 - k, ny + k, 1, 1, PAL.kontur); } rect(c, fx - 5, ny - 1, 11, 1, PAL.kontur); }
       if (pickList.includes(u.id)) { arrow(c, fx, fy - 42); hit(fx - 14, fy - 40, 28, 42, () => pickTarget(B, u.id, w)); G.rects['tgt' + pickList.indexOf(u.id)] = { x: fx - 14, y: fy - 40, w: 28, h: 42 }; }
     } else {
+      if (vu.wait || vu.delay > 0) continue;
+      fx -= Math.round((vu.enter || 0) ** 2 * 90);   // går in från vänster
       const s = monSize(u.type), fly = monFly(u.type) ? 12 + Math.round(Math.sin(G.t * 4 + u.slot) * 2) : 0;
       const lunge = vu.lunge ? Math.round(Math.sin(Math.min(1, (vu.lt || 0) / 0.45) * Math.PI) * 12) : 0;
       shadow(c, fx, fy, Math.max(5, s.w / 3), u.boss ? 3 : 1);
-      const im = monSpr(u.type, Math.floor(G.t * 2.5 + u.slot) % 2);
+      const im = monSpr(u.type, Math.floor(G.t * (vu.enter > 0 ? 9 : 2.5) + u.slot) % 2);
       c.save();
       let a = vu.a ?? 1;
       if (vu.ko) a *= Math.max(0, 1 - (vu.koT || 0) / 0.6);
