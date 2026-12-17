@@ -1,7 +1,7 @@
-# Bramblegate Guild – servern
+# Pixel Heroes: Guild Battles – servern
 
-`https://bramblegate.8bitcat.io` (även `https://bramblegate.pixelcity-kbk-push.workers.dev`) · Cloudflare Worker
-`bramblegate` + en SQLite-Durable Object (`Hub`). Ingen cron (`crons = []`): kom tillbaka-pushen körs av hubbens
+`https://pixelheroes.8bitcat.io` (även `https://pixelheroes.pixelcity-kbk-push.workers.dev`) · Cloudflare Worker
+`pixelheroes` + en SQLite-Durable Object (`Hub`). Ingen cron (`crons = []`): kom tillbaka-pushen körs av hubbens
 **larm** varje timme. Gratisnivån, ingen kostnad. Koden: [src/index.js](src/index.js). Klienten: [../js/vanner.js](../js/vanner.js).
 
 Servern gör fyra saker: kompisar via sexsiffrig kod, dagens hemkomna grupper (så att kompisar kan jämföra), låna ut
@@ -10,7 +10,7 @@ ingen inloggning, inga namn som spelaren skriver själv.
 
 ## Kontraktet
 
-JSON in och ut. CORS släpper in `capacitor://localhost`, `https://bramblegate.8bitcat.io` och `http://localhost[:port]`
+JSON in och ut. CORS släpper in `capacitor://localhost`, `https://pixelheroes.8bitcat.io` och `http://localhost[:port]`
 (utveckling). Fel svarar `{ ok:false, fel:'…' }`. Klienten ska tåla att servern inte svarar.
 
 | Väg | In | Ut |
@@ -24,7 +24,7 @@ JSON in och ut. CORS släpper in `capacitor://localhost`, `https://bramblegate.8
 | `POST /tack` | `{ id, kod, guld, klass, namn }` | `{ ok }` eller `{ ok:false, fel }` |
 | `POST /tack/hamta` | `{ id }` | `{ guld, fran:[{ namn, klass, guld, hjalte, t }] }` |
 | `POST /bort` | `{ id }` | `{ ok }` – tar bort allt om installationen |
-| `GET /v/<kod>` | | landningssida med «Open Bramblegate Guild» → `bramblegate://v/<kod>` + App Store-länk (id 6847475240) |
+| `GET /v/<kod>` | | landningssida med «Open Pixel Heroes» → `pixelheroes://v/<kod>` + App Store-länk (id 6848614609) |
 | `GET /handelse` | | `{ id, start, end }` – spelets händelse (Frostlyktefesten), t.ex. `{ "id":"lyktfest-2026", "start":"2026-12-20", "end":"2027-01-10" }` |
 | `GET /` | | 200, en rad text |
 
@@ -70,7 +70,7 @@ JSON in och ut. CORS släpper in `capacitor://localhost`, `https://bramblegate.8
 
 ## Push
 
-Titel «Bramblegate Guild», texten på mottagarens språk (15 språk, se `TEXT` i koden). Pushens data:
+Titel «Pixel Heroes», texten på mottagarens språk (15 språk, se `TEXT` i koden). Pushens data:
 `{ djup: 'dagens' | 'tack', typ: 'van' | 'tack' | 'tillbaka' | 'nyvarld' }`.
 
 - **Kompispush** (vid `/dag`, typ `van`): till kompisar som har pushkod och inte fått hem någon grupp i dag.
@@ -88,7 +88,7 @@ Titel «Bramblegate Guild», texten på mottagarens språk (15 språk, se `TEXT`
   the Frost Lantern Festival has begun.» / «En ny värld är öppen! Frostfjällen väntar bortom norra passet, och
   Frostlyktefesten har börjat.» En gång per spelare (kolumnen `nv`) till den som inte varit inne på 3 dagar (men inom
   60), 17–20 i mottagarens tid, i samma timvarv som kom tillbaka och inom samma 40 anrop. Går först när App Store
-  (itunes lookup, id 6847475240, kollas högst var 6:e timme) visar version 1.1 eller senare. `NY_VARLD_NU=1` slår på
+  (itunes lookup, id 6848614609, kollas högst var 6:e timme) visar version 1.1 eller senare. `NY_VARLD_NU=1` slår på
   den direkt (bara för prov med `wrangler dev`). `POST /test/nyvarld { nyckel, nu, koder:[…] }` torrkör den.
 - Svarar Apple 410, `BadDeviceToken` eller `Unregistered` tas pushkoden bort.
 
@@ -122,13 +122,13 @@ Appen behöver också push på App ID:t, `aps-environment = production` i `App.e
 ## Testa
 
 ```bash
-node server/test.mjs                                    # mot https://bramblegate.8bitcat.io
-QM_SERVER=https://bramblegate.pixelcity-kbk-push.workers.dev node server/test.mjs   # om DNS-cachen inte hittar domänen
+node server/test.mjs                                    # mot https://pixelheroes.8bitcat.io
+QM_SERVER=https://pixelheroes.pixelcity-kbk-push.workers.dev node server/test.mjs   # om DNS-cachen inte hittar domänen
 QM_SERVER=http://127.0.0.1:8787 QM_TEST_NYCKEL=… node server/test.mjs   # mot `npx wrangler dev --var NY_VARLD_NU:1 --var TEST_NYCKEL:…` (eller .dev.vars)
 ```
 
 Testet skapar låtsasinstallationer, provar alla vägar och städar bort dem med `/bort`. Med testnyckeln
-(`C:\Users\palss\.secrets\bramblegate-test.txt`) torrkörs pushen: `POST /dag` och `POST /tack` med `{ nyckel, torr:true }`
+(`C:\Users\palss\.secrets\pixelheroes-test.txt`) torrkörs pushen: `POST /dag` och `POST /tack` med `{ nyckel, torr:true }`
 svarar med vem som skulle fått push och texten. `POST /test/tillbaka { nyckel, nu, koder:[…] }` kör kom
 tillbaka-planen vid tiden `nu` för de uppräknade koderna, `POST /test/texter { nyckel, sprak }` visar alla texter på
 ett språk, `POST /test/larm { nyckel }` visar när larmet går nästa gång, och `POST /test/skicka { nyckel, token }`

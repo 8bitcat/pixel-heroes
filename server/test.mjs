@@ -103,32 +103,32 @@ try {
   check(d6.push?.[0]?.text === 'Die Gilde von Mossy Toad hat heute 2 Gruppen heimgebracht. Deine Auftragstafel wartet!', `sprak 'de-DE' → tysk text: «${d6.push?.[0]?.text}»`);
 
   // ---- låna ut en hjälte: /lana + lanad i /vanner ----
-  check((await post('/lana', { id: A.id, hjalte: { namn: 'Sir Bramble', klass: 'knight', niva: 7 } })).ok, '/lana: A lånar ut riddaren Sir Bramble (nivå 7)');
+  check((await post('/lana', { id: A.id, hjalte: { namn: 'Sir Bramble', klass: 'guardian', niva: 7 } })).ok, '/lana: A lånar ut väktaren Sir Bramble (nivå 7)');
   const la = (await get(`/vanner?id=${B.id}`)).vanner.find((x) => x.kod === A.kod)?.lanad;
-  check(la && la.namn === 'Sir Bramble' && la.klass === 'knight' && la.niva === 7, `/vanner: B ser A:s utlånade hjälte (${JSON.stringify(la)})`);
+  check(la && la.namn === 'Sir Bramble' && la.klass === 'guardian' && la.niva === 7, `/vanner: B ser A:s utlånade hjälte (${JSON.stringify(la)})`);
   check((await get(`/vanner?id=${A.id}`)).vanner.find((x) => x.kod === B.kod)?.lanad === null, '/vanner: lanad = null för den som inte lånar ut');
   check((await post('/lana', { id: A.id, hjalte: { namn: 'Zed', klass: 'wizard', niva: 3 } })).fel === 'hjalte', "/lana med okänd klass → fel:'hjalte'");
-  check((await post('/lana', { id: A.id, hjalte: { namn: 'Zed', klass: 'witch', niva: 51 } })).fel === 'hjalte', "/lana med nivå 51 → fel:'hjalte'");
-  check((await post('/lana', { id: A.id, hjalte: { namn: '', klass: 'witch', niva: 3 } })).fel === 'hjalte', "/lana utan namn → fel:'hjalte'");
+  check((await post('/lana', { id: A.id, hjalte: { namn: 'Zed', klass: 'mage', niva: 51 } })).fel === 'hjalte', "/lana med nivå 51 → fel:'hjalte'");
+  check((await post('/lana', { id: A.id, hjalte: { namn: '', klass: 'mage', niva: 3 } })).fel === 'hjalte', "/lana utan namn → fel:'hjalte'");
   check((await post('/lana', { id: crypto.randomUUID(), hjalte: null })).fel === 'id', "/lana från okänt id → fel:'id'");
-  await post('/lana', { id: B.id, hjalte: { namn: 'Wilhelmina the Patient', klass: 'priest', niva: 50 } });
+  await post('/lana', { id: B.id, hjalte: { namn: 'Wilhelmina the Patient', klass: 'cleric', niva: 50 } });
   const lb = (await get(`/vanner?id=${A.id}`)).vanner.find((x) => x.kod === B.kod)?.lanad;
-  check(lb && lb.namn.length <= 16 && lb.namn === 'Wilhelmina the P' && lb.klass === 'priest' && lb.niva === 50, `långt hjältenamn kortas till 16 tecken («${lb?.namn}»)`);
+  check(lb && lb.namn.length <= 16 && lb.namn === 'Wilhelmina the P' && lb.klass === 'cleric' && lb.niva === 50, `långt hjältenamn kortas till 16 tecken («${lb?.namn}»)`);
   check((await post('/lana', { id: B.id, hjalte: null })).ok && (await get(`/vanner?id=${A.id}`)).vanner.find((x) => x.kod === B.kod)?.lanad === null, '/lana med null tar tillbaka hjälten');
 
   // ---- tackguld: /tack + /tack/hamta ----
-  const t1 = await post('/tack', { id: B.id, kod: A.kod, guld: 120, klass: 'knight', namn: 'Sir Bramble', nyckel, torr: true });
+  const t1 = await post('/tack', { id: B.id, kod: A.kod, guld: 120, klass: 'guardian', namn: 'Sir Bramble', nyckel, torr: true });
   check(t1.ok && t1.guld === 120 && t1.push?.kod === A.kod, '/tack: B tackar A, A (vaken, pushkod) får push');
-  check(t1.push?.text === 'Amber Fox gille lånade din riddare, och du fick 120 guld i tack.', `svensk tacktext till A: «${t1.push?.text}»`);
-  check((await post('/tack', { id: B.id, kod: A.kod, guld: 50, klass: 'knight', namn: 'Sir Bramble', nyckel, torr: true })).fel === 'grans', "samma par inom en timme → fel:'grans'");
-  check((await post('/tack', { id: G.id, kod: A.kod, guld: 50, klass: 'knight', nyckel, torr: true })).fel === 'van', "tack från någon som inte är vän → fel:'van'");
-  check((await post('/tack', { id: A.id, kod: A.kod, guld: 50, klass: 'knight', nyckel, torr: true })).fel === 'egen', "tack till sig själv → fel:'egen'");
-  check((await post('/tack', { id: B.id, kod: '000000', guld: 50, klass: 'knight', nyckel, torr: true })).fel === 'kod', "tack till okänd kod → fel:'kod'");
+  check(t1.push?.text === 'Amber Fox gille lånade din väktare, och du fick 120 guld i tack.', `svensk tacktext till A: «${t1.push?.text}»`);
+  check((await post('/tack', { id: B.id, kod: A.kod, guld: 50, klass: 'guardian', namn: 'Sir Bramble', nyckel, torr: true })).fel === 'grans', "samma par inom en timme → fel:'grans'");
+  check((await post('/tack', { id: G.id, kod: A.kod, guld: 50, klass: 'guardian', nyckel, torr: true })).fel === 'van', "tack från någon som inte är vän → fel:'van'");
+  check((await post('/tack', { id: A.id, kod: A.kod, guld: 50, klass: 'guardian', nyckel, torr: true })).fel === 'egen', "tack till sig själv → fel:'egen'");
+  check((await post('/tack', { id: B.id, kod: '000000', guld: 50, klass: 'guardian', nyckel, torr: true })).fel === 'kod', "tack till okänd kod → fel:'kod'");
   check((await post('/tack', { id: B.id, kod: A.kod, guld: 50, klass: 'wizard', nyckel, torr: true })).fel === 'klass', "tack med okänd klass → fel:'klass'");
-  const t2 = await post('/tack', { id: A.id, kod: C.kod, guld: 80, klass: 'thief', namn: 'Nib', nyckel, torr: true });
+  const t2 = await post('/tack', { id: A.id, kod: C.kod, guld: 80, klass: 'rogue', namn: 'Nib', nyckel, torr: true });
   check(t2.ok && t2.push === null, 'tack till C mitt i natten hos C: ingen push, men guldet sparas');
   const h1 = await post('/tack/hamta', { id: A.id });
-  check(h1.guld === 120 && h1.fran?.length === 1 && h1.fran[0].namn === 'Amber Fox' && h1.fran[0].klass === 'knight' && h1.fran[0].guld === 120 && h1.fran[0].hjalte === 'Sir Bramble', `/tack/hamta: A får 120 guld från Amber Fox (${JSON.stringify(h1.fran)})`);
+  check(h1.guld === 120 && h1.fran?.length === 1 && h1.fran[0].namn === 'Amber Fox' && h1.fran[0].klass === 'guardian' && h1.fran[0].guld === 120 && h1.fran[0].hjalte === 'Sir Bramble', `/tack/hamta: A får 120 guld från Amber Fox (${JSON.stringify(h1.fran)})`);
   const h2 = await post('/tack/hamta', { id: A.id });
   check(h2.guld === 0 && h2.fran.length === 0, '/tack/hamta igen: nollat');
   check((await post('/tack/hamta', { id: C.id })).guld === 80, 'C hämtar sina 80 guld (tackat under natten)');
@@ -138,9 +138,9 @@ try {
   const lantagare = await Promise.all(Array.from({ length: 11 }, (_, i) => ny(`Borrower ${i + 1}`, 'en', TZ_DAG)));
   for (const x of lantagare) await post('/van', { id: x.id, kod: L.kod });
   const tsvar = [];
-  for (const x of lantagare) tsvar.push(await post('/tack', { id: x.id, kod: L.kod, guld: 999, klass: 'smith', namn: 'Ash', nyckel, torr: true }));
+  for (const x of lantagare) tsvar.push(await post('/tack', { id: x.id, kod: L.kod, guld: 999, klass: 'berserker', namn: 'Ash', nyckel, torr: true }));
   check(tsvar[0].guld === 500, `guldet kläms till 500 (fick ${tsvar[0].guld})`);
-  check(tsvar[0].push?.text === "Borrower 1's guild borrowed your Ember Smith, and you got 500 gold as thanks.", `engelsk tacktext: «${tsvar[0].push?.text}»`);
+  check(tsvar[0].push?.text === "Borrower 1's guild borrowed your Berserker, and you got 500 gold as thanks.", `engelsk tacktext: «${tsvar[0].push?.text}»`);
   check(tsvar.slice(0, 10).every((r) => r.ok) && tsvar[10].fel === 'grans', "tio tack per långivare och dygn, det elfte → fel:'grans'");
   const hL = await post('/tack/hamta', { id: L.id });
   check(hL.guld === 5000 && hL.fran.length === 10 && hL.fran[0].namn === 'Borrower 1', `L hämtar 5000 guld från 10 vänner`);
@@ -148,7 +148,7 @@ try {
   // ---- alla 15 språk har texter ----
   const SPRAKEN = ['en', 'sv', 'de', 'fr', 'es', 'it', 'pt', 'nl', 'da', 'nb', 'fi', 'pl', 'tr', 'id', 'ms'];
   const tx = await Promise.all(SPRAKEN.map((s) => post('/test/texter', { nyckel, sprak: s })));
-  check(tx.every((r, i) => r.sprak === SPRAKEN[i] && r.van.length === 3 && r.tack.length === 6 && r.tillbaka && Object.keys(r.klass).length === 6 && !/undefined/.test(JSON.stringify(r))), 'pushtexter och klassnamn finns på alla 15 språk');
+  check(tx.every((r, i) => r.sprak === SPRAKEN[i] && r.van.length === 3 && r.tack.length === 7 && r.tillbaka && Object.keys(r.klass).length === 7 && !/undefined/.test(JSON.stringify(r))), 'pushtexter och klassnamn finns på alla 15 språk');
   check(new Set(tx.map((r) => r.tillbaka)).size === 15, 'kom tillbaka-texten är översatt på alla 15 språk');
   check(new Set(tx.map((r) => r.nyvarld)).size === 15 && tx.every((r) => r.nyvarld && r.nyvarld.length <= 178), 'Frostfjällen-texten är översatt på alla 15 språk (och kort)');
   for (const r of tx) console.log(`     ${r.sprak}: ${r.nyvarld}`);
@@ -178,7 +178,7 @@ try {
   check((await plan(nu + H)).length === 0, 'nyss sedd: ingen kom tillbaka-push');
   check((await plan(kl1730(3) + 5 * H)).length === 0, 'efter 3 dagar men 22:30 hos mottagaren: ingen push');
   const p3 = await plan(kl1730(3));
-  check(p3.length === 1 && p3[0].kod === F.kod && p3[0].steg === 1 && p3[0].text === 'Nya lappar sitter på uppdragstavlan, och din riddare har somnat i salen. Kom tillbaka!', `efter 3 dagar, 17:30: en push till F på svenska («${p3[0]?.text}»)`);
+  check(p3.length === 1 && p3[0].kod === F.kod && p3[0].steg === 1 && p3[0].text === 'Nya lappar sitter på uppdragstavlan, och din väktare har somnat i salen. Kom tillbaka!', `efter 3 dagar, 17:30: en push till F på svenska («${p3[0]?.text}»)`);
   check((await plan(kl1730(4))).length === 0, 'dagen efter: ingen ny push');
   const p7 = await plan(kl1730(7));
   check(p7.length === 1 && p7[0].kod === F.kod && p7[0].steg === 2, 'efter 7 dagar: den andra pushen');

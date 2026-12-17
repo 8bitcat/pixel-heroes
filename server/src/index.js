@@ -49,35 +49,35 @@ function sprakRen(v) {
   if (s === 'in') return 'id';
   return SPRAK.includes(s) ? s : 'en';
 }
-const KLASSER = ['knight', 'witch', 'thief', 'archer', 'priest', 'smith'];
+const KLASSER = ['guardian', 'mage', 'cleric', 'rogue', 'ranger', 'berserker', 'bard'];   // samma nycklar som CLASSES i js/data.js
 // klassnamnen, som de står mitt i en mening
 const KLASS = {
-  en: { knight: 'Knight', witch: 'Witch', thief: 'Thief', archer: 'Archer', priest: 'Tide Priest', smith: 'Ember Smith' },
-  sv: { knight: 'riddare', witch: 'häxa', thief: 'tjuv', archer: 'bågskytt', priest: 'tidvattenspräst', smith: 'glödsmed' },
-  de: { knight: 'Ritter', witch: 'Hexe', thief: 'Dieb', archer: 'Bogenschütze', priest: 'Gezeitenpriester', smith: 'Glutschmied' },
-  fr: { knight: 'chevalier', witch: 'sorcière', thief: 'voleur', archer: 'archer', priest: 'prêtre des marées', smith: 'forgeron des braises' },
-  es: { knight: 'caballero', witch: 'bruja', thief: 'ladrón', archer: 'arquero', priest: 'sacerdote de las mareas', smith: 'herrero de brasas' },
-  it: { knight: 'cavaliere', witch: 'strega', thief: 'ladro', archer: 'arciere', priest: 'sacerdote delle maree', smith: 'fabbro delle braci' },
-  pt: { knight: 'cavaleiro', witch: 'bruxa', thief: 'ladrão', archer: 'arqueiro', priest: 'sacerdote das marés', smith: 'ferreiro das brasas' },
-  nl: { knight: 'ridder', witch: 'heks', thief: 'dief', archer: 'boogschutter', priest: 'getijdenpriester', smith: 'gloedsmid' },
-  da: { knight: 'ridder', witch: 'heks', thief: 'tyv', archer: 'bueskytte', priest: 'tidevandspræst', smith: 'glødsmed' },
-  nb: { knight: 'ridder', witch: 'heks', thief: 'tyv', archer: 'bueskytter', priest: 'tidevannsprest', smith: 'glødsmed' },
-  fi: { knight: 'ritari', witch: 'noita', thief: 'varas', archer: 'jousiampuja', priest: 'vuorovesipappi', smith: 'hiillosseppä' },
-  pl: { knight: 'rycerz', witch: 'wiedźma', thief: 'złodziej', archer: 'łucznik', priest: 'kapłan pływów', smith: 'kowal żaru' },
-  tr: { knight: 'şövalye', witch: 'cadı', thief: 'hırsız', archer: 'okçu', priest: 'gelgit rahibi', smith: 'kor demircisi' },
-  id: { knight: 'ksatria', witch: 'penyihir', thief: 'pencuri', archer: 'pemanah', priest: 'pendeta pasang surut', smith: 'pandai besi bara' },
-  ms: { knight: 'kesatria', witch: 'ahli sihir', thief: 'pencuri', archer: 'pemanah', priest: 'paderi pasang surut', smith: 'tukang besi bara' },
+  en: { guardian: 'Guardian', mage: 'Spark Mage', cleric: 'Cleric', rogue: 'Rogue', ranger: 'Ranger', berserker: 'Berserker', bard: 'Sky Bard' },
+  sv: { guardian: 'väktare', mage: 'gnistmagiker', cleric: 'präst', rogue: 'skälm', ranger: 'jägare', berserker: 'bärsärk', bard: 'himlabarde' },
+  de: { guardian: 'Wächter', mage: 'Funkenmagier', cleric: 'Kleriker', rogue: 'Schurke', ranger: 'Waldläufer', berserker: 'Berserker', bard: 'Himmelsbarde' },
+  fr: { guardian: 'gardien', mage: 'mage des étincelles', cleric: 'clerc', rogue: 'roublard', ranger: 'rôdeur', berserker: 'berserker', bard: 'barde céleste' },
+  es: { guardian: 'guardián', mage: 'mago de chispas', cleric: 'clérigo', rogue: 'pícaro', ranger: 'explorador', berserker: 'berserker', bard: 'bardo celeste' },
+  it: { guardian: 'guardiano', mage: 'mago delle scintille', cleric: 'chierico', rogue: 'furfante', ranger: 'ramingo', berserker: 'berserker', bard: 'bardo celeste' },
+  pt: { guardian: 'guardião', mage: 'mago das faíscas', cleric: 'clérigo', rogue: 'ladino', ranger: 'patrulheiro', berserker: 'berserker', bard: 'bardo celeste' },
+  nl: { guardian: 'wachter', mage: 'vonkenmagiër', cleric: 'geestelijke', rogue: 'schurk', ranger: 'woudloper', berserker: 'berserker', bard: 'hemelbard' },
+  da: { guardian: 'vogter', mage: 'gnistmagiker', cleric: 'præst', rogue: 'skælm', ranger: 'jæger', berserker: 'bersærk', bard: 'himmelbarde' },
+  nb: { guardian: 'vokter', mage: 'gnistmagiker', cleric: 'prest', rogue: 'skjelm', ranger: 'jeger', berserker: 'bersærk', bard: 'himmelbarde' },
+  fi: { guardian: 'vartija', mage: 'kipinämaagi', cleric: 'pappi', rogue: 'veijari', ranger: 'samooja', berserker: 'berserkki', bard: 'taivasbardi' },
+  pl: { guardian: 'strażnik', mage: 'mag iskier', cleric: 'kleryk', rogue: 'łotrzyk', ranger: 'tropiciel', berserker: 'berserker', bard: 'niebiański bard' },
+  tr: { guardian: 'muhafız', mage: 'kıvılcım büyücüsü', cleric: 'rahip', rogue: 'düzenbaz', ranger: 'korucu', berserker: 'berserker', bard: 'gök ozanı' },
+  id: { guardian: 'penjaga', mage: 'penyihir percikan', cleric: 'pendeta', rogue: 'pencuri', ranger: 'penjelajah', berserker: 'berserker', bard: 'penyair langit' },
+  ms: { guardian: 'penjaga', mage: 'ahli sihir percikan', cleric: 'paderi', rogue: 'penyangak', ranger: 'peninjau', berserker: 'berserker', bard: 'penyair langit' },
 };
 // «din <klass>» som objekt, där grammatiken kräver egen böjning (övriga språk använder KLASS rakt in)
 const DIN = {
-  de: { knight: 'deinen Ritter', witch: 'deine Hexe', thief: 'deinen Dieb', archer: 'deinen Bogenschützen', priest: 'deinen Gezeitenpriester', smith: 'deinen Glutschmied' },
-  fr: { knight: 'ton chevalier', witch: 'ta sorcière', thief: 'ton voleur', archer: 'ton archer', priest: 'ton prêtre des marées', smith: 'ton forgeron des braises' },
-  it: { knight: 'il tuo cavaliere', witch: 'la tua strega', thief: 'il tuo ladro', archer: 'il tuo arciere', priest: 'il tuo sacerdote delle maree', smith: 'il tuo fabbro delle braci' },
-  pt: { knight: 'seu cavaleiro', witch: 'sua bruxa', thief: 'seu ladrão', archer: 'seu arqueiro', priest: 'seu sacerdote das marés', smith: 'seu ferreiro das brasas' },
-  nb: { knight: 'ridderen din', witch: 'heksa di', thief: 'tyven din', archer: 'bueskytteren din', priest: 'tidevannspresten din', smith: 'glødsmeden din' },
-  fi: { knight: 'ritarisi', witch: 'noitasi', thief: 'varkaasi', archer: 'jousiampujasi', priest: 'vuorovesipappisi', smith: 'hiillosseppäsi' },
-  pl: { knight: 'twojego rycerza', witch: 'twoją wiedźmę', thief: 'twojego złodzieja', archer: 'twojego łucznika', priest: 'twojego kapłana pływów', smith: 'twojego kowala żaru' },
-  tr: { knight: 'şövalyeni', witch: 'cadını', thief: 'hırsızını', archer: 'okçunu', priest: 'gelgit rahibini', smith: 'kor demircini' },
+  de: { guardian: 'deinen Wächter', mage: 'deinen Funkenmagier', cleric: 'deinen Kleriker', rogue: 'deinen Schurken', ranger: 'deinen Waldläufer', berserker: 'deinen Berserker', bard: 'deinen Himmelsbarden' },
+  fr: { guardian: 'ton gardien', mage: 'ton mage des étincelles', cleric: 'ton clerc', rogue: 'ton roublard', ranger: 'ton rôdeur', berserker: 'ton berserker', bard: 'ton barde céleste' },
+  it: { guardian: 'il tuo guardiano', mage: 'il tuo mago delle scintille', cleric: 'il tuo chierico', rogue: 'il tuo furfante', ranger: 'il tuo ramingo', berserker: 'il tuo berserker', bard: 'il tuo bardo celeste' },
+  pt: { guardian: 'seu guardião', mage: 'seu mago das faíscas', cleric: 'seu clérigo', rogue: 'seu ladino', ranger: 'seu patrulheiro', berserker: 'seu berserker', bard: 'seu bardo celeste' },
+  nb: { guardian: 'vokteren din', mage: 'gnistmagikeren din', cleric: 'presten din', rogue: 'skjelmen din', ranger: 'jegeren din', berserker: 'bersærken din', bard: 'himmelbarden din' },
+  fi: { guardian: 'vartijasi', mage: 'kipinämaagisi', cleric: 'pappisi', rogue: 'veijarisi', ranger: 'samoojasi', berserker: 'berserkkisi', bard: 'taivasbardisi' },
+  pl: { guardian: 'twojego strażnika', mage: 'twojego maga iskier', cleric: 'twojego kleryka', rogue: 'twojego łotrzyka', ranger: 'twojego tropiciela', berserker: 'twojego berserkera', bard: 'twojego niebiańskiego barda' },
+  tr: { guardian: 'muhafızını', mage: 'kıvılcım büyücünü', cleric: 'rahibini', rogue: 'düzenbazını', ranger: 'korucunu', berserker: 'berserkerini', bard: 'gök ozanını' },
 };
 // genitiv i svenska och danska: «Ellas», «Mats» / «Mats'»
 const gen = (n, apo) => (/[sxz]$/i.test(n) ? n + apo : n + 's');
@@ -125,21 +125,21 @@ const TEXT = {
   },
   // kom tillbaka (efter 3, 7 och 14 dagar utan spel)
   tillbaka: {
-    en: () => 'New notes are pinned to the quest board, and your knight is asleep in the hall. Come back!',
-    sv: () => 'Nya lappar sitter på uppdragstavlan, och din riddare har somnat i salen. Kom tillbaka!',
-    de: () => 'Neue Zettel hängen an der Auftragstafel, und dein Ritter schläft in der Halle. Komm zurück!',
-    fr: () => 'De nouvelles notes sont épinglées au tableau des quêtes, et ton chevalier dort dans la grande salle. Reviens vite !',
-    es: () => 'Hay notas nuevas en el tablón de misiones y tu caballero se ha dormido en el salón. ¡Vuelve!',
-    it: () => 'Ci sono nuovi biglietti sulla bacheca delle missioni e il tuo cavaliere dorme nella sala. Torna da noi!',
-    pt: () => 'Há novos bilhetes no quadro de missões, e seu cavaleiro adormeceu no salão. Volte logo!',
-    nl: () => 'Er hangen nieuwe briefjes op het opdrachtenbord, en je ridder slaapt in de zaal. Kom terug!',
-    da: () => 'Der hænger nye sedler på opgavetavlen, og din ridder sover i hallen. Kom tilbage!',
-    nb: () => 'Det henger nye lapper på oppdragstavla, og ridderen din sover i hallen. Kom tilbake!',
-    fi: () => 'Tehtävätaululla on uusia lappuja, ja ritarisi nukkuu salissa. Tule takaisin!',
-    pl: () => 'Na tablicy zleceń wiszą nowe kartki, a twój rycerz zasnął w sali. Wróć do nas!',
-    tr: () => 'Görev panosuna yeni notlar asıldı ve şövalyen salonda uyuyor. Geri dön!',
-    id: () => 'Ada catatan baru di papan misi, dan ksatriamu tertidur di aula. Ayo kembali!',
-    ms: () => 'Ada nota baharu di papan misi, dan kesatria anda tertidur di dewan. Kembalilah!',
+    en: () => 'New notes are pinned to the quest board, and your guardian is asleep in the hall. Come back!',
+    sv: () => 'Nya lappar sitter på uppdragstavlan, och din väktare har somnat i salen. Kom tillbaka!',
+    de: () => 'Neue Zettel hängen an der Auftragstafel, und dein Wächter schläft in der Halle. Komm zurück!',
+    fr: () => 'De nouvelles notes sont épinglées au tableau des quêtes, et ton gardien dort dans la grande salle. Reviens vite !',
+    es: () => 'Hay notas nuevas en el tablón de misiones y tu guardián se ha dormido en el salón. ¡Vuelve!',
+    it: () => 'Ci sono nuovi biglietti sulla bacheca delle missioni e il tuo guardiano dorme nella sala. Torna da noi!',
+    pt: () => 'Há novos bilhetes no quadro de missões, e seu guardião adormeceu no salão. Volte logo!',
+    nl: () => 'Er hangen nieuwe briefjes op het opdrachtenbord, en je wachter slaapt in de zaal. Kom terug!',
+    da: () => 'Der hænger nye sedler på opgavetavlen, og din vogter sover i hallen. Kom tilbage!',
+    nb: () => 'Det henger nye lapper på oppdragstavla, og vokteren din sover i hallen. Kom tilbake!',
+    fi: () => 'Tehtävätaululla on uusia lappuja, ja vartijasi nukkuu salissa. Tule takaisin!',
+    pl: () => 'Na tablicy zleceń wiszą nowe kartki, a twój strażnik zasnął w sali. Wróć do nas!',
+    tr: () => 'Görev panosuna yeni notlar asıldı ve muhafızın salonda uyuyor. Geri dön!',
+    id: () => 'Ada catatan baru di papan misi, dan penjagamu tertidur di aula. Ayo kembali!',
+    ms: () => 'Ada nota baharu di papan misi, dan penjaga anda tertidur di dewan. Kembalilah!',
   },
   // utbyggnaden 1.1 (Frostfjällen + Frostlyktefesten): en gång till spelare som slutat, när 1.1 ligger i App Store.
   // Ortnamnen som i asc/asc-gamecenter.mjs.
@@ -162,7 +162,7 @@ const TEXT = {
   },
 };
 // «Ny värld öppen»-pushen går ut först när App Store visar version NY_VARLD eller senare (kollas högst var 6:e timme)
-const NY_VARLD = '1.1';
+const NY_VARLD = '99.0';   // Pixel Heroes 1.0: ingen ny värld än; texten byts och siffran sätts när en utbyggnad släpps
 let butik = { t: 0, ute: false };
 const verNr = (v) => String(v || '0').split('.').map((x) => +x || 0);
 const minst = (v, m) => { const a = verNr(v), b = verNr(m); for (let i = 0; i < 3; i++) { if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); } return true; };
@@ -294,12 +294,12 @@ async function tillbaka(env, nu, hub = hubOf(env)) {
 function landning(kod) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-itunes-app" content="app-id=${APP_ID}"><meta name="robots" content="noindex"><title>Pixel Heroes</title>
-<style>html,body{height:100%;margin:0}body{background:#2a1d2e;color:#efd9a7;font:17px/1.5 Georgia,'Times New Roman',serif;display:flex;align-items:center;justify-content:center;text-align:center}
+<style>html,body{height:100%;margin:0}body{background:#1c2240;color:#efd9a7;font:17px/1.5 Georgia,'Times New Roman',serif;display:flex;align-items:center;justify-content:center;text-align:center}
 main{padding:32px 24px;max-width:360px}h1{font-size:28px;margin:0 0 8px;letter-spacing:.5px}p{margin:0 0 20px;color:#d8c49a}
 .kod{font:700 34px/1 ui-monospace,Menlo,monospace;letter-spacing:6px;color:#d9532b;margin:0 0 28px}
 a.knapp{display:block;background:#d9532b;color:#fff8ec;text-decoration:none;font-weight:700;padding:15px 20px;border-radius:12px;margin:0 0 18px}
 a.lank{color:#4f9d9a;font-size:15px}</style></head><body><main>
-<h1>Pixel Heroes</h1><p>A friend wants you at the adventurers' guild in Bramblegate. Lend each other heroes and share the loot!</p>
+<h1>Pixel Heroes</h1><p>A friend wants you at the adventurers' guild in Lanternfall. Lend each other heroes and fight side by side!</p>
 <div class="kod">${kod}</div>
 <a class="knapp" href="pixelheroes://v/${kod}">Open Pixel Heroes</a>
 <a class="lank" href="${APPSTORE}">Don't have the game? Get it on the App Store</a>

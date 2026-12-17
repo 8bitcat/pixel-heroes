@@ -20,3 +20,4 @@
 - 17 dec: Klasserna bär bara sina sorter (väktare: klinga och tung rustning, magiker och präst: stav och kåpa osv.). Utrustningen syns på figuren och ändrar värdena i striden.
 - 17 dec: Spara under striden: hela striden ligger i S.battle och sparas efter varje handling, så appen kan stängas mitt i och startar i striden igen.
 - 2026-12-17: Game Center tas bort ur 1.0 (rättighet, plugin och knapp). Prestationerna finns kvar i spelet. Game Center kräver att prestationer och topplistor skapas i App Store Connect först, och det kan komma i en senare version. Versionen sätts till 1.0.0.
+- 2026-12-17: Servern använder spelets sju klassnycklar (guardian … bard) med klassnamn på 15 språk. Kom tillbaka-pushen nämner väktaren. «Ny värld»-pushen är avstängd (NY_VARLD 99.0) tills en utbyggnad finns. Lyktfesten 20 dec–10 jan behålls som lanseringshändelse, eftersom staden heter Lanternfall.
