@@ -19,3 +19,4 @@
 - 17 dec: Auto-knappen finns från början och kommer ihåg valet. Den gör en enkel men vettig taktik (helar, skyddar, slår på svaga punkter), så spelare som bara vill se striden kan det.
 - 17 dec: Klasserna bär bara sina sorter (väktare: klinga och tung rustning, magiker och präst: stav och kåpa osv.). Utrustningen syns på figuren och ändrar värdena i striden.
 - 17 dec: Spara under striden: hela striden ligger i S.battle och sparas efter varje handling, så appen kan stängas mitt i och startar i striden igen.
+- 2026-12-17: Game Center tas bort ur 1.0 (rättighet, plugin och knapp). Prestationerna finns kvar i spelet. Game Center kräver att prestationer och topplistor skapas i App Store Connect först, och det kan komma i en senare version. Versionen sätts till 1.0.0.

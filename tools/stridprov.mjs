@@ -44,7 +44,8 @@ await pg.waitForTimeout(900); await shot('efter-anfall');
 for (let k = 0; k < 40; k++) { const r = await ev(() => { const B = window.__sh.S.battle; const u = B && B.units.find((x) => x.id === B.cur); return u?.side === 'h' && window.__sh.G.rects.cmd1; }); if (r) break; await pg.waitForTimeout(250); }
 await tapR('cmd1'); await shot('fardigheter');
 await tapR('skill0'); await pg.waitForTimeout(250); await shot('fardighet-mal');
-await tapR('tgt0'); await pg.waitForTimeout(1200); await shot('efter-fardighet');
+if (await ev(() => !!window.__sh.G.rects.tgt0)) await tapR('tgt0');   // färdigheter på sig själv/alla behöver inget mål
+await pg.waitForTimeout(1200); await shot('efter-fardighet');
 // resten automatiskt
 await tapR('auto');
 for (let k = 0; k < 160; k++) { const over = await ev(() => !window.__sh.S.battle || window.__sh.S.battle.over); if (over) break; await pg.waitForTimeout(250); if (k === 20) await shot('auto'); }

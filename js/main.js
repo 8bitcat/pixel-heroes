@@ -10,7 +10,6 @@ import {
 } from './state.js';
 import { CLASSES, BARKS, ACHS, DAILY, FROST, QUESTS } from './data.js';
 import { checkAch } from './mal.js';
-import { gcStart, gcCheck } from './gamecenter.js';
 import { drawScreen, productName } from './screens.js';
 import * as ST from './state.js';
 import { drawModal, drawTips, tipStep } from './modals.js';
@@ -142,7 +141,7 @@ function drainNews() {
     const got = checkAch();
     if (got.length === 1) { const a = ACHS.find((x) => x.id === got[0].id); play('levelup', 0.7); say1(L(['Achievement: {0} (+{1} gold)', 'Prestation: {0} (+{1} guld)'], L(a.n), got[0].gold)); }
     else if (got.length > 1) { play('levelup', 0.7); say1(L(['{0} achievements! +{1} gold', '{0} prestationer! +{1} guld'], got.length, got.reduce((t, g) => t + g.gold, 0))); }
-    if (got.length) { got.forEach((g) => G.st8('prestation_' + g.id)); gcCheck(); }
+    if (got.length) { got.forEach((g) => G.st8('prestation_' + g.id)); }
   }
 }
 G.drainNews = drainNews;
@@ -173,10 +172,8 @@ function boot() {
   startShop((k) => { if (k) G.onBought(k); });
   startNotify((djup) => { if (G.modal !== 'result') G.go(djup === 'vanner' || djup === 'tack' ? 'friends' : 'guild'); if (djup === 'tack') thanks(); });
   if (isNew) G.st8('intro_start');
-  // 1.1: «Nytt i Bramblegate» en gång för den som spelat förut; nya spelare får guiden i stället
   if (S.news !== '1.0') { S.news = '1.0'; persist(); }
   if (S.battle) G.go('battle');   // appen stängdes mitt i en strid: fortsätt där den var
-  gcStart();
   // händelsens datum kan styras från servern (grundregel G4)
   fetch(SERVER + '/handelse', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setFestDates(j); }).catch(() => {});
   if (festActive()) G.st8('fest_aktiv');

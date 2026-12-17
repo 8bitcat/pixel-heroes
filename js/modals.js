@@ -18,7 +18,6 @@ import {
   dailyList, festActive, festDaysLeft, festNote, festGiftReady, takeFestGift, bannerOwned, petOwned, banner, pet, setBanner, setPet, curioCount, topRegion,
 } from './state.js';
 import { achDone, achCount, seeAch } from './mal.js';
-import { gcAvailable, gcShow } from './gamecenter.js';
 import { fmtTime, fmtMin, fmtN, fit, qTitle, clsName, regName, stars, heroFrame, productName, productDesc, doBuy, friends, openQuest, newBadge } from './screens.js';
 import { priceText, restore, hasProduct } from './shop.js';
 import { notisOn, setNotis, askOnce, declineAsk } from './notify.js';
@@ -594,12 +593,12 @@ M.decor = (c) => {
   else button(c, r.x + 30, r.y + r.h - 24, r.w - 60, 22, 'OK', close, { kind: 'go' });
 };
 
-// ---------- prestationer (+ Game Center) ----------
+// ---------- prestationer (Game Center kommer i en senare version) ----------
 M.ach = (c) => {
   seeAch();
   const r = modal(c, 226, 340, L(['Achievements', 'Prestationer']), close);
   text(c, L(['{0} of {1}', '{0} av {1}'], achCount(), ACHS.length), r.x + r.w / 2, r.y + 1, { align: 'c', color: PAL.ink2 });
-  const gc = gcAvailable(), listH = r.h - 14 - (gc ? 28 : 0);
+  const listH = r.h - 14;
   const off = scroll(c, 'ach', r.x - 2, r.y + 12, r.w + 4, listH, ACHS.length * 30);
   ACHS.forEach((a, i) => {
     const y = r.y + 12 + i * 30 - off, done = achDone(a.id);
@@ -610,7 +609,6 @@ M.ach = (c) => {
     text(c, `+${a.p * 3}`, r.x + r.w - 4, y + 4, { align: 'r', color: done ? PAL.gras4 : PAL.pap4 });
   });
   endScroll(c);
-  if (gc) button(c, r.x + 20, r.y + r.h - 24, r.w - 40, 22, 'Game Center', async () => { const res = await gcShow(); if (res === 'login') say1(L(['Sign in to Game Center in Settings.', 'Logga in i Game Center under Inställningar.']), 'bad'); }, { kind: 'teal', icon: 'medal' });
 };
 
 // ---------- Frostlyktefesten (händelsen som lanserar 1.1) ----------
@@ -628,20 +626,6 @@ M.fest = (c) => {
   button(c, r.x + 20, r.y + r.h - 24, r.w - 40, 22, festGiftReady() ? L(['Open the festival gift', 'Öppna festgåvan']) : L(['Gift opened today', 'Gåvan öppnad i dag']), () => { const g = takeFestGift(); if (g) { play('gift'); say1(L(['+{0} gold and a potion!', '+{0} guld och en dryck!'], g.gold)); G.st8('festgava'); } }, { kind: 'go', icon: 'gift', disabled: !festGiftReady(), onDisabled: () => say1(L(['Come back tomorrow.', 'Kom tillbaka i morgon.'])) });
 };
 
-// ---------- nytt i 1.1 (visas en gång efter uppdateringen) ----------
-M.news = (c) => {
-  const r = modal(c, 224, 300, L(['New in Bramblegate', 'Nytt i Bramblegate']), close, 'gold');
-  const rows = [
-    ['snow', L(['Frostfell: a new world beyond the northern pass, with 12 quests and two new week tales.', 'Frostfjällen: en ny värld bortom norra passet, med 12 uppdrag och två nya veckosagor.'])],
-    ['harp', L(['The Rune Skald, yetis, snowmen, frost wyrms and frost gear.', 'Runskalden, jetier, snögubbar, frostdrakar och frostutrustning.'])],
-    ['curio', L(['The Curio Shelf, banners and pets for the hall.', 'Kuriosahyllan, fanor och husdjur till salen.'])],
-    ['tasks', L(['Daily tasks and 16 achievements in Game Center.', 'Dagens uppgifter och 16 prestationer i Game Center.'])],
-    ['lantern', L(['The Frost Lantern Festival, from December 20 to January 10.', 'Frostlyktefesten, från 20 december till 10 januari.'])],
-  ];
-  let y = r.y + 2;
-  for (const [ic, t] of rows) { A.icon(c, ic, r.x, y); const n = para(c, t, r.x + 20, y + 1, r.w - 20, { color: PAL.ink }); y += Math.max(18, n * LINE + 6); }
-  button(c, r.x + 20, r.y + r.h - 24, r.w - 40, 22, L(['To Frostfell!', 'Till Frostfjällen!']), () => { G.close(); G.mapPage = 'frost'; G.go('map'); }, { kind: 'go', icon: 'snow' });
-};
 
 // ---------- guiden första gången (grundregel 1c: spelaren gör för att komma vidare) ----------
 // Varje steg pekar på en riktig knapp. Resten av skärmen tonas ner och tar inte emot tryck; guiden går vidare först när
