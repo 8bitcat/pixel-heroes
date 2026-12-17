@@ -9,7 +9,7 @@ export const MW = 288;
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 const wrap3 = (fn) => { for (const o of [-MW, 0, MW]) fn(o); };
 const GRON = [0xa4b660, 0x86a04e, 0x6c8a40, 0x567436, 0x435e30, 0x334a2a];        // gräset, ljus → mörk
-const JORD = [0xa88a5c, 0x8c6e46, 0x705638, 0x57422e, 0x403226];
+const JORD = [0xb89c6c, 0xa08458, 0x886c48, 0x6c5a3c, 0x4e4630];
 const STEN = ramp(0x8c8a80, 6, { cool: 250 }), MOSS = ramp(0x5e7c3a, 5), BARK = ramp(0x5e4634, 5, { cool: 275 });
 const LOV = [ramp(0x3f6a36, 6, { cool: 215, warm: 70 }), ramp(0x557a3a, 6, { cool: 215, warm: 70 }), ramp(0x4a7044, 6, { cool: 215, warm: 70 })];
 // värdebrus som går runt i x med perioden MW
@@ -89,37 +89,46 @@ function mMid() {
 }
 function mGround(gh) {
   return ART.spr('a0gnd:' + gh, MW, gh, (P) => {
-    const r = ARK.rng(gh * 7 + 3), yw = (y) => y * (2.3 - 1.2 * y / gh), idx = new Int8Array(MW * gh);
-    const dirt = (x, y) => { const t = y / gh, band = Math.exp(-(((t - 0.52) / 0.2) ** 2)); return vn(x, yw(y), 48, 91) * 0.6 + vn(x, yw(y), 12, 92) * 0.25 + band * 0.32; };
+    // lugnt gräs med tydligt djup: mörkt och svalt längst bak, varmare och ljusare nära. Mjuka, liggande fält av ton,
+    // tuvor i klungor och en nött stig tvärs över fältet där striden står.
+    const r = ARK.rng(gh * 7 + 3), idx = new Int8Array(MW * gh), T = Math.PI * 2 / MW;
+    const FAR = [0x7c9a5c, 0x688a52, 0x567a4a, 0x466a44, 0x3a5a3e, 0x2f4a36], NEAR = [0xb2be64, 0x96aa52, 0x7c9644, 0x64803a, 0x4e6a32, 0x3c542c];
+    const pal = (k, t) => ARK.mix(FAR[k], NEAR[k], Math.round(Math.min(1, Math.max(0, (t - 0.08) / 0.7)) * 4) / 4);
+    const yc = (x) => gh * (0.5 + 0.05 * Math.sin(x * T * 2 + 1) + 0.02 * Math.sin(x * T * 5)), hw = (x) => gh * (0.055 + 0.018 * Math.sin(x * T * 3 + 2));
     for (let y = 0; y < gh; y++) for (let x = 0; x < MW; x++) {
-      const v0 = yw(y), n = fbm(x, v0, 11), e = (fbm(x + 2, v0 + 3, 11) - fbm(x - 2, v0 - 3, 11)) * 5.5;
-      let v = 0.52 + (n - 0.5) * 1.1 + e + 0.14 - (y / gh) * 0.22 + (ARK.hash(x, y, 7) - 0.5) * 0.07;
-      if (y < 5) v -= (5 - y) * 0.09;                                       // skugga under buskarna
-      const d = dirt(x, y);
-      if (d > 0.72) { const k = Math.max(0, Math.min(4, Math.floor((1 - (v + 0.16 + (d - 0.72) * 0.8)) * 5.5))); idx[y * MW + x] = -1; P.px(x, y, JORD[k]); }
-      else { let k = Math.max(0, Math.min(5, Math.floor((1 - v) * 6))); if (d > 0.69) k = Math.min(5, k + 1); idx[y * MW + x] = k; P.px(x, y, GRON[k]); }
+      const t = y / gh, n = vn(x, y * 2.2, 48, 11) * 0.6 + vn(x, y * 2.2, 24, 12) * 0.4, e = (vn(x + 3, y * 2.2 + 5, 24, 12) - vn(x - 3, y * 2.2 - 5, 24, 12));
+      let v = 0.5 + (n - 0.5) * 0.5 + e * 0.5 + (t - 0.5) * 0.16 + (ARK.hash(x, y, 7) - 0.5) * 0.05;
+      if (y < 6) v -= (6 - y) * 0.07;                                       // skugga under buskarna
+      const d = Math.abs(y - yc(x)) / hw(x) + (vn(x, y * 2, 12, 92) - 0.5) * 0.9 + (ARK.hash(x, y, 3) - 0.5) * 0.15;
+      if (d < 1) { const k = d < 0.45 ? (vn(x, y * 3, 6, 93) > 0.62 ? 0 : 1) : d < 0.8 ? 2 : 3; idx[y * MW + x] = -1; P.px(x, y, JORD[k]); }
+      else { let k = Math.max(1, Math.min(4, Math.floor((1 - v) * 6))); if (d < 1.25) k = Math.min(5, k + 1); idx[y * MW + x] = k; P.px(x, y, pal(k, t)); }
     }
-    const gi = (x, y) => idx[y * MW + ((x % MW) + MW) % MW];
-    for (let i = 0; i < gh * 9; i++) {   // grässtrån: ljusa toppar, mörk rot, större längre fram
-      const x = Math.floor(r() * MW), y = 6 + Math.floor(r() * (gh - 7)), k = gi(x, y); if (k < 0) continue;
-      const hgt = 2 + Math.round(y / gh * 3 + r()), lean = r() < 0.5 ? -1 : 1, lite = Math.max(0, k - 1 - (r() < 0.3 ? 1 : 0)), mork = Math.min(5, k + 1);
-      wrap3((o) => { P.linje(x + o, y, x + o + lean, y - hgt, GRON[lite]); P.px(x + o + 1, y, GRON[mork]); P.px(x + o + 1, y - 1, GRON[mork]); if (hgt > 3) P.linje(x + o + 2, y, x + o + 2 - lean, y - hgt + 2, GRON[Math.max(0, k - 1)]); });
+    const gi = (x, y) => (y < 0 || y >= gh ? -1 : idx[y * MW + ((x % MW) + MW) % MW]);
+    for (let i = 0; i < Math.round(gh * 0.55); i++) {   // tuvor i klungor: ljusa toppar, mörk rot, större längre fram
+      const cx = Math.floor(r() * MW), cy = 7 + Math.floor(r() * (gh - 9)), t = cy / gh, nb = 3 + Math.floor(r() * 3 + t * 3);
+      if (gi(cx, cy) < 0) continue;
+      for (let j = 0; j < nb; j++) {
+        const x = cx + Math.round((j - nb / 2) * 2 + r() * 2), y = cy + Math.round(r() * 2), k = gi(x, y); if (k < 0) continue;
+        const hgt = 2 + Math.round(t * 3 + r()), lean = j < nb / 2 ? -1 : 1;
+        wrap3((o) => { P.linje(x + o, y, x + o + lean, y - hgt, pal(Math.max(0, k - 1 - (j % 2)), t)); P.px(x + o, y + 1, pal(Math.min(5, k + 1), t)); });
+      }
+      wrap3((o) => { for (let xx = -nb; xx <= nb; xx++) if (gi(cx + xx, cy + 2) >= 0) P.px(cx + o + xx, cy + 2, pal(Math.min(5, gi(cx + xx, cy + 2) + 1), t)); });
     }
-    for (let i = 0; i < 46; i++) {   // småsten och grus i jorden
-      const x = Math.floor(r() * MW), y = 4 + Math.floor(r() * (gh - 6)); if (gi(x, y) >= 0) continue;
+    for (let i = 0; i < 40; i++) {   // småsten och hjulspår i stigen
+      const x = Math.floor(r() * MW), y = Math.round(yc(x) + (r() - 0.5) * hw(x) * 1.2); if (gi(x, y) >= 0) continue;
       wrap3((o) => { P.px(x + o, y, i % 3 ? JORD[0] : 0xb4aea0); P.px(x + o + 1, y, i % 3 ? JORD[3] : 0x8a867c); P.px(x + o, y + 1, JORD[4]); });
     }
     const F = Form(MW, gh);   // stenar med sprickor och mossa
-    for (const [x, yf, rx] of [[20, 0.46, 7], [238, 0.22, 5], [152, 0.8, 9], [92, 0.12, 4], [268, 0.7, 6]]) wrap3((o) => {
+    for (const [x, yf, rx] of [[20, 0.36, 7], [238, 0.2, 5], [152, 0.82, 9], [92, 0.1, 4], [268, 0.72, 6]]) wrap3((o) => {
       const y = Math.round(yf * gh), ry = Math.round(rx * 0.62);
-      P.ellips(x + o + 2, y + ry - 1, rx + 1, 2, GRON[5]);
+      P.ellips(x + o + 2, y + ry - 1, rx + 1, 2, pal(5, yf));
       F.part(); F.ell(x + o, y, rx, ry, STEN, { f: brus(0.22, x, 2, 2) }); F.ell(x + o + rx * 0.5, y + 1, rx * 0.55, ry * 0.7, STEN, { dl: -0.1, f: brus(0.2, x + 1, 2, 2) });
       F.addLine(x + o - 1, y - ry + 1, x + o + 1, y + ry - 2, -0.55); F.ell(x + o - 2, y - ry + 1, rx * 0.5, 1.4, MOSS, { f: brus(0.6, 5), dl: 0.1 });
     });
     F.bake({ into: P, outline: false });
-    for (let i = 0; i < 34; i++) {   // blommor i klungor, dämpade
+    for (let i = 0; i < 16; i++) {   // blommor i klungor, dämpade
       const cx = Math.floor(r() * MW), cy = 8 + Math.floor(r() * (gh - 10)), col = [0xe8dcc0, 0xd8c070, 0xb89ac0, 0xc88a7a][i % 4], big = cy > gh * 0.45;
-      for (let j = 0; j < 3; j++) { const x = cx + Math.floor(r() * 9) - 4, y = cy + Math.floor(r() * 5) - 2; if (y < 3 || y >= gh - 2 || gi(x, y) < 0) continue; wrap3((o) => { P.px(x + o, y + 1, GRON[5]); P.px(x + o, y, col); if (big) { P.px(x + o + 1, y, col); P.px(x + o, y - 1, 0xf4ecd8); P.px(x + o + 1, y + 1, GRON[5]); } }); }
+      for (let j = 0; j < 4; j++) { const x = cx + Math.floor(r() * 9) - 4, y = cy + Math.floor(r() * 5) - 2; if (y < 3 || y >= gh - 2 || gi(x, y) < 0) continue; wrap3((o) => { P.px(x + o, y + 1, pal(5, cy / gh)); P.px(x + o, y, col); if (big) { P.px(x + o + 1, y, col); P.px(x + o, y - 1, 0xf4ecd8); } }); }
     }
   }, false);
 }

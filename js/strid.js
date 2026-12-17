@@ -127,8 +127,8 @@ function drawLand(c, x0, y0, w, reg, h = SH) {
 // (0 = längst bak, 1 = längst fram), så att den extra höjden på stora telefoner blir mark och inte tom himmel.
 const SC = { h: SH, gy: 74 };
 const H_FEET = [[0.62, 0.30], [0.80, 0.52], [0.68, 0.94], [0.90, 0.88]];
-const M_FEET = [[0.33, 0.36], [0.14, 0.08], [0.15, 0.86], [0.44, 1.0]];
-const BOSS_FEET = [[0.27, 0.80], [0.50, 0.08], [0.52, 1.0]];
+const M_FEET = [[0.38, 0.28], [0.13, 0.04], [0.13, 0.80], [0.40, 1.0]];
+const BOSS_FEET = [[0.27, 0.55], [0.15, 1.0], [0.43, 1.0]];
 const depthY = (t) => Math.round(SC.gy + 16 + t * (SC.h - 10 - SC.gy - 16));
 function feet(B, u, w) {
   if (u.side === 'h') { const [fx, t] = H_FEET[u.slot] || H_FEET[0]; return [Math.round(fx * w), depthY(t)]; }

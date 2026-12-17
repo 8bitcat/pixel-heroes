@@ -7,7 +7,7 @@ import { G, say1 } from './app.js';
 import { L, LANG, LANGS, langName, setLang } from './i18n.js';
 import * as A from './art.js';
 import { gcAvailable, gcShow } from './gamecenter.js';
-import { drawHeroAt } from './hjaltar.js';
+import { drawHeroAt } from './stridshjalte.js';
 import { monSpr, monSize } from './monster.js';
 import { plan, threat, recLevel, monStats, heroStats } from './battle.js';
 import { MONSTERS, BOSS, ELEMENTS, SKILLS, LIMITS, FAMILY } from './data.js';
@@ -70,7 +70,7 @@ M.quest = (c) => {
   for (let i = 0; i < 3; i++) {
     const sx = r.x + i * (sw + 4), id = d.ids[i], h = id && heroById(id), isGuest = !h && d.guest && i === d.ids.length;
     panel(c, sx, y, sw, 40, h || isGuest ? 'teal' : 'note');
-    if (h) { c.save(); c.beginPath(); c.rect(sx + 1, y + 1, 26, 38); c.clip(); blit(c, A.hero(h, 0, false), sx - 1, y + 3); c.restore(); text(c, fit(h.name, sw - 28), sx + 26, y + 6, { color: PAL.ink }); text(c, L(['Lv {0}', 'Nv {0}'], h.lvl), sx + 26, y + 18, { color: PAL.ink2 }); A.icon(c, 'close', sx + sw - 14, y + 24, { alpha: 0.6 }); hit(sx, y, sw, 40, () => { d.ids.splice(i, 1); }); }
+    if (h) { c.save(); c.beginPath(); c.rect(sx + 1, y + 1, 26, 38); c.clip(); blit(c, A.hero(h, 0, false), sx - 3, y - 3); c.restore(); text(c, fit(h.name, sw - 28), sx + 26, y + 6, { color: PAL.ink }); text(c, L(['Lv {0}', 'Nv {0}'], h.lvl), sx + 26, y + 18, { color: PAL.ink2 }); A.icon(c, 'close', sx + sw - 14, y + 24, { alpha: 0.6 }); hit(sx, y, sw, 40, () => { d.ids.splice(i, 1); }); }
     else if (isGuest) { blit(c, A.mini(d.guest.klass, 0), sx + 6, y + 14); text(c, fit(d.guest.namn, sw - 22), sx + 20, y + 6, { color: PAL.ink }); text(c, L(['Guest', 'Gäst']), sx + 20, y + 18, { color: PAL.kri3 }); hit(sx, y, sw, 40, () => { d.guest = null; }); }
     else text(c, '+', sx + sw / 2, y + 14, { align: 'c', color: PAL.pap4, scale: 2 });
   }
@@ -92,7 +92,7 @@ M.quest = (c) => {
   avail.forEach((h, i) => {
     const cx = r.x + (i % perRow) * cw, cy = y + Math.floor(i / perRow) * 46 - off, st = heroState(h);
     rect(c, cx, cy, cw - 3, 43, st === 'home' ? PAL.pap1 : PAL.sten1);
-    c.save(); c.beginPath(); c.rect(cx, cy, cw - 3, 43); c.clip(); blit(c, A.hero(h, 0, st !== 'home'), cx + 6, cy - 1); c.restore();
+    c.save(); c.beginPath(); c.rect(cx, cy, cw - 3, 43); c.clip(); blit(c, A.hero(h, 0, st !== 'home'), cx - 2, cy - 5); c.restore();
     rect(c, cx + cw - 17, cy + 1, 13, 9, PAL.kontur); text(c, String(h.lvl), cx + cw - 11, cy + 1, { align: 'c', color: PAL.gul1 });
     A.icon(c, A.CLS_ICON[h.cls], cx + cw - 19, cy + 11);
     text(c, fit(h.name, cw - 5), cx + 1, cy + 33, { color: st === 'home' ? PAL.ink : PAL.sten3, outline: PAL.pap1 });
@@ -174,7 +174,7 @@ M.party = (c) => {
   const r = modal(c, 220, 176, fit(qTitle(p.q), 170), close);
   const left = p.t1 - now();
   let y = r.y + 4;
-  p.heroes.map(heroById).filter(Boolean).forEach((h, i) => { blit(c, A.hero(h, Math.floor(G.t * 5 + i) % 2 + 1, false), r.x + i * 28, y - 2); });
+  p.heroes.map(heroById).filter(Boolean).forEach((h, i) => { blit(c, A.hero(h, Math.floor(G.t * 5 + i) % 2 + 1, false), r.x + i * 28 - 2, y - 15); });
   if (p.guest) blit(c, A.mini(p.guest.klass, Math.floor(G.t * 5) % 2), r.x + 6 + p.heroes.length * 28, y + 16);
   text(c, regName(p.q.r), r.x + r.w, y + 4, { align: 'r', color: PAL.kri3 });
   y += 38;
@@ -346,7 +346,7 @@ M.recruit = (c) => {
   if (!list.length) text(c, L(['Come back tomorrow for new faces.', 'Kom tillbaka i morgon för nya ansikten.']), r.x + r.w / 2, y + 30, { align: 'c', color: PAL.tra3 });
   list.forEach((cand, i) => {
     panel(c, r.x, y, r.w, 64, 'note');
-    blit(c, A.hero(cand, 0, false), r.x + 6, y + 6);
+    blit(c, A.hero(cand, 0, false), r.x - 3, y + 6);
     text(c, cand.name, r.x + 30, y + 6, { color: PAL.ink });
     text(c, `${clsName(cand.cls)} · ${L(['Lv {0}', 'Nv {0}'], cand.lvl)}`, r.x + 30, y + 17, { color: PAL.tra3 });
     para(c, L(CLASSES[cand.cls].trait), r.x + 30, y + 28, r.w - 34, { color: PAL.ink2 });
@@ -447,7 +447,7 @@ M.offer = (c) => {
   tiles.forEach(([ic, lab], i) => {
     const tx = r.x + (i % 2) * (tw + 4), ty = r.y + 2 + Math.floor(i / 2) * (th + 4);
     panel(c, tx, ty, tw, th, 'note');
-    if (ic === 'rogue') { shadow(c, tx + tw / 2, ty + 34, 7, 1); blit(c, A.hero(OFFER_ROGUE, Math.floor(G.t * 2) % 2 ? 0 : 0, Math.floor(G.t * 0.8) % 6 === 0), tx + tw / 2 - 14, ty + 2); }
+    if (ic === 'rogue') { shadow(c, tx + tw / 2, ty + 34, 7, 1); blit(c, A.hero(OFFER_ROGUE, Math.floor(G.t * 2) % 2 ? 0 : 0, Math.floor(G.t * 0.8) % 6 === 0), tx + tw / 2 - 16, ty - 11); }
     else { const bob = Math.round(Math.sin(G.t * 3 + i) * 1); shadow(c, tx + tw / 2, ty + 32, 7, 1); A.icon(c, ic, tx + tw / 2 - 8, ty + 12 + bob); }
     text(c, fit(lab, tw - 6), tx + tw / 2, ty + th - 12, { align: 'c', color: PAL.ink });
   });
@@ -482,7 +482,7 @@ M.region = (c) => {
   const done = S.log.filter((e) => e.r === i && e.res !== 'fail').length;
   if (open) para(c, L(['Open. {0} quests done here. New notes from {1} appear on the quest board.', 'Öppet. {0} uppdrag klara här. Nya lappar från {1} kommer upp på tavlan.'], done, regName(i)), r.x, r.y + 4, r.w, { color: PAL.ink, align: 'c' });
   else para(c, L(['Opens when the guild has {0} reputation (now {1}).', 'Öppnas när gillet har {0} i rykte (nu {1}).'], reg.rep, S.rep), r.x, r.y + 4, r.w, { color: PAL.ink, align: 'c' });
-  if (cls) { blit(c, A.hero({ cls, skin: 2, hair: 3 }, 0, false), r.x + r.w / 2 - 9, r.y + 40); text(c, L(['New class: {0}', 'Ny klass: {0}'], clsName(cls)), r.x + r.w / 2, r.y + 72, { align: 'c', color: PAL.kri3 }); }
+  if (cls) { blit(c, A.hero({ cls, skin: 2, hair: 3 }, 0, false), r.x + r.w / 2 - 11, r.y + 27); text(c, L(['New class: {0}', 'Ny klass: {0}'], clsName(cls)), r.x + r.w / 2, r.y + 72, { align: 'c', color: PAL.kri3 }); }
   if (!open && i === 3) button(c, r.x + 10, r.y + r.h - 26, r.w - 20, 22, `${productName('askkarta')}  ${priceText('askkarta')}`, async () => { G.st8('erbjudande_visat'); const res = await doBuy('askkarta'); if (res === 'ok') G.close(); }, { kind: 'go', icon: 'map' });
   else if (!open && i === FROST && hasProduct('frostkarta')) button(c, r.x + 10, r.y + r.h - 26, r.w - 20, 22, `${productName('frostkarta')}  ${priceText('frostkarta')}`, async () => { G.st8('erbjudande_visat'); const res = await doBuy('frostkarta'); if (res === 'ok') G.close(); }, { kind: 'go', icon: 'snow' });
   else button(c, r.x + 30, r.y + r.h - 24, r.w - 60, 22, 'OK', close, { kind: 'pap' });

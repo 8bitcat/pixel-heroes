@@ -133,7 +133,7 @@ function hallHeroes(c, L0, dt) {
     const x = x0 + Math.round(wk.x), y = L0.y + Math.round(wk.y - L0.y);
     shadow(c, x + 14, y + 27, 7, 1);
     const hurt = wk.h.hurt > now();
-    blit(c, A.hero(wk.h, wk.step, wk.blink < 0 || hurt), x, y - 8);
+    blit(c, A.hero(wk.h, wk.step, wk.blink < 0 || hurt), x - 2, y - 21);
     if (hurt) A.icon(c, 'heart', x + 16, y - 10, { alpha: 0.9 });
     hit(x, y - 8, 28, 36, () => G.show('hero', { id: wk.h.id }), { quiet: false });
   }

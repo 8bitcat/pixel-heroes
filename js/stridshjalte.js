@@ -22,6 +22,8 @@ const LOOK = {
 const TIER = {
   heavy: [0x8c96a6, 0x7c9670, 0x8ab4b0, 0x4e4658, 0xc8a44c], light: [0x8a6240, 0x6c9050, 0xb89a50, 0xa45a42, 0x86a6cc], robe: [0xc4b290, 0x6a9682, 0x5a8cc0, 0x8a4650, 0xa48cd0],
 };
+const skinOf = (h) => { const u = C.hud[h.skin % 5]; return A.mix(u[1], u[0], 0.45); };
+const hairOf = (h) => HAIR[(h.cls === 'berserker' && h.hair % HAIR.length === 5 ? 2 : h.hair) % HAIR.length][1];   // bärsärken får inget lila skägg
 const GEM = [0x7cb84c, 0x5cb0a8, 0x5aa0d8, 0xe87a3c, 0xffe890];
 export const HERO_W = 28, HERO_H = 40, HERO_OX = 14, HERO_OY = 18;
 const CW = 56, CH = 60;
@@ -38,7 +40,7 @@ function skel(pose, cls) {
     if (g) { J.eF = [8, 20]; J.hF = [3, 21]; J.eN = [8, 24]; J.hN = [11, 26]; } else { J.eN = [4, 21.5]; J.hN = [1, 22]; J.eF = [19, 23]; J.hF = [21, 25]; }
   }
   else if (pose === 4) { if (g) { J.eF = [21.5, 15]; J.hF = [21, 10]; } else { J.eN = [6.5, 17]; J.hN = [6, 12]; J.eF = [21, 20.5]; J.hF = [23, 18]; } }
-  else if (pose === 5) { mv(UP, 2, 0); mv(['hd'], 1, 0); J.eN = [7.5, 21]; J.hN = [5.5, 23]; J.eF = [23, 21]; J.hF = [25, 22.5]; J.kN = [10, 32.5]; J.fN = [9.5, 37.5]; }
+  else if (pose === 5) { mv(UP, 3, 1); mv(['hd'], 2, 0); mv(['hp'], 1.5, 0.5); J.sN = [13, 19]; J.eN = [9.5, 18.5]; J.hN = [6.5, 15.5]; J.eF = [25, 19]; J.hF = [27.5, 15.5]; J.kN = [10, 31]; J.fN = [8, 35.5]; J.kF = [19.5, 32.5]; J.fF = [21, 37.5]; }
   else if (pose === 7) { mv(UP, 0, 2); mv(['hp'], 0, 1); J.kN = [9.5, 32.5]; J.kF = [19, 32.5]; J.eN = [7, 23.5]; J.hN = [9, 24]; J.eF = [20.5, 24]; J.hF = [19, 26.5]; }
   else if (pose === 8) { mv(UP, 0, -1); if (g) { J.eF = [21.5, 13]; J.hF = [21, 7]; } else { J.eN = [6.5, 15]; J.hN = [6, 9]; J.eF = [21.5, 17]; J.hF = [23, 12]; } }
   return J;
@@ -99,7 +101,7 @@ function weapon(F, look, x, y, dx, dy, pose) {
 // --------------------------------------------------------------------- huvudet
 // (hx, hy) = skallens mitt. Skallen är 13 bred. Ansiktet tittar snett åt vänster.
 function head(F, h, hx, hy, pose, blink, M, hasArm) {
-  const cls = h.cls, sk = r5(C.hud[h.skin % 5][1], { mid: 1, cool: 350, shift: 16, dark: 0.6 }), hr = ramp(HAIR[h.hair % HAIR.length][1], 6, { mid: 2 }), iris = EYES[(h.hair + h.skin) % EYES.length];
+  const cls = h.cls, sk = r5(skinOf(h), { mid: 1, cool: 350, shift: 16, dark: 0.46 }), hr = ramp(hairOf(h), 6, { mid: 2 }), iris = EYES[(h.hair + h.skin) % EYES.length];
   const cl = r5(LOOK[cls].cloth), lock = (pts, o) => F.kedja(pts.map(([x, y, r]) => [hx + x, hy + y, r]), hr, o);
   // bakom skallen: nackhår, huva, hästsvans
   F.part();
@@ -127,7 +129,7 @@ function head(F, h, hx, hy, pose, blink, M, hasArm) {
     F.pxs(A.mul(iris, 0.7), ex, ey + 2, nx, ey + 2, nx + 1, ey + 2); F.t(ex + 1, ey + 2, sk, 2); F.t(nx + 2, ey + 2, sk, 2);
   }
   F.t(ex + 2, ey + 3, sk, 2);                                                            // näsan
-  if (pose === 3 || pose === 8) { F.pxs(0x6a2a2a, hx - 4, hy + 4, hx - 3, hy + 4); F.px(hx - 4, hy + 5, 0x8a3a34); F.px(hx - 3, hy + 4, VIT); }
+  if (pose === 3 || pose === 8 || pose === 5) { F.pxs(0x6a2a2a, hx - 4, hy + 4, hx - 3, hy + 4); F.px(hx - 4, hy + 5, 0x8a3a34); F.px(hx - 3, hy + 4, VIT); }
   else { F.t(hx - 4, hy + 4, sk, 3); F.t(hx - 3, hy + 4, sk, 2); }
   F.adds(-0.25, hx - 1, hy + 6, hx, hy + 6, hx + 1, hy + 5, hx + 2, hy + 5);              // skugga under hakan
   // hår och huvudbonad
@@ -172,11 +174,12 @@ function head(F, h, hx, hy, pose, blink, M, hasArm) {
     lugg(0);
     F.part(); F.clip = (x, y) => y <= hy - 3; F.ell(hx + 1, hy - 3, 7, 4.6, cl); F.clip = null;
     F.cap(hx + 4, hy - 6, hx + 10, hy - 4.5, 2.2, 0.6, cl); F.cap(hx - 5, hy - 3.6, hx - 8, hy - 3, 1.2, 0.6, cl, { dl: -0.2 });
-    for (let x = hx - 6; x <= hx + 7; x++) F.add(x, hy - 3, -0.3);
+    for (let x = hx - 6; x <= hx + 7; x++) F.add(x, hy - 3, -0.12);
     F.part({ shadow: false }); F.cap(hx + 2, hy - 6, hx + 8, hy - 11, 1.3, 0.5, WINE); F.addLine(hx + 3, hy - 7, hx + 8, hy - 11, 0.4);
   } else if (cls === 'berserker') {
     const R = r5(0x5c6270);
-    F.part(); lock([[-2.5, 5.6, 2.3], [-2.5, 8, 2.5], [-1.5, 10.5, 1.1]], { f: strimma(0.5, 6, 3, true) }); lock([[2.5, 3.5, 1.4], [0.5, 6.5, 1.8]]);            // skägget
+    F.part(); F.cap(hx + 3, hy + 2.5, hx + 0.5, hy + 6, 1.2, 1.8, hr, { dl: -0.15 }); F.ell(hx - 2.5, hy + 6.3, 3.8, 2.6, hr); F.cap(hx - 3, hy + 7.5, hx - 2.5, hy + 11, 2.3, 0.6, hr);   // skägget: en ren klunga med spets
+    F.addLine(hx - 5, hy + 5, hx - 1, hy + 5, 0.35); F.addLine(hx - 2, hy + 7, hx - 2, hy + 10, -0.35); F.pxs(0x6a2a2a, hx - 4, hy + 6, hx - 3, hy + 6);
     F.pxs(WINE[1], hx - 5, hy + 3, hx - 2, hy + 3, hx - 1, hy + 3);   // krigsmålning
     F.part(); F.clip = (x, y) => y <= hy - 2; F.ell(hx + 0.6, hy - 1.4, 6.8, 6.2, R); F.clip = null;
     for (let x = hx - 6; x <= hx + 7; x++) { F.add(x, hy - 2, -0.5); F.add(x, hy - 3, 0.25); } F.pxs(GOLD[1], hx - 4, hy - 3, hx, hy - 3, hx + 4, hy - 3);
@@ -192,7 +195,7 @@ function head(F, h, hx, hy, pose, blink, M, hasArm) {
 // --------------------------------------------------------------------- figuren
 function drawHero(F, h, pose, blink) {
   const cls = h.cls, look = LOOK[cls] || LOOK.guardian, g = h.gear || {}, wpn = g.w && ITEM[g.w], arm = g.a && ITEM[g.a], charm = g.t && ITEM[g.t];
-  const fam = arm ? arm.f : look.fam, J = skel(pose, cls), sk = r5(C.hud[h.skin % 5][1], { mid: 1, cool: 350, shift: 16, dark: 0.6 });
+  const fam = arm ? arm.f : look.fam, J = skel(pose, cls), sk = r5(skinOf(h), { mid: 1, cool: 350, shift: 16, dark: 0.46 });
   const cl = r5(look.cloth), M = arm ? (fam === 'heavy' ? r6 : r5)(TIER[arm.f][arm.t]) : fam === 'heavy' ? STEEL : cl;
   const heavy = fam === 'heavy', robe = fam === 'robe', bare = fam === 'bare';
   const trim = cls === 'cleric' && !arm ? r5(0xb84a40) : GOLD;
@@ -203,7 +206,7 @@ function drawHero(F, h, pose, blink) {
     if (pose === 3) return rod ? [-1, -0.45] : [-1, 0.12];
     if (pose === 4 || pose === 8) return farW ? [0.15, -1] : [-0.18, -1];
     if (pose === 7) return farW ? [0.5, -1] : [-0.75, -0.7];
-    if (pose === 5) return farW ? [0.7, -0.8] : [-0.5, -1];
+    if (pose === 5) return farW ? [0.9, -0.5] : [-0.8, -0.6];
     return rod ? [-0.06, -1] : farW ? [0.42, -1] : [-0.3, -1];
   };
   const drawW = (hand) => { if (wlook) { const [dx, dy] = wdir(); weapon(F, wlook, Math.round(hand[0]), Math.round(hand[1]), dx, dy, pose); } };
@@ -325,7 +328,7 @@ export function portrait(c, h, x, y) { const im = hero(h, 0, false); c.drawImage
 // Huvud och axlar i samma språk som Carls skiss: hår i lockar, ögon med glans, huva/hjälm/hatt per klass.
 function drawBust(F, h) {
   const cls = h.cls, look = LOOK[cls] || LOOK.guardian, g = h.gear || {}, arm = g.a && ITEM[g.a], fam = arm ? arm.f : look.fam, heavy = fam === 'heavy';
-  const sk = r6(C.hud[h.skin % 5][1], { mid: 1, cool: 350, shift: 16, dark: 0.62 }), hr = ramp(HAIR[h.hair % HAIR.length][1], 6, { mid: 2 }), iris = EYES[(h.hair + h.skin) % EYES.length];
+  const sk = r6(skinOf(h), { mid: 1, cool: 350, shift: 16, dark: 0.62 }), hr = ramp(hairOf(h), 6, { mid: 2 }), iris = EYES[(h.hair + h.skin) % EYES.length];
   const cl = r6(look.cloth), M = arm ? r6(TIER[arm.f][arm.t]) : heavy ? STEEL : cl, CW2 = r6(0xd8ceb6, { mid: 1, cool: 280 });
   const hood = cls === 'rogue' ? cl : cls === 'cleric' ? CW2 : null, veck = strimma(0.22, 9, 5, true);
   const lock = (pts, o) => { F.part({ shadow: false }); F.kedja(pts, hr, o); const a = pts[0], b = pts[1]; F.addLine(a[0] - 1, a[1] - 1, b[0] - 1, b[1] - 1, 0.35); };
@@ -374,6 +377,7 @@ function drawBust(F, h) {
     F.part({ shadow: false }); F.kedja([[24, 8, 12], [28, -1, 8.5], [34, -10, 5]], R, { f: strimma(0.22, 4, 5) });
     for (let x = 12; x <= 37; x++) { if (F.has(x, 7)) { F.t(x, 7, GOLD, x < 20 ? 0 : x < 30 ? 1 : 3); F.t(x, 8, GOLD, x < 28 ? 2 : 4); } }
     F.part({ shadow: false }); F.ell(19, 7, 2.6, 2.6, GOLD); F.px(18, 6, VIT);
+    lock([[22, 16, 3], [13, 18.5, 2.4], [9, 23, 0.8]], { dl: 0.1 }); lock([[26, 16, 2.6], [20, 19, 2], [18, 23, 0.7]]); lock([[31, 16, 2.6], [29, 19, 1.8], [28, 22, 0.6]], { dl: -0.1 });
   } else if (hood) {
     lugg();
     F.part(); F.clip = (x, y) => { const u = (x - 19) / 12.6, v = (y - 26.5) / 14.5; return u * u + v * v > 1; };
@@ -386,9 +390,11 @@ function drawBust(F, h) {
     F.part(); F.clip = (x, y) => y <= 16; F.ell(25, 15, 16, 10.5, cl); F.clip = null; F.cap(33, 9, 46, 13, 5, 1.2, cl); F.cap(11, 15, 3, 17, 2.6, 1, cl, { dl: -0.2 });
     for (let x = 9; x <= 40; x++) { F.add(x, 16, -0.5); F.add(x, 15, -0.2); }
     F.part({ shadow: false }); F.kedja([[29, 9, 2.6], [40, -1, 1.2]], WINE); F.addLine(30, 8, 40, -1, 0.4);
+    lock([[21, 17, 2.8], [13, 19.5, 2.2], [9, 24, 0.8]], { dl: 0.1 }); lock([[25, 17, 2.4], [20, 20, 1.8], [19, 23, 0.6]]); lock([[30, 17, 2.4], [28, 20, 1.7], [27, 22, 0.6]], { dl: -0.1 });
   } else if (cls === 'berserker') {
-    F.part({ shadow: false }); F.kedja([[19, 34, 5], [19, 41, 5.5], [21, 47, 3]], hr, { f: strimma(0.5, 6, 4, true) }); F.kedja([[29, 31, 3.5], [26, 38, 4.5]], hr, { f: strimma(0.5, 6, 4, true) });
-    F.cap(12, 33, 21, 32.5, 1.6, 1.6, hr, { dl: 0.15 }); F.pxs(0x6a2e30, 15, 36, 16, 36, 17, 36);
+    F.part({ shadow: false }); F.cap(31, 29, 27, 38, 2.6, 4.2, hr, { dl: -0.12 }); F.ell(19.5, 38.5, 8, 5, hr); F.kedja([[18, 40, 5.5], [19, 44, 4], [20, 48, 1.5]], hr);
+    F.part({ shadow: false, line: false }); F.cap(12, 33.5, 22, 33, 1.7, 1.5, hr, { dl: 0.2 }); F.pxs(0x6a2e30, 15, 36, 16, 36, 17, 36, 18, 36);
+    F.addLine(14, 38, 16, 45, -0.35); F.addLine(20, 39, 21, 46, -0.35); F.addLine(24, 38, 24, 43, -0.3); F.addLine(12, 37, 14, 41, 0.3); F.addLine(17, 39, 18, 45, 0.3);
     const R = r6(0x5c6270);
     F.part(); F.clip = (x, y) => y <= 18; F.ell(24.5, 19, 15, 14, R); F.clip = null;
     for (let x = 9; x <= 40; x++) { F.add(x, 18, -0.55); F.add(x, 17, 0.25); } F.pxs(GOLD[1], 14, 17, 22, 17, 30, 17, 37, 17);
@@ -407,4 +413,23 @@ export function bust(c, h, x, y, size = BS) {
   if (!im) { const F = Form(BS, BS); drawBust(F, h); im = F.bake().canvas(); cache.set(key, im); }
   const k = Math.max(1, Math.floor(size / BS)), sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false;
   c.drawImage(im, Math.round(x), Math.round(y), BS * k, BS * k); c.imageSmoothingEnabled = sm;
+}
+
+// liten kartfigur (9×13) i samma färger som stridsfiguren, två gångsteg
+export function mini(cls, step) {
+  const key = 'm:' + cls + ':' + step; let c = cache.get(key);
+  if (!c) {
+    const F = Form(9, 13), cl = r5((LOOK[cls] || LOOK.guardian).cloth), sk = r5(A.mix(C.hud[0][1], C.hud[0][0], 0.45), { mid: 1, cool: 350 }), s = step % 2;
+    const hat = cls === 'guardian' ? STEEL : cls === 'berserker' ? r5(0x5c6270) : cls === 'cleric' ? CREAM : cl, body = cls === 'guardian' ? STEEL : cls === 'berserker' ? LEATHER : cls === 'cleric' ? CREAM : cl;
+    F.part(); F.rect(2 + s, 10, 2, 2, DARKL, { l: 0, bev: 0 }); F.rect(5 - s, 10, 2, 2, DARKL, { l: -0.3, bev: 0 });
+    F.part(); F.rect(2, 7, 5, 3, body, { l: 0.3 }); if (cls === 'guardian') F.px(3, 8, r5(LOOK.guardian.cloth)[1]); else F.px(4, 7, GOLD[1]);
+    F.part(); F.ell(4, 4, 2.6, 2.4, sk, { flat: 0.4, dl: 0.1 }); F.pxs(K, 3, 5, 5, 5);
+    F.part({ shadow: false }); F.clip = (x, y) => y <= 3 || (x >= 6 && y <= 5 && cls !== 'berserker'); F.ell(4.3, 3.6, 2.9, 2.7, hat); F.clip = null;
+    if (cls === 'mage') { F.rect(1, 3, 7, 1, cl, { l: 0, bev: 0 }); F.rect(3, 0, 3, 2, cl, { l: 0.3 }); F.px(5, 0, cl[3]); }
+    else if (cls === 'guardian') F.pxs(WINE[1], 4, 0, 5, 0, 6, 1);
+    else if (cls === 'berserker') F.pxs(BONE[1], 1, 1, 7, 1, 1, 2, 7, 2);
+    else if (cls === 'bard' || cls === 'ranger') F.pxs(cls === 'bard' ? BONE[0] : WINE[1], 6, 0, 7, 0);
+    c = F.bake().canvas(); cache.set(key, c);
+  }
+  return c;
 }
