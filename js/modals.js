@@ -394,7 +394,7 @@ function offerBox(c, k, title, body, onNo) {
   button(c, r.x + 40, r.y + r.h - 24, r.w - 80, 20, L(['Not now', 'Inte nu']), () => { close(); onNo?.(); }, { kind: 'pap' });
   return r;
 }
-const SHOP_ICON = { guldnyckel: 'crown', askkarta: 'map', bord3: 'friends', startgille: 'bow', hastar: 'horse', frostkarta: 'snow', lyktpaket: 'lantern' };
+const SHOP_ICON = { guldnyckel: 'crown', askkarta: 'map', bord3: 'friends', startgille: 'bow', hastar: 'horse', frostkarta: 'star', lyktpaket: 'lantern' };
 M.offer = (c) => {
   const r = offerBox(c, 'startgille', productName('startgille'), L(['A great start! Get a Rogue, one more party slot forever, 3 potions and 500 gold. Only for the next {0}.', 'En fin start! Få en skälm, en gruppplats till för alltid, 3 drycker och 500 guld. Bara de närmaste {0}.'], fmtTime(offerLeft())));
   void r;

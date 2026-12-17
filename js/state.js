@@ -107,7 +107,7 @@ export function heroState(h) {
   return 'home';
 }
 export const homeHeroes = () => S.heroes.filter((h) => heroState(h) === 'home');
-function newName(r) { const used = new Set(S.heroes.map((h) => h.name)); const free = NAMES.filter((n) => !used.has(n)); return free.length ? pick(r, free) : pick(r, NAMES) + ' ' + (S.nextId); }
+function newName(r, extra = []) { const used = new Set(S.heroes.map((h) => h.name).concat(extra)); const free = NAMES.filter((n) => !used.has(n)); return free.length ? pick(r, free) : pick(r, NAMES) + ' ' + (S.nextId); }
 export function addHero(cls, lvl = 1, name, look) {
   const r = rng(S.nextId * 7717 + 13);
   const h = { id: S.nextId++, name: name || newName(r), cls, lvl, xp: 0, gear: { w: '', a: '', t: '' }, skin: look?.skin ?? Math.floor(r() * 5), hair: look?.hair ?? Math.floor(r() * 5), hurt: 0, done: 0, at: now() };
@@ -307,7 +307,7 @@ export function recruits() {
     const r = rng(dayNum(t) * 31 + S.heroes.length), open = CLS_ORDER.filter(classOpen);
     const missing = open.filter((c) => !S.heroes.some((h) => h.cls === c));
     const list = [];
-    for (let i = 0; i < 2; i++) { const cls = missing[i] || pick(r, open); list.push({ cls, name: newName(r), skin: Math.floor(r() * 5), hair: Math.floor(r() * 5), lvl: Math.max(1, avgLevel() - 1) }); }
+    for (let i = 0; i < 2; i++) { const cls = missing[i] || pick(r, open); list.push({ cls, name: newName(r, list.map((x) => x.name)), skin: Math.floor(r() * 5), hair: Math.floor(r() * 5), lvl: Math.max(1, avgLevel() - 1) }); }
     S.recruits = { day: t, list }; persist();
   }
   return S.recruits.list;

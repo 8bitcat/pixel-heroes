@@ -42,13 +42,11 @@ export function plan(t = Date.now()) {
   const dayNo = Math.floor(t / DAY);
   // varje grupp som är ute: en notis när den är hemma (de räknas inte mot taket på två per dag)
   const home = S.parties.filter((p) => p.t1 > t + 30e3).sort((a, b) => a.t1 - b.t1).slice(0, 4);
-  home.forEach((p, i) => out.push({ id: IDS.home + i, prio: -1, free: true, t: p.t1, body: L(['Your party is home from «{0}». Open the chest!', 'Gruppen är hemma från «{0}». Öppna kistan!'], qName(p.q)) }));
+  home.forEach((p, i) => out.push({ id: IDS.home + i, prio: -1, free: true, t: p.t1, body: L(['Your party is home from «{0}» and ready for the next battle!', 'Gruppen är hemma från «{0}» och redo för nästa strid!'], qName(p.q)) }));
   if (sn >= 2) out.push({ id: IDS.streak, prio: 0, t: at(solved ? 1 : 0, 20, 15), body: L(['Your guild has sent out a party {0} days in a row. Send one tonight to keep your streak.', 'Gillet har skickat ut en grupp {0} dagar i rad. Skicka en i kväll så håller sviten.'], sn) });
   out.push({ id: IDS.knock, prio: 1, t: at(1, h, 5), body: L(KNOCKS[(dayNo + 1) % KNOCKS.length]) });
   const nu = nextUnlock();
-  // 1.1 (E6): den som inte sett den nya världen får höra om den
-  if (!S.seen?.frost) out.push({ id: IDS.back3, prio: 2, t: at(3, h, 5), body: L(['A new world is open! Frostfell waits beyond the northern pass.', 'En ny värld är öppen! Frostfjällen väntar bortom norra passet.']) });
-  else out.push({ id: IDS.back3, prio: 2, t: at(3, h, 5), body: nu ? L(['The road to {0} is waiting. Your heroes are getting restless by the fire.', 'Vägen till {0} väntar. Hjältarna blir rastlösa vid brasan.'], L(REGIONS[nu.r].name)) : L(['The heroes miss you. The quest board is full.', 'Hjältarna saknar dig. Uppdragstavlan är full.']) });
+  out.push({ id: IDS.back3, prio: 2, t: at(3, h, 5), body: nu ? L(['The road to {0} is waiting. Your heroes are getting restless by the fire.', 'Vägen till {0} väntar. Hjältarna blir rastlösa vid brasan.'], L(REGIONS[nu.r].name)) : L(['The heroes miss you. The quest board is full.', 'Hjältarna saknar dig. Uppdragstavlan är full.']) });
   out.push({ id: IDS.back7, prio: 2, t: at(7, h, 5), body: L(['The fire in Pixel Heroes is burning low. Come back and send out a party!', 'Brasan i Pixel Heroes brinner lågt. Kom tillbaka och skicka ut en grupp!']) });
   for (const n of out) { if (!n.free) n.t = allowed(n.t); n.title = 'Pixel Heroes'; }
   const perDay = new Map(), keep = [];
