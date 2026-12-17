@@ -173,9 +173,15 @@ function playEvents(B, evs, w, snap = B.units) {
       if (name) Vs.label = { s: name, t: 0, side: actor.side, lim: e.k === 'limit' };
       const magic = e.k === 'skill' && ['mag', 'heal', 'buff', 'revive', 'debuff'].includes(SKILLS[e.id].k) || e.k === 'limit' && ['mag', 'heal'].includes(LIMITS[e.id].k) || (e.k === 'special' && actor.side === 'm');
       if (e.k === 'limit') { dur = 1.1; t = 0.45; Vs.flash = 0.25; Vs.lim = { id: e.id, u: actor.id, t: 0 }; play('levelup', 0.6, 1.3); }
-      at(0, () => { vu.pose = magic ? 4 : e.k === 'defend' ? 7 : e.k === 'item' ? 4 : 3; vu.lunge = magic || e.k === 'defend' || e.k === 'item' ? 0 : 1; vu.lt = 0; });
+      // hjältens vapen svingas: lyfts (pose 4), hugger fram med utfall och en ljusbåge, sedan träffen (rapporten a7)
+      const swing = actor.side === 'h' && !magic && e.k !== 'defend' && e.k !== 'item' && e.k !== 'limit';
+      if (swing) {
+        at(0, () => { vu.pose = 4; vu.lunge = 0; vu.lt = 0; });
+        at(0.12, () => { vu.pose = 3; vu.lunge = 1; vu.lt = 0; const [cx, cy] = C(actor); Vs.fx.push({ k: 'swing', x: cx, y: cy, t: 0 }); play('arrow', 0.25, 1.4); });
+        dur += 0.12;
+      } else at(0, () => { vu.pose = magic ? 4 : e.k === 'defend' ? 7 : e.k === 'item' ? 4 : 3; vu.lunge = magic || e.k === 'defend' || e.k === 'item' ? 0 : 1; vu.lt = 0; });
       at(dur, () => { vu.pose = 0; vu.lunge = 0; });
-      if (e.k !== 'limit') t = 0.22;
+      if (e.k !== 'limit') t = swing ? 0.3 : 0.22;
       if (magic && e.k !== 'limit') { t = 0.32; at(0.05, () => play('zap', 0.5, actor.side === 'm' ? 0.8 : 1.1)); }
       continue;
     }
@@ -546,6 +552,11 @@ function endBattle(B) {
 // effekter vid målet
 function drawFx(c, e, x0, y0) {
   const x = x0 + e.x, y = y0 + e.y, t = e.t;
+  if (e.k === 'swing') {   // ljusbågen från vapnet uppe till framåt (vänster), tonas bort
+    const n = Math.min(9, Math.floor(t / 0.012) + 1), fade = t > 0.12;
+    for (let i = 0; i < n; i++) { const a = -Math.PI / 2 - i / 8 * Math.PI / 2 - 0.15, r = 15; if (fade && i < (t - 0.12) / 0.02) continue; rect(c, Math.round(x - 12 + Math.cos(a) * r), Math.round(y + 2 + Math.sin(a) * r), 2, 1, i > 6 ? PAL.vit : i % 2 ? PAL.vit1 : PAL.vit); }
+    return;
+  }
   if (e.k === 'slash') { const n = Math.min(5, Math.floor(t / 0.04)); for (let i = 0; i < n; i++) rect(c, x - 6 + i * 3, y - 6 + i * 3, 3, 2, i % 2 ? PAL.vit : PAL.sten0); }
   else if (e.k === 'fire') { for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, r = 3 + t * 22; rect(c, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7 - t * 8, 3, 3, k % 2 ? PAL.glod1 : PAL.gul1); } }
   else if (e.k === 'ice') { for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; for (let j = 0; j < 4; j++) rect(c, x + Math.cos(a) * j * 3 * Math.min(1, t * 5), y + Math.sin(a) * j * 3 * Math.min(1, t * 5), 2, 2, j % 2 ? PAL.vat0 : PAL.vit); } }
