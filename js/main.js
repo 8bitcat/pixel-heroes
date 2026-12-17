@@ -72,11 +72,12 @@ G.onBattleDone = (e) => {
   const st = bumpStreak(); markDay();
   G.lastStreak = st;
   vanner.rapportera({ dag: today(), stjarnor: Math.min(9, S.stats.today.n), tips: 0, ledtradar: S.stats.quests, streak: st.n, rang: Math.min(99, Math.floor(S.rep / 10)) });
-  tipStep(4);
+  if ((S.seen.guide | 0) >= 2 && (S.seen.guide | 0) < 5) S.seen.guide = 5;
 };
-G.onBattleCmd = () => tipStep(3);
+G.onBattleCmd = (cmd) => { if ((S.seen.guide | 0) === 2) tipStep(3); else if ((S.seen.guide | 0) === 3 && cmd.k === 'skill') tipStep(4); };
 // efter berättelsen: notisfrågan, startgillet, betygsfrågan, svitens belöning
 G.afterResult = (e) => {
+  tipStep(6);
   const st = G.lastStreak || {}; G.lastStreak = null;
   if (G.nextBark) { G.bark = { ...G.nextBark, t: G.t + 0.4 }; const cls = G.nextBark.cls; G.nextBark = null; setTimeout(() => play('bark_' + cls, 0.7), 400); }
   if (st.milestone) { play('gift'); G.show('reward', { icon: 'star', title: L(['{0} days in a row!', '{0} dagar i rad!'], st.milestone), body: L(['The guild has sent out a party {0} days running. The town is talking about you!', 'Gillet har skickat ut en grupp {0} dagar i rad. Hela staden pratar om er!'], st.milestone) }); G.st8('svit_' + st.milestone); }
@@ -119,8 +120,8 @@ G.onScreen = (s) => {
   if (G.lastScreen === 'shop' && s !== 'shop' && !S.seen.shop11) { S.seen.shop11 = 1; persist(); }
   G.lastScreen = s;
   if (s === 'shop') G.st8('butik_oppnad');
-  if (s === 'heroes') tipStep(5);
-  if (s === 'map') { tipStep(6); G.st8('karta_oppnad'); }
+  if (s === 'heroes') tipStep(7);
+  if (s === 'map') { tipStep(8); G.st8('karta_oppnad'); }
   if (s === 'friends') G.st8('vanner_oppnad');
 };
 // tipset om lappen följer med när rutan öppnas

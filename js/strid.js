@@ -373,7 +373,7 @@ export function drawBattle(c, dt) {
   }
   // ---------- kommandona ----------
   const by = Math.max(y + 4, V.H - V.bot - 62);
-  if (B.over) { if (Vs.end && Vs.endT > 1.2 && !Vs.busy) button(c, x + 30, by + 14, w - 60, 26, L(['Continue', 'Fortsätt']), () => endBattle(B), { kind: 'go' }); }
+  if (B.over) { if (Vs.end && Vs.endT > 1.2 && !Vs.busy) { button(c, x + 30, by + 14, w - 60, 26, L(['Continue', 'Fortsätt']), () => endBattle(B), { kind: 'go' }); G.rects.cont = { x: x + 30, y: by + 14, w: w - 60, h: 26 }; } }
   else if (cur?.side === 'h' && !Vs.busy && !Vs.q.length && !Vs.auto) drawCommands(c, B, cur, x, by, w);
   else if (Vs.auto) text(c, L(['Auto battle is on. Tap Auto to take over.', 'Automatisk strid. Tryck Auto för att ta över.']), x + w / 2, by + 24, { align: 'c', color: PAL.sten1 });
 }

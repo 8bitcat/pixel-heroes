@@ -71,7 +71,7 @@ const KINDS = {
   go: { top: PAL.glod0, mid: PAL.glod1, low: PAL.glod2, edge: PAL.glod3, ink: PAL.vit },
   gold: { top: PAL.gul0, mid: PAL.gul1, low: PAL.gul2, edge: PAL.gul3, ink: PAL.ink },
   teal: { top: PAL.kri0, mid: PAL.kri1, low: PAL.kri2, edge: PAL.kri3, ink: PAL.ink },
-  wood: { top: PAL.tra0, mid: PAL.tra1, low: PAL.tra2, edge: PAL.tra4, ink: PAL.ink },
+  wood: { top: PAL.nat0, mid: PAL.nat1, low: PAL.nat2, edge: PAL.nat4, ink: PAL.vit },
   pap: { top: PAL.vit, mid: PAL.pap0, low: PAL.pap2, edge: PAL.tra4, ink: PAL.ink },
   red: { top: PAL.rod0, mid: PAL.rod1, low: PAL.rod2, edge: PAL.rod3, ink: PAL.vit },
   dark: { top: PAL.plum2, mid: PAL.plum1, low: PAL.plum0, edge: PAL.kontur, ink: PAL.sten2 },
@@ -106,17 +106,18 @@ export function iconButton(c, x, y, name, fn, o = {}) {
   if (o.dot) dot(c, x + s - 5, y - 2);
   if (o.badge != null) { const tw = textW(String(o.badge)); rect(c, x + s - tw - 3, y + s - 9, tw + 4, 9, PAL.kontur); text(c, String(o.badge), x + s - tw - 1, y + s - 8, { color: PAL.gul1 }); }
 }
-// mörk slöja + ett pergament i träram med rött rubrikband. → { x, y, w, h } för innehållet
+// mörk slöja + ett pergament i nattblå stenram med mässingshörn och rött rubrikband. → { x, y, w, h } för innehållet
 export function modal(c, w, h, title, onClose, kind = 'pap') {
-  rect(c, 0, 0, V.W, V.H, 'rgba(30,18,20,0.72)');
+  rect(c, 0, 0, V.W, V.H, 'rgba(20,18,40,0.72)');
   block();
   hit(0, 0, V.W, V.H, onClose || null, { quiet: true });
   w = Math.min(w, V.cw - 8); h = Math.min(h, V.H - V.top - V.bot - 20);
   const x = Math.round((V.W - w) / 2), y = Math.round(V.top + 6 + (V.H - V.top - V.bot - h) / 2);
   hit(x, y, w, h, null, { quiet: true });
   // träram
-  rect(c, x - 3, y - 3, w + 6, h + 6, PAL.kontur); rect(c, x - 2, y - 2, w + 4, h + 4, PAL.tra2); rect(c, x - 2, y - 2, w + 4, 1, PAL.tra1); rect(c, x - 2, y + h + 1, w + 4, 1, PAL.tra4);
-  for (const [cx, cy] of [[x - 3, y - 3], [x + w - 1, y - 3], [x - 3, y + h - 1], [x + w - 1, y + h - 1]]) { rect(c, cx, cy, 4, 4, PAL.gul2); rect(c, cx, cy, 3, 1, PAL.gul0); }
+  rect(c, x - 4, y - 4, w + 8, h + 8, PAL.kontur); rect(c, x - 3, y - 3, w + 6, h + 6, PAL.nat2); rect(c, x - 3, y - 3, w + 6, 1, PAL.nat1); rect(c, x - 3, y + h + 2, w + 6, 1, PAL.nat4);
+  rect(c, x - 1, y - 1, w + 2, h + 2, PAL.gul2);
+  for (const [cx, cy] of [[x - 4, y - 4], [x + w - 1, y - 4], [x - 4, y + h - 1], [x + w - 1, y + h - 1]]) { rect(c, cx, cy, 5, 5, PAL.kontur); rect(c, cx + 1, cy + 1, 3, 3, PAL.kri1); rect(c, cx + 1, cy + 1, 1, 1, PAL.kri0); }
   panel(c, x, y, w, h, kind);
   if (title) ribbon(c, V.W / 2, y - 8, title);
   if (onClose) iconButton(c, x + w - 15, y - 10, 'close', onClose, { size: 20, kind: 'pap' });

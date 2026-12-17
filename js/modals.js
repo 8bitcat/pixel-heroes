@@ -486,12 +486,13 @@ M.lang = (c) => {
 
 // ---------- så spelar du (öppnas från Mer) ----------
 const GUIDE = [
-  ['note', ['The quest board', 'Uppdragstavlan'], ['Farmers, priests and sailors pin jobs to the board in the GUILD tab. Tap a note to see the risk, the time and the heroes it needs.', 'Bönder, präster och sjöfolk sätter upp jobb på tavlan under fliken GILLE. Tryck på en lapp för att se risken, tiden och vilka hjältar som behövs.']],
-  ['friends', ['Pick a party', 'Välj en grupp'], ['Choose up to three heroes. The chance bar shows how likely they are to succeed. Best party picks for you. Then tap Send out.', 'Välj upp till tre hjältar. Mätaren visar chansen att lyckas. Bästa gruppen väljer åt dig. Tryck sedan på Skicka ut.']],
-  ['clock', ['Real timers', 'Riktiga timers'], ['Parties travel in real time, even when the app is closed. When they are home, a chest waits by the door with gold, loot and a short story.', 'Grupperna reser i riktig tid, även när appen är stängd. När de är hemma väntar en kista vid dörren med guld, byte och en kort berättelse.']],
-  ['heroes', ['Gear and levels', 'Utrustning och nivåer'], ['In HEROES you equip weapons, armour and charms, heal tired heroes and recruit new ones. The hammer in the hall upgrades the guild.', 'Under HJÄLTAR ger du hjältarna vapen, rustning och amuletter, låter trötta hjältar vila och värvar nya. Hammaren i salen uppgraderar gillet.']],
-  ['map', ['Reputation and the map', 'Rykte och kartan'], ['Every quest done raises the guild’s reputation. It opens Mistwood, Saltcoast and Ashpeaks on the MAP, with new classes and better loot.', 'Varje klart uppdrag höjer gillets rykte. Det öppnar Dimskogen, Saltkusten och Askbergen på KARTAN, med nya klasser och bättre byte.']],
-  ['snow', ['Frostfell', 'Frostfjällen'], ['Beyond the northern pass lies a new world: Frostfell, with the Rune Skald, frost gear and curios. Tap the sign at the top of the MAP.', 'Bortom norra passet ligger en ny värld: Frostfjällen, med runskalden, frostutrustning och kuriosa. Tryck på skylten högst upp på KARTAN.']],
+  ['note', ['The quest board', 'Uppdragstavlan'], ['Townsfolk pin jobs to the board in the GUILD tab. Tap a quest to see its monsters, their weak spots and how dangerous it looks for your party.', 'Stadsborna sätter upp jobb på tavlan under fliken GILLE. Tryck på ett uppdrag för att se monstren, deras svaga punkter och hur farligt det ser ut för din grupp.']],
+  ['sword', ['Turn-based battles', 'Turbaserade strider'], ['The row at the top shows who acts next. On a hero’s turn pick Attack, Skills (cost magic points), Guard (halves damage and gives back magic), Potion or the Limit.', 'Raden överst visar vem som agerar härnäst. På en hjältes tur väljer du Anfall, Färdigheter (kostar magipoäng), Försvar (halverar skadan och ger tillbaka magi), Dryck eller Genombrottet.']],
+  ['star', ['The Limit', 'Genombrottet'], ['The gold bar fills when a hero deals and takes damage. When it is full the Limit button lights up: every class has its own big move.', 'Den gula mätaren fylls när hjälten slår och blir träffad. När den är full lyser knappen Genombrott: varje klass har sitt eget stora drag.']],
+  ['book', ['Weak spots', 'Svaga punkter'], ['Fire, ice, lightning and light hit some monsters much harder. Tap a monster on the quest note to see what it is weak to.', 'Eld, is, blixt och ljus träffar vissa monster mycket hårdare. Tryck på ett monster på lappen för att se vad det är svagt mot.']],
+  ['clock', ['The walk home', 'Hemvägen'], ['After the battle the party walks home in real time, even when the app is closed. Each banner in the hall is one party that can be out.', 'Efter striden går gruppen hem i riktig tid, även när appen är stängd. Varje fana i salen är en grupp som kan vara ute.']],
+  ['heroes', ['Gear and levels', 'Utrustning och nivåer'], ['In HEROES you equip weapons, armour and charms. Gear shows on the hero and changes their numbers. New levels teach new skills.', 'Under HJÄLTAR ger du hjältarna vapen, rustning och amuletter. Utrustningen syns på hjälten och ändrar värdena. Nya nivåer lär dem nya färdigheter.']],
+  ['map', ['Reputation and the map', 'Rykte och kartan'], ['Every victory raises the guild’s reputation. It opens Gloomfen, Wreck Coast, the Cinder Wastes and the Skyreach Ruins, with new classes, monsters and bosses.', 'Varje seger höjer gillets rykte. Det öppnar Dystermyren, Vrakkusten, Sotödemarken och Himlaruinerna, med nya klasser, monster och bossar.']],
   ['tasks', ['Every day', 'Varje dag'], ['The bar under the hall has three daily tasks, the Curio Shelf, your banners and pets, and the achievements.', 'Raden under salen har tre uppgifter om dagen, kuriosahyllan, dina fanor och husdjur och prestationerna.']],
 ];
 M.guide = (c) => {
@@ -646,16 +647,18 @@ M.news = (c) => {
 // Varje steg pekar på en riktig knapp. Resten av skärmen tonas ner och tar inte emot tryck; guiden går vidare först när
 // spelaren trycker på just den knappen. Steget där gruppen reser är bara en förklaring (ingen spärr) tills kistan står
 // vid dörren. «Hoppa över» finns alltid, och Mer → Så spelar du visar allt igen.
-//   0 lappen → 1 Skicka ut (Bästa gruppen är redan vald) → 2 ögat (titta på striden) → 3 kistan → 4 HJÄLTAR → 5 KARTA → klar
+//   0 lappen → 1 Till strid → 2 Anfall (och välj fiende) → 3 Färdigheter (och välj) → 4 Fortsätt efter segern → 5 berättelsen → 6 HJÄLTAR → 7 KARTA → klar
 const TIPS = [
-  { step: 0, where: 'note0', screen: 'guild', text: ['Tap a note on the quest board to see the job.', 'Tryck på en lapp på tavlan för att se jobbet.'] },
-  { step: 1, where: 'send', modal: 'quest', text: ['The best party is picked for you. Tap Send out!', 'Bästa gruppen är vald åt dig. Tryck på Skicka ut!'] },
-  { step: 2, where: 'eye0', screen: 'guild', text: ['They travel in real time. Tap the eye to watch them on the road!', 'De reser i riktig tid. Tryck på ögat och se dem på vägen!'], alt: 'chest' },
-  { step: 3, where: 'chest', screen: 'guild', text: ['They are home! Tap the chest by the door.', 'De är hemma! Tryck på kistan vid dörren.'], wait: ['Home in {0}. Then a chest waits by the door.', 'Hemma om {0}. Sedan väntar en kista vid dörren.'] },
-  { step: 4, where: 'tab_heroes', screen: 'guild', text: ['Tap HEROES to give them loot and level them up.', 'Tryck på HJÄLTAR för att ge dem byte och höja nivån.'] },
-  { step: 5, where: 'tab_map', screen: 'heroes', text: ['Tap MAP: reputation opens new regions.', 'Tryck på KARTA: rykte öppnar nya områden.'] },
+  { step: 0, where: 'note0', screen: 'guild', text: ['Tap a quest on the board to see the monsters.', 'Tryck på ett uppdrag på tavlan för att se monstren.'] },
+  { step: 1, where: 'send', modal: 'quest', text: ['The best party is picked for you. Tap Fight!', 'Bästa gruppen är vald åt dig. Tryck på Till strid!'] },
+  { step: 2, where: 'cmd0', alt: 'tgt0', screen: 'battle', text: ['It is your hero’s turn. Tap Attack!', 'Det är din hjältes tur. Tryck på Anfall!'], altText: ['Now tap the monster to hit.', 'Tryck nu på monstret som ska träffas.'] },
+  { step: 3, where: 'cmd1', alt: 'skill0', alt2: 'tgt0', screen: 'battle', text: ['Skills use magic points. Tap Skills!', 'Färdigheter kostar magipoäng. Tryck på Färdigheter!'], altText: ['Pick a skill.', 'Välj en färdighet.'], alt2Text: ['Tap who it is for.', 'Tryck på vem den är till.'] },
+  { step: 4, where: 'cont', screen: 'battle', text: ['You won! Tap Continue.', 'Ni vann! Tryck på Fortsätt.'], hint: ['Keep fighting until the monsters are gone. Tip: Auto lets the party fight on its own.', 'Slåss tills monstren är borta. Tips: Auto låter gruppen slåss själv.'] },
+  { step: 5, where: 'result_ok', modal: 'result', text: ['The reward is yours. Now the party walks home for a while.', 'Belöningen är din. Nu går gruppen hem en stund.'] },
+  { step: 6, where: 'tab_heroes', screen: 'guild', text: ['Tap HEROES to give them new gear and see their skills.', 'Tryck på HJÄLTAR för att ge dem ny utrustning och se deras färdigheter.'] },
+  { step: 7, where: 'tab_map', screen: 'heroes', text: ['Tap MAP: reputation opens new regions.', 'Tryck på KARTA: rykte öppnar nya områden.'] },
 ];
-export const GUIDE_DONE = 6;
+export const GUIDE_DONE = 8;
 export function drawTips(c) {
   const g = S.seen.guide | 0;
   if (g >= 99) return;
@@ -665,7 +668,14 @@ export function drawTips(c) {
   // steg 1: guiden bjuder på gruppen så att Skicka ut alltid går
   if (tip.step === 1 && G.mdata && !G.mdata.ids.length && !G.mdata.autoT) { G.mdata.autoT = 1; autoParty(G.mdata); }
   let R2 = G.rects[tip.where], msg = tip.text;
-  if (!R2 && tip.alt) R2 = G.rects[tip.alt];          // gruppen hann hem: peka på kistan direkt
+  if (!R2 && tip.alt && G.rects[tip.alt]) { R2 = G.rects[tip.alt]; msg = tip.altText || msg; }
+  if (!R2 && tip.alt2 && G.rects[tip.alt2]) { R2 = G.rects[tip.alt2]; msg = tip.alt2Text || msg; }
+  if (!R2 && tip.hint) {                              // under striden: en förklaring utan spärr
+    const lines = wrap(L(tip.hint), Math.min(190, V.cw - 30)), w = Math.max(...lines.map((l) => textW(l))) + 14, h = lines.length * LINE + 8;
+    const x = Math.round(V.cx + V.cw / 2 - w / 2), y = V.top + 56;
+    panel(c, x, y, w, h, 'gold'); lines.forEach((l, i) => text(c, l, x + 7, y + 4 + i * LINE, { color: PAL.ink }));
+    return;
+  }
   if (!R2 && tip.wait) {                              // gruppen är på väg: en förklaring utan spärr
     const p = partiesOut().sort((a, b) => a.t1 - b.t1)[0];
     if (!p) return;

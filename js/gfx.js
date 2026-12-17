@@ -18,6 +18,7 @@ export const PAL = {
   lila0: '#e0b8f0', lila1: '#a874d0', lila2: '#7a4ca8', lila3: '#52307c',
   bla0: '#b8d8ff', bla1: '#5a90dc', bla2: '#3d6cb8', bla3: '#284a88',
   vit: '#fff8ec', vit1: '#f0e4cc', vit2: '#d8c8ac',
+  nat0: '#7a8cc0', nat1: '#55669c', nat2: '#3c4a7a', nat3: '#2a3358', nat4: '#1c2240',   // nattblå sten (Lanternfalls ramar)
   skugga: 'rgba(30,26,20,0.26)',
 };
 
@@ -71,7 +72,7 @@ export function shadow(c, cx, cy, rx, ry = 2) {
 const PANEL = {
   pap: { a: PAL.pap0, b: PAL.pap1, edge: PAL.tra4, hi: PAL.vit, lo: PAL.pap2, orn: PAL.pap3 },
   note: { a: PAL.pap1, b: PAL.pap0, edge: PAL.tra4, hi: PAL.pap0, lo: PAL.pap2, orn: 0 },
-  wood: { a: PAL.tra2, b: PAL.tra3, edge: PAL.kontur, hi: PAL.tra1, lo: PAL.tra3, orn: PAL.tra0 },
+  wood: { a: PAL.nat2, b: PAL.nat3, edge: PAL.kontur, hi: PAL.nat1, lo: PAL.nat3, orn: PAL.gul1 },
   dark: { a: PAL.plum1, b: PAL.plum0, edge: PAL.kontur, hi: PAL.plum2, lo: PAL.plum0, orn: PAL.plum2 },
   teal: { a: PAL.kri1, b: PAL.kri2, edge: PAL.kri3, hi: PAL.kri0, lo: PAL.kri2, orn: PAL.kri0 },
   gold: { a: PAL.gul1, b: PAL.gul2, edge: PAL.gul3, hi: PAL.gul0, lo: PAL.gul2, orn: PAL.gul0 },
@@ -89,16 +90,16 @@ export function panel(c, x, y, w, h, kind = 'pap') {
       px(c, ox, oy, K.orn); px(c, ox + dx, oy, K.orn); px(c, ox, oy + dy, K.orn);
     }
   }
-  if (kind === 'wood') for (let py = y + 6; py < y + h - 3; py += 6) rect(c, x + 2, py, w - 4, 1, K.b);
+  if (kind === 'wood') for (let py = y + 8; py < y + h - 3; py += 8) for (let px2 = x + 2 + ((py >> 3) % 2) * 6; px2 < x + w - 3; px2 += 12) rect(c, px2, py, 1, 1, K.b);   // stenfogar
 }
-// träband (rubrik, flikrad): ett plankband med spikar
+// stenband (rubrik, flikrad): nattblå sten med en mässingslist och nitar
 export function band(c, x, y, w, h) {
   x = Math.round(x); y = Math.round(y);
   rect(c, x, y, w, h, PAL.kontur);
-  rect(c, x, y + 1, w, h - 2, PAL.tra2);
-  rect(c, x, y + 1, w, 1, PAL.tra1); rect(c, x, y + h - 3, w, 2, PAL.tra3);
-  for (let i = 18; i < w - 4; i += 36) { rect(c, x + i, y + 2, 1, h - 5, PAL.tra3); }
-  for (let i = 6; i < w; i += 36) { px(c, x + i, y + 3, PAL.sten1); px(c, x + i, y + h - 5, PAL.sten1); }
+  rect(c, x, y + 1, w, h - 2, PAL.nat2);
+  rect(c, x, y + 1, w, 1, PAL.nat1); rect(c, x, y + h - 3, w, 2, PAL.nat3);
+  if (h >= 8) { rect(c, x, y + h - 4, w, 1, PAL.gul2); for (let i = 20; i < w - 4; i += 40) rect(c, x + i, y + 3, 1, h - 7, PAL.nat3); }
+  for (let i = 6; i < w; i += 40) { px(c, x + i, y + 3, PAL.gul1); if (h >= 8) px(c, x + i, y + h - 6, PAL.gul2); }
 }
 // rubrikband som ett rött bokmärke med text (modaler)
 export function ribbon(c, cx, y, label) {
