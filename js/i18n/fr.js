@@ -459,7 +459,6 @@ export default {
   "Magic pts": "Pts magie",
   "Limit: {0}": "Limite: {0}",
   "At level {0}": "Au niveau {0}",
-  "Pick": "Choisir",
   "Off": "Ôter",
   "Resting: {0}": "Repos: {0}",
   "Potion ({0})": "Potion ({0})",
@@ -719,4 +718,6 @@ export default {
   "reputation": "réputation",
   "New: {0} +{1}": "Nouveau : {0} +{1}",
   "Next quest": "Quête suivante",
+  "Change": "Changer",
+  "Sell {0}": "Vendre {0}",
 };

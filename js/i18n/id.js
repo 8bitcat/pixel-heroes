@@ -459,7 +459,6 @@ export default {
   "Magic pts": "Poin sihir",
   "Limit: {0}": "Pamungkas: {0}",
   "At level {0}": "Di level {0}",
-  "Pick": "Pilih",
   "Off": "Lepas",
   "Resting: {0}": "Istirahat: {0}",
   "Potion ({0})": "Ramuan ({0})",
@@ -719,4 +718,6 @@ export default {
   "reputation": "reputasi",
   "New: {0} +{1}": "Baru: {0} +{1}",
   "Next quest": "Misi berikutnya",
+  "Change": "Ganti",
+  "Sell {0}": "Jual {0}",
 };

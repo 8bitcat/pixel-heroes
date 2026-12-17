@@ -459,7 +459,6 @@ export default {
   "Magic pts": "Magiepkt.",
   "Limit: {0}": "Durchbruch: {0}",
   "At level {0}": "Ab Stufe {0}",
-  "Pick": "Wählen",
   "Off": "Ab",
   "Resting: {0}": "Ruht: {0}",
   "Potion ({0})": "Trank ({0})",
@@ -719,4 +718,6 @@ export default {
   "reputation": "Ruf",
   "New: {0} +{1}": "Neu: {0} +{1}",
   "Next quest": "Nächster Auftrag",
+  "Change": "Wechseln",
+  "Sell {0}": "Verk. {0}",
 };

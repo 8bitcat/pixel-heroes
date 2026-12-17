@@ -459,7 +459,6 @@ export default {
   "Magic pts": "Magipoeng",
   "Limit: {0}": "Gjennombrudd: {0}",
   "At level {0}": "På nivå {0}",
-  "Pick": "Velg",
   "Off": "Av",
   "Resting: {0}": "Hviler: {0}",
   "Potion ({0})": "Eliksir ({0})",
@@ -719,4 +718,6 @@ export default {
   "reputation": "rykte",
   "New: {0} +{1}": "Ny: {0} +{1}",
   "Next quest": "Neste oppdrag",
+  "Change": "Bytt",
+  "Sell {0}": "Selg {0}",
 };

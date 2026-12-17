@@ -246,7 +246,9 @@ M.hero = (c) => {
   const h = heroById(G.mdata.id);
   if (!h) { G.close(); return; }
   if (h.lvl > (h.seenLvl || 1)) { h.seenLvl = h.lvl; persist(); }
-  const r = modal(c, 228, 372, fit(h.name, 160), close);
+  const mw = Math.min(228, V.cw - 8) - 16;
+  const skH = CLASSES[h.cls].sk.reduce((a, [id, lv]) => a + 10 + (h.lvl >= lv ? wrap(L(SKILLS[id].d), mw - 4).length * LINE + 2 : 2), 0);
+  const r = modal(c, 228, Math.max(372, 18 + 106 + skH + 4 + 78 + 24 + 26), fit(h.name, 160), close);
   let y = r.y + 2;
   rect(c, r.x, y, 44, 50, PAL.tra3); rect(c, r.x + 1, y + 1, 42, 48, PAL.pap2);
   shadow(c, r.x + 22, y + 44, 8, 1);
@@ -268,12 +270,13 @@ M.hero = (c) => {
   text(c, L(['Limit: {0}', 'Genombrott: {0}'], L(lim.n)), r.x, y + 1, { color: PAL.rod2 });
   hit(r.x, y - 1, r.w, 11, () => say1(L(lim.d)), { quiet: true });
   y += 12;
+  // varje färdighet med namn och kostnad på första raden och hela texten under (rapporten u5)
   for (const [id, lv] of CLASSES[h.cls].sk) {
     const sk = SKILLS[id], has = h.lvl >= lv;
-    text(c, fit(L(sk.n), 96), r.x, y, { color: has ? PAL.ink : PAL.sten2 });
-    text(c, has ? fit(L(sk.d), r.w - 100) : L(['At level {0}', 'På nivå {0}'], lv), r.x + 98, y, { color: has ? PAL.tra3 : PAL.sten2 });
-    hit(r.x, y - 1, r.w, 11, () => say1(L(sk.d)), { quiet: true });
-    y += 11;
+    text(c, fit(L(sk.n), r.w - 70), r.x, y, { color: has ? PAL.ink : PAL.sten2 });
+    text(c, has ? `${sk.mp} ${L(['MP', 'MP'])}` : L(['At level {0}', 'På nivå {0}'], lv), r.x + r.w, y, { align: 'r', color: has ? PAL.bla2 : PAL.sten2 });
+    y += 10;
+    if (has) { const n = para(c, L(sk.d), r.x + 4, y, r.w - 4, { color: PAL.tra3 }); y += n * LINE + 2; } else y += 2;
   }
   y += 4;
   // utrustning (syns på figuren och påverkar striden)
@@ -283,7 +286,7 @@ M.hero = (c) => {
     A.icon(c, A.SLOT_ICON[s2], r.x + 3, yy + 3, it ? {} : { alpha: 0.3 });
     text(c, it ? fit(L(it.n), r.w - 90) : (s2 === 't' ? L(SLOTS[s2]) : L(SLOTS[s2]) + ': ' + allowedFam(h, s2)), r.x + 22, yy + 7, { color: it ? PAL.ink : PAL.pap4 });
     if (it) text(c, `+${it.p}`, r.x + r.w - 52, yy + 7, { color: PAL.kri3 });
-    button(c, r.x + r.w - 42, yy + 2, 38, 17, cnt ? L(['Pick', 'Välj']) : it ? L(['Off', 'Av']) : '–', () => { if (cnt) G.swap('items', { id: h.id, s: s2 }); else if (it) { unequip(h, s2); play('equip'); } }, { kind: cnt ? 'gold' : 'pap', disabled: !cnt && !it, dot: cnt > 0 && !it });
+    button(c, r.x + r.w - 42, yy + 2, 38, 17, cnt ? L(['Change', 'Byt']) : it ? L(['Off', 'Av']) : '–', () => { if (cnt) G.swap('items', { id: h.id, s: s2 }); else if (it) { unequip(h, s2); play('equip'); } }, { kind: cnt ? 'gold' : 'pap', disabled: !cnt && !it, dot: cnt > 0 && !it });
   });
   y += 78;
   const hst = heroState(h);
@@ -311,7 +314,7 @@ M.items = (c) => {
     text(c, fit(L(it.n) + (n > 1 ? ` ×${n}` : ''), r.w - 110), r.x + 22, yy + 4, { color: ok ? PAL.ink : PAL.sten1 });
     text(c, ok ? `+${it.p}` + (it.f ? ' · ' + L(FAMILY[it.f]) : '') : L(['Not for a {0}', 'Inte för {0}'], clsName(h.cls)), r.x + 22, yy + 13, { color: !ok ? PAL.rod0 : !cur || it.p > cur.p ? PAL.gras4 : PAL.ink2 });
     if (ok) button(c, r.x + r.w - 92, yy + 3, 44, 17, L(['Equip', 'Ta på']), () => { if (equip(h, id)) { play('equip'); G.st8('utrustning'); G.close(); } }, { kind: 'go' });
-    button(c, r.x + r.w - 44, yy + 3, 40, 17, `${sellPrice(id)}`, () => { sellItem(id); play('coins'); }, { kind: 'pap', icon: 'coin' });
+    button(c, r.x + r.w - 44, yy + 3, 40, 17, fit(L(['Sell {0}', 'Sälj {0}'], sellPrice(id)), 38), () => { sellItem(id); play('coins'); }, { kind: 'pap' });
   });
   endScroll(c);
 };

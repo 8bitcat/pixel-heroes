@@ -459,7 +459,6 @@ export default {
   "Magic pts": "Magiepunten",
   "Limit: {0}": "Doorbraak: {0}",
   "At level {0}": "Op niveau {0}",
-  "Pick": "Kies",
   "Off": "Af",
   "Resting: {0}": "Rust: {0}",
   "Potion ({0})": "Drankje ({0})",
@@ -719,4 +718,6 @@ export default {
   "reputation": "reputatie",
   "New: {0} +{1}": "Nieuw: {0} +{1}",
   "Next quest": "Volgende opdracht",
+  "Change": "Wissel",
+  "Sell {0}": "Verkoop {0}",
 };

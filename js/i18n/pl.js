@@ -459,7 +459,6 @@ export default {
   "Magic pts": "Pkt. magii",
   "Limit: {0}": "Przełom: {0}",
   "At level {0}": "Na poziomie {0}",
-  "Pick": "Weź",
   "Off": "Zdjąć",
   "Resting: {0}": "Odpoczywa: {0}",
   "Potion ({0})": "Mikstura ({0})",
@@ -719,4 +718,6 @@ export default {
   "reputation": "sława",
   "New: {0} +{1}": "Nowe: {0} +{1}",
   "Next quest": "Następne zadanie",
+  "Change": "Zmień",
+  "Sell {0}": "Sprzedaj {0}",
 };

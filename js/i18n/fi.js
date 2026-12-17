@@ -459,7 +459,6 @@ export default {
   "Magic pts": "Taikapisteet",
   "Limit: {0}": "Läpimurto: {0}",
   "At level {0}": "Tasolla {0}",
-  "Pick": "Ota",
   "Off": "Pois",
   "Resting: {0}": "Lepää: {0}",
   "Potion ({0})": "Juoma ({0})",
@@ -719,4 +718,6 @@ export default {
   "reputation": "maine",
   "New: {0} +{1}": "Uusi: {0} +{1}",
   "Next quest": "Seuraava tehtävä",
+  "Change": "Vaihda",
+  "Sell {0}": "Myy {0}",
 };

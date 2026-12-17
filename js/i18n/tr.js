@@ -459,7 +459,6 @@ export default {
   "Magic pts": "Büyü puanı",
   "Limit: {0}": "Atılım: {0}",
   "At level {0}": "Seviye {0} olunca",
-  "Pick": "Seç",
   "Off": "Çıkar",
   "Resting: {0}": "Dinleniyor: {0}",
   "Potion ({0})": "İksir ({0})",
@@ -719,4 +718,6 @@ export default {
   "reputation": "ün",
   "New: {0} +{1}": "Yeni: {0} +{1}",
   "Next quest": "Sonraki görev",
+  "Change": "Değiştir",
+  "Sell {0}": "Sat {0}",
 };
