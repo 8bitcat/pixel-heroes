@@ -11,12 +11,17 @@
   - 2f999ab: stridspanelen längst ner (`drawPanel` i `js/strid.js`): hjältarnas liv/magi/genombrott, en byst för den som
     har turen och kommandona i två kolumner. Scenen fyller allt ovanför.
   - 61479c4: lugnare mark, rättade hjältar och nya hjältestilen i hela spelet (`art.js`, `modals.js`, `screens.js`).
+- **De fyra andra områdena är också klara i nya stilen** (Fable): Dystermyren 6951ee6 (`js/myr.js`), Vrakkusten e3be869
+  (`js/kust.js`), Sotödemarken a8b1fbe (`js/sot.js`), Himlaruinerna a3b8737 (`js/ruiner.js`); delade hjälpfiler
+  `js/land.js` och `js/odjur.js`. Bilder i scratchpad `g5\`. stridprov, guideprov och vagprov gick igenom. Svagast:
+  rockan, drakens och måsens vingbilder, irrblosset, gråa skorpionen/magmagolemen mot grå aska.
 - Proven gick igenom efter 61479c4: stridprov (en tidsberoende miss av fyra körningar före det), guideprov, vagprov och
   i18n-koll.
 
 ## Nästa steg
 1. Rätta det Carl säger om Ängsmarken.
-2. Samma sak för Dystermyren, Vrakkusten, Sotödemarken och Himlaruinerna: monster och bakgrund i Fables stil (`form.js`).
+2. Putsa de svaga figurerna ovan om Carl vill. Den gamla bakgrundskoden (`LAND`, `sky`, `farLayer` …) i `strid.js` och de
+   gamla monsterteckningarna i `monster.js` används inte längre och kan tas bort.
 3. Kvar att putsa: jägaren med mörkast hy är mörk under hatten, och den gamla `hero`/`mini` i `js/hjaltar.js` används inte
    längre.
 4. Kör proven ett i taget, ta bort den här filen, rebasa på master och merga i samförstånd med «Pixel Heroes». Säg sedan
