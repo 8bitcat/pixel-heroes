@@ -451,7 +451,6 @@ export default {
   "Festival notes {0}/{1}: the Lantern banner is yours!": "Affiches de fête {0}/{1}: la bannière Lanterne est à toi!",
   "Festival notes {0}/{1}": "Affiches de fête {0}/{1}",
   "Nobody got hurt. Try an easier quest, or level up and come back.": "Personne n’a été blessé. Essaie une quête plus facile, ou gagne des niveaux et reviens.",
-  "The heroes need rest. Better gear, higher levels and magic the monsters are weak to help next time.": "Les héros ont besoin de repos. Un meilleur équipement, des niveaux plus élevés et une magie qui exploite les faiblesses des monstres aideront la prochaine fois.",
   "Wonderful!": "Merveilleux!",
   "We will try again": "On réessaiera",
   "Well done!": "Bien joué!",
@@ -732,4 +731,8 @@ export default {
   "Tap Change next to the weapon.": "Touche Changer à côté de l’arme.",
   "Tap Equip on the {0}.": "Touche Équiper sur {0}.",
   "{0} now carries the {1}.": "{0} porte maintenant {1}.",
+  "The heroes rest for {0}. Better gear, higher levels and magic the monsters are weak to help next time.": "Les héros se reposent {0}. Un meilleur équipement, plus de niveaux et la magie qui affaiblit les monstres aideront la prochaine fois.",
+  "The heroes have rested and are ready again.": "Les héros se sont reposés et sont prêts.",
+  "Infirmary: rest goes twice as fast": "Infirmerie : le repos va deux fois plus vite",
+  "Easier quest": "Quête plus facile",
 };

@@ -451,7 +451,6 @@ export default {
   "Festival notes {0}/{1}: the Lantern banner is yours!": "Feestbriefjes {0}/{1}: het Lantaarnvaandel is van jou!",
   "Festival notes {0}/{1}": "Feestbriefjes {0}/{1}",
   "Nobody got hurt. Try an easier quest, or level up and come back.": "Niemand is gewond. Probeer een makkelijkere opdracht, of stijg een niveau en kom terug.",
-  "The heroes need rest. Better gear, higher levels and magic the monsters are weak to help next time.": "De helden hebben rust nodig. Betere uitrusting, hogere niveaus en magie waar de monsters zwak voor zijn helpen de volgende keer.",
   "Wonderful!": "Geweldig!",
   "We will try again": "We proberen opnieuw",
   "Well done!": "Goed gedaan!",
@@ -732,4 +731,8 @@ export default {
   "Tap Change next to the weapon.": "Tik op Wissel bij het wapen.",
   "Tap Equip on the {0}.": "Tik op Aandoen bij {0}.",
   "{0} now carries the {1}.": "{0} draagt nu {1}.",
+  "The heroes rest for {0}. Better gear, higher levels and magic the monsters are weak to help next time.": "De helden rusten {0}. Betere uitrusting, hogere levels en magie waar monsters zwak tegen zijn helpen de volgende keer.",
+  "The heroes have rested and are ready again.": "De helden hebben gerust en zijn weer klaar.",
+  "Infirmary: rest goes twice as fast": "Ziekenzaal: rusten gaat twee keer zo snel",
+  "Easier quest": "Makkelijkere opdracht",
 };

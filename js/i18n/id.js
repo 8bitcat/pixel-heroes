@@ -451,7 +451,6 @@ export default {
   "Festival notes {0}/{1}: the Lantern banner is yours!": "Catatan festival {0}/{1}: Panji Lentera milikmu!",
   "Festival notes {0}/{1}": "Catatan festival {0}/{1}",
   "Nobody got hurt. Try an easier quest, or level up and come back.": "Tak ada yang terluka. Coba misi yang lebih mudah, atau naik level lalu kembali.",
-  "The heroes need rest. Better gear, higher levels and magic the monsters are weak to help next time.": "Para pahlawan butuh istirahat. Perlengkapan lebih baik, level lebih tinggi, dan sihir yang menjadi kelemahan monster akan membantu lain kali.",
   "Wonderful!": "Hebat!",
   "We will try again": "Kita coba lagi",
   "Well done!": "Kerja bagus!",
@@ -732,4 +731,8 @@ export default {
   "Tap Change next to the weapon.": "Ketuk Ganti di samping senjata.",
   "Tap Equip on the {0}.": "Ketuk Pakai pada {0}.",
   "{0} now carries the {1}.": "{0} kini membawa {1}.",
+  "The heroes rest for {0}. Better gear, higher levels and magic the monsters are weak to help next time.": "Para pahlawan beristirahat {0}. Perlengkapan lebih baik, level lebih tinggi, dan sihir yang melemahkan monster membantu lain kali.",
+  "The heroes have rested and are ready again.": "Para pahlawan sudah beristirahat dan siap lagi.",
+  "Infirmary: rest goes twice as fast": "Klinik: istirahat dua kali lebih cepat",
+  "Easier quest": "Misi lebih mudah",
 };

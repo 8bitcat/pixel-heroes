@@ -343,7 +343,13 @@ export function sellItem(id) { const i = S.inv.indexOf(id); if (i < 0) return fa
 
 // ---------- uppgraderingar ----------
 export const upCost = (k) => UPGRADES[k].cost[S.up[k]] ?? null;
-export function upgrade(k) { const c = upCost(k); if (c == null || S.gold < c) return false; S.gold -= c; S.up[k]++; persist(); if (k === 'board') refreshBoard(); return true; }
+export function upgrade(k) {
+  const c = upCost(k); if (c == null || S.gold < c) return false;
+  S.gold -= c; S.up[k]++;
+  // en bättre sjukstuga hjälper också dem som vilar nu: vilan som är kvar halveras
+  if (k === 'infirmary') { const n = now(); for (const h of S.heroes) if (h.hurt > n) h.hurt = n + Math.round((h.hurt - n) / 2); }
+  persist(); if (k === 'board') refreshBoard(); return true;
+}
 
 // ---------- sviten (dagar i rad med minst en hemkomst). Förlåtande: ett frysskydd i veckan ----------
 export function streakNow() {

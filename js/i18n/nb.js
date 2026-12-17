@@ -451,7 +451,6 @@ export default {
   "Festival notes {0}/{1}: the Lantern banner is yours!": "Festlapper {0}/{1}: Lyktefanen er din!",
   "Festival notes {0}/{1}": "Festlapper {0}/{1}",
   "Nobody got hurt. Try an easier quest, or level up and come back.": "Ingen ble skadet. Prøv et lettere oppdrag, eller gå opp i nivå og kom tilbake.",
-  "The heroes need rest. Better gear, higher levels and magic the monsters are weak to help next time.": "Heltene trenger hvile. Bedre utstyr, høyere nivå og magi monstrene er svake mot hjelper neste gang.",
   "Wonderful!": "Herlig!",
   "We will try again": "Vi prøver igjen",
   "Well done!": "Godt gjort!",
@@ -732,4 +731,8 @@ export default {
   "Tap Change next to the weapon.": "Trykk på Bytt ved våpenet.",
   "Tap Equip on the {0}.": "Trykk på Ta på ved {0}.",
   "{0} now carries the {1}.": "{0} bærer nå {1}.",
+  "The heroes rest for {0}. Better gear, higher levels and magic the monsters are weak to help next time.": "Heltene hviler i {0}. Bedre utstyr, høyere nivå og magi monstrene er svake mot hjelper neste gang.",
+  "The heroes have rested and are ready again.": "Heltene har hvilt og er klare igjen.",
+  "Infirmary: rest goes twice as fast": "Sykestue: hvilen går dobbelt så fort",
+  "Easier quest": "Lettere oppdrag",
 };

@@ -451,7 +451,6 @@ export default {
   "Festival notes {0}/{1}: the Lantern banner is yours!": "Şenlik notları {0}/{1}: Fener sancağı senin!",
   "Festival notes {0}/{1}": "Şenlik notları {0}/{1}",
   "Nobody got hurt. Try an easier quest, or level up and come back.": "Kimse yaralanmadı. Daha kolay bir görev dene ya da seviye atlayıp geri gel.",
-  "The heroes need rest. Better gear, higher levels and magic the monsters are weak to help next time.": "Kahramanların dinlenmesi gerek. Gelecek sefere daha iyi teçhizat, daha yüksek seviye ve canavarların zayıf olduğu büyü işe yarar.",
   "Wonderful!": "Harika!",
   "We will try again": "Yine deneyeceğiz",
   "Well done!": "Aferin!",
@@ -732,4 +731,8 @@ export default {
   "Tap Change next to the weapon.": "Silahın yanındaki Değiştir'e dokun.",
   "Tap Equip on the {0}.": "{0} yanındaki Kuşan'a dokun.",
   "{0} now carries the {1}.": "{0} artık {1} taşıyor.",
+  "The heroes rest for {0}. Better gear, higher levels and magic the monsters are weak to help next time.": "Kahramanlar {0} dinleniyor. Daha iyi teçhizat, daha yüksek seviye ve canavarların zayıf olduğu büyü bir dahaki sefere yardım eder.",
+  "The heroes have rested and are ready again.": "Kahramanlar dinlendi ve yeniden hazır.",
+  "Infirmary: rest goes twice as fast": "Revir: dinlenme iki kat hızlı",
+  "Easier quest": "Daha kolay görev",
 };

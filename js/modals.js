@@ -194,8 +194,11 @@ M.result = (c) => {
   const title = e.chain ? L(CHAINS[e.chain.c].parts[e.chain.p]) : L(QUESTS[e.qi][0]);
   // höjden följer innehållet (förut stod halva rutan tom)
   const story = (e.fled ? L(['{a} shouted "Run!" and nobody argued. The monsters kept the field, but everyone made it home.', '{a} ropade "Spring!" och ingen protesterade. Monstren fick behålla fältet, men alla kom hem.']) : L(STORIES[e.res][e.si])).replace('{a}', e.names[0]).replace('{b}', e.names[1]).replace('{c}', e.names[2]);
-  const mw = Math.min(230, V.cw - 8) - 16, failTxt = fail ? (e.fled ? L(['Nobody got hurt. Try an easier quest, or level up and come back.', 'Ingen blev skadad. Ta ett lättare uppdrag, eller gå upp i nivå och kom tillbaka.']) : L(['The heroes need rest. Better gear, higher levels and magic the monsters are weak to help next time.', 'Hjältarna behöver vila. Bättre utrustning, högre nivå och magi som monstren är svaga mot hjälper nästa gång.'])) : '';
-  const estH = 18 + 34 + Math.max(4, wrap(story, mw).length) * LINE + 6 + 32 + (e.item ? 18 : 0) + (e.trophy ? 16 : 0) + e.ups.length * 14 + (e.chainDone ? 14 : 0) + (e.curio ? 16 : 0) + (e.festN ? 14 : 0) + (fail ? wrap(failTxt, mw).length * LINE : 0) + 36;
+  // efter förlust: hur länge de vilar, Sjukstugan och ett lättare uppdrag (rapporten 17 dec, m11)
+  const rest = fail && !e.fled ? Math.max(0, ...e.heroes.map((id) => (heroById(id)?.hurt || 0) - now())) : 0;
+  const infCost = rest > 0 ? upCost('infirmary') : null;
+  const mw = Math.min(230, V.cw - 8) - 16, failTxt = fail ? (e.fled ? L(['Nobody got hurt. Try an easier quest, or level up and come back.', 'Ingen blev skadad. Ta ett lättare uppdrag, eller gå upp i nivå och kom tillbaka.']) : rest > 0 ? L(['The heroes rest for {0}. Better gear, higher levels and magic the monsters are weak to help next time.', 'Hjältarna vilar i {0}. Bättre utrustning, högre nivå och magi som monstren är svaga mot hjälper nästa gång.'], fmtTime(rest)) : L(['The heroes have rested and are ready again.', 'Hjältarna har vilat och är redo igen.'])) : '';
+  const estH = 18 + 34 + Math.max(4, wrap(story, mw).length) * LINE + 6 + 32 + (e.item ? 18 : 0) + (e.trophy ? 16 : 0) + e.ups.length * 14 + (e.chainDone ? 14 : 0) + (e.curio ? 16 : 0) + (e.festN ? 14 : 0) + (fail ? wrap(failTxt, mw).length * LINE : 0) + (infCost != null ? 30 : 0) + 36;
   const r = modal(c, 230, Math.max(190, estH), fit(title, 180), null, fail ? 'note' : 'pap');
   let y = r.y + 2;
   blit(c, A.chestSpr(age > 0.5), r.x + r.w / 2 - 11, y);
@@ -233,15 +236,22 @@ M.result = (c) => {
   if (e.chainDone) { text(c, L(['The week quest is complete!', 'Veckouppdraget är klart!']), r.x, y + 1, { color: PAL.glod2 }); y += 14; }
   if (e.curio) { const cu = CURIOS.find((x) => x.id === e.curio); blit(c, A.curioSpr(e.curio), r.x + 1, y - 3); text(c, fit(L(['A curio for the shelf: {0}', 'Kuriosa till hyllan: {0}'], L(cu.n)), r.w - 20), r.x + 18, y + 1, { color: PAL.lila2 }); y += 16; }
   if (e.festN) { A.icon(c, 'lantern', r.x, y - 3); text(c, fit(e.festN >= FEST.notes ? L(['Festival notes {0}/{1}: the Lantern banner is yours!', 'Festlappar {0}/{1}: Lyktfanan är din!'], Math.min(e.festN, FEST.notes), FEST.notes) : L(['Festival notes {0}/{1}', 'Festlappar {0}/{1}'], Math.min(e.festN, FEST.notes), FEST.notes), r.w - 20), r.x + 18, y + 1, { color: PAL.glod2 }); y += 14; }
-  if (fail) para(c, failTxt, r.x, y, r.w, { color: PAL.ink2 });
+  if (fail) y += para(c, failTxt, r.x, y, r.w, { color: PAL.ink2 }) * LINE + 4;
+  if (infCost != null) {
+    panel(c, r.x, y, r.w, 26, 'pap');
+    A.icon(c, 'potion', r.x + 3, y + 5);
+    para(c, L(['Infirmary: rest goes twice as fast', 'Sjukstuga: vilan går dubbelt så fort']), r.x + 22, y + 3, r.w - 92, { color: PAL.ink });
+    button(c, r.x + r.w - 64, y + 4, 60, 18, fmtN(infCost), () => { if (upgrade('infirmary')) { play('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES.infirmary.name))); G.st8('sjukstuga_efter_forlust'); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < infCost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+  }
   // «Nästa uppdrag» när en grupp kan skickas direkt (inte under guiden, som pekar på knappen till vänster)
   const okLab = great ? L(['Wonderful!', 'Underbart!']) : fail ? L(['We will try again', 'Vi försöker igen']) : L(['Well done!', 'Bra jobbat!']);
-  const nextQ = (S.seen.guide | 0) >= 99 && freeTables() > 0 && homeHeroes().length > 0 && S.board.notes[0];
+  const easier = fail && S.board.notes.filter((q) => q.d < e.d || (q.d === e.d && q.r < e.r)).sort((a, b) => a.d - b.d || a.r - b.r)[0];
+  const nextQ = (S.seen.guide | 0) >= 99 && freeTables() > 0 && homeHeroes().length > 0 && (fail ? easier : S.board.notes[0]);
   const bw2 = nextQ ? Math.floor((r.w - 6) / 2) : r.w - 40, bx2 = nextQ ? r.x : r.x + 20, by2 = r.y + r.h - 26;
   button(c, bx2, by2, bw2, 24, fit(okLab, bw2 - 8), () => { G.close(); G.afterResult?.(e); }, { kind: nextQ ? 'pap' : 'go' });
   G.rects.result_ok = { x: bx2, y: by2, w: bw2, h: 24 };
   if (nextQ) {
-    button(c, r.x + bw2 + 6, by2, bw2, 24, fit(L(['Next quest', 'Nästa uppdrag']), bw2 - 8), () => { G.close(); G.afterResult?.(e); if (!G.modal) { openQuest(nextQ); G.st8('nasta_uppdrag'); } }, { kind: 'go' });
+    button(c, r.x + bw2 + 6, by2, bw2, 24, fit(fail ? L(['Easier quest', 'Lättare uppdrag']) : L(['Next quest', 'Nästa uppdrag']), bw2 - 8), () => { G.close(); G.afterResult?.(e); if (!G.modal) { openQuest(nextQ); G.st8('nasta_uppdrag'); } }, { kind: 'go' });
     G.rects.result_next = { x: r.x + bw2 + 6, y: by2, w: bw2, h: 24 };
   }
 };

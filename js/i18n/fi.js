@@ -451,7 +451,6 @@ export default {
   "Festival notes {0}/{1}: the Lantern banner is yours!": "Juhlalaput {0}/{1}: Lyhtyviiri on sinun!",
   "Festival notes {0}/{1}": "Juhlalaput {0}/{1}",
   "Nobody got hurt. Try an easier quest, or level up and come back.": "Kukaan ei loukkaantunut. Kokeile helpompaa tehtävää tai nouse tasolla ja tule takaisin.",
-  "The heroes need rest. Better gear, higher levels and magic the monsters are weak to help next time.": "Sankarit tarvitsevat lepoa. Paremmat varusteet, korkeammat tasot ja taika, jolle hirviöt ovat heikkoja, auttavat ensi kerralla.",
   "Wonderful!": "Mahtavaa!",
   "We will try again": "Yritetään uudelleen",
   "Well done!": "Hyvin tehty!",
@@ -732,4 +731,8 @@ export default {
   "Tap Change next to the weapon.": "Napauta Vaihda aseen kohdalla.",
   "Tap Equip on the {0}.": "Napauta Varusta kohdassa {0}.",
   "{0} now carries the {1}.": "{0} kantaa nyt: {1}.",
+  "The heroes rest for {0}. Better gear, higher levels and magic the monsters are weak to help next time.": "Sankarit lepäävät {0}. Paremmat varusteet, korkeampi taso ja taikuus, jolle hirviöt ovat heikkoja, auttavat ensi kerralla.",
+  "The heroes have rested and are ready again.": "Sankarit ovat levänneet ja valmiina taas.",
+  "Infirmary: rest goes twice as fast": "Sairastupa: lepo käy kaksi kertaa nopeammin",
+  "Easier quest": "Helpompi tehtävä",
 };
