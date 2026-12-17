@@ -7,7 +7,7 @@ import { hit, button, block } from './ui.js';
 import { G } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
-import { drawHeroAt, portrait } from './stridshjalte.js';
+import { drawHeroAt, portrait, bust } from './stridshjalte.js';
 import { monSpr, monSize, MON } from './monster.js';
 import { drawMeadow } from './angsmark.js';
 import { SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS } from './data.js';
@@ -384,10 +384,12 @@ export function drawBattle(c, dt) {
   c.restore();
   y += 26;
   // ---------- scenen ----------
+  // stridspanelen ligger längst ner och scenen fyller allt ovanför den, så att ingen tom yta blir kvar (Carl 17 dec)
   const nH = B.units.filter((u) => u.side === 'h').length;
-  const extra = Math.max(0, Math.min(80, (V.H - V.bot - 78) - (y + SH + 6 + nH * 26)));
+  const PH = panelH(nH), pTop = Math.max(y + SH + 2, V.H - V.bot - PH - 2);
+  const extra = pTop - 2 - y - SH;
   const top0 = y, sy = y, sh = Vs.shake > 0 ? Math.round(Math.sin(G.t * 70) * 2) : 0;
-  SC.h = SH + extra; SC.gy = Math.round(SC.h * 0.42);
+  SC.h = SH + extra; SC.gy = Math.round(Math.min(SC.h * 0.42, 112));
   c.save(); c.beginPath(); c.rect(x, top0, w, SH + extra); c.clip();
   drawLand(c, x + sh, sy, w, B.q.r, SC.h);
   if (Vs.lim) rect(c, x, top0, w, SH + extra, `rgba(26,16,34,${(0.55 * limEnv(Vs.lim.t)).toFixed(2)})`);   // scenen mörknar, figurerna lyser
@@ -458,68 +460,91 @@ export function drawBattle(c, dt) {
     const bw = textW(s, 2) + 24; panel(c, x + w / 2 - bw / 2, sy + 40, bw, 26, Vs.end === 'win' ? 'gold' : 'dark'); text(c, s, x + w / 2, sy + 45, { align: 'c', color: Vs.end === 'win' ? PAL.ink : PAL.rod0, scale: 2 });
   }
   c.restore();
-  rect(c, x, top0 + SH + extra, w, 1, PAL.kontur);
-  y = top0 + SH + extra + 4;
-  // ---------- hjältarna ----------
-  const hs = B.units.filter((u) => u.side === 'h');
-  for (const u of hs) {
-    const vu = Vs.u[u.id], me = u.id === B.cur && !B.over, rh = 24;
-    panel(c, x + 3, y, w - 6, rh, me ? 'gold' : vu.ko ? 'dark' : 'pap');
-    portrait(c, u, x + 5, y + 3);
-    const ink = vu.ko ? PAL.sten2 : PAL.ink;
-    text(c, fit(u.name, 62), x + 27, y + 3, { color: ink });
-    text(c, vu.ko ? L(['Fallen', 'Fallen']) : L(['Lv {0}', 'Nv {0}'], u.lvl), x + 27, y + 13, { color: vu.ko ? PAL.rod0 : PAL.tra3 });
-    // liv (grönt), magi (blått) och genombrottet (guld, blinkar när det är fullt)
-    const mx = x + 92, mw = w - 98 - 30, half = Math.floor((mw - 26) / 2);
-    meter(c, mx, y + 3, mw, 6, vu.hp / u.mhp, vu.hp / u.mhp > 0.35 ? 'gras' : 'rod');
-    text(c, `${Math.max(0, Math.round(vu.hp))}`, mx + mw + 3, y + 2, { color: ink });
-    meter(c, mx, y + 13, half, 4, u.mmp ? u.mp / u.mmp : 0, 'vat');
-    text(c, `${u.mp}`, mx + half + 2, y + 11, { color: PAL.bla2 });
-    const full = u.lim >= 100, lx = mx + half + 24, lw = mx + mw + 26 - lx;
-    meter(c, lx, y + 13, lw, 4, u.lim / 100, full ? 'rod' : 'gul');
-    if (full && Math.floor(G.t * 4) % 2) rect(c, lx - 1, y + 12, lw + 2, 6, PAL.gul0), meter(c, lx, y + 13, lw, 4, 1, 'rod');
-    if (!vu.ko) buffPips(c, u, x + 27, y + rh - 4);
-    if (pickList.includes(u.id)) { arrow(c, x + 15, y + 3); hit(x + 3, y, w - 6, rh, () => pickTarget(B, u.id, w)); }
-    y += rh + 2;
-  }
-  // ---------- kommandona ----------
-  const by = Math.max(y + 4, V.H - V.bot - 70);
-  if (B.over) { if (Vs.end && Vs.endT > 1.2 && !Vs.busy) { button(c, x + 30, by + 14, w - 60, 26, L(['Continue', 'Fortsätt']), () => endBattle(B), { kind: 'go' }); G.rects.cont = { x: x + 30, y: by + 14, w: w - 60, h: 26 }; } }
-  else if (cur?.side === 'h' && !Vs.busy && !Vs.q.length && !Vs.auto) drawCommands(c, B, cur, x, by, w);
-  else if (Vs.auto) text(c, L(['Auto battle is on. Tap Auto to take over.', 'Automatisk strid. Tryck Auto för att ta över.']), x + w / 2, by + 24, { align: 'c', color: PAL.sten1 });
+  // förklaringen till genombrottet syns ovanför panelen
+  if (Vs.msg && G.t - Vs.msgT < 2.5) { const ls = wrap(Vs.msg, w - 16); ls.forEach((s, i) => text(c, s, x + w / 2, pTop - 4 - (ls.length - i) * LINE, { align: 'c', color: PAL.gul0, outline: PAL.kontur })); }
+  drawPanel(c, B, Vs, cur, x, pTop, w, PH, pickList);
 }
 
-function drawCommands(c, B, u, x, y, w) {
-  const Vs = vis(B);
-  if (Vs.pick) {
-    const s = Vs.pick.hint;
-    text(c, s, x + w / 2, y + 6, { align: 'c', color: PAL.gul0 });
-    button(c, x + w / 2 - 40, y + 26, 80, 22, L(['Back', 'Tillbaka']), () => { Vs.pick = null; }, { kind: 'wood' });
+// ======================================================================= STRIDSPANELEN
+// En ram längst ner: överst alla hjältar med liv, magi och genombrott, under det den som har turen (byst) och kommandona.
+const ROW = 20, CMD_H = 92;
+const panelH = (n) => 10 + n * ROW + 4 + CMD_H;
+function drawPanel(c, B, Vs, cur, x, y, w, ph, pickList) {
+  panel(c, x + 2, y, w - 4, ph, 'wood');
+  const x0 = x + 7, iw = w - 14;
+  // ---------- hjältarna ----------
+  const hs = B.units.filter((u) => u.side === 'h');
+  hs.forEach((u, i) => {
+    const vu = Vs.u[u.id], me = u.id === B.cur && !B.over, ry = y + 5 + i * ROW;
+    if (me) { rect(c, x0 - 2, ry - 1, iw + 4, ROW, PAL.gul2); rect(c, x0 - 1, ry, iw + 2, ROW - 2, PAL.nat1); }
+    rect(c, x0, ry, 20, 18, vu.ko ? PAL.plum1 : PAL.nat3);
+    if (vu.ko) { c.save(); c.globalAlpha = 0.45; portrait(c, u, x0, ry); c.restore(); } else portrait(c, u, x0, ry);
+    text(c, fit(u.name, 58), x0 + 24, ry + 1, { color: vu.ko ? PAL.sten2 : me ? PAL.gul0 : PAL.vit });
+    text(c, vu.ko ? L(['Fallen', 'Fallen']) : L(['Lv {0}', 'Nv {0}'], u.lvl), x0 + 24, ry + 10, { color: vu.ko ? PAL.rod0 : PAL.vit2 });
+    if (!vu.ko) buffPips(c, u, x0 + 58, ry + 12);
+    // liv (grönt), magi (blått) och genombrottet (guld, blinkar när det är fullt)
+    const bx = x0 + 86, bw = iw - 86 - 20, half = Math.floor((bw - 18) / 2);
+    meter(c, bx, ry + 2, bw, 6, vu.hp / u.mhp, vu.hp / u.mhp > 0.35 ? 'gras' : 'rod');
+    text(c, `${Math.max(0, Math.round(vu.hp))}`, bx + bw + 3, ry + 1, { color: vu.ko ? PAL.sten2 : PAL.vit });
+    meter(c, bx, ry + 11, half, 5, u.mmp ? u.mp / u.mmp : 0, 'vat');
+    text(c, `${u.mp}`, bx + half + 2, ry + 9, { color: PAL.bla0 });
+    const full = u.lim >= 100, lx = bx + half + 18, lw = bx + bw - lx;
+    meter(c, lx, ry + 11, lw, 5, u.lim / 100, full ? 'rod' : 'gul');
+    if (full && Math.floor(G.t * 4) % 2) rect(c, lx - 1, ry + 10, lw + 2, 7, PAL.gul0), meter(c, lx, ry + 11, lw, 5, 1, 'rod');
+    if (pickList.includes(u.id)) { arrow(c, x0 + 10, ry + 2); hit(x0 - 2, ry - 1, iw + 4, ROW, () => pickTarget(B, u.id, w)); }
+  });
+  const cy = y + 5 + hs.length * ROW + 4;
+  rect(c, x0, cy - 3, iw, 1, PAL.nat4); rect(c, x0, cy - 2, iw, 1, PAL.gul3);
+  // ---------- den som har turen: byst i guldram ----------
+  const who = cur && !B.over ? cur : null;
+  if (who) { rect(c, x0, cy, 52, 52, PAL.kontur); rect(c, x0 + 1, cy + 1, 50, 50, PAL.gul2); rect(c, x0 + 2, cy + 2, 48, 48, PAL.nat3); }
+  if (who?.side === 'h') {
+    bust(c, who, x0 + 2, cy + 2, 48);
+    text(c, fit(who.name, 54), x0 + 26, cy + 56, { align: 'c', color: PAL.gul0 });
+    text(c, L(['Lv {0}', 'Nv {0}'], who.lvl), x0 + 26, cy + 67, { align: 'c', color: PAL.vit2 });
+  } else if (who?.side === 'm') {   // monstrets ansikte
+    const im = monSpr(who.type, Math.floor(G.t * 2.5) % 2), s = monSize(who.type), fc = MON[who.type]?.face || [s.w / 2 - 2, s.h / 2 - 2];
+    c.save(); c.beginPath(); c.rect(x0 + 2, cy + 2, 48, 48); c.clip(); c.drawImage(im, Math.round(x0 + 26 - fc[0] - 2), Math.round(cy + 26 - fc[1] - 2)); c.restore();
+  }
+  // ---------- kommandona ----------
+  const rx = x0 + 57, rw = x0 + iw - rx;
+  if (B.over) {
+    if (Vs.end && Vs.endT > 1.2 && !Vs.busy) { button(c, rx, cy + 40, rw, 26, L(['Continue', 'Fortsätt']), () => endBattle(B), { kind: 'go' }); G.rects.cont = { x: rx, y: cy + 40, w: rw, h: 26 }; }
     return;
   }
-  if (Vs.skillOpen) { drawSkills(c, B, u, x, y, w); return; }
-  const bw = Math.floor((w - 16) / 3), bh = 28, gx = x + 5;
-  text(c, L(['{0}’s turn', '{0}s tur'], u.name), x + 6, y - 9, { color: PAL.gul1 });
-  const potLeft = B.pot - B.potUsed, full = u.lim >= 100;
+  if (Vs.auto) { wrap(L(['Auto battle is on. Tap Auto to take over.', 'Automatisk strid. Tryck Auto för att ta över.']), rw).forEach((s, i) => text(c, s, rx, cy + 14 + i * LINE, { color: PAL.nat0 })); return; }
+  const ready = cur?.side === 'h' && !Vs.busy && !Vs.q.length;
+  if (ready && Vs.pick) {
+    wrap(Vs.pick.hint, rw).forEach((s, i) => text(c, s, rx, cy + 14 + i * LINE, { color: PAL.gul0 }));
+    button(c, rx, cy + 13 + 2 * 27, rw, 24, L(['Back', 'Tillbaka']), () => { Vs.pick = null; }, { kind: 'wood' });
+    return;
+  }
+  if (ready && Vs.skillOpen) { drawSkills(c, B, cur, x, cy, w); return; }
+  drawCommands(c, B, cur, rx, cy, rw, ready, w);
+}
+function drawCommands(c, B, u, x, y, w, ready, sw) {
+  const Vs = vis(B), hero = u?.side === 'h';
+  if (hero) text(c, fit(L(['{0}’s turn', '{0}s tur'], u.name), w), x, y + 1, { color: ready ? PAL.gul1 : PAL.nat0 });
+  const potLeft = B.pot - B.potUsed, full = hero && u.lim >= 100, bw = Math.floor((w - 3) / 2), bh = 24;
   const cmds = [
     [L(['Attack', 'Anfall']), 'sword', () => choose(B, { k: 'attack' }, 'foe'), 'go', false],
-    [L(['Skills', 'Färdigheter']), 'book', () => { Vs.skillOpen = true; }, 'teal', !u.sk.length],
-    [L(['Guard', 'Försvar']), 'armor', () => doCmd(B, { k: 'defend' }, w), 'wood', false],
+    [L(['Skills', 'Färdigheter']), 'book', () => { Vs.skillOpen = true; }, 'teal', !hero || !u.sk.length],
+    [L(['Guard', 'Försvar']), 'armor', () => doCmd(B, { k: 'defend' }, sw), 'wood', false],
     [L(['Potion ({0})', 'Dryck ({0})'], potLeft), 'potion', () => choose(B, { k: 'item' }, 'any'), 'pap', potLeft <= 0],
-    [full ? L(['Limit', 'Genombrott']) : L(['Limit {0}%', 'Genombrott {0} %'], Math.floor(u.lim)), 'star', () => { const Lm = LIMITS[CLASSES[u.cls].lim]; choose(B, { k: 'limit' }, Lm.t === 'foe' ? 'foe' : ''); }, full ? 'red' : 'dark', !full],
+    [full ? L(['Limit', 'Genombrott']) : L(['Limit {0}%', 'Genombrott {0} %'], Math.floor(hero ? u.lim : 0)), 'star', () => { const Lm = LIMITS[CLASSES[u.cls].lim]; choose(B, { k: 'limit' }, Lm.t === 'foe' ? 'foe' : ''); }, full ? 'red' : 'dark', !full],
   ];
   cmds.forEach(([lab, ic, fn, kind, dis], i) => {
-    const r = i < 3 ? 0 : 1, col = i < 3 ? i : i - 3, bx = r === 0 ? gx + col * (bw + 3) : gx + col * Math.floor((w - 13) / 2 + 3), bww = r === 0 ? bw : Math.floor((w - 13) / 2);
-    button(c, bx, y + r * (bh + 4), bww, bh, fit(lab, bww - 22), fn, { kind, icon: ic, disabled: dis, onDisabled: i === 4 ? () => { Vs.msg = L(['The limit bar fills when heroes deal and take damage.', 'Genombrottet laddas när hjältarna slår och blir träffade.']); Vs.msgT = G.t; } : null });
-    G.rects['cmd' + i] = { x: bx, y: y + r * (bh + 4), w: bww, h: bh };
+    const r = Math.floor(i / 2), col = i % 2, bx = x + (i === 4 ? 0 : col * (bw + 3)), bww = i === 4 ? w : bw, by = y + 13 + r * (bh + 3);
+    if (!ready) { button(c, bx, by, bww, bh, fit(lab, bww - 22), null, { kind, icon: ic, disabled: true }); return; }
+    button(c, bx, by, bww, bh, fit(lab, bww - 22), fn, { kind, icon: ic, disabled: dis, onDisabled: i === 4 ? () => { Vs.msg = L(['The limit bar fills when heroes deal and take damage.', 'Genombrottet laddas när hjältarna slår och blir träffade.']); Vs.msgT = G.t; } : null });
+    G.rects['cmd' + i] = { x: bx, y: by, w: bww, h: bh };
   });
-  if (Vs.msg && G.t - Vs.msgT < 2.5) text(c, Vs.msg, x + w / 2, y + 66, { align: 'c', color: PAL.gul0 });
 }
 function drawSkills(c, B, u, x, y, w) {
   const Vs = vis(B);
-  const top = Math.min(y, V.H - V.bot - 30 - u.sk.length * 22 - 6);
-  panel(c, x + 3, top - 4, w - 6, u.sk.length * 22 + 34, 'dark');
-  block(); hit(x + 3, top - 4, w - 6, u.sk.length * 22 + 34, null, { quiet: true });
+  const top = Math.min(y, V.H - V.bot - 30 - u.sk.length * 22 - 6), ph = Math.max(u.sk.length * 22 + 34, CMD_H + 2);   // täcker hela kommandodelen
+  panel(c, x + 3, top - 4, w - 6, ph, 'dark');
+  block(); hit(x + 3, top - 4, w - 6, ph, null, { quiet: true });
   u.sk.forEach((id, i) => {
     const s = SKILLS[id], ok = canUse(B, u, { k: 'skill', id }), yy = top + i * 22;
     button(c, x + 7, yy, w - 14, 20, '', () => { Vs.skillOpen = false; choose(B, { k: 'skill', id }, s.t === 'foe' ? 'foe' : s.t === 'ally' ? 'ally' : s.t === 'dead' ? 'dead' : ''); }, { kind: 'pap', disabled: !ok });
