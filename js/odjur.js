@@ -34,3 +34,17 @@ export function tentakel(F, pts, R, Rs, o = {}) {
 }
 // blixt: en taggig linje genom punkterna
 export const blixt = (F, pts, c = 0xfff8c0) => { for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let k = 0; k <= n; k++) F.px(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, c); } };
+// hudvinge: axel sh → armbåge el → handled wr, fingrar ut till tips, hinnan fäster i kroppen vid att
+export function hudvinge(F, sh, el, wr, tips, att, Rb, Rm, o = {}) {
+  const pts = [sh, el, wr];
+  tips.forEach((t, i) => { pts.push(t); const n = tips[i + 1] || att, mx = (t[0] + n[0]) / 2, my = (t[1] + n[1]) / 2; pts.push([mx + (wr[0] - mx) * 0.3, my + (wr[1] - my) * 0.3]); });
+  pts.push(att);
+  F.poly(pts, Rm, { l: o.l ?? 0.1, bev: 0.25, f: o.f });
+  for (const t of tips) { F.cap(wr[0], wr[1], t[0], t[1], 1.3, 0.5, Rb, { dl: o.dl || 0 }); for (const k of [0.35, 0.65]) F.add(wr[0] + (t[0] - wr[0]) * k + 1, wr[1] + (t[1] - wr[1]) * k + 1, -0.3); }
+  const r = o.r || 3; F.kedja([[sh[0], sh[1], r], [el[0], el[1], r * 0.8], [wr[0], wr[1], r * 0.6]], Rb, { dl: o.dl || 0 });
+  F.cap(wr[0], wr[1], wr[0] + (wr[0] - el[0]) * 0.25, wr[1] + (wr[1] - el[1]) * 0.25 - 2, 1.1, 0.3, BONE, { dl: o.dl || 0 });
+}
+// glödande spricka genom punkterna
+export const glod = (F, pts) => { let i = 0; for (let k = 0; k < pts.length - 1; k++) { const [x0, y0] = pts[k], [x1, y1] = pts[k + 1], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1; for (let j = 0; j <= n; j++, i++) F.px(x0 + (x1 - x0) * j / n, y0 + (y1 - y0) * j / n, i % 4 === 1 ? 0xffe080 : i % 4 === 3 ? 0xd9532b : 0xf8943c); } };
+// eldklot: mörkröd kant, orange, gul kärna
+export const eld = (F, x, y, r) => { const R = [0xfff4b0, 0xffd060, 0xf8943c, 0xd9532b, 0x9a3420]; for (let dy = -r - 1; dy <= r + 1; dy++) for (let dx = -r - 1; dx <= r + 1; dx++) { const d = Math.hypot(dx + 0.3, dy + 0.4) / r; if (d <= 1) F.px(x + dx, y + dy, R[Math.min(4, Math.floor(d * d * 5))]); } };
