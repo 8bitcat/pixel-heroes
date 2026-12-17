@@ -148,13 +148,18 @@ function vis(B) {
   return VIS;
 }
 // en handlings händelser blir en tidslinje
-function playEvents(B, evs, w) {
+// snap = enheterna före handlingen: när sista fienden i en våg dör byter motorn ut B.units (spawn)
+// innan händelserna spelas upp, så de döda fienderna måste slås upp här och inte i B.units.
+function playEvents(B, evs, w, snap = B.units) {
   const Vs = vis(B);
+  const SM = new Map(snap.map((u) => [u.id, u])), PB = { units: snap };
+  const U = (id) => SM.get(id) || unit(B, id);
+  const C = (tg) => centre(SM.has(tg.id) ? PB : B, tg, w);
   let t = 0, actor = null, dur = 0.55;
   const at = (dt, fn) => Vs.q.push({ t: Vs.t + dt, fn });
   for (const e of evs) {
     if (e.e === 'act') {
-      actor = unit(B, e.u);
+      actor = U(e.u);
       const vu = Vs.u[e.u];
       const name = e.k === 'skill' ? L(SKILLS[e.id].n) : e.k === 'limit' ? L(LIMITS[e.id].n) : e.k === 'special' ? specialName(e.id) : e.k === 'item' ? L(['Potion', 'Dryck']) : e.k === 'defend' ? L(['Guard', 'Försvar']) : '';
       if (name) Vs.label = { s: name, t: 0, side: actor.side, lim: e.k === 'limit' };
@@ -168,34 +173,34 @@ function playEvents(B, evs, w) {
     }
     const tt = t; t += 0.07;
     if (e.e === 'dmg') {
-      const tg = unit(B, e.u);
+      const tg = U(e.u);
       at(tt, () => {
         const vu = Vs.u[e.u]; vu.hp = Math.max(0, vu.hp - e.n); vu.hurt = 0.3;
-        const [cx, cy] = centre(B, tg, w);
+        const [cx, cy] = C(tg);
         Vs.nums.push({ x: cx + (Math.random() * 8 - 4), y: cy - 6, s: String(e.n), col: tg.side === 'h' ? PAL.rod0 : e.crit ? PAL.gul0 : PAL.vit, big: e.crit || e.weak, t: 0, sub: e.weak ? L(['Weak!', 'Svag punkt!']) : e.res ? L(['Resist', 'Tål']) : e.crit ? L(['Critical!', 'Fullträff!']) : '' });
         Vs.fx.push({ k: e.el || (e.recoil ? 'none' : 'slash'), x: cx, y: cy, t: 0 });
         if (!e.recoil) { play(e.el ? 'zap' : 'hit', e.crit ? 0.9 : 0.6, e.crit ? 0.85 : 1 + Math.random() * 0.2); if (e.crit || e.weak) Vs.shake = 0.2; }
       });
     } else if (e.e === 'heal' || (e.e === 'tick' && e.b === 'regen')) {
-      at(tt, () => { const tg = unit(B, e.u), vu = Vs.u[e.u]; vu.hp = Math.min(tg.mhp, vu.hp + e.n); const [cx, cy] = centre(B, tg, w); Vs.nums.push({ x: cx, y: cy - 6, s: '+' + e.n, col: PAL.gras0, t: 0 }); Vs.fx.push({ k: 'heal', x: cx, y: cy + 10, t: 0 }); play('heal', 0.5); });
+      at(tt, () => { const tg = U(e.u), vu = Vs.u[e.u]; vu.hp = Math.min(tg.mhp, vu.hp + e.n); const [cx, cy] = C(tg); Vs.nums.push({ x: cx, y: cy - 6, s: '+' + e.n, col: PAL.gras0, t: 0 }); Vs.fx.push({ k: 'heal', x: cx, y: cy + 10, t: 0 }); play('heal', 0.5); });
     } else if (e.e === 'tick') {
-      at(tt, () => { const tg = unit(B, e.u), vu = Vs.u[e.u]; vu.hp = Math.max(0, vu.hp - e.n); const [cx, cy] = centre(B, tg, w); Vs.nums.push({ x: cx, y: cy - 6, s: String(e.n), col: PAL.lila0, t: 0 }); });
+      at(tt, () => { const tg = U(e.u), vu = Vs.u[e.u]; vu.hp = Math.max(0, vu.hp - e.n); const [cx, cy] = C(tg); Vs.nums.push({ x: cx, y: cy - 6, s: String(e.n), col: PAL.lila0, t: 0 }); });
     } else if (e.e === 'mp') {
-      at(tt, () => { const tg = unit(B, e.u); const [cx, cy] = centre(B, tg, w); Vs.nums.push({ x: cx, y: cy + 2, s: '+' + e.n + ' ' + L(['MP', 'MP']), col: PAL.bla0, t: 0 }); });
+      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); Vs.nums.push({ x: cx, y: cy + 2, s: '+' + e.n + ' ' + L(['MP', 'MP']), col: PAL.bla0, t: 0 }); });
     } else if (e.e === 'buff') {
-      at(tt, () => { const tg = unit(B, e.u); const [cx, cy] = centre(B, tg, w); Vs.fx.push({ k: 'buff', b: e.b, x: cx, y: cy, t: 0 }); if (['protect', 'brave', 'haste', 'regen', 'taunt'].includes(e.b)) Vs.nums.push({ x: cx, y: cy - 14, s: L(BUFFS[e.b]), col: PAL.kri0, t: 0, small: true }); else Vs.nums.push({ x: cx, y: cy - 14, s: L(BUFFS[e.b]), col: PAL.lila0, t: 0, small: true }); });
+      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); Vs.fx.push({ k: 'buff', b: e.b, x: cx, y: cy, t: 0 }); if (['protect', 'brave', 'haste', 'regen', 'taunt'].includes(e.b)) Vs.nums.push({ x: cx, y: cy - 14, s: L(BUFFS[e.b]), col: PAL.kri0, t: 0, small: true }); else Vs.nums.push({ x: cx, y: cy - 14, s: L(BUFFS[e.b]), col: PAL.lila0, t: 0, small: true }); });
     } else if (e.e === 'miss') {
-      at(tt, () => { const tg = unit(B, e.u); const [cx, cy] = centre(B, tg, w); Vs.nums.push({ x: cx, y: cy - 8, s: L(['Miss', 'Miss']), col: PAL.sten0, t: 0, small: true }); });
+      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); Vs.nums.push({ x: cx, y: cy - 8, s: L(['Miss', 'Miss']), col: PAL.sten0, t: 0, small: true }); });
     } else if (e.e === 'ko') {
-      at(tt + 0.15, () => { Vs.u[e.u].ko = true; Vs.u[e.u].hp = 0; play(unit(B, e.u).side === 'm' ? 'hit' : 'fail', 0.5, 0.7); });
+      at(tt + 0.15, () => { Vs.u[e.u].ko = true; Vs.u[e.u].hp = 0; play(U(e.u).side === 'm' ? 'hit' : 'fail', 0.5, 0.7); });
       t += 0.1;
     } else if (e.e === 'revive') {
-      at(tt, () => { const vu = Vs.u[e.u]; vu.ko = false; vu.hp = e.n; const tg = unit(B, e.u); const [cx, cy] = centre(B, tg, w); Vs.fx.push({ k: 'heal', x: cx, y: cy + 10, t: 0 }); Vs.nums.push({ x: cx, y: cy - 8, s: L(['Back up!', 'Uppe igen!']), col: PAL.gras0, t: 0, small: true }); play('heal', 0.7, 1.2); });
+      at(tt, () => { const vu = Vs.u[e.u]; vu.ko = false; vu.hp = e.n; const tg = U(e.u); const [cx, cy] = C(tg); Vs.fx.push({ k: 'heal', x: cx, y: cy + 10, t: 0 }); Vs.nums.push({ x: cx, y: cy - 8, s: L(['Back up!', 'Uppe igen!']), col: PAL.gras0, t: 0, small: true }); play('heal', 0.7, 1.2); });
     } else if (e.e === 'skip') {
-      at(tt, () => { const tg = unit(B, e.u); const [cx, cy] = centre(B, tg, w); Vs.nums.push({ x: cx, y: cy - 10, s: e.b === 'sleep' ? 'Zzz' : L(['Stunned', 'Bedövad']), col: PAL.sten0, t: 0, small: true }); });
+      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); Vs.nums.push({ x: cx, y: cy - 10, s: e.b === 'sleep' ? 'Zzz' : L(['Stunned', 'Bedövad']), col: PAL.sten0, t: 0, small: true }); });
       t += 0.35;
     } else if (e.e === 'steal') {
-      at(tt, () => { const tg = unit(B, e.u); const [cx, cy] = centre(B, tg, w); Vs.nums.push({ x: cx, y: cy - 18, s: (e.n > 0 ? '+' : '') + e.n + ' ' + L(['gold', 'guld']), col: PAL.gul0, t: 0, small: true }); play('coins', 0.4); });
+      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); Vs.nums.push({ x: cx, y: cy - 18, s: (e.n > 0 ? '+' : '') + e.n + ' ' + L(['gold', 'guld']), col: PAL.gul0, t: 0, small: true }); play('coins', 0.4); });
     } else if (e.e === 'wave') {
       t += 0.4;
       at(t, () => { Vs.banner = { s: e.boss ? L(['A boss appears!', 'En boss dyker upp!']) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], e.n, B.waves.length), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6); for (const u of B.units) if (u.side === 'm') { Vs.u[u.id] = { hp: u.hp, mp: 0, ko: false, a: 0, lunge: 0, pose: 0, hurt: 0, appear: 1 }; } });
@@ -256,7 +261,7 @@ export function drawBattle(c, dt) {
   if (Vs.wait > 0) Vs.wait -= dt;
   const cur = current(B);
   const idle = !Vs.busy && !Vs.q.length && Vs.wait <= 0 && !B.over;
-  if (idle && cur?.side === 'm') { playEvents(B, monsterAct(B), w); Vs.wait = 0.25; persist(); }
+  if (idle && cur?.side === 'm') { const snap = B.units.slice(); playEvents(B, monsterAct(B), w, snap); Vs.wait = 0.25; persist(); }
   else if (idle && cur?.side === 'h' && Vs.auto && !Vs.pick && !Vs.skillOpen) { doCmd(B, autoCmd(B), w); }
   if (Vs.end) Vs.endT = (Vs.endT || 0) + dt;
 
@@ -432,9 +437,10 @@ function choose(B, cmd, t) {
 function pickTarget(B, id, w) { const Vs = vis(B); if (!Vs.pick) return; const cmd = { ...Vs.pick.cmd, tgt: id }; Vs.pick = null; doCmd(B, cmd, w); }
 function doCmd(B, cmd, w) {
   if (!cmd) return;
+  const snap = B.units.slice();
   const evs = heroAct(B, cmd);
   if (!evs.length) return;
-  playEvents(B, evs, w);
+  playEvents(B, evs, w, snap);
   vis(B).wait = 0.2;
   persist();
   if (cmd.k === 'limit') G.st8('genombrott');
@@ -442,7 +448,7 @@ function doCmd(B, cmd, w) {
 }
 // räddningen: fly från striden (frågas först)
 G.flee = () => doFlee();
-export function doFlee() { const B = S.battle; if (!B || B.over) return; playEvents(B, flee(B), V.cw); persist(); G.st8('flydde'); }
+export function doFlee() { const B = S.battle; if (!B || B.over) return; const snap = B.units.slice(); playEvents(B, flee(B), V.cw, snap); persist(); G.st8('flydde'); }
 function endBattle(B) {
   const e = finishBattle();
   VIS = null;
