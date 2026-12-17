@@ -727,4 +727,5 @@ export default {
   "500 gold": "500 emas",
   "Only for new guilds. Ends in {0}.": "Hanya untuk persatuan baharu. Tamat dalam {0}.",
   "Get it": "Dapatkan",
+  "Your first party is home! Pick the next quest on the board.": "Kumpulan pertama anda sudah pulang! Pilih misi seterusnya di papan.",
 };

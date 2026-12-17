@@ -727,4 +727,5 @@ export default {
   "500 gold": "500 or",
   "Only for new guilds. Ends in {0}.": "Seulement pour les nouvelles guildes. Fin dans {0}.",
   "Get it": "Prendre",
+  "Your first party is home! Pick the next quest on the board.": "Ton premier groupe est rentré ! Choisis la prochaine quête au tableau.",
 };

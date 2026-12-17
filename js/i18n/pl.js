@@ -727,4 +727,5 @@ export default {
   "500 gold": "500 złota",
   "Only for new guilds. Ends in {0}.": "Tylko dla nowych gildii. Kończy się za {0}.",
   "Get it": "Weź",
+  "Your first party is home! Pick the next quest on the board.": "Twoja pierwsza drużyna wróciła! Wybierz kolejne zadanie z tablicy.",
 };

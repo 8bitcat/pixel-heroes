@@ -727,4 +727,5 @@ export default {
   "500 gold": "500 kultaa",
   "Only for new guilds. Ends in {0}.": "Vain uusille killoille. Päättyy {0} päästä.",
   "Get it": "Hae",
+  "Your first party is home! Pick the next quest on the board.": "Ensimmäinen ryhmäsi on kotona! Valitse seuraava tehtävä taululta.",
 };

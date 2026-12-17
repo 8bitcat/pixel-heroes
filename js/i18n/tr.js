@@ -727,4 +727,5 @@ export default {
   "500 gold": "500 altın",
   "Only for new guilds. Ends in {0}.": "Sadece yeni loncalar için. {0} sonra biter.",
   "Get it": "Al",
+  "Your first party is home! Pick the next quest on the board.": "İlk grubun eve döndü! Panodan sıradaki görevi seç.",
 };
