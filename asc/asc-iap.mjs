@@ -17,7 +17,7 @@ const HAR = path.dirname(fileURLToPath(import.meta.url)), STORE = path.join(HAR,
 const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53', APP = '6848614609';   // Pixel Heroes
 const KEYFILE = 'C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8';
 const BILD = path.join(STORE, 'iap', 'granskning.jpg');   // butiken i spelet, iPhone 1242×2208 (spelsessionen tar den)
-const REVIEW = 'The shop opens with the SHOP tab in the tab bar at the bottom of the screen. Swift Horses (consumable): every party that is out on a quest comes home now. Starter Guild (non-consumable): the Archer hero, one extra party slot and 500 gold. Third Table (non-consumable): one more party out at the same time, forever. Ashpeaks Map (non-consumable): opens the Ashpeaks region and the Ember Smith hero now instead of at reputation 220. Guild Golden Key (non-consumable, best value): all regions and hero classes and double gold from quests. Frostfell Expedition (non-consumable, new in 1.1): opens the Frostfell region (the snowy map page reached by the sign at the top of the MAP tab) and the Rune Skald hero now instead of at reputation 400. Lantern Pack (non-consumable, new in 1.1): the Starry Night banner and the Snow Owl pet for the guild hall (see the banner button in the bar under the hall) and 300 gold. Everything can also be unlocked by playing; there are no random draws. Restore purchases is at the bottom of the SHOP tab and under More (the gear icon at the top right).';
+const REVIEW = 'The shop opens with the SHOP tab in the tab bar at the bottom of the screen (restore under More). Homeward Scroll (consumable): every party walking home after a battle is back at once. Starter Pack: the Rogue hero Wren, one extra party slot, 3 potions and 500 gold. Third Banner: one more party can be out at the same time. Cinder Wastes Map: opens that region and adds a Berserker. Skyreach Map: opens the Skyreach Ruins and adds a Sky Bard. Lantern Pack: a banner and a Snow Owl pet in the guild hall, and 300 gold. Hero\u2019s Crown: every region and class open, and double gold from every victory. Everything can also be earned by playing.';
 const key = fs.readFileSync(KEYFILE, 'utf8');
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
 function jwt() {
@@ -44,19 +44,18 @@ const tyst404 = (pr) => pr.catch((e) => { if (e.status === 404) return null; thr
 const PFX = 'io.eightbitcat.pixelheroes.';
 const PRODUKTER = [
   { sku: PFX + 'hastar', typ: 'CONSUMABLE', usd: 0.99, loc: {
-    'en-US': ['Swift Horses', 'Every party out comes home now'], sv: ['Snabba hästar', 'Alla grupper som är ute kommer hem direkt'] } },
+    'en-US': ['Homeward Scroll', 'Every party on the way home is back now'], sv: ['Hemfärdsrulle', 'Alla grupper på väg hem är tillbaka direkt'] } },
   { sku: PFX + 'startgille', typ: 'NON_CONSUMABLE', usd: 1.99, loc: {
-    'en-US': ['Starter Guild', 'Archer, extra party slot and 500 gold'], sv: ['Startgille', 'Bågskytt, extra gruppplats och 500 guld'] } },
+    'en-US': ['Starter Pack', 'Rogue, party slot, 3 potions, 500 gold'], sv: ['Startpaket', 'Skälm, gruppplats, 3 drycker, 500 guld'] } },
   { sku: PFX + 'bord3', typ: 'NON_CONSUMABLE', usd: 4.99, loc: {
-    'en-US': ['Third Table', 'One more party out at once, forever'], sv: ['Tredje bordet', 'En grupp till ute samtidigt, för alltid'] } },
+    'en-US': ['Third Banner', 'One more party out at once, forever'], sv: ['Tredje fanan', 'En grupp till ute samtidigt, för alltid'] } },
   { sku: PFX + 'askkarta', typ: 'NON_CONSUMABLE', usd: 9.99, loc: {
-    'en-US': ['Ashpeaks Map', 'Opens Ashpeaks and the Ember Smith now'], sv: ['Askbergens karta', 'Öppnar Askbergen och Glödsmeden direkt'] } },
+    'en-US': ['Cinder Wastes Map', 'Opens Cinder Wastes and a Berserker now'], sv: ['Sotödemarkens karta', 'Öppnar Sotödemarken och en bärsärk direkt'] } },
   { sku: PFX + 'guldnyckel', typ: 'NON_CONSUMABLE', usd: 19.99, loc: {
-    'en-US': ['Guild Golden Key', 'All regions & classes, double gold'], sv: ['Gillets guldnyckel', 'Alla områden och klasser, dubbelt guld'] } },
-  // 1.1 (2026-12-15): Frostfjällen. Samma prisnivåer som butiken redan har ($4.99 och $1.99).
-  { sku: PFX + 'frostkarta', typ: 'NON_CONSUMABLE', usd: 4.99, bild: 'granskning-1.1.jpg', loc: {
-    'en-US': ['Frostfell Expedition', 'Opens Frostfell now, with a Rune Skald'], sv: ['Frostfjällsexpeditionen', 'Öppnar Frostfjällen direkt, med runskald'] } },
-  { sku: PFX + 'lyktpaket', typ: 'NON_CONSUMABLE', usd: 1.99, bild: 'granskning-1.1.jpg', loc: {
+    'en-US': ['Hero\u2019s Crown', 'All regions & classes, double gold'], sv: ['Hjältekronan', 'Alla områden och klasser, dubbelt guld'] } },
+  { sku: PFX + 'frostkarta', typ: 'NON_CONSUMABLE', usd: 4.99, loc: {
+    'en-US': ['Skyreach Map', 'Opens Skyreach Ruins and a Sky Bard now'], sv: ['Himlaruinernas karta', 'Öppnar Himlaruinerna och en himlabarde'] } },
+  { sku: PFX + 'lyktpaket', typ: 'NON_CONSUMABLE', usd: 1.99, loc: {
     'en-US': ['Lantern Pack', 'Starry banner, Snow Owl and 300 gold'], sv: ['Lyktpaketet', 'Stjärnfanan, snöuggla och 300 guld'] } },
 ];
 // övriga språk: app/iap-<ASC-språk>.json { "<nyckel>": [namn, beskrivning] } (skrivs av spelsessionen med översättningarna)

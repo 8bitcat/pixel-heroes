@@ -1,0 +1,12 @@
+import { chromium } from 'playwright';
+import { startServer } from './serve.mjs';
+const PORT = 9700 + Math.floor(Math.random() * 200); const srv = await startServer(PORT);
+const br = await chromium.launch(); const pg = await br.newPage({ viewport: { width: 414, height: 736 }, deviceScaleFactor: 3 });
+await pg.route('**/stats.8bitcat.io/**', (r) => r.fulfill({ status: 204, body: '' }));
+await pg.route('**/pixelheroes.8bitcat.io/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"kod":"482915","vanner":[]}' }));
+await pg.goto(`http://127.0.0.1:${PORT}/?lang=en`);
+await pg.waitForFunction(() => window.__sh?.ready, null, { timeout: 20000 });
+await pg.evaluate(() => { const s = window.__sh; s.S.seen.guide = 99; s.S.seen.shop11 = 1; s.persist(); s.G.go('shop'); });
+await pg.waitForTimeout(800);
+await pg.screenshot({ path: process.argv[2], type: 'jpeg', quality: 92 });
+await br.close(); srv.close(); process.exit(0);

@@ -1,82 +1,70 @@
-# Bramblegate Guild – svenska App Store-sidan (sv)
+# Pixel Heroes: Guild Battles – svenska App Store-sidan (sv)
 
 Läses av `node asc/asc-app.mjs` (kodblocken under varje fetstilt rubrik). Engelska sidan (huvudspråk) är
-`app/appstore-en.md`, där också granskningsnoterna står. Skriven 2026-12-15 ur konceptet (ASC-agenten). Spelsessionen
-rättar områdes-, klass- och fliknamnen om spelets svenska blir andra, och kör sedan `node asc/asc-app.mjs version`.
+`app/appstore-en.md`, där också granskningsnoterna står. Skriven 2026-12-17 av spelsessionen.
 
 **Name** (max 30)
 ```
-Bramblegate Guild
+Pixel Heroes: Guild Battles
 ```
 
 **Subtitle** (max 30)
 ```
-Skicka hjältar på uppdrag
+Rollspel i turordning
 ```
 
 **Promotional Text** (max 170)
 ```
-Du är ny skrivare på ett litet äventyrargille. Välj uppdrag på tavlan, skicka ut grupper med tre hjältar och läs vad som hände när de kommer hem.
+Styr ett äventyrargille, välj uppdrag på tavlan och led din grupp på tre hjältar i strider i turordning, med färdigheter, trollformler och genombrott.
 ```
 
 **Description** (max 4 000)
 ```
-Välkommen till Bramblegate, en liten gränsstad med ett livligt äventyrargille – och du är gillets nya skrivare. Bönder, präster och sjöfolk spikar upp sina bekymmer på UPPDRAGSTAVLAN. Det är du som väljer vem som går.
+Välkommen till Lanternfall, en liten stad med ett livligt äventyrargille – och det är du som styr det. Stadsborna spikar upp sina bekymmer på UPPDRAGSTAVLAN. Du väljer uppdraget, du väljer hjältarna och du leder striden.
 
-VÄLJ UPPDRAG, SÄTT IHOP EN GRUPP
-Varje uppdrag visar risken, hur lång tid det tar och vilka klasser som behövs. Sätt ihop en grupp på tre hjältar, se chansen att lyckas och tryck SKICKA UT.
+STRIDER I TURORDNING
+Varje uppdrag är en riktig strid. Hjältar och monster turas om i en tydlig turordning: ANFALL, använd FÄRDIGHETER, FÖRSVARA dig, drick en DRYCK eller släpp lös ett GENOMBROTT när mätaren är full. Sköldar, helande trollformler, förstärkningar och svaga punkter spelar roll. Har du bråttom? Tryck AUTO så slåss gruppen själv.
 
-ÄVENTYR I RIKTIG TID
-Grupperna är ute på riktiga timers, från två minuter till sex timmar. Följ dem som små figurer på kartan medan du gör annat. När de kommer hem har de med sig guld, utrustning, rykte och en kort, rolig berättelse till gillets logg.
+SJU HJÄLTAR MED PERSONLIGHET
+• Väktaren – står längst fram. Alltid. Även i kön.
+• Gnistmagikern – sätter eld på saker. Mest med flit.
+• Prästen – helar skrapsår, blåmärken och dåligt humör.
+• Skälmen – slår först och ber om ursäkt sen.
+• Jägaren – träffar ett äpple på en mils håll.
+• Bärsärken – högljudd, stark, gråter till sorgliga visor.
+• Himlabarden – spelar så vackert att molnen stannar och lyssnar.
+Varje klass har egna färdigheter som låses upp när den stiger i nivå, och ett eget genombrott.
 
-HJÄLTAR MED PERSONLIGHET
-• Riddaren – modig, i en lite för stor hjälm
-• Häxan – sömnig, i en lapptäcksmantel
-• Tjuven – med gott hjärta och djup luva
-• Bågskytten – med en fjäder i mössan
-• Tidvattenprästen – från Saltkusten
-• Glödsmeden – från Askbergen
-• Runskalden – från Frostfjällen, sjunger för vargarna
-Utrusta varje hjälte med vapen, rustning och amulett, höj deras nivå och värva nya.
+UTRUSTNING SOM SYNS
+Svärd, stavar, bågar, rustningar, kåpor och amuletter syns på hjälten och ändrar värdena i striden. Hitta bättre saker på uppdragen och sätt på dem i hjälteskärmen.
 
 EN KARTA SOM VÄXER
-Gillets RYKTE öppnar nya områden: Björnbärsdalen, Dimskogen, Saltkusten och Askbergen, vart och ett med egna uppdrag och en egen hjälte att möta. Bortom norra passet väntar en helt ny snövärld: Frostfjällen, med jetier, frostdrakar och lyktbyn Lyktholm. Troféerna från klarade uppdrag fyller hyllorna i gillesalen.
+Gillets rykte öppnar nya områden, vart och ett med egna monster, bossar och en ny klass att värva: Ängsmarken, Dystermyren, Vrakkusten, Sotödemarken och de svävande Himlaruinerna högt ovanför molnen. 25 olika monster och fem bossar väntar där ute.
 
 NÅGOT NYTT VARJE DAG
-Nya uppdrag varje dag, tre dagliga uppgifter, ett veckouppdrag som berättas i flera delar och dagens gåva med svit. Samla konstiga kuriosa till kuriosahyllan, häng upp fanor och ha ett husdjur vid brasan, och ta 16 prestationer och klättra på topplistorna i Game Center.
+Nya uppdrag varje dag, tre dagliga uppgifter, en veckosaga i flera delar och dagens gåva med svit. Samla konstiga kuriosa till kuriosahyllan, häng upp fanor och ha ett husdjur vid brasan, och ta 16 prestationer.
 
 HJÄLP EN VÄN
-Byt sexsiffrig kompiskod, låna ut en hjälte till en väns gille och få en del av bytet. Inga konton och ingen chatt.
+Byt sexsiffrig kompiskod, låna ut en hjälte till en väns gille och få tackguld. Inga konton och ingen chatt.
 
-Varm pixelgrafik, lugna ljud och en notis när en grupp är hemma igen.
+Varm pixelgrafik, mysig musik och en notis när en grupp är hemma.
 
-Gratis att spela, utan annonser, utan slumpdragningar av hjältar och utan spårning. Allt går att låsa upp genom att spela; köpen sparar bara tid och ger fler gruppplatser. Köpen är frivilliga: Snabba hästar, Startgille, Tredje bordet, Askbergens karta, Frostfjällsexpeditionen, Lyktpaketet och Gillets guldnyckel.
+Gratis att spela, utan reklam, utan slumpdragningar av hjältar och utan spårning. Allt går att låsa upp genom att spela; köpen sparar bara tid och ger fler gruppplatser. Frivilliga köp: Hemfärdsrulle, Startpaket, Tredje fanan, Sotödemarkens karta, Himlaruinernas karta, Lyktpaketet och Hjältekronan.
 
 Finns på 15 språk.
 ```
 
 **Keywords** (max 100, kommatecken utan mellanslag – ord i namn och undertitel indexeras ändå)
 ```
-idle,rpg,äventyr,rollspel,riddare,häxa,tjuv,bågskytt,fantasy,pixel,gille,grupp,värva,krog,strategi
-```
-
-**What's New** (används först från första uppdateringen)
-```
-EN NY VÄRLD: FROSTFJÄLLEN
-• En snövärld bortom norra passet, med 12 uppdrag och två nya veckosagor
-• Runskalden, jetier, snögubbar, frostdrakar och frostutrustning
-• Kuriosahyllan: två konstiga skatter gömmer sig i varje område
-• Fanor och husdjur till gillesalen
-• Tre dagliga uppgifter, 16 prestationer och topplistor i Game Center
-• Frostlyktefesten, 20 december till 10 januari
+rpg,jrpg,strid,uppdrag,gille,hjältar,fantasy,retro,monster,äventyr,boss,riddare,magiker,strategi
 ```
 
 **Support URL**
 ```
-https://8bitcat.github.io/bramblegate-guild/support.html
+https://8bitcat.github.io/pixel-heroes/support.html
 ```
 
 **Marketing URL**
 ```
-https://8bitcat.github.io/bramblegate-guild/
+https://8bitcat.github.io/pixel-heroes/
 ```

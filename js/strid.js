@@ -271,10 +271,11 @@ export function drawBattle(c, dt) {
   }
   y += 24;
   // ---------- turordningen ----------
-  const ord = B.over ? [] : order(B, Math.floor((w - 40) / 22));
-  text(c, L(['Next', 'Tur']), x + 6, y + 5, { color: PAL.sten1 });
+  const nxt = L(['Next', 'Tur']), lw = Math.min(64, Math.max(34, textW(nxt) + 10));   // etiketten får plats på alla språk
+  const ord = B.over ? [] : order(B, Math.floor((w - lw - 6) / 22));
+  text(c, nxt, x + 6, y + 5, { color: PAL.sten1 });
   ord.forEach((id, i) => {
-    const u = unit(B, id), bx = x + 34 + i * 22;
+    const u = unit(B, id), bx = x + lw + i * 22;
     rect(c, bx - 1, y - 1, 22, 22, i === 0 ? PAL.gul1 : PAL.kontur);
     rect(c, bx, y, 20, 20, u.side === 'h' ? PAL.kri3 : PAL.rod3);
     if (u.side === 'h') portrait(c, u, bx, y + 1);
