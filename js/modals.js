@@ -19,7 +19,7 @@ import {
   dailyList, festActive, festDaysLeft, festNote, festGiftReady, takeFestGift, bannerOwned, petOwned, banner, pet, setBanner, setPet, curioCount, topRegion,
 } from './state.js';
 import { achDone, achCount, seeAch } from './mal.js';
-import { fmtTime, fmtMin, fmtN, fit, qTitle, clsName, regName, stars, heroFrame, productName, productDesc, doBuy, friends, openQuest, newBadge } from './screens.js';
+import { fmtTime, fmtMin, fmtN, fit, qTitle, clsName, regName, stars, diffStars, heroFrame, productName, productDesc, doBuy, friends, openQuest, newBadge } from './screens.js';
 import { priceText, restore, hasProduct } from './shop.js';
 import { notisOn, setNotis, askOnce, declineAsk } from './notify.js';
 import { soundOn, musicOn, ambOn, setSfx, setMusic, setAmb, play } from './sound.js';
@@ -40,7 +40,7 @@ M.quest = (c) => {
   const cl = L(CLIENTS[q.client] || CLIENTS.farmer);
   text(c, fit(L(['Pinned by {0} · {1}', 'Uppsatt av {0} · {1}'], cl, regName(q.r)), r.w), r.x, y, { color: PAL.tra3 });
   y += 12;
-  stars(c, r.x, y + 2, q.d); text(c, L(['Lv {0}', 'Nv {0}'], recLevel(q)), r.x + 33, y, { color: PAL.ink2 });
+  stars(c, r.x, y + 2, diffStars(q)); text(c, L(['Lv {0}', 'Nv {0}'], recLevel(q)), r.x + 33, y, { color: PAL.ink2 });
   A.icon(c, 'coin', r.x + r.w - 92, y - 4); text(c, fmtN(q.gold * (goldKey() ? 2 : 1)), r.x + r.w - 75, y, { color: PAL.tra3 });
   A.icon(c, 'rep', r.x + r.w - 40, y - 4); text(c, `+${q.rep}`, r.x + r.w, y, { align: 'r', color: PAL.ink });
   y += 14;

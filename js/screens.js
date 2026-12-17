@@ -7,7 +7,7 @@ import { G, say1 } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
 import { CLASSES, REGIONS, QUESTS, CHAINS, ITEM, UPGRADES, UP_ORDER, FROST, CURIOS, ACHS, FEST_NOTE } from './data.js';
-import { recLevel } from './battle.js';
+import { recLevel, threat } from './battle.js';
 import {
   S, now, persist, today, regionOpen, nextUnlock, repFrac, tables, maxHeroes, heroState, power, xpNeed, homeHeroes,
   refreshBoard, chainNote, nextRefill, partiesOut, partiesHome, freeTables, travelMin, recruitCost, upCost,
@@ -40,6 +40,12 @@ export function newBadge(c, x, y) { const lab = L(['NEW', 'NY']), tw = textW(lab
 export const clsName = (c) => L(CLASSES[c].name);
 export const regName = (r) => L(REGIONS[r].name);
 export function stars(c, x, y, n, max = 5) { for (let i = 0; i < max; i++) { const on = i < n; rect(c, x + i * 6, y + 1, 5, 4, on ? PAL.kontur : PAL.pap3); rect(c, x + i * 6 + 1, y, 3, 6, on ? PAL.kontur : PAL.pap3); if (on) { rect(c, x + i * 6 + 1, y + 1, 3, 4, PAL.glod1); rect(c, x + i * 6 + 1, y + 1, 1, 1, PAL.glod0); } } }
+// stjärnorna på en lapp: hur svår den är för gillets bästa grupp (samma mått som Fara i uppdragsrutan), en till för boss.
+// Förut visade de svårigheten inom området, så festlappen i det sista området stod med en stjärna och Nv 11 (rapporten m14).
+export function diffStars(q) {
+  const best = S.heroes.slice().sort((a, b) => b.lvl - a.lvl).slice(0, 3);
+  return Math.min(5, 1 + threat(q, best) + (q.d >= 4 || (q.chain && q.chain.p === 2) ? 1 : 0));
+}
 export function heroFrame(c, h, x, y, o = {}) {   // porträtt i en liten ram
   rect(c, x, y, 20, 20, o.dim ? PAL.sten3 : PAL.tra4); rect(c, x + 1, y + 1, 18, 18, o.dim ? PAL.sten2 : PAL.pap2);
   if (h) { if (o.dim) { c.save(); c.globalAlpha = 0.55; } A.portrait(c, h, x + 1, y + 1); if (o.dim) c.restore(); }
@@ -257,7 +263,7 @@ function drawNote(c, q, x, y, w, first) {
   const tx = x + 22;
   const title = q.chain ? L(['Week quest {0}/3', 'Veckouppdrag {0}/3'], q.chain.p + 1) + ': ' + qTitle(q) : qTitle(q);
   text(c, fit(title, w - 26 - 46), tx, y + 4, { color: PAL.ink });
-  stars(c, tx, y + 17, q.d);
+  stars(c, tx, y + 17, diffStars(q));
   A.icon(c, 'clock', tx + 32, y + 12);
   text(c, fmtMin(travelMin(q)), tx + 49, y + 15, { color: PAL.ink2 });
   const nx = tx + 54 + textW(fmtMin(travelMin(q)));
