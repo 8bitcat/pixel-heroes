@@ -495,7 +495,6 @@ export default {
   "Come back tomorrow": "Komm morgen wieder",
   "Hooray!": "Hurra!",
   "Not now": "Nicht jetzt",
-  "A great start! Get a Rogue, one more party slot forever, 3 potions and 500 gold. Only for the next {0}.": "Ein toller Start! Ein Schurke, für immer ein Gruppenplatz mehr, 3 Tränke und 500 Gold. Nur noch {0}.",
   "Every banner is out": "Alle Banner sind unterwegs",
   "All {0} parties are on the road. With the Third Banner one more party can be out at the same time, forever.": "Alle {0} Gruppen sind unterwegs. Mit dem Dritten Banner kann für immer eine Gruppe mehr gleichzeitig unterwegs sein.",
   "The next party is home in {0}.": "Die nächste Gruppe ist in {0} zurück.",
@@ -722,4 +721,10 @@ export default {
   "Treasure chest": "Schatztruhe",
   "Market (gold)": "Markt (Gold)",
   "{0} more to {1}, with the {2}": "Noch {0} bis {1}, mit dem {2}",
+  "A Rogue": "Ein Schurke",
+  "One more party": "Eine Gruppe mehr",
+  "3 potions": "3 Tränke",
+  "500 gold": "500 Gold",
+  "Only for new guilds. Ends in {0}.": "Nur für neue Gilden. Endet in {0}.",
+  "Get it": "Holen",
 };

@@ -495,7 +495,6 @@ export default {
   "Come back tomorrow": "Tule huomenna",
   "Hooray!": "Hurraa!",
   "Not now": "Ei nyt",
-  "A great start! Get a Rogue, one more party slot forever, 3 potions and 500 gold. Only for the next {0}.": "Hieno alku! Saat veijarin, yhden ryhmäpaikan lisää ikuisesti, 3 juomaa ja 500 kultaa. Vain seuraavat {0}.",
   "Every banner is out": "Kaikki viirit ovat matkalla",
   "All {0} parties are on the road. With the Third Banner one more party can be out at the same time, forever.": "Kaikki {0} ryhmää ovat matkalla. Kolmannella viirillä yksi ryhmä lisää voi olla matkalla samaan aikaan, ikuisesti.",
   "The next party is home in {0}.": "Seuraava ryhmä on kotona {0} päästä.",
@@ -722,4 +721,10 @@ export default {
   "Treasure chest": "Aarrearkku",
   "Market (gold)": "Tori (kulta)",
   "{0} more to {1}, with the {2}": "Vielä {0}: {1}, mukana {2}",
+  "A Rogue": "Veijari",
+  "One more party": "Yksi ryhmä lisää",
+  "3 potions": "3 juomaa",
+  "500 gold": "500 kultaa",
+  "Only for new guilds. Ends in {0}.": "Vain uusille killoille. Päättyy {0} päästä.",
+  "Get it": "Hae",
 };

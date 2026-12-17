@@ -495,7 +495,6 @@ export default {
   "Come back tomorrow": "Kembali besok",
   "Hooray!": "Hore!",
   "Not now": "Nanti saja",
-  "A great start! Get a Rogue, one more party slot forever, 3 potions and 500 gold. Only for the next {0}.": "Awal yang hebat! Dapatkan Pencuri, satu slot regu tambahan selamanya, 3 ramuan, dan 500 emas. Hanya selama {0} lagi.",
   "Every banner is out": "Semua panji sedang keluar",
   "All {0} parties are on the road. With the Third Banner one more party can be out at the same time, forever.": "Semua {0} regu sedang di jalan. Dengan Panji Ketiga, satu regu lagi bisa pergi bersamaan, selamanya.",
   "The next party is home in {0}.": "Regu berikutnya pulang {0} lagi.",
@@ -722,4 +721,10 @@ export default {
   "Treasure chest": "Peti harta",
   "Market (gold)": "Pasar (emas)",
   "{0} more to {1}, with the {2}": "{0} lagi ke {1}, bersama {2}",
+  "A Rogue": "Seorang pencuri",
+  "One more party": "Satu grup lagi",
+  "3 potions": "3 ramuan",
+  "500 gold": "500 emas",
+  "Only for new guilds. Ends in {0}.": "Hanya untuk serikat baru. Berakhir dalam {0}.",
+  "Get it": "Ambil",
 };

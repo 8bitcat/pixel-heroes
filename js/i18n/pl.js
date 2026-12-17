@@ -495,7 +495,6 @@ export default {
   "Come back tomorrow": "Wróć jutro",
   "Hooray!": "Hura!",
   "Not now": "Nie teraz",
-  "A great start! Get a Rogue, one more party slot forever, 3 potions and 500 gold. Only for the next {0}.": "Świetny start! Łotrzyk, dodatkowe miejsce na drużynę na zawsze, 3 mikstury i 500 złota. Tylko przez {0}.",
   "Every banner is out": "Sztandary w drodze",
   "All {0} parties are on the road. With the Third Banner one more party can be out at the same time, forever.": "Wszystkie drużyny ({0}) są w drodze. Z Trzecim sztandarem jeszcze jedna drużyna może wyruszyć w tym samym czasie, na zawsze.",
   "The next party is home in {0}.": "Następna drużyna wróci za {0}.",
@@ -722,4 +721,10 @@ export default {
   "Treasure chest": "Skrzynia skarbów",
   "Market (gold)": "Targ (złoto)",
   "{0} more to {1}, with the {2}": "Jeszcze {0} do: {1}, z: {2}",
+  "A Rogue": "Łotrzyk",
+  "One more party": "Jeszcze jedna grupa",
+  "3 potions": "3 mikstury",
+  "500 gold": "500 złota",
+  "Only for new guilds. Ends in {0}.": "Tylko dla nowych gildii. Kończy się za {0}.",
+  "Get it": "Weź",
 };

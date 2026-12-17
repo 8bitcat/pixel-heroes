@@ -495,7 +495,6 @@ export default {
   "Come back tomorrow": "Kom tilbage i morgen",
   "Hooray!": "Hurra!",
   "Not now": "Ikke nu",
-  "A great start! Get a Rogue, one more party slot forever, 3 potions and 500 gold. Only for the next {0}.": "En god start! Få en skælm, en ekstra holdplads for altid, 3 eliksirer og 500 guld. Kun de næste {0}.",
   "Every banner is out": "Alle faner er ude",
   "All {0} parties are on the road. With the Third Banner one more party can be out at the same time, forever.": "Alle {0} hold er ude. Med den tredje fane kan ét hold mere være ude på samme tid, for altid.",
   "The next party is home in {0}.": "Næste hold er hjemme om {0}.",
@@ -722,4 +721,10 @@ export default {
   "Treasure chest": "Skattekiste",
   "Market (gold)": "Marked (guld)",
   "{0} more to {1}, with the {2}": "{0} til {1}, med {2}",
+  "A Rogue": "En skælm",
+  "One more party": "En gruppe mere",
+  "3 potions": "3 eliksirer",
+  "500 gold": "500 guld",
+  "Only for new guilds. Ends in {0}.": "Kun for nye laug. Slutter om {0}.",
+  "Get it": "Hent",
 };

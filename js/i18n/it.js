@@ -495,7 +495,6 @@ export default {
   "Come back tomorrow": "Torna domani",
   "Hooray!": "Evviva!",
   "Not now": "Non ora",
-  "A great start! Get a Rogue, one more party slot forever, 3 potions and 500 gold. Only for the next {0}.": "Un ottimo inizio! Ottieni un furfante, un posto gruppo in più per sempre, 3 pozioni e 500 oro. Solo per {0}.",
   "Every banner is out": "Stendardi tutti fuori",
   "All {0} parties are on the road. With the Third Banner one more party can be out at the same time, forever.": "Tutti i {0} gruppi sono in viaggio. Con il Terzo stendardo un gruppo in più può essere fuori insieme agli altri, per sempre.",
   "The next party is home in {0}.": "Il prossimo gruppo torna tra {0}.",
@@ -722,4 +721,10 @@ export default {
   "Treasure chest": "Forziere",
   "Market (gold)": "Mercato (oro)",
   "{0} more to {1}, with the {2}": "Mancano {0} a {1}, con il {2}",
+  "A Rogue": "Un furfante",
+  "One more party": "Un gruppo in più",
+  "3 potions": "3 pozioni",
+  "500 gold": "500 oro",
+  "Only for new guilds. Ends in {0}.": "Solo per gilde nuove. Finisce tra {0}.",
+  "Get it": "Prendi",
 };

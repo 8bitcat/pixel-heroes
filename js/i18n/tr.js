@@ -495,7 +495,6 @@ export default {
   "Come back tomorrow": "Yarın tekrar gel",
   "Hooray!": "Yaşasın!",
   "Not now": "Şimdi değil",
-  "A great start! Get a Rogue, one more party slot forever, 3 potions and 500 gold. Only for the next {0}.": "Harika bir başlangıç! Bir düzenbaz, kalıcı bir ekip yeri daha, 3 iksir ve 500 altın. Sadece {0} boyunca.",
   "Every banner is out": "Tüm sancaklar yolda",
   "All {0} parties are on the road. With the Third Banner one more party can be out at the same time, forever.": "{0} ekibin hepsi yolda. Üçüncü Sancak ile aynı anda bir ekip daha dışarıda olabilir, hem de kalıcı olarak.",
   "The next party is home in {0}.": "Sıradaki ekip {0} içinde dönüyor.",
@@ -722,4 +721,10 @@ export default {
   "Treasure chest": "Hazine sandığı",
   "Market (gold)": "Pazar (altın)",
   "{0} more to {1}, with the {2}": "{1} için {0} kaldı, {2} ile",
+  "A Rogue": "Bir düzenbaz",
+  "One more party": "Bir grup daha",
+  "3 potions": "3 iksir",
+  "500 gold": "500 altın",
+  "Only for new guilds. Ends in {0}.": "Sadece yeni loncalar için. {0} sonra biter.",
+  "Get it": "Al",
 };

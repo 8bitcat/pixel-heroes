@@ -152,7 +152,12 @@ M.foe = (c) => {
   const r = modal(c, 210, 196, fit(L(m.n), 160), close);
   let y = r.y + 4;
   const im = monSpr(d.type, Math.floor(G.t * 2) % 2), sz = monSize(d.type);
-  rect(c, r.x, y, 66, 66, PAL.plum1); c.save(); c.beginPath(); c.rect(r.x, y, 66, 66); c.clip(); c.drawImage(im, Math.round(r.x + 33 - sz.w / 2), Math.round(y + 64 - sz.h)); c.restore();
+  // rutan är lika stor som figuren (förut en liten figur i en stor ruta). Figuren ritas i spelets egen
+  // bildpunktsstorlek, aldrig förstorad (pixelstilen: samma bildpunkt överallt), rapporten u8
+  const bw0 = Math.max(40, Math.min(66, sz.w + 12)), bh0 = Math.max(40, Math.min(66, sz.h + 10)), by0 = y + Math.round((66 - bh0) / 2), bx0 = r.x + Math.round((66 - bw0) / 2);
+  rect(c, bx0 - 1, by0 - 1, bw0 + 2, bh0 + 2, PAL.kontur); rect(c, bx0, by0, bw0, bh0, PAL.plum1); rect(c, bx0, by0 + bh0 - 8, bw0, 8, PAL.plum2);
+  shadow(c, bx0 + bw0 / 2, by0 + bh0 - 4, Math.max(5, sz.w / 3), 1);
+  c.save(); c.beginPath(); c.rect(bx0, by0, bw0, bh0); c.clip(); c.drawImage(im, Math.round(bx0 + bw0 / 2 - sz.w / 2), Math.round(by0 + bh0 - 3 - sz.h)); c.restore();
   const rows = [[L(['Level', 'Nivå']), d.lv], [L(['Life', 'Liv']), st.hp], [L(['Strength', 'Styrka']), st.atk], [L(['Magic', 'Magi']), st.mag], [L(['Defence', 'Försvar']), st.def], [L(['Speed', 'Fart']), st.spd]];
   rows.forEach(([k, v], i) => { text(c, k, r.x + 72, y + i * 11, { color: PAL.ink2 }); text(c, String(v), r.x + r.w, y + i * 11, { align: 'r', color: PAL.ink }); });
   y += 72;
@@ -419,9 +424,23 @@ function offerBox(c, k, title, body, onNo) {
   return r;
 }
 const SHOP_ICON = { guldnyckel: 'crown', askkarta: 'map', bord3: 'friends', startgille: 'gift', hastar: 'scroll', frostkarta: 'map', lyktpaket: 'lantern' };
+// startpaketet: fyra brickor som visar vad man får, och nedräkningen (rapporten u8)
+const OFFER_ROGUE = { cls: 'rogue', name: '', skin: 2, hair: 1, lvl: 1 };
 M.offer = (c) => {
-  const r = offerBox(c, 'startgille', productName('startgille'), L(['A great start! Get a Rogue, one more party slot forever, 3 potions and 500 gold. Only for the next {0}.', 'En fin start! Få en skälm, en gruppplats till för alltid, 3 drycker och 500 guld. Bara de närmaste {0}.'], fmtTime(offerLeft())));
-  void r;
+  const r = modal(c, 214, 212, productName('startgille'), close);
+  const tw = Math.floor((r.w - 4) / 2), th = 52;
+  const tiles = [['rogue', L(['A Rogue', 'En skälm'])], ['banner', L(['One more party', 'En grupp till'])], ['potion', L(['3 potions', '3 drycker'])], ['coin', L(['500 gold', '500 guld'])]];
+  tiles.forEach(([ic, lab], i) => {
+    const tx = r.x + (i % 2) * (tw + 4), ty = r.y + 2 + Math.floor(i / 2) * (th + 4);
+    panel(c, tx, ty, tw, th, 'note');
+    if (ic === 'rogue') { shadow(c, tx + tw / 2, ty + 34, 7, 1); blit(c, A.hero(OFFER_ROGUE, Math.floor(G.t * 2) % 2 ? 0 : 0, Math.floor(G.t * 0.8) % 6 === 0), tx + tw / 2 - 14, ty + 2); }
+    else { const bob = Math.round(Math.sin(G.t * 3 + i) * 1); shadow(c, tx + tw / 2, ty + 32, 7, 1); A.icon(c, ic, tx + tw / 2 - 8, ty + 12 + bob); }
+    text(c, fit(lab, tw - 6), tx + tw / 2, ty + th - 12, { align: 'c', color: PAL.ink });
+  });
+  let y = r.y + 2 + 2 * (th + 4) + 2;
+  para(c, L(['Only for new guilds. Ends in {0}.', 'Bara för nya gillen. Slutar om {0}.'], fmtTime(offerLeft())), r.x, y, r.w, { color: PAL.rod2, align: 'c' });
+  button(c, r.x + 10, r.y + r.h - 52, r.w - 20, 24, `${L(['Get it', 'Hämta'])}  ${priceText('startgille')}`, async () => { const res = await doBuy('startgille'); if (res === 'ok') G.close(); }, { kind: 'go' });
+  button(c, r.x + 40, r.y + r.h - 24, r.w - 80, 22, L(['Not now', 'Inte nu']), close, { kind: 'pap' });
 };
 M.busy = (c) => {
   const first = partiesOut().sort((a, b) => a.t1 - b.t1)[0];

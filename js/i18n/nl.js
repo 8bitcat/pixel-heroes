@@ -495,7 +495,6 @@ export default {
   "Come back tomorrow": "Kom morgen terug",
   "Hooray!": "Hoera!",
   "Not now": "Niet nu",
-  "A great start! Get a Rogue, one more party slot forever, 3 potions and 500 gold. Only for the next {0}.": "Een geweldig begin! Krijg een Schurk, voor altijd een extra groepsplek, 3 drankjes en 500 goud. Alleen de komende {0}.",
   "Every banner is out": "Alle vaandels zijn op pad",
   "All {0} parties are on the road. With the Third Banner one more party can be out at the same time, forever.": "Alle {0} groepen zijn op pad. Met het Derde Vaandel kan er voor altijd een groep extra tegelijk op pad.",
   "The next party is home in {0}.": "De volgende groep is thuis over {0}.",
@@ -722,4 +721,10 @@ export default {
   "Treasure chest": "Schatkist",
   "Market (gold)": "Markt (goud)",
   "{0} more to {1}, with the {2}": "Nog {0} tot {1}, met de {2}",
+  "A Rogue": "Een schurk",
+  "One more party": "Een groep extra",
+  "3 potions": "3 drankjes",
+  "500 gold": "500 goud",
+  "Only for new guilds. Ends in {0}.": "Alleen voor nieuwe gilden. Eindigt over {0}.",
+  "Get it": "Nemen",
 };

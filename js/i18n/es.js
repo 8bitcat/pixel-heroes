@@ -495,7 +495,6 @@ export default {
   "Come back tomorrow": "Vuelve mañana",
   "Hooray!": "¡Hurra!",
   "Not now": "Ahora no",
-  "A great start! Get a Rogue, one more party slot forever, 3 potions and 500 gold. Only for the next {0}.": "¡Un gran comienzo! Consigue un pícaro, un hueco de grupo más para siempre, 3 pociones y 500 de oro. Solo durante {0}.",
   "Every banner is out": "No quedan estandartes",
   "All {0} parties are on the road. With the Third Banner one more party can be out at the same time, forever.": "Los {0} grupos están en camino. Con el Tercer estandarte, un grupo más puede estar fuera a la vez, para siempre.",
   "The next party is home in {0}.": "El siguiente grupo vuelve en {0}.",
@@ -722,4 +721,10 @@ export default {
   "Treasure chest": "Cofre del tesoro",
   "Market (gold)": "Mercado (oro)",
   "{0} more to {1}, with the {2}": "Faltan {0} para {1}, con el {2}",
+  "A Rogue": "Un pícaro",
+  "One more party": "Un grupo más",
+  "3 potions": "3 pociones",
+  "500 gold": "500 de oro",
+  "Only for new guilds. Ends in {0}.": "Solo para gremios nuevos. Termina en {0}.",
+  "Get it": "Conseguir",
 };
