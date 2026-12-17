@@ -443,8 +443,6 @@ export default {
   "The party was beaten": "Regu dikalahkan",
   "Victory!": "Menang!",
   "{a} shouted \"Run!\" and nobody argued. The monsters kept the field, but everyone made it home.": "{a} berteriak \"Lari!\" dan tak ada yang membantah. Para monster menguasai medan, tapi semua berhasil pulang.",
-  "coin": "coin",
-  "rep": "rep",
   "potion": "potion",
   "A new trophy for the shelf!": "Trofi baru untuk rak!",
   "{0} reached level {1}!": "{0} naik ke level {1}!",
@@ -718,4 +716,7 @@ export default {
   "All heroes are out. The first is home in {0}.": "Semua pahlawan sedang pergi. Yang pertama pulang dalam {0}.",
   "Recruit a hero ({0} gold)": "Rekrut pahlawan ({0} emas)",
   "Limit {0}%": "Pamungkas {0}%",
+  "reputation": "reputasi",
+  "New: {0} +{1}": "Baru: {0} +{1}",
+  "Next quest": "Misi berikutnya",
 };

@@ -443,8 +443,6 @@ export default {
   "The party was beaten": "De groep is verslagen",
   "Victory!": "Gewonnen!",
   "{a} shouted \"Run!\" and nobody argued. The monsters kept the field, but everyone made it home.": "{a} riep “Rennen!” en niemand sputterde tegen. De monsters hielden het veld, maar iedereen kwam thuis.",
-  "coin": "+",
-  "rep": "+",
   "potion": "+1",
   "A new trophy for the shelf!": "Een nieuwe trofee voor de plank!",
   "{0} reached level {1}!": "{0} heeft niveau {1} bereikt!",
@@ -718,4 +716,7 @@ export default {
   "All heroes are out. The first is home in {0}.": "Alle helden zijn op pad. De eerste is over {0} thuis.",
   "Recruit a hero ({0} gold)": "Held werven ({0} goud)",
   "Limit {0}%": "Doorbraak {0}%",
+  "reputation": "reputatie",
+  "New: {0} +{1}": "Nieuw: {0} +{1}",
+  "Next quest": "Volgende opdracht",
 };

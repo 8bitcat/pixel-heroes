@@ -443,8 +443,6 @@ export default {
   "The party was beaten": "O grupo foi derrotado",
   "Victory!": "Vitória!",
   "{a} shouted \"Run!\" and nobody argued. The monsters kept the field, but everyone made it home.": "{a} gritou \"Corram!\" e ninguém discutiu. Os monstros ficaram com o campo, mas todos chegaram em casa.",
-  "coin": "+",
-  "rep": "+",
   "potion": "+1",
   "A new trophy for the shelf!": "Um novo troféu para a estante!",
   "{0} reached level {1}!": "{0} chegou ao nível {1}!",
@@ -718,4 +716,7 @@ export default {
   "All heroes are out. The first is home in {0}.": "Todos os heróis estão fora. O primeiro volta em {0}.",
   "Recruit a hero ({0} gold)": "Recrutar herói ({0} ouro)",
   "Limit {0}%": "Limite {0}%",
+  "reputation": "reputação",
+  "New: {0} +{1}": "Novo: {0} +{1}",
+  "Next quest": "Próxima missão",
 };

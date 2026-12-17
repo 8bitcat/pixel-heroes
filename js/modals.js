@@ -187,7 +187,11 @@ M.result = (c) => {
   const e = G.mdata.e, age = G.t - (G.mdata.t0 ?? (G.mdata.t0 = G.t));
   const great = e.res === 'great', fail = e.res === 'fail';
   const title = e.chain ? L(CHAINS[e.chain.c].parts[e.chain.p]) : L(QUESTS[e.qi][0]);
-  const r = modal(c, 230, 264 + (e.curio ? 16 : 0) + (e.festN ? 14 : 0), fit(title, 180), null, fail ? 'note' : 'pap');
+  // höjden följer innehållet (förut stod halva rutan tom)
+  const story = (e.fled ? L(['{a} shouted "Run!" and nobody argued. The monsters kept the field, but everyone made it home.', '{a} ropade "Spring!" och ingen protesterade. Monstren fick behålla fältet, men alla kom hem.']) : L(STORIES[e.res][e.si])).replace('{a}', e.names[0]).replace('{b}', e.names[1]).replace('{c}', e.names[2]);
+  const mw = Math.min(230, V.cw - 8) - 16, failTxt = fail ? (e.fled ? L(['Nobody got hurt. Try an easier quest, or level up and come back.', 'Ingen blev skadad. Ta ett lättare uppdrag, eller gå upp i nivå och kom tillbaka.']) : L(['The heroes need rest. Better gear, higher levels and magic the monsters are weak to help next time.', 'Hjältarna behöver vila. Bättre utrustning, högre nivå och magi som monstren är svaga mot hjälper nästa gång.'])) : '';
+  const estH = 18 + 34 + Math.max(4, wrap(story, mw).length) * LINE + 6 + 32 + (e.item ? 18 : 0) + (e.trophy ? 16 : 0) + e.ups.length * 14 + (e.chainDone ? 14 : 0) + (e.curio ? 16 : 0) + (e.festN ? 14 : 0) + (fail ? wrap(failTxt, mw).length * LINE : 0) + 36;
+  const r = modal(c, 230, Math.max(190, estH), fit(title, 180), null, fail ? 'note' : 'pap');
   let y = r.y + 2;
   blit(c, A.chestSpr(age > 0.5), r.x + r.w / 2 - 11, y);
   if (age > 0.5 && !fail) for (let i = 0; i < 5; i++) { const a = G.t * 2 + i * 1.3, rr = 14 + (age * 10 % 6); rect(c, r.x + r.w / 2 + Math.cos(a) * rr, y + 8 + Math.sin(a) * rr * 0.5, 1, 1, PAL.gul0); }
@@ -196,30 +200,45 @@ M.result = (c) => {
   text(c, head, r.x + r.w / 2, y, { align: 'c', color: great ? PAL.glod2 : fail ? PAL.rod2 : PAL.gras4, scale: 1 });
   y += 14;
   // berättelsen skrivs fram
-  const story = (e.fled ? L(['{a} shouted "Run!" and nobody argued. The monsters kept the field, but everyone made it home.', '{a} ropade "Spring!" och ingen protesterade. Monstren fick behålla fältet, men alla kom hem.']) : L(STORIES[e.res][e.si])).replace('{a}', e.names[0]).replace('{b}', e.names[1]).replace('{c}', e.names[2]);
   const n = Math.floor(Math.max(0, age - 0.4) * 55);
   rect(c, r.x - 2, y - 2, r.w + 4, 1, PAL.pap3);
   const lines = para(c, story, r.x, y, r.w, { color: PAL.ink, n });
   if (n < story.length && Math.floor(G.t * 20) % 3 === 0) play('quill', 0.25);
   y += Math.max(4, lines) * LINE + 6;
   rect(c, r.x - 2, y - 4, r.w + 4, 1, PAL.pap3);
-  // bytet
-  const items = [];
-  items.push(['coin', `+${fmtN(e.gold)}`]);
-  if (e.rep) items.push(['rep', `+${e.rep}`]);
-  if (e.potion) items.push(['potion', '+1']);
-  let ix = r.x;
-  items.forEach(([ic, t]) => { A.icon(c, ic, ix, y - 2); text(c, t, ix + 17, y + 2, { color: PAL.ink }); ix += 22 + textW(t); });
-  y += 16;
-  if (e.item) { const it = ITEM[e.item]; A.icon(c, A.SLOT_ICON[it.s], r.x, y - 2); text(c, fit(`${L(it.n)}  +${it.p}`, r.w - 20), r.x + 18, y + 2, { color: PAL.kri3 }); y += 16; }
+  // bytet: guld och rykte som stora brickor som räknas upp när berättelsen är skriven (rapporten u4)
+  const told = 0.4 + story.length / 55, k = Math.max(0, Math.min(1, (age - Math.min(told, 2.5)) / 0.8));
+  const tiles = [['coin', e.gold, L(['gold', 'guld'])]];
+  if (e.rep) tiles.push(['rep', e.rep, L(['reputation', 'rykte'])]);
+  if (e.potion) tiles.push(['potion', 1, L(['potion', 'dryck'])]);
+  const tw = Math.floor((r.w - (tiles.length - 1) * 4) / tiles.length);
+  tiles.forEach(([ic, v, lab], i) => {
+    const tx = r.x + i * (tw + 4);
+    panel(c, tx, y - 2, tw, 28, 'note');
+    const s2 = `+${fmtN(Math.round(v * k))}`, sw = 18 + textW(s2, 2), sx = Math.round(tx + tw / 2 - sw / 2);
+    A.icon(c, ic, sx, y + 1);
+    text(c, s2, sx + 18, y + 1, { color: PAL.ink, scale: 2 });
+    text(c, lab, tx + tw / 2, y + 16, { align: 'c', color: PAL.tra3 });
+  });
+  if (k > 0 && k < 1 && Math.floor(G.t * 12) % 2 === 0) play('blip', 0.12, 1.2 + k * 0.6);
+  y += 32;
+  if (e.item) { const it = ITEM[e.item]; panel(c, r.x, y - 4, r.w, 16, 'teal'); A.icon(c, A.SLOT_ICON[it.s], r.x + 2, y - 4); text(c, fit(L(['New: {0} +{1}', 'Ny: {0} +{1}'], L(it.n), it.p), r.w - 24), r.x + 20, y, { color: PAL.ink }); y += 18; }
   if (e.trophy) { blit(c, A.trophySpr(e.trophy), r.x + 2, y - 2); text(c, L(['A new trophy for the shelf!', 'En ny trofé till hyllan!']), r.x + 18, y + 1, { color: PAL.glod2 }); y += 16; }
   for (const id of e.ups) { const h = heroById(id); if (h) { A.icon(c, 'up', r.x, y - 3); text(c, fit(L(['{0} reached level {1}!', '{0} nådde nivå {1}!'], h.name, h.lvl), r.w - 20), r.x + 18, y + 1, { color: PAL.gras4 }); y += 14; } }
   if (e.chainDone) { text(c, L(['The week quest is complete!', 'Veckouppdraget är klart!']), r.x, y + 1, { color: PAL.glod2 }); y += 14; }
   if (e.curio) { const cu = CURIOS.find((x) => x.id === e.curio); blit(c, A.curioSpr(e.curio), r.x + 1, y - 3); text(c, fit(L(['A curio for the shelf: {0}', 'Kuriosa till hyllan: {0}'], L(cu.n)), r.w - 20), r.x + 18, y + 1, { color: PAL.lila2 }); y += 16; }
   if (e.festN) { A.icon(c, 'lantern', r.x, y - 3); text(c, fit(e.festN >= FEST.notes ? L(['Festival notes {0}/{1}: the Lantern banner is yours!', 'Festlappar {0}/{1}: Lyktfanan är din!'], Math.min(e.festN, FEST.notes), FEST.notes) : L(['Festival notes {0}/{1}', 'Festlappar {0}/{1}'], Math.min(e.festN, FEST.notes), FEST.notes), r.w - 20), r.x + 18, y + 1, { color: PAL.glod2 }); y += 14; }
-  if (fail) para(c, e.fled ? L(['Nobody got hurt. Try an easier quest, or level up and come back.', 'Ingen blev skadad. Ta ett lättare uppdrag, eller gå upp i nivå och kom tillbaka.']) : L(['The heroes need rest. Better gear, higher levels and magic the monsters are weak to help next time.', 'Hjältarna behöver vila. Bättre utrustning, högre nivå och magi som monstren är svaga mot hjälper nästa gång.']), r.x, y, r.w, { color: PAL.ink2 });
-  button(c, r.x + 20, r.y + r.h - 24, r.w - 40, 22, great ? L(['Wonderful!', 'Underbart!']) : fail ? L(['We will try again', 'Vi försöker igen']) : L(['Well done!', 'Bra jobbat!']), () => { G.close(); G.afterResult?.(e); }, { kind: 'go' });
-  G.rects.result_ok = { x: r.x + 20, y: r.y + r.h - 24, w: r.w - 40, h: 22 };
+  if (fail) para(c, failTxt, r.x, y, r.w, { color: PAL.ink2 });
+  // «Nästa uppdrag» när en grupp kan skickas direkt (inte under guiden, som pekar på knappen till vänster)
+  const okLab = great ? L(['Wonderful!', 'Underbart!']) : fail ? L(['We will try again', 'Vi försöker igen']) : L(['Well done!', 'Bra jobbat!']);
+  const nextQ = (S.seen.guide | 0) >= 99 && freeTables() > 0 && homeHeroes().length > 0 && S.board.notes[0];
+  const bw2 = nextQ ? Math.floor((r.w - 6) / 2) : r.w - 40, bx2 = nextQ ? r.x : r.x + 20, by2 = r.y + r.h - 26;
+  button(c, bx2, by2, bw2, 24, fit(okLab, bw2 - 8), () => { G.close(); G.afterResult?.(e); }, { kind: nextQ ? 'pap' : 'go' });
+  G.rects.result_ok = { x: bx2, y: by2, w: bw2, h: 24 };
+  if (nextQ) {
+    button(c, r.x + bw2 + 6, by2, bw2, 24, fit(L(['Next quest', 'Nästa uppdrag']), bw2 - 8), () => { G.close(); G.afterResult?.(e); if (!G.modal) { openQuest(nextQ); G.st8('nasta_uppdrag'); } }, { kind: 'go' });
+    G.rects.result_next = { x: r.x + bw2 + 6, y: by2, w: bw2, h: 24 };
+  }
 };
 
 // ---------- hjälten: nivå, värden, färdigheter, utrustning, låna ut, vila ----------

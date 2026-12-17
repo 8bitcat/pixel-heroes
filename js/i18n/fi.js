@@ -443,8 +443,6 @@ export default {
   "The party was beaten": "Ryhmä hävisi",
   "Victory!": "Voitto!",
   "{a} shouted \"Run!\" and nobody argued. The monsters kept the field, but everyone made it home.": "{a} huusi ”Paetkaa!”, eikä kukaan väittänyt vastaan. Hirviöt jäivät kentälle, mutta kaikki pääsivät kotiin.",
-  "coin": "coin",
-  "rep": "rep",
   "potion": "potion",
   "A new trophy for the shelf!": "Uusi palkinto hyllyyn!",
   "{0} reached level {1}!": "{0} nousi tasolle {1}!",
@@ -718,4 +716,7 @@ export default {
   "All heroes are out. The first is home in {0}.": "Kaikki sankarit ovat matkalla. Ensimmäinen on kotona {0} päästä.",
   "Recruit a hero ({0} gold)": "Värvää sankari ({0} kultaa)",
   "Limit {0}%": "Läpimurto {0} %",
+  "reputation": "maine",
+  "New: {0} +{1}": "Uusi: {0} +{1}",
+  "Next quest": "Seuraava tehtävä",
 };

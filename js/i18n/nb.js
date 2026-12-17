@@ -443,8 +443,6 @@ export default {
   "The party was beaten": "Gruppen ble slått",
   "Victory!": "Seier!",
   "{a} shouted \"Run!\" and nobody argued. The monsters kept the field, but everyone made it home.": "{a} ropte «Løp!», og ingen protesterte. Monstrene fikk beholde slagmarken, men alle kom seg hjem.",
-  "coin": "+",
-  "rep": "+",
   "potion": "+1",
   "A new trophy for the shelf!": "Et nytt trofé til hylla!",
   "{0} reached level {1}!": "{0} nådde nivå {1}!",
@@ -718,4 +716,7 @@ export default {
   "All heroes are out. The first is home in {0}.": "Alle heltene er ute. Den første er hjemme om {0}.",
   "Recruit a hero ({0} gold)": "Verv en helt ({0} gull)",
   "Limit {0}%": "Gjennombrudd {0} %",
+  "reputation": "rykte",
+  "New: {0} +{1}": "Ny: {0} +{1}",
+  "Next quest": "Neste oppdrag",
 };

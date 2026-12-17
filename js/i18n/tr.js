@@ -443,8 +443,6 @@ export default {
   "The party was beaten": "Ekip yenildi",
   "Victory!": "Zafer!",
   "{a} shouted \"Run!\" and nobody argued. The monsters kept the field, but everyone made it home.": "{a} \"Kaçın!\" diye bağırdı, kimse itiraz etmedi. Meydan canavarlarda kaldı ama herkes eve döndü.",
-  "coin": "coin",
-  "rep": "rep",
   "potion": "potion",
   "A new trophy for the shelf!": "Rafa yeni bir kupa!",
   "{0} reached level {1}!": "{0} seviye {1} oldu!",
@@ -718,4 +716,7 @@ export default {
   "All heroes are out. The first is home in {0}.": "Tüm kahramanlar dışarıda. İlki {0} sonra evde.",
   "Recruit a hero ({0} gold)": "Kahraman topla ({0} altın)",
   "Limit {0}%": "Atılım %{0}",
+  "reputation": "ün",
+  "New: {0} +{1}": "Yeni: {0} +{1}",
+  "Next quest": "Sonraki görev",
 };
