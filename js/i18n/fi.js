@@ -735,4 +735,6 @@ export default {
   "The heroes have rested and are ready again.": "Sankarit ovat levänneet ja valmiina taas.",
   "Infirmary: rest goes twice as fast": "Sairastupa: lepo käy kaksi kertaa nopeammin",
   "Easier quest": "Helpompi tehtävä",
+  "You can afford to build! Tap the hammer to upgrade the guild.": "Nyt teillä on varaa rakentaa! Napauta vasaraa ja laajenna kiltaa.",
+  "Tap the price to build: {0}.": "Napauta hintaa rakentaaksesi: {0}.",
 };

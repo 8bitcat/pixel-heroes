@@ -156,6 +156,7 @@ SCR.guild = (c, dt) => {
   if (pt) { const px = F.x + F.w + 2, py = y0 + lay.floor + 4, blink = Math.floor(G.t * 0.7) % 6 === 0 ? 1 : 0; shadow(c, px + 8, py + 13, 7, 1); blit(c, A.petSpr(pt, blink), px, py); hit(px - 2, py - 2, 20, 16, () => { G.petT = G.t; play('tap', 0.5, 1.6); }, { quiet: true }); if (G.petT && G.t - G.petT < 1.2) A.icon(c, 'heart', px + 4, py - 12 - (G.t - G.petT) * 8, { alpha: 1 - (G.t - G.petT) / 1.2 }); }
   hallHeroes(c, { y: y0, w, x0: 0 }, dt);
   // knappar i salen: uppgraderingar, loggen, dagens gåva
+  R('hammer', V.cx + 4, y0 + 12, 20, 20);
   iconButton(c, V.cx + 4, y0 + 12, 'hammer', () => G.show('upgrades'), { size: 20, kind: 'pap', dot: S.stats.quests > 0 && UP_ORDER.some((k) => upCost(k) != null && S.gold >= upCost(k)) });
   iconButton(c, V.cx + 4, y0 + 36, 'book', () => G.show('log'), { size: 20, kind: 'pap', dot: S.log.length && S.log[0].t > (S.seen.log || 0) });
   if (giftReady() && S.stats.quests > 0) iconButton(c, V.cx + V.cw - 26, y0 + 12, 'gift', () => G.show('gift'), { size: 22, on: true, dot: true });

@@ -735,4 +735,6 @@ export default {
   "The heroes have rested and are ready again.": "Bohaterowie odpoczęli i są znów gotowi.",
   "Infirmary: rest goes twice as fast": "Izba chorych: odpoczynek trwa o połowę krócej",
   "Easier quest": "Łatwiejsze zadanie",
+  "You can afford to build! Tap the hammer to upgrade the guild.": "Stać was na budowę! Dotknij młotka, aby rozbudować gildię.",
+  "Tap the price to build: {0}.": "Dotknij ceny, aby zbudować: {0}.",
 };

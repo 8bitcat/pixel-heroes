@@ -735,4 +735,6 @@ export default {
   "The heroes have rested and are ready again.": "De helden hebben gerust en zijn weer klaar.",
   "Infirmary: rest goes twice as fast": "Ziekenzaal: rusten gaat twee keer zo snel",
   "Easier quest": "Makkelijkere opdracht",
+  "You can afford to build! Tap the hammer to upgrade the guild.": "Jullie kunnen bouwen! Tik op de hamer om het gilde uit te breiden.",
+  "Tap the price to build: {0}.": "Tik op de prijs om te bouwen: {0}.",
 };

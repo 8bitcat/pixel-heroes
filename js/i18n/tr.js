@@ -735,4 +735,6 @@ export default {
   "The heroes have rested and are ready again.": "Kahramanlar dinlendi ve yeniden hazır.",
   "Infirmary: rest goes twice as fast": "Revir: dinlenme iki kat hızlı",
   "Easier quest": "Daha kolay görev",
+  "You can afford to build! Tap the hammer to upgrade the guild.": "Artık inşa edebilirsiniz! Loncayı geliştirmek için çekice dokun.",
+  "Tap the price to build: {0}.": "İnşa etmek için fiyata dokun: {0}.",
 };

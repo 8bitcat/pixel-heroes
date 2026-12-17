@@ -735,4 +735,6 @@ export default {
   "The heroes have rested and are ready again.": "Para pahlawan sudah beristirahat dan siap lagi.",
   "Infirmary: rest goes twice as fast": "Klinik: istirahat dua kali lebih cepat",
   "Easier quest": "Misi lebih mudah",
+  "You can afford to build! Tap the hammer to upgrade the guild.": "Kalian sudah mampu membangun! Ketuk palu untuk meningkatkan serikat.",
+  "Tap the price to build: {0}.": "Ketuk harganya untuk membangun: {0}.",
 };

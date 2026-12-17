@@ -735,4 +735,6 @@ export default {
   "The heroes have rested and are ready again.": "Heltene har hvilt og er klare igjen.",
   "Infirmary: rest goes twice as fast": "Sykestue: hvilen går dobbelt så fort",
   "Easier quest": "Lettere oppdrag",
+  "You can afford to build! Tap the hammer to upgrade the guild.": "Nå har dere råd til å bygge! Trykk på hammeren for å bygge ut gildet.",
+  "Tap the price to build: {0}.": "Trykk på prisen for å bygge: {0}.",
 };

@@ -735,4 +735,6 @@ export default {
   "The heroes have rested and are ready again.": "Los héroes han descansado y están listos otra vez.",
   "Infirmary: rest goes twice as fast": "Enfermería: el descanso va el doble de rápido",
   "Easier quest": "Misión más fácil",
+  "You can afford to build! Tap the hammer to upgrade the guild.": "¡Ya podéis construir! Toca el martillo para mejorar el gremio.",
+  "Tap the price to build: {0}.": "Toca el precio para construir: {0}.",
 };

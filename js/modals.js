@@ -365,8 +365,9 @@ M.upgrades = (c) => {
     text(c, fit(L(u.name), r.w - 90), r.x + 24, y + 4, { color: PAL.ink });
     for (let j = 0; j < u.cost.length; j++) rect(c, r.x + 24 + j * 8, y + 15, 6, 4, j < lvl ? PAL.gul1 : PAL.pap3);
     para(c, L(u.desc), r.x + 6, y + 24, r.w - 76, { color: PAL.ink2 });
+    if (cost != null) G.rects['up_' + k] = { x: r.x + r.w - 66, y: y + 14, w: 62, h: 19 };
     if (cost == null) text(c, L(['Done', 'Klar']), r.x + r.w - 8, y + 16, { align: 'r', color: PAL.gras4 });
-    else button(c, r.x + r.w - 66, y + 14, 62, 19, fmtN(cost), () => { if (upgrade(k)) { play('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(u.name))); G.st8('uppgradering'); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+    else button(c, r.x + r.w - 66, y + 14, 62, 19, fmtN(cost), () => { if (upgrade(k)) { if (S.seen.buildTip === 2) S.seen.buildTip = 3; play('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(u.name))); G.st8('uppgradering'); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
   });
 };
 
@@ -704,7 +705,7 @@ const TIPS = [
 export const GUIDE_DONE = 10;
 export function drawTips(c) {
   const g = S.seen.guide | 0;
-  if (g >= 99) return;
+  if (g >= 99) { buildTip(c); return; }
   // steg 7: rutan stängdes utan att någon värvades → tillbaka till steg 6 (som hoppar vidare om Värva inte syns)
   if (g === 7 && !G.modal && G.screen === 'guild') { S.seen.guide = 6; persist(); return; }
   if (g === 9 && gearTip(c)) return;
@@ -747,8 +748,20 @@ function gearTip(c) {
   else return G.modal === 'hero' || G.modal === 'items';   // en annan hjältes ruta: ingen pil, men inte heller KARTA-steget
   return true;
 }
-// pilen och nertoningen runt det spelaren ska trycka på (msg är text eller ett par [engelska, svenska])
-function pointAt(c, R2, msg) {
+// första gången guldet räcker till en uppgradering (rapporten 17 dec, m12): hammaren, sedan den billigaste uppgraderingen.
+// Visas en gång; köp, stäng eller Hoppa över gör det klart.
+function buildTip(c) {
+  const b = S.seen.buildTip | 0, done = () => { S.seen.buildTip = 3; persist(); };
+  if (b !== 1 && b !== 2) return;
+  const k = UP_ORDER.filter((x) => upCost(x) != null && S.gold >= upCost(x)).sort((x, y) => upCost(x) - upCost(y))[0];
+  if (b === 1 && k && !G.modal && G.screen === 'guild' && G.rects.hammer) pointAt(c, G.rects.hammer, L(['You can afford to build! Tap the hammer to upgrade the guild.', 'Nu har ni råd att bygga! Tryck på hammaren för att bygga ut gillet.']), done);
+  if (b === 2) {
+    if (G.modal !== 'upgrades') { done(); return; }
+    if (k && G.rects['up_' + k]) pointAt(c, G.rects['up_' + k], L(['Tap the price to build: {0}.', 'Tryck på priset för att bygga: {0}.'], L(UPGRADES[k].name)), done);
+  }
+}
+// pilen och nertoningen runt det spelaren ska trycka på (msg är text eller ett par [engelska, svenska]); onSkip = Hoppa över
+function pointAt(c, R2, msg, onSkip) {
   // allt utom målet tonas ner och tar inte emot tryck
   const tx = Math.round(R2.x) - 2, ty = Math.round(R2.y) - 2, tw = Math.round(R2.w) + 4, th = Math.round(R2.h) + 4;
   c.save(); c.fillStyle = 'rgba(30,20,24,0.62)';
@@ -767,7 +780,7 @@ function pointAt(c, R2, msg) {
   lines.forEach((l, i) => text(c, l, x + 7, y + 5 + i * LINE, { color: PAL.ink }));
   const sk = L(['Skip guide', 'Hoppa över']), sx = x + w - textW(sk) - 12, sy = y + h - 16;
   text(c, sk, x + w - 6, y + h - 12, { align: 'r', color: PAL.gul3 });
-  hit(sx, sy, textW(sk) + 12, 16, () => { S.seen.guide = 99; persist(); G.st8('guide_hoppad'); });
+  hit(sx, sy, textW(sk) + 12, 16, onSkip || (() => { S.seen.guide = 99; persist(); G.st8('guide_hoppad'); }));
   focusOnly([{ x: tx, y: ty, w: tw, h: th }, { x: sx, y: sy, w: textW(sk) + 12, h: 16 }]);
 }
 export function tipStep(to) { if ((S.seen.guide | 0) < to && (S.seen.guide | 0) < 99) { S.seen.guide = to; persist(); if (to >= GUIDE_DONE) { S.seen.guide = 99; persist(); G.st8('guide_klar'); } } }

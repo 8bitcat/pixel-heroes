@@ -126,7 +126,7 @@ G.onScreen = (s) => {
 };
 // tipset om lappen följer med när rutan öppnas
 const show0 = G.show;
-G.show = (m, d) => { show0(m, d); if (m === 'quest') tipStep(1); if (m === 'recruit' && (S.seen.guide | 0) === 6) tipStep(7); if (m === 'more') loadMore(); if (['daily', 'curios', 'decor', 'ach', 'fest', 'news'].includes(m)) G.st8('ruta_' + m); };
+G.show = (m, d) => { show0(m, d); if (m === 'quest') tipStep(1); if (m === 'recruit' && (S.seen.guide | 0) === 6) tipStep(7); if (m === 'upgrades' && S.seen.buildTip === 1) { S.seen.buildTip = 2; persist(); } if (m === 'more') loadMore(); if (['daily', 'curios', 'decor', 'ach', 'fest', 'news'].includes(m)) G.st8('ruta_' + m); };
 G.onMapPage = (pg) => { if (pg === 'frost') { if (!S.seen.frost) { S.seen.frost = 1; persist(); } G.st8('frost_kartsida'); music(REG_MUSIC[4]); } };
 
 // 1.1: rutor och toast för det state.js och prestationerna har att säga (dagens uppgifter, nya prestationer)

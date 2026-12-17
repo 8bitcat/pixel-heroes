@@ -257,6 +257,7 @@ function rewards(p, x = {}) {
   const rep = ok ? q.rep + (great ? 1 : 0) : 0;
   const xp = Math.round(q.xp * (ok ? 1 : x.fled ? 0.2 : 0.5) * (1 + 0.25 * S.up.yard));
   S.gold += gold; S.rep += rep;
+  if (!S.seen.buildTip && S.gold >= 150) S.seen.buildTip = 1;   // första gången guldet räcker till Bygg: tipset om hammaren (m12)
   const ups = [];
   for (const h of hs) {
     h.xp += xp; h.done++;
