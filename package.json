@@ -1,0 +1,14 @@
+{
+  "name": "pixel-heroes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pixel Heroes (io.eightbitcat.pixelheroes)",
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "test": "node tools/prov.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}
