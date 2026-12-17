@@ -214,7 +214,7 @@ export function startBattle(q, ids, guest) {
   if (S.battle || freeTables() <= 0 || (!ids.length && !guest)) return null;
   if (ids.some((id) => heroState(heroById(id)) !== 'home')) return null;
   const hs = ids.slice(0, 3).map(heroById);
-  S.battle = newBattle(q, hs, guest || null, S.potions);
+  S.battle = newBattle(q, hs, guest || null, S.potions, undefined, !S.stats.quests && (S.seen.guide | 0) < 99);
   S.battle.ids = hs.map((h) => h.id); S.battle.t0 = now();
   if (!(q.chain || q.fest)) { const i = S.board.notes.findIndex((n) => n.id === q.id); if (i >= 0) { S.board.notes.splice(i, 1); S.board.refill.push(now() + 15 * MIN); } }
   if (guest) { if (S.guests.day !== today()) S.guests = { day: today(), used: [] }; S.guests.used.push(guest.kod); }

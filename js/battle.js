@@ -63,8 +63,8 @@ const gearLv = (h) => ['w', 'a', 't'].reduce((a, s) => a + (h.gear?.[s] ? ITEM[h
 
 // ---------- en ny strid ----------
 // heroes: hjältarna som går (objekt ur S.heroes), guest: vänns hjälte {klass, niva, namn, kod} eller null
-export function newBattle(q, heroes, guest, potions = 0, seed) {
-  const B = { v: 1, q, rs: seed ?? Math.floor(Math.random() * 2 ** 31), waves: plan(q), wave: 0, units: [], pot: potions, potUsed: 0, loot: 0, stolen: 0, round: 0, turns: 0, over: '', ev: [], cur: '' };
+export function newBattle(q, heroes, guest, potions = 0, seed, tut = false) {
+  const B = { v: 1, tut: !!tut, q, rs: seed ?? Math.floor(Math.random() * 2 ** 31), waves: plan(q), wave: 0, units: [], pot: potions, potUsed: 0, loot: 0, stolen: 0, round: 0, turns: 0, over: '', ev: [], cur: '' };
   heroes.forEach((h, i) => B.units.push(heroUnit(h, i)));
   if (guest && B.units.length < 4) { const g = { id: 'g', name: guest.namn, cls: guest.klass, lvl: guest.niva || 1, gear: guest.gear || {}, skin: guest.skin ?? 2, hair: guest.hair ?? 3 }; B.units.push(heroUnit(g, B.units.length, true)); }
   spawn(B);
@@ -124,8 +124,10 @@ function hurt(B, src, tgt, p, kind, el, opt = {}) {
   if (tgt.b.protect) dmg *= 0.65;
   if (tgt.b.guard) dmg *= 0.5;
   if (tgt.b.taunt) dmg *= 0.8;
+  // guidens första strid: monstren slår lösare och ingen hjälte faller
+  if (B.tut && tgt.side === 'h') dmg *= 0.6;
   dmg = Math.max(1, Math.round(dmg));
-  tgt.hp = Math.max(0, tgt.hp - dmg);
+  tgt.hp = Math.max(B.tut && tgt.side === 'h' ? 1 : 0, tgt.hp - dmg);
   B.ev.push({ e: 'dmg', u: tgt.id, src: src.id, n: dmg, crit, weak, res, el: el || '' });
   if (tgt.b.sleep) { delete tgt.b.sleep; }
   if (src.side === 'h') { src.dmg += dmg; charge(src, 4 + (crit ? 3 : 0) + (weak ? 3 : 0)); }
