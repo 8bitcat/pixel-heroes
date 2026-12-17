@@ -6,11 +6,11 @@ import { hit, button, iconButton, scroll, endScroll } from './ui.js';
 import { G, say1 } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
-import { CLASSES, REGIONS, QUESTS, CHAINS, ITEM, UPGRADES, FROST, CURIOS, ACHS, FEST_NOTE } from './data.js';
+import { CLASSES, REGIONS, QUESTS, CHAINS, ITEM, UPGRADES, UP_ORDER, FROST, CURIOS, ACHS, FEST_NOTE } from './data.js';
 import { recLevel } from './battle.js';
 import {
   S, now, persist, today, regionOpen, nextUnlock, repFrac, tables, maxHeroes, heroState, power, xpNeed, homeHeroes,
-  refreshBoard, chainNote, nextRefill, partiesOut, partiesHome, freeTables, travelMin, recruitCost,
+  refreshBoard, chainNote, nextRefill, partiesOut, partiesHome, freeTables, travelMin, recruitCost, upCost,
   market, itemPrice, buyItem, PRODUCTS, ORDER, owns, offerLeft, goldKey, giftReady, heal, healCost, nick,
   festNote, festActive, festGiftReady, dailyList, dailyLeft, banner, pet, curioCount,
 } from './state.js';
@@ -133,7 +133,7 @@ SCR.guild = (c, dt) => {
   all.slice(0, cols * 3).forEach((q, i) => {
     const nx = B.x + 5 + (i % cols) * 16 + ((i * 7) % 3) - 1, ny = y0 + B.y + 6 + Math.floor(i / cols) * 18 + ((i * 5) % 3);
     blit(c, A.noteSpr(+q.id || i, !!(q.chain || q.fest)), nx, ny);
-    hit(nx, ny, 14, 14, () => openQuest(q));
+    hit(nx - 1, ny - 2, 16, 18, () => openQuest(q));
   });
   // troféer på spiskappan och hyllan
   S.trophies.slice(-8).forEach((k, i) => { const onShelf = i >= 4, tx = onShelf ? lay.shelf.x + 4 + (i - 4) * 12 : lay.mantel.x + 2 + i * 13, ty = y0 + (onShelf ? lay.shelf.y - 13 : lay.mantel.y - 18); blit(c, A.trophySpr(k), tx, ty); });
@@ -156,7 +156,7 @@ SCR.guild = (c, dt) => {
   if (pt) { const px = F.x + F.w + 2, py = y0 + lay.floor + 4, blink = Math.floor(G.t * 0.7) % 6 === 0 ? 1 : 0; shadow(c, px + 8, py + 13, 7, 1); blit(c, A.petSpr(pt, blink), px, py); hit(px - 2, py - 2, 20, 16, () => { G.petT = G.t; play('tap', 0.5, 1.6); }, { quiet: true }); if (G.petT && G.t - G.petT < 1.2) A.icon(c, 'heart', px + 4, py - 12 - (G.t - G.petT) * 8, { alpha: 1 - (G.t - G.petT) / 1.2 }); }
   hallHeroes(c, { y: y0, w, x0: 0 }, dt);
   // knappar i salen: uppgraderingar, loggen, dagens gåva
-  iconButton(c, V.cx + 4, y0 + 12, 'hammer', () => G.show('upgrades'), { size: 20, kind: 'pap' });
+  iconButton(c, V.cx + 4, y0 + 12, 'hammer', () => G.show('upgrades'), { size: 20, kind: 'pap', dot: S.stats.quests > 0 && UP_ORDER.some((k) => upCost(k) != null && S.gold >= upCost(k)) });
   iconButton(c, V.cx + 4, y0 + 36, 'book', () => G.show('log'), { size: 20, kind: 'pap', dot: S.log.length && S.log[0].t > (S.seen.log || 0) });
   if (giftReady() && S.stats.quests > 0) iconButton(c, V.cx + V.cw - 26, y0 + 12, 'gift', () => G.show('gift'), { size: 22, on: true, dot: true });
   // 1.1: raden med dagens uppgifter, kuriosa, utseende, prestationer och festen
@@ -164,24 +164,25 @@ SCR.guild = (c, dt) => {
   // listan: grupperna ute och tavlan
   drawList(c, a, y0 + A.HALL_H + BAR_H);
 };
-export const BAR_H = 24;
+export const BAR_H = 31;
 function drawHallBar(c, y) {
   rect(c, 0, y, V.W, BAR_H, PAL.nat2); rect(c, 0, y, V.W, 1, PAL.kontur); rect(c, 0, y + 1, V.W, 1, PAL.nat1);
   const items = [
-    ['tasks', `${3 - dailyLeft()}/3`, () => G.show('daily'), dailyLeft() > 0 && S.stats.quests > 0, 'daily'],
-    ['curio', `${curioCount()}/${CURIOS.length}`, () => G.show('curios'), (S.seen.curio | 0) < curioCount(), 'curios'],
-    ['banner', '', () => G.show('decor'), !S.seen.decor, 'decor'],
-    ['medal', `${achCount()}/${ACHS.length}`, () => G.show('ach'), achUnseen() > 0, 'ach'],
+    ['tasks', `${3 - dailyLeft()}/3`, () => G.show('daily'), dailyLeft() > 0 && S.stats.quests > 0, 'daily', ['Daily', 'Dagens']],
+    ['curio', `${curioCount()}/${CURIOS.length}`, () => G.show('curios'), (S.seen.curio | 0) < curioCount(), 'curios', ['Curios', 'Kuriosa']],
+    ['banner', '', () => G.show('decor'), !S.seen.decor && S.stats.quests >= 3, 'decor', ['Looks', 'Utseende']],
+    ['medal', `${achCount()}/${ACHS.length}`, () => G.show('ach'), achUnseen() > 0, 'ach', ['Feats', 'Bragder']],
   ];
-  if (festActive()) items.push(['lantern', '', () => G.show('fest'), festGiftReady() || (!!festNote() && !S.parties.some((p) => p.q.fest)), 'fest']);
+  if (festActive()) items.push(['lantern', '', () => G.show('fest'), festGiftReady() || (!!festNote() && !S.parties.some((p) => p.q.fest)), 'fest', ['Festival', 'Fest']]);
   const bw = Math.floor((V.cw - 4) / items.length);
-  items.forEach(([ic, lab, fn, dot, id], i) => {
+  items.forEach(([ic, lab, fn, dot, id, name], i) => {
     const x = V.cx + 2 + i * bw;
-    const down = hit(x, y + 2, bw - 2, BAR_H - 3, fn);
+    const down = hit(x, y + 2, bw - 2, BAR_H - 3, fn), dy = down ? 1 : 0;
     rect(c, x, y + 3, bw - 2, BAR_H - 5, down ? PAL.nat4 : PAL.nat3); rect(c, x, y + 3, bw - 2, 1, PAL.nat1);
     const tw = lab ? textW(lab) + 2 : 0, ix = x + Math.round((bw - 2 - 16 - tw) / 2);
-    A.icon(c, ic, ix, y + 4 + (down ? 1 : 0));
-    if (lab) text(c, lab, ix + 18, y + 8, { color: PAL.pap0 });
+    A.icon(c, ic, ix, y + 3 + dy);
+    if (lab) text(c, lab, ix + 18, y + 7 + dy, { color: PAL.pap0 });
+    text(c, fit(L(name), bw - 6), x + (bw - 2) / 2, y + 20 + dy, { align: 'c', color: PAL.tra1 });
     if (dot) { rect(c, x + bw - 9, y + 4, 6, 6, PAL.kontur); rect(c, x + bw - 8, y + 5, 4, 4, PAL.rod1); }
     R('bar_' + id, x, y + 2, bw - 2, BAR_H - 3);
   });
@@ -196,10 +197,11 @@ function drawList(c, a, ly) {
   if (S.battle) rows.push({ t: 'battle' });
   if (!out.length && !S.battle) rows.push({ t: 'empty' });
   out.forEach((p) => rows.push({ t: 'party', p }));
+  if ((out.length || S.battle) && !S.battle && !homeHeroes().length) rows.push({ t: 'wait' });
   rows.push({ t: 'head', label: L(['Quest board', 'Uppdragstavlan']) });
   notes.forEach((q) => rows.push({ t: 'note', q }));
   if (S.board.refill.length) rows.push({ t: 'refill' });
-  const hOf = (r) => (r.t === 'head' ? 14 : r.t === 'empty' || r.t === 'refill' ? 16 : 30);   // battle/party/note = 30
+  const hOf = (r) => (r.t === 'head' ? 14 : r.t === 'empty' || r.t === 'refill' ? 16 : r.t === 'wait' ? 58 : 30);   // battle/party/note = 30
   const total = rows.reduce((s, r) => s + hOf(r), 0) + 6;
   const off = scroll(c, 'guildlist', a.x, ly + 1, a.w, lh - 1, total);
   let y = ly + 4 - off;
@@ -210,6 +212,7 @@ function drawList(c, a, ly) {
       if (r.t === 'head') text(c, r.label, x + 2, y + 3, { color: PAL.tra0 });
       else if (r.t === 'empty') text(c, L(['All heroes are home. Pick a quest below!', 'Alla hjältar är hemma. Välj ett uppdrag nedanför!']), x + 2, y + 3, { color: PAL.tra1 });
       else if (r.t === 'battle') { panel(c, x, y, w, 27, 'gold'); A.icon(c, 'sword', x + 4, y + 5); text(c, fit(qTitle(S.battle.q), w - 110), x + 22, y + 4, { color: PAL.ink }); text(c, L(['The battle is waiting!', 'Striden väntar!']), x + 22, y + 15, { color: PAL.rod2 }); button(c, x + w - 78, y + 4, 74, 19, L(['Continue', 'Fortsätt']), () => G.go('battle'), { kind: 'go' }); }
+      else if (r.t === 'wait') drawWait(c, out, x, y, w);
       else if (r.t === 'refill') text(c, L(['New note in {0}', 'Ny lapp om {0}'], fmtTime(nextRefill())), x + 2, y + 3, { color: PAL.tra1 });
       else if (r.t === 'party') { drawParty(c, r.p, x, y, w, firstParty); firstParty = false; }
       else if (r.t === 'note') { drawNote(c, r.q, x, y, w, firstNote); if (!r.q.chain && !r.q.fest) firstNote = false; }
@@ -217,6 +220,19 @@ function drawList(c, a, ly) {
     y += h;
   }
   endScroll(c);
+}
+// alla hjältar är ute: värva en till (rapporten 17 dec, u2), annars när den första är hemma
+function drawWait(c, out, x, y, w) {
+  const cost = recruitCost(), can = S.heroes.length < maxHeroes() && S.gold >= cost, first = out[0];
+  panel(c, x, y, w, 54, 'pap');
+  const msg = can ? L(['All heroes are out. Recruit one more to take the next quest now.', 'Alla hjältar är ute. Värva en till, så kan du ta nästa uppdrag nu.'])
+    : L(['All heroes are out. The first is home in {0}.', 'Alla hjältar är ute. Den första är hemma om {0}.'], fmtTime(first ? first.t1 - now() : 0));
+  wrap(msg, w - 10).slice(0, can ? 2 : 3).forEach((l, i) => text(c, l, x + 5, y + 4 + i * LINE, { color: PAL.ink }));
+  if (can) {
+    const bx = x + 5, bw = w - 10, by = y + 26;
+    button(c, bx, by, bw, 23, L(['Recruit a hero ({0} gold)', 'Värva en hjälte ({0} guld)'], fmtN(cost)), () => G.show('recruit'), { kind: 'go', icon: 'plus' });
+    R('recruit', bx, by - 2, bw, 25);
+  }
 }
 function drawParty(c, p, x, y, w, first) {
   const left = Math.max(0, p.t1 - now());

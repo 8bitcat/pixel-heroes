@@ -120,13 +120,13 @@ G.onScreen = (s) => {
   if (G.lastScreen === 'shop' && s !== 'shop' && !S.seen.shop11) { S.seen.shop11 = 1; persist(); }
   G.lastScreen = s;
   if (s === 'shop') G.st8('butik_oppnad');
-  if (s === 'heroes') tipStep(7);
-  if (s === 'map') { tipStep(8); G.st8('karta_oppnad'); }
+  if (s === 'heroes') tipStep(9);
+  if (s === 'map') { tipStep(10); G.st8('karta_oppnad'); }
   if (s === 'friends') G.st8('vanner_oppnad');
 };
 // tipset om lappen följer med när rutan öppnas
 const show0 = G.show;
-G.show = (m, d) => { show0(m, d); if (m === 'quest') tipStep(1); if (m === 'more') loadMore(); if (['daily', 'curios', 'decor', 'ach', 'fest', 'news'].includes(m)) G.st8('ruta_' + m); };
+G.show = (m, d) => { show0(m, d); if (m === 'quest') tipStep(1); if (m === 'recruit' && (S.seen.guide | 0) === 6) tipStep(7); if (m === 'more') loadMore(); if (['daily', 'curios', 'decor', 'ach', 'fest', 'news'].includes(m)) G.st8('ruta_' + m); };
 G.onMapPage = (pg) => { if (pg === 'frost') { if (!S.seen.frost) { S.seen.frost = 1; persist(); } G.st8('frost_kartsida'); music(REG_MUSIC[4]); } };
 
 // 1.1: rutor och toast för det state.js och prestationerna har att säga (dagens uppgifter, nya prestationer)

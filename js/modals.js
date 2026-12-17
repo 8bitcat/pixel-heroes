@@ -310,7 +310,8 @@ M.recruit = (c) => {
     text(c, cand.name, r.x + 30, y + 6, { color: PAL.ink });
     text(c, `${clsName(cand.cls)} · ${L(['Lv {0}', 'Nv {0}'], cand.lvl)}`, r.x + 30, y + 17, { color: PAL.tra3 });
     para(c, L(CLASSES[cand.cls].trait), r.x + 30, y + 28, r.w - 34, { color: PAL.ink2 });
-    button(c, r.x + r.w - 64, y + 4, 60, 18, fmtN(cost), () => { const h = hire(i); if (h) { play('door'); say1(L(['{0} joined the guild!', '{0} gick med i gillet!'], h.name)); G.st8('rekryt'); } else say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); }, { kind: 'go', icon: 'coin', disabled: full || S.gold < cost, onDisabled: () => say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+    if (i === 0) G.rects.hire0 = { x: r.x + r.w - 64, y: y + 2, w: 60, h: 20 };
+    button(c, r.x + r.w - 64, y + 4, 60, 18, fmtN(cost), () => { const h = hire(i); if (h) { tipStep(8); play('door'); say1(L(['{0} joined the guild!', '{0} gick med i gillet!'], h.name)); G.st8('rekryt'); } else say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); }, { kind: 'go', icon: 'coin', disabled: full || S.gold < cost, onDisabled: () => say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
     y += 70;
   });
 };
@@ -633,7 +634,8 @@ M.fest = (c) => {
 // Varje steg pekar på en riktig knapp. Resten av skärmen tonas ner och tar inte emot tryck; guiden går vidare först när
 // spelaren trycker på just den knappen. Steget där gruppen reser är bara en förklaring (ingen spärr) tills kistan står
 // vid dörren. «Hoppa över» finns alltid, och Mer → Så spelar du visar allt igen.
-//   0 lappen → 1 Till strid → 2 Anfall (och välj fiende) → 3 Färdigheter (och välj) → 4 Fortsätt efter segern → 5 berättelsen → 6 HJÄLTAR → 7 KARTA → klar
+//   0 lappen → 1 Till strid → 2 Anfall (och välj fiende) → 3 Färdigheter (och välj) → 4 Fortsätt efter segern → 5 berättelsen
+//   → 6 Värva en hjälte (när alla är ute, annars hoppas 6–7 över) → 7 välj hjälten → 8 HJÄLTAR → 9 KARTA → klar
 const TIPS = [
   { step: 0, where: 'note0', screen: 'guild', text: ['Tap a quest on the board to see the monsters.', 'Tryck på ett uppdrag på tavlan för att se monstren.'] },
   { step: 1, where: 'send', modal: 'quest', text: ['The best party is picked for you. Tap Fight!', 'Bästa gruppen är vald åt dig. Tryck på Till strid!'] },
@@ -641,15 +643,21 @@ const TIPS = [
   { step: 3, where: 'cmd1', alt: 'skill0', alt2: 'tgt0', screen: 'battle', text: ['Skills use magic points. Tap Skills!', 'Färdigheter kostar magipoäng. Tryck på Färdigheter!'], altText: ['Pick a skill.', 'Välj en färdighet.'], alt2Text: ['Tap who it is for.', 'Tryck på vem den är till.'] },
   { step: 4, where: 'cont', screen: 'battle', text: ['You won! Tap Continue.', 'Ni vann! Tryck på Fortsätt.'], hint: ['Keep fighting until the monsters are gone. Tip: Auto lets the party fight on its own.', 'Slåss tills monstren är borta. Tips: Auto låter gruppen slåss själv.'] },
   { step: 5, where: 'result_ok', modal: 'result', text: ['The reward is yours. Now the party walks home for a while.', 'Belöningen är din. Nu går gruppen hem en stund.'] },
-  { step: 6, where: 'tab_heroes', screen: 'guild', text: ['Tap HEROES to give them new gear and see their skills.', 'Tryck på HJÄLTAR för att ge dem ny utrustning och se deras färdigheter.'] },
-  { step: 7, where: 'tab_map', screen: 'heroes', text: ['Tap MAP: reputation opens new regions.', 'Tryck på KARTA: rykte öppnar nya områden.'] },
+  { step: 6, where: 'recruit', screen: 'guild', skip: 2, text: ['All your heroes are out. Tap Recruit a hero, and you can take the next quest right away.', 'Alla hjältar är ute. Tryck på Värva en hjälte, så kan du ta nästa uppdrag direkt.'] },
+  { step: 7, where: 'hire0', modal: 'recruit', text: ['Pick a hero. They join the guild at once.', 'Välj en hjälte. Den går med i gillet direkt.'] },
+  { step: 8, where: 'tab_heroes', screen: 'guild', text: ['Tap HEROES to give them new gear and see their skills.', 'Tryck på HJÄLTAR för att ge dem ny utrustning och se deras färdigheter.'] },
+  { step: 9, where: 'tab_map', screen: 'heroes', text: ['Tap MAP: reputation opens new regions.', 'Tryck på KARTA: rykte öppnar nya områden.'] },
 ];
-export const GUIDE_DONE = 8;
+export const GUIDE_DONE = 10;
 export function drawTips(c) {
   const g = S.seen.guide | 0;
   if (g >= 99) return;
+  // steg 7: rutan stängdes utan att någon värvades → tillbaka till steg 6 (som hoppar vidare om Värva inte syns)
+  if (g === 7 && !G.modal && G.screen === 'guild') { S.seen.guide = 6; persist(); return; }
   const tip = TIPS.find((t) => t.step === g);
   if (!tip) return;
+  // steg 6: ingen Värva-knapp (någon är hemma, eller guldet räcker inte) → hoppa till HJÄLTAR
+  if (tip.skip && !G.modal && G.screen === tip.screen && !G.rects[tip.where]) { tipStep(g + tip.skip); return; }
   if (tip.modal ? G.modal !== tip.modal : (G.modal || G.screen !== tip.screen)) return;
   // steg 1: guiden bjuder på gruppen så att Skicka ut alltid går
   if (tip.step === 1 && G.mdata && !G.mdata.ids.length && !G.mdata.autoT) { G.mdata.autoT = 1; autoParty(G.mdata); }

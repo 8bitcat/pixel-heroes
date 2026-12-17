@@ -17,7 +17,7 @@ await pg.waitForFunction(() => window.__sh?.ready, null, { timeout: 20000 });
 const ev = (f, a) => pg.evaluate(f, a);
 const toPage = (lx, ly) => ev(([x, y]) => { const v = window.__sh.V, r = document.getElementById('game').getBoundingClientRect(); return [r.left + x * r.width / v.W, r.top + y * r.height / v.H]; }, [lx, ly]);
 const tap = async (lx, ly) => { const p = await toPage(lx, ly); await pg.mouse.click(p[0], p[1]); };
-const W = { 0: ['note0'], 1: ['send'], 2: ['cmd0', 'tgt0'], 3: ['cmd1', 'skill0', 'tgt0'], 4: ['cont', 'cmd0', 'tgt0'], 5: ['result_ok'], 6: ['tab_heroes'], 7: ['tab_map'] };
+const W = { 0: ['note0'], 1: ['send'], 2: ['cmd0', 'tgt0'], 3: ['cmd1', 'skill0', 'tgt0'], 4: ['cont', 'cmd0', 'tgt0'], 5: ['result_ok'], 6: ['recruit'], 7: ['hire0'], 8: ['tab_heroes'], 9: ['tab_map'] };
 let last = -1, n = 0;
 for (let k = 0; k < 400; k++) {
   const g = await ev(() => window.__sh.S.seen.guide | 0);
