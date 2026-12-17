@@ -642,7 +642,7 @@
  "Resting {0}": "Vilar {0}",
  "At home": "Hemma",
  "Reputation {0}": "Rykte {0}",
- "Next: {0} at {1}, with the {2}": "Nästa: {0} vid {1}, med {2}",
+ "{0} more to {1}, with the {2}": "{0} kvar till {1}, med {2}",
  "Every region is open. The guild is famous!": "Alla områden är öppna. Gillet är berömt!",
  "Floating islands above the clouds. Opens at {0} reputation (now {1}), with the Sky Bard.": "Flygande öar ovanför molnen. Öppnas vid {0} i rykte (nu {1}), med himlabarden.",
  "Home lands": "Hemlandet",

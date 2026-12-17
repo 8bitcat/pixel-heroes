@@ -623,7 +623,6 @@ export default {
   "Resting {0}": "Repos {0}",
   "At home": "Au repos",
   "Reputation {0}": "Réputation {0}",
-  "Next: {0} at {1}, with the {2}": "Ensuite: {0} à {1}, avec: {2}",
   "Every region is open. The guild is famous!": "Toutes les régions sont ouvertes. La guilde est célèbre!",
   "Floating islands above the clouds. Opens at {0} reputation (now {1}), with the Sky Bard.": "Des îles flottantes au-dessus des nuages. S’ouvre à {0} de réputation (actuellement {1}), avec le Barde céleste.",
   "Home lands": "Terres natales",
@@ -722,4 +721,5 @@ export default {
   "+1 Homeward Scroll": "+1 Parchemin du retour",
   "Treasure chest": "Coffre au trésor",
   "Market (gold)": "Marché (or)",
+  "{0} more to {1}, with the {2}": "Encore {0} pour {1}, avec le {2}",
 };

@@ -623,7 +623,6 @@ export default {
   "Resting {0}": "Hviler {0}",
   "At home": "Hjemme",
   "Reputation {0}": "Rykte {0}",
-  "Next: {0} at {1}, with the {2}": "Neste: {0} ved {1}, med {2}",
   "Every region is open. The guild is famous!": "Alle områder er åpne. Lauget er berømt!",
   "Floating islands above the clouds. Opens at {0} reputation (now {1}), with the Sky Bard.": "Svevende øyer over skyene. Åpnes ved {0} i rykte (nå {1}), med himmelbarden.",
   "Home lands": "Hjemlandet",
@@ -722,4 +721,5 @@ export default {
   "+1 Homeward Scroll": "+1 Hjemferdsrull",
   "Treasure chest": "Skattekiste",
   "Market (gold)": "Marked (gull)",
+  "{0} more to {1}, with the {2}": "{0} igjen til {1}, med {2}",
 };

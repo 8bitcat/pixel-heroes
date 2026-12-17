@@ -623,7 +623,6 @@ export default {
   "Resting {0}": "Odpoczywa {0}",
   "At home": "W domu",
   "Reputation {0}": "Sława {0}",
-  "Next: {0} at {1}, with the {2}": "Następne: {0} od {1} sławy, klasa {2}",
   "Every region is open. The guild is famous!": "Wszystkie krainy są otwarte. Gildia jest sławna!",
   "Floating islands above the clouds. Opens at {0} reputation (now {1}), with the Sky Bard.": "Latające wyspy ponad chmurami. Otwiera się przy {0} sławy (teraz {1}), razem z Niebiańskim bardem.",
   "Home lands": "Ojczyzna",
@@ -722,4 +721,5 @@ export default {
   "+1 Homeward Scroll": "+1 Zwój powrotu",
   "Treasure chest": "Skrzynia skarbów",
   "Market (gold)": "Targ (złoto)",
+  "{0} more to {1}, with the {2}": "Jeszcze {0} do: {1}, z: {2}",
 };

@@ -623,7 +623,6 @@ export default {
   "Resting {0}": "Lepää {0}",
   "At home": "Kotona",
   "Reputation {0}": "Maine {0}",
-  "Next: {0} at {1}, with the {2}": "Seuraava: {0} maineella {1}, mukana {2}",
   "Every region is open. The guild is famous!": "Kaikki alueet ovat auki. Kilta on kuuluisa!",
   "Floating islands above the clouds. Opens at {0} reputation (now {1}), with the Sky Bard.": "Leijuvia saaria pilvien yllä. Aukeaa, kun maine on {0} (nyt {1}), ja mukaan tulee taivasbardi.",
   "Home lands": "Kotiseutu",
@@ -722,4 +721,5 @@ export default {
   "+1 Homeward Scroll": "+1 Kotiinpaluukäärö",
   "Treasure chest": "Aarrearkku",
   "Market (gold)": "Tori (kulta)",
+  "{0} more to {1}, with the {2}": "Vielä {0}: {1}, mukana {2}",
 };

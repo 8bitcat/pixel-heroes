@@ -623,7 +623,6 @@ export default {
   "Resting {0}": "Descansa {0}",
   "At home": "En casa",
   "Reputation {0}": "Fama {0}",
-  "Next: {0} at {1}, with the {2}": "Siguiente: {0} con {1}, y llega: {2}",
   "Every region is open. The guild is famous!": "Todas las regiones están abiertas. ¡El gremio es famoso!",
   "Floating islands above the clouds. Opens at {0} reputation (now {1}), with the Sky Bard.": "Islas flotantes sobre las nubes. Se abre con {0} de fama (ahora {1}), con el bardo celeste.",
   "Home lands": "Tierra natal",
@@ -722,4 +721,5 @@ export default {
   "+1 Homeward Scroll": "+1 Pergamino de regreso",
   "Treasure chest": "Cofre del tesoro",
   "Market (gold)": "Mercado (oro)",
+  "{0} more to {1}, with the {2}": "Faltan {0} para {1}, con el {2}",
 };

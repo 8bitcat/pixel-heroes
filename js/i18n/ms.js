@@ -623,7 +623,6 @@ export default {
   "Resting {0}": "Berehat {0}",
   "At home": "Di rumah",
   "Reputation {0}": "Reputasi {0}",
-  "Next: {0} at {1}, with the {2}": "Seterusnya: {0} pada {1}, bersama {2}",
   "Every region is open. The guild is famous!": "Semua kawasan dibuka. Persatuan sudah terkenal!",
   "Floating islands above the clouds. Opens at {0} reputation (now {1}), with the Sky Bard.": "Pulau terapung di atas awan. Dibuka pada {0} reputasi (kini {1}), dengan Penyair langit.",
   "Home lands": "Tanah Asal",
@@ -722,4 +721,5 @@ export default {
   "+1 Homeward Scroll": "+1 Skrol Pulang",
   "Treasure chest": "Peti harta",
   "Market (gold)": "Pasar (emas)",
+  "{0} more to {1}, with the {2}": "{0} lagi ke {1}, bersama {2}",
 };

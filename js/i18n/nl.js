@@ -623,7 +623,6 @@ export default {
   "Resting {0}": "Rust {0}",
   "At home": "Thuis",
   "Reputation {0}": "Reputatie {0}",
-  "Next: {0} at {1}, with the {2}": "Volgende: {0} bij {1}, met de {2}",
   "Every region is open. The guild is famous!": "Elk gebied is open. Het gilde is beroemd!",
   "Floating islands above the clouds. Opens at {0} reputation (now {1}), with the Sky Bard.": "Zwevende eilanden boven de wolken. Gaat open bij {0} reputatie (nu {1}), met de Hemelbard.",
   "Home lands": "Thuisland",
@@ -722,4 +721,5 @@ export default {
   "+1 Homeward Scroll": "+1 Thuisrol",
   "Treasure chest": "Schatkist",
   "Market (gold)": "Markt (goud)",
+  "{0} more to {1}, with the {2}": "Nog {0} tot {1}, met de {2}",
 };

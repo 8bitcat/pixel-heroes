@@ -623,7 +623,6 @@ export default {
   "Resting {0}": "Dinleniyor {0}",
   "At home": "Evde",
   "Reputation {0}": "Ün {0}",
-  "Next: {0} at {1}, with the {2}": "Sıradaki: {0}, {1} ünde, {2} ile",
   "Every region is open. The guild is famous!": "Tüm bölgeler açık. Lonca artık ünlü!",
   "Floating islands above the clouds. Opens at {0} reputation (now {1}), with the Sky Bard.": "Bulutların üstünde uçan adalar. {0} ünde açılır (şu an {1}), gök ozanıyla birlikte.",
   "Home lands": "Anayurt",
@@ -722,4 +721,5 @@ export default {
   "+1 Homeward Scroll": "+1 Dönüş Parşömeni",
   "Treasure chest": "Hazine sandığı",
   "Market (gold)": "Pazar (altın)",
+  "{0} more to {1}, with the {2}": "{1} için {0} kaldı, {2} ile",
 };

@@ -330,7 +330,7 @@ function partyWalk(p, from, to, X, Y, c, gate) {
 }
 function noteFlag(c, q, fx, fy) {
   rect(c, fx, fy - 8, 1, 9, PAL.tra4); rect(c, fx + 1, fy - 8, 5, 4, q.d >= 4 ? PAL.rod1 : PAL.gul1); rect(c, fx + 1, fy - 8, 5, 1, PAL.vit);
-  hit(fx - 4, fy - 10, 12, 14, () => openQuest(q));
+  hit(fx - 7, fy - 13, 18, 20, () => openQuest(q));
 }
 function repPanel(c, a, py) {
   const x = a.x + 4, w = a.w - 8, nu = nextUnlock();
@@ -339,7 +339,7 @@ function repPanel(c, a, py) {
   text(c, L(['Reputation {0}', 'Rykte {0}'], S.rep), x + 24, py + 8, { color: PAL.ink });
   if (nu) {
     meter(c, x + 6, py + 24, w - 12, 7, repFrac(), 'kri');
-    text(c, fit(L(['Next: {0} at {1}, with the {2}', 'Nästa: {0} vid {1}, med {2}'], regName(nu.r), nu.rep, clsName(nu.cls)), w - 12), x + 6, py + 34, { color: PAL.tra3 });
+    text(c, fit(L(['{0} more to {1}, with the {2}', '{0} kvar till {1}, med {2}'], nu.rep - S.rep, regName(nu.r), clsName(nu.cls)), w - 12), x + 6, py + 34, { color: PAL.tra3 });
   } else text(c, L(['Every region is open. The guild is famous!', 'Alla områden är öppna. Gillet är berömt!']), x + 6, py + 24, { color: PAL.gras4 });
 }
 function mapSign(c, x, y, label, fn, o = {}) {
@@ -370,16 +370,25 @@ SCR.map = (c) => {
     hit(X(f[0]), Y(f[1]), X(f[2]) - X(f[0]), Y(f[3]) - Y(f[1]), () => G.show('region', { r: i }));
     if (!regionOpen(i)) { A.icon(c, 'lock', lx - 8, ly - 14); }
   });
+  // namnskyltarna är tryckytor (44 pt höga) som öppnar området; de anmäls före flaggorna så att flaggorna vinner
+  const signs = REGIONS.map((reg, i) => {
+    if (i === FROST) return null;
+    const cxy = A.MAP_REG[reg.id].c, lx = X(cxy[0]), ly = Y(cxy[1]) + (i === 0 ? 30 : 4), n = S.board.notes.filter((q) => q.r === i).length;
+    const nm = regName(i), tw = textW(nm) + (n && regionOpen(i) ? textW(String(n)) + 13 : 6);
+    hit(lx - tw / 2 - 4, ly - 8, tw + 8, 27, () => G.show('region', { r: i }));
+    if (i === 0) R('sign0', lx - tw / 2 - 4, ly - 8, tw + 8, 27);
+    return { lx, ly, nm, tw, n };
+  });
   for (const q of S.board.notes) { if (q.r === FROST) continue; const s = spotOf(q); noteFlag(c, q, X(s[0]), Y(s[1])); }
   // grupperna går ut och hem längs stigarna (grupperna till Himlaruinerna försvinner uppför himlatrappan)
   for (const p of S.parties) partyWalk(p, [A.TOWN[0], A.TOWN[1] + 0.06], homeSpot(p.q), X, Y, c, p.q.r === FROST ? 'out' : '');
   // namnen på områdena
   REGIONS.forEach((reg, i) => {
     if (i === FROST) return;
-    const cxy = A.MAP_REG[reg.id].c, lx = X(cxy[0]), ly = Y(cxy[1]) + (i === 0 ? 30 : 4);
-    const nm = regName(i), tw = textW(nm) + 6;
+    const { lx, ly, nm, tw, n } = signs[i];
     rect(c, lx - tw / 2, ly, tw, 11, regionOpen(i) ? PAL.pap0 : PAL.sten1); rect(c, lx - tw / 2, ly + 11, tw, 1, PAL.tra4);
-    text(c, nm, lx, ly + 1, { align: 'c', color: PAL.ink });
+    if (n && regionOpen(i)) { const cw2 = textW(String(n)) + 6; text(c, nm, lx - tw / 2 + 3, ly + 1, { color: PAL.ink }); rect(c, lx + tw / 2 - cw2, ly, cw2, 11, PAL.gul1); text(c, String(n), lx + tw / 2 - 3, ly + 1, { align: 'r', color: PAL.ink }); }
+    else text(c, nm, lx, ly + 1, { align: 'c', color: PAL.ink });
     if (!regionOpen(i) && i === 3 && !owns('askkarta') && !goldKey()) { A.icon(c, 'map', lx + tw / 2 + 1, ly - 3); }
   });
   text(c, 'Lanternfall', X(A.TOWN[0]), Y(A.TOWN[1]) + 14, { align: 'c', color: PAL.vit, outline: PAL.tra4 });
