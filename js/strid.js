@@ -11,6 +11,7 @@ import { drawHeroAt, portrait, bust } from './stridshjalte.js';
 import { monSpr, monSize, MON } from './monster.js';
 import { drawMeadow } from './angsmark.js';
 import { drawMarsh } from './myr.js';
+import { drawCoast } from './kust.js';
 import { SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS } from './data.js';
 import { S, persist, bumpDaily, finishBattle } from './state.js';
 import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor, flee } from './battle.js';
@@ -111,8 +112,8 @@ function clouds(reg) {
     for (const [x, y, w] of [[14, 14, 26], [92, 26, 34], [160, 10, 20]]) { P.ellips(x + w / 2, y, w / 2, 5, col[1]); P.ellips(x + w / 2 - 3, y - 2, w / 3, 4, col[0]); P.rect(x, y + 3, w, 2, col[1]); }
   }, false);
 }
-// Målade bakgrunder: Ängsmarken (angsmark.js), Dystermyren (myr.js)
-const MALAD = [drawMeadow, drawMarsh];
+// Målade bakgrunder: Ängsmarken (angsmark.js), Dystermyren (myr.js), Vrakkusten (kust.js)
+const MALAD = [drawMeadow, drawMarsh, drawCoast];
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 function drawLand(c, x0, y0, w, reg, h = SH) {
   if (MALAD[reg]) return MALAD[reg](c, x0, y0, w, h, SC.gy, G.t);
