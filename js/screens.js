@@ -293,8 +293,8 @@ SCR.heroes = (c) => {
 };
 
 // ======================================================================= KARTAN
-// Två sidor (1.1): hemlandet med de fyra första områdena, och Frostfjällen bortom norra passet.
-const FOG = { mist: [0.0, 0.03, 0.46, 0.53], salt: [0.7, 0.34, 1, 1], ash: [0.44, 0.0, 0.92, 0.4] };
+// Två sidor (1.1): hemlandet med Lanternfall och de fyra första områdena, och Himlaruinerna ovanför himlatrappan.
+const FOG = { fen: [0.0, 0.03, 0.39, 0.56], coast: [0.68, 0.36, 1, 1], cinder: [0.53, 0.0, 1, 0.37] };
 export const spotOf = (q) => { const reg = A.MAP_REG[REGIONS[q.r].id]; return reg.spots[(+q.id || q.qi) % reg.spots.length]; };
 const homeSpot = (q) => (q.r === FROST ? A.FROST_GATE : spotOf(q));
 function partyWalk(p, from, to, X, Y, c, gate) {
@@ -310,7 +310,7 @@ function partyWalk(p, from, to, X, Y, c, gate) {
   const still = t === 1;
   cl.forEach((k, i) => { shadow(c, px0 + i * 7 + 4, py0 + 11, 3, 1); blit(c, A.mini(k, still ? 0 : Math.floor(G.t * 5 + i) % 2), px0 + i * 7 - 4, py0); });
   if (still && Math.floor(G.t * 4) % 2) { rect(c, px0 + 2, py0 - 4, 1, 3, PAL.vit); rect(c, px0 + 1, py0 - 3, 3, 1, PAL.vit); }
-  hit(px0 - 6, py0 - 4, 28, 18, () => (p.t1 <= now() ? G.openHome(p) : G.watch(p)));
+  hit(px0 - 6, py0 - 4, 28, 18, () => G.show('party', { id: p.id }));
 }
 function noteFlag(c, q, fx, fy) {
   rect(c, fx, fy - 8, 1, 9, PAL.tra4); rect(c, fx + 1, fy - 8, 5, 4, q.d >= 4 ? PAL.rod1 : PAL.gul1); rect(c, fx + 1, fy - 8, 5, 1, PAL.vit);
@@ -355,7 +355,7 @@ SCR.map = (c) => {
     if (!regionOpen(i)) { A.icon(c, 'lock', lx - 8, ly - 14); }
   });
   for (const q of S.board.notes) { if (q.r === FROST) continue; const s = spotOf(q); noteFlag(c, q, X(s[0]), Y(s[1])); }
-  // grupperna går ut och hem längs stigarna (frostgrupperna försvinner genom passet)
+  // grupperna går ut och hem längs stigarna (grupperna till Himlaruinerna försvinner uppför himlatrappan)
   for (const p of S.parties) partyWalk(p, [A.TOWN[0], A.TOWN[1] + 0.06], homeSpot(p.q), X, Y, c, p.q.r === FROST ? 'out' : '');
   // namnen på områdena
   REGIONS.forEach((reg, i) => {
@@ -366,10 +366,10 @@ SCR.map = (c) => {
     text(c, nm, lx, ly + 1, { align: 'c', color: PAL.ink });
     if (!regionOpen(i) && i === 3 && !owns('askkarta') && !goldKey()) { A.icon(c, 'map', lx + tw / 2 + 1, ly - 3); }
   });
-  text(c, 'Bramblegate', X(A.TOWN[0]), Y(A.TOWN[1]) + 14, { align: 'c', color: PAL.vit, outline: PAL.tra4 });
-  // skylten vid norra passet: till Frostfjällen
+  text(c, 'Lanternfall', X(A.TOWN[0]), Y(A.TOWN[1]) + 14, { align: 'c', color: PAL.vit, outline: PAL.tra4 });
+  // skylten vid himlatrappan: till Himlaruinerna
   const gx = X(A.FROST_GATE[0]) + 6, gy = Y(A.FROST_GATE[1]) + 2;
-  const sw = mapSign(c, gx - 30, gy, regName(FROST), () => { G.mapPage = 'frost'; G.onMapPage?.('frost'); }, { icon: 'snow' });
+  const sw = mapSign(c, gx - 30, gy, regName(FROST), () => { G.mapPage = 'frost'; G.onMapPage?.('frost'); }, { icon: 'star' });
   if (!S.seen.frost) newBadge(c, gx - 30 + sw - 8, gy - 8);
   R('frostsign', gx - 30, gy, sw, 16);
   repPanel(c, a, my + mh + 6);
@@ -382,12 +382,12 @@ function frostPage(c) {
   const X = (f) => Math.round(f * mw), Y = (f) => my + Math.round(f * mh), open = regionOpen(FROST);
   if (open) hit(3, my + 3, mw - 6, mh - 6, () => G.show('region', { r: FROST }));
   else {
-    c.save(); c.globalAlpha = 0.55; rect(c, 3, my + 3, mw - 6, mh - 6, '#c8e4f6'); c.restore();
-    for (let yy = my + 4; yy < my + mh - 4; yy += 2) for (let xx = 4 + ((yy >> 1) % 2); xx < mw - 4; xx += 4) rect(c, xx, yy, 1, 1, '#9cc8e8');
+    c.save(); c.globalAlpha = 0.55; rect(c, 3, my + 3, mw - 6, mh - 6, '#d4ecfc'); c.restore();
+    for (let yy = my + 4; yy < my + mh - 4; yy += 2) for (let xx = 4 + ((yy >> 1) % 2); xx < mw - 4; xx += 4) rect(c, xx, yy, 1, 1, '#8ec2ee');
   }
   for (const q of S.board.notes) { if (q.r !== FROST) continue; const s = spotOf(q); noteFlag(c, q, X(s[0]), Y(s[1])); }
   for (const p of S.parties) if (p.q.r === FROST) partyWalk(p, A.FROST_ENTRY, spotOf(p.q), X, Y, c, 'in');
-  // namnet och lyktbyn
+  // namnet på området
   const nm = regName(FROST), tw = textW(nm) + 8;
   rect(c, mw / 2 - tw / 2, my + 30, tw, 12, open ? PAL.pap0 : PAL.sten1); rect(c, mw / 2 - tw / 2, my + 42, tw, 1, PAL.tra4);
   text(c, nm, mw / 2, my + 32, { align: 'c', color: PAL.ink });
@@ -395,8 +395,8 @@ function frostPage(c) {
     A.icon(c, 'lock', mw / 2 - 8, my + mh / 2 - 30);
     const bx = a.x + 14, bw = a.w - 28;
     panel(c, bx, my + mh / 2 - 10, bw, 66, 'pap');
-    para(c, L(['A new world beyond the northern pass. Opens at {0} reputation (now {1}), with the Rune Skald.', 'En ny värld bortom norra passet. Öppnas vid {0} i rykte (nu {1}), med runskalden.'], REGIONS[FROST].rep, S.rep), bx + 6, my + mh / 2 - 5, bw - 12, { color: PAL.ink, align: 'c' });
-    if (!owns('frostkarta') && hasProduct('frostkarta')) button(c, bx + 8, my + mh / 2 + 31, bw - 16, 20, `${productName('frostkarta')}  ${priceText('frostkarta')}`, async () => { G.st8('erbjudande_visat'); await doBuy('frostkarta'); }, { kind: 'go', icon: 'snow' });
+    para(c, L(['Floating islands above the clouds. Opens at {0} reputation (now {1}), with the Sky Bard.', 'Flygande öar ovanför molnen. Öppnas vid {0} i rykte (nu {1}), med himlabarden.'], REGIONS[FROST].rep, S.rep), bx + 6, my + mh / 2 - 5, bw - 12, { color: PAL.ink, align: 'c' });
+    if (!owns('frostkarta') && hasProduct('frostkarta')) button(c, bx + 8, my + mh / 2 + 31, bw - 16, 20, `${productName('frostkarta')}  ${priceText('frostkarta')}`, async () => { G.st8('erbjudande_visat'); await doBuy('frostkarta'); }, { kind: 'go', icon: 'star' });
   }
   // tillbaka till hemlandet
   mapSign(c, a.x + 4, my + mh - 20, L(['Home lands', 'Hemlandet']), () => { G.mapPage = 'home'; }, { icon: 'back' });
