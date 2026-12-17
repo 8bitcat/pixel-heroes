@@ -728,4 +728,8 @@ export default {
   "Only for new guilds. Ends in {0}.": "Sadece yeni loncalar için. {0} sonra biter.",
   "Get it": "Al",
   "Your first party is home! Pick the next quest on the board.": "İlk grubun eve döndü! Panodan sıradaki görevi seç.",
+  "You found a {0}! Tap {1} to give it to them.": "{0} buldunuz! Silahı vermek için {1} kahramanına dokun.",
+  "Tap Change next to the weapon.": "Silahın yanındaki Değiştir'e dokun.",
+  "Tap Equip on the {0}.": "{0} yanındaki Kuşan'a dokun.",
+  "{0} now carries the {1}.": "{0} artık {1} taşıyor.",
 };

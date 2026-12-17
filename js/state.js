@@ -266,6 +266,13 @@ function rewards(p, x = {}) {
   // byte: utrustning från uppdragets område
   let item = null;
   if (ok && r() < 0.25 + q.d * 0.1 + (great ? 0.25 : 0)) { const pool = ITEMS.filter((x) => x.t === q.r); item = pick(r, pool).id; S.inv.push(item); }
+  // första vinsten ger alltid ett vapen till en hjälte i gruppen som saknar vapen, och guiden visar hur det tas på (rapporten 17 dec, m8)
+  if (ok && !S.stats.quests && (S.seen.guide | 0) < 99) {
+    // helst ett vapen som inte redan ligger i kistan (startsvärdet), så att det känns nytt
+    const opts = hs.filter((x) => !x.gear.w && !x.guest).flatMap((x) => ITEMS.filter((it) => it.s === 'w' && it.t === q.r && fitsClass(x, it.id)).map((it) => [x, it]));
+    const [h, w] = opts.find(([, it]) => !S.inv.includes(it.id)) || opts[0] || [];
+    if (w) { if (item) S.inv.splice(S.inv.lastIndexOf(item), 1); item = w.id; S.inv.push(item); S.seen.gearItem = item; S.seen.gearHero = h.id; }
+  }
   let potion = 0;
   if (ok && !item && r() < 0.3) { potion = 1; S.potions++; }
   // trofé: stort lyckat uppdrag

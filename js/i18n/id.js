@@ -728,4 +728,8 @@ export default {
   "Only for new guilds. Ends in {0}.": "Hanya untuk serikat baru. Berakhir dalam {0}.",
   "Get it": "Ambil",
   "Your first party is home! Pick the next quest on the board.": "Kelompok pertamamu sudah pulang! Pilih misi berikutnya di papan.",
+  "You found a {0}! Tap {1} to give it to them.": "Kalian menemukan {0}! Ketuk {1} untuk memberikan senjatanya.",
+  "Tap Change next to the weapon.": "Ketuk Ganti di samping senjata.",
+  "Tap Equip on the {0}.": "Ketuk Pakai pada {0}.",
+  "{0} now carries the {1}.": "{0} kini membawa {1}.",
 };

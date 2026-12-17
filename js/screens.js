@@ -304,6 +304,7 @@ SCR.heroes = (c) => {
     const stTxt = st === 'fight' ? L(['In battle', 'I strid']) : st === 'out' ? L(['On the way home', 'På väg hem']) : st === 'hurt' ? L(['Resting {0}', 'Vilar {0}'], fmtTime(h.hurt - now())) : (S.lend === h.id ? L(['Lent to friends', 'Utlånad']) : L(['At home', 'Hemma']));
     text(c, fit(stTxt, 100), x + w - 4, yy + 22, { align: 'r', color: st === 'hurt' ? PAL.rod2 : st === 'out' ? PAL.kri3 : PAL.gras4 });
     hit(x, yy, w, rowH - 4, () => G.show('hero', { id: h.id }));
+    R('hero_' + h.id, x, yy, w, rowH - 4);
   });
   endScroll(c);
 };

@@ -728,4 +728,8 @@ export default {
   "Only for new guilds. Ends in {0}.": "Alleen voor nieuwe gilden. Eindigt over {0}.",
   "Get it": "Nemen",
   "Your first party is home! Pick the next quest on the board.": "Je eerste groep is thuis! Kies de volgende opdracht op het bord.",
+  "You found a {0}! Tap {1} to give it to them.": "Jullie vonden {0}! Tik op {1} om het wapen te geven.",
+  "Tap Change next to the weapon.": "Tik op Wissel bij het wapen.",
+  "Tap Equip on the {0}.": "Tik op Aandoen bij {0}.",
+  "{0} now carries the {1}.": "{0} draagt nu {1}.",
 };

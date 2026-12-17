@@ -728,4 +728,8 @@ export default {
   "Only for new guilds. Ends in {0}.": "Kun for nye laug. Slutter om {0}.",
   "Get it": "Hent",
   "Your first party is home! Pick the next quest on the board.": "Din første gruppe er hjemme! Vælg den næste seddel på tavlen.",
+  "You found a {0}! Tap {1} to give it to them.": "I fandt {0}! Tryk på {1} for at give helten våbnet.",
+  "Tap Change next to the weapon.": "Tryk på Skift ved våbnet.",
+  "Tap Equip on the {0}.": "Tryk på Tag på ved {0}.",
+  "{0} now carries the {1}.": "{0} bærer nu {1}.",
 };

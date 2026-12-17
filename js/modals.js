@@ -291,6 +291,7 @@ M.hero = (c) => {
     A.icon(c, A.SLOT_ICON[s2], r.x + 3, yy + 3, it ? {} : { alpha: 0.3 });
     text(c, it ? fit(L(it.n), r.w - 90) : (s2 === 't' ? L(SLOTS[s2]) : L(SLOTS[s2]) + ': ' + allowedFam(h, s2)), r.x + 22, yy + 7, { color: it ? PAL.ink : PAL.pap4 });
     if (it) text(c, `+${it.p}`, r.x + r.w - 52, yy + 7, { color: PAL.kri3 });
+    if (s2 === 'w') G.rects.gear_w = { x: r.x + r.w - 42, y: yy + 2, w: 38, h: 17 };
     button(c, r.x + r.w - 42, yy + 2, 38, 17, cnt ? L(['Change', 'Byt']) : it ? L(['Off', 'Av']) : '–', () => { if (cnt) G.swap('items', { id: h.id, s: s2 }); else if (it) { unequip(h, s2); play('equip'); } }, { kind: cnt ? 'gold' : 'pap', disabled: !cnt && !it, dot: cnt > 0 && !it });
   });
   y += 78;
@@ -318,7 +319,8 @@ M.items = (c) => {
     A.icon(c, A.SLOT_ICON[s2], r.x + 3, yy + 3, ok ? {} : { alpha: 0.4 });
     text(c, fit(L(it.n) + (n > 1 ? ` ×${n}` : ''), r.w - 110), r.x + 22, yy + 4, { color: ok ? PAL.ink : PAL.sten1 });
     text(c, ok ? `+${it.p}` + (it.f ? ' · ' + L(FAMILY[it.f]) : '') : L(['Not for a {0}', 'Inte för {0}'], clsName(h.cls)), r.x + 22, yy + 13, { color: !ok ? PAL.rod0 : !cur || it.p > cur.p ? PAL.gras4 : PAL.ink2 });
-    if (ok) button(c, r.x + r.w - 92, yy + 3, 44, 17, L(['Equip', 'Ta på']), () => { if (equip(h, id)) { play('equip'); G.st8('utrustning'); G.close(); } }, { kind: 'go' });
+    if (ok && id === S.seen.gearItem) G.rects.equip_sel = { x: r.x + r.w - 92, y: yy + 3, w: 44, h: 17 };
+    if (ok) button(c, r.x + r.w - 92, yy + 3, 44, 17, L(['Equip', 'Ta på']), () => { if (equip(h, id)) { play('equip'); G.st8('utrustning'); if (id === S.seen.gearItem && (S.seen.guide | 0) < 99) { G.queue = G.queue.filter(([m]) => m !== 'hero'); say1(L(['{0} now carries the {1}.', '{0} bär nu {1}.'], h.name, L(it.n))); } G.close(); } }, { kind: 'go' });
     button(c, r.x + r.w - 44, yy + 3, 40, 17, fit(L(['Sell {0}', 'Sälj {0}'], sellPrice(id)), 38), () => { sellItem(id); play('coins'); }, { kind: 'pap' });
   });
   endScroll(c);
@@ -695,6 +697,7 @@ export function drawTips(c) {
   if (g >= 99) return;
   // steg 7: rutan stängdes utan att någon värvades → tillbaka till steg 6 (som hoppar vidare om Värva inte syns)
   if (g === 7 && !G.modal && G.screen === 'guild') { S.seen.guide = 6; persist(); return; }
+  if (g === 9 && gearTip(c)) return;
   const tip = TIPS.find((t) => t.step === g);
   if (!tip) return;
   // steg 6: ingen Värva-knapp (någon är hemma, eller guldet räcker inte) → hoppa till HJÄLTAR
@@ -721,6 +724,21 @@ export function drawTips(c) {
     return;
   }
   if (!R2) return;
+  pointAt(c, R2, msg);
+}
+// första vinstens vapen (rapporten 17 dec, m8): HJÄLTAR → hjälten → Byt vid vapnet → Ta på, innan guiden går vidare till KARTA
+function gearTip(c) {
+  const id = S.seen.gearItem, h = id && heroById(S.seen.gearHero);
+  if (!h || h.gear.w || !S.inv.includes(id)) return false;
+  const it = L(ITEM[id].n), m = G.mdata && G.mdata.id === h.id;
+  if (!G.modal && G.screen === 'heroes' && G.rects['hero_' + h.id]) pointAt(c, G.rects['hero_' + h.id], L(['You found a {0}! Tap {1} to give it to them.', 'Ni hittade {0}! Tryck på {1} för att ge vapnet till hjälten.'], it, h.name));
+  else if (G.modal === 'hero' && m && G.rects.gear_w) pointAt(c, G.rects.gear_w, L(['Tap Change next to the weapon.', 'Tryck på Byt vid vapnet.']));
+  else if (G.modal === 'items' && m && G.rects.equip_sel) pointAt(c, G.rects.equip_sel, L(['Tap Equip on the {0}.', 'Tryck på Ta på vid {0}.'], it));
+  else return G.modal === 'hero' || G.modal === 'items';   // en annan hjältes ruta: ingen pil, men inte heller KARTA-steget
+  return true;
+}
+// pilen och nertoningen runt det spelaren ska trycka på (msg är text eller ett par [engelska, svenska])
+function pointAt(c, R2, msg) {
   // allt utom målet tonas ner och tar inte emot tryck
   const tx = Math.round(R2.x) - 2, ty = Math.round(R2.y) - 2, tw = Math.round(R2.w) + 4, th = Math.round(R2.h) + 4;
   c.save(); c.fillStyle = 'rgba(30,20,24,0.62)';

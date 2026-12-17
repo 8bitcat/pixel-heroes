@@ -22,7 +22,9 @@ let last = -1, n = 0;
 for (let k = 0; k < 400; k++) {
   const g = await ev(() => window.__sh.S.seen.guide | 0);
   if (g >= 99) break;
-  const r = await ev((names) => { const R = window.__sh.G.rects; for (const nm of names) if (R[nm]) return { nm, ...R[nm] }; return null; }, W[g] || []);
+  // steg 9: först vapnet från första vinsten (hjälten → Byt → Ta på), sedan KARTA
+  const gear = g === 9 && await ev(() => { const { S } = window.__sh, h = S.heroes.find((x) => x.id === S.seen.gearHero); return h && !h.gear.w && S.inv.includes(S.seen.gearItem) ? h.id : 0; });
+  const r = await ev((names) => { const R = window.__sh.G.rects; for (const nm of names) if (R[nm]) return { nm, ...R[nm] }; return null; }, gear ? ['equip_sel', 'gear_w', 'hero_' + gear] : W[g] || []);
   if (!r) { await pg.waitForTimeout(250); continue; }
   await pg.waitForTimeout(250);
   await pg.screenshot({ path: `shots/guide-${lang}-${String(++n).padStart(2, '0')}-steg${g}-${r.nm}.png` });

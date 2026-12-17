@@ -728,4 +728,8 @@ export default {
   "Only for new guilds. Ends in {0}.": "Vain uusille killoille. Päättyy {0} päästä.",
   "Get it": "Hae",
   "Your first party is home! Pick the next quest on the board.": "Ensimmäinen ryhmäsi on kotona! Valitse seuraava tehtävä taululta.",
+  "You found a {0}! Tap {1} to give it to them.": "Löysitte: {0}! Napauta sankaria {1} ja anna ase hänelle.",
+  "Tap Change next to the weapon.": "Napauta Vaihda aseen kohdalla.",
+  "Tap Equip on the {0}.": "Napauta Varusta kohdassa {0}.",
+  "{0} now carries the {1}.": "{0} kantaa nyt: {1}.",
 };

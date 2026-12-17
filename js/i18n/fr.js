@@ -728,4 +728,8 @@ export default {
   "Only for new guilds. Ends in {0}.": "Seulement pour les nouvelles guildes. Fin dans {0}.",
   "Get it": "Prendre",
   "Your first party is home! Pick the next quest on the board.": "Ton premier groupe est rentré ! Choisis la prochaine quête au tableau.",
+  "You found a {0}! Tap {1} to give it to them.": "Vous avez trouvé {0} ! Touche {1} pour lui donner l’arme.",
+  "Tap Change next to the weapon.": "Touche Changer à côté de l’arme.",
+  "Tap Equip on the {0}.": "Touche Équiper sur {0}.",
+  "{0} now carries the {1}.": "{0} porte maintenant {1}.",
 };
