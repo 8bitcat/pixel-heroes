@@ -47,7 +47,7 @@ export function heroFrame(c, h, x, y, o = {}) {   // porträtt i en liten ram
 
 // ---------- överraden ----------
 export function drawTop(c) {
-  rect(c, 0, 0, V.W, V.top + TOP, PAL.plum0);
+  rect(c, 0, 0, V.W, V.top + TOP, PAL.nat4);
   band(c, 0, V.top, V.W, TOP);
   const x = V.cx + 4, y = V.top + 5;
   A.icon(c, 'rep', x, y);
@@ -66,7 +66,7 @@ export function drawTop(c) {
 const TABLIST = [['guild', 'guild', ['Guild', 'Gille']], ['heroes', 'heroes', ['Heroes', 'Hjältar']], ['map', 'map', ['Map', 'Karta']], ['shop', 'bag', ['Shop', 'Butik']], ['friends', 'friends', ['Friends', 'Vänner']]];
 export function drawTabs(c) {
   const y = V.H - V.bot - TABS;
-  rect(c, 0, y, V.W, TABS + V.bot, PAL.tra3);
+  rect(c, 0, y, V.W, TABS + V.bot, PAL.nat3);
   band(c, 0, y, V.W, 4);
   const tw = Math.floor(V.cw / TABLIST.length);
   TABLIST.forEach(([id, ic, name], i) => {
@@ -77,7 +77,7 @@ export function drawTabs(c) {
     const lab = fit(L(name), tw - 4);
     text(c, lab, x + tw / 2, y + 22, { align: 'c', color: on ? PAL.ink : PAL.pap1 });
     R('tab_' + id, x, y, tw, TABS);
-    const dot = (id === 'heroes' && S.heroes.some((h) => h.lvl > (h.seenLvl || 1))) || (id === 'shop' && ((offerLeft() > 0 && !owns('startgille')) || !S.seen.shop11)) || (id === 'map' && !S.seen.frost);
+    const dot = (id === 'heroes' && S.heroes.some((h) => h.lvl > (h.seenLvl || 1))) || (id === 'shop' && ((offerLeft() > 0 && !owns('startgille')) || !S.seen.shop11)) || (id === 'map' && !S.seen.frost && regionOpen(4));
     if (dot) { rect(c, x + tw - 12, y + 6, 6, 6, PAL.kontur); rect(c, x + tw - 11, y + 7, 4, 4, PAL.rod1); }
   });
 }
@@ -166,7 +166,7 @@ SCR.guild = (c, dt) => {
 };
 export const BAR_H = 24;
 function drawHallBar(c, y) {
-  rect(c, 0, y, V.W, BAR_H, PAL.tra3); rect(c, 0, y, V.W, 1, PAL.kontur); rect(c, 0, y + 1, V.W, 1, PAL.tra2);
+  rect(c, 0, y, V.W, BAR_H, PAL.nat2); rect(c, 0, y, V.W, 1, PAL.kontur); rect(c, 0, y + 1, V.W, 1, PAL.nat1);
   const items = [
     ['tasks', `${3 - dailyLeft()}/3`, () => G.show('daily'), dailyLeft() > 0 && S.stats.quests > 0, 'daily'],
     ['curio', `${curioCount()}/${CURIOS.length}`, () => G.show('curios'), (S.seen.curio | 0) < curioCount(), 'curios'],
@@ -178,7 +178,7 @@ function drawHallBar(c, y) {
   items.forEach(([ic, lab, fn, dot, id], i) => {
     const x = V.cx + 2 + i * bw;
     const down = hit(x, y + 2, bw - 2, BAR_H - 3, fn);
-    rect(c, x, y + 3, bw - 2, BAR_H - 5, down ? PAL.tra4 : PAL.tra2); rect(c, x, y + 3, bw - 2, 1, PAL.tra1);
+    rect(c, x, y + 3, bw - 2, BAR_H - 5, down ? PAL.nat4 : PAL.nat3); rect(c, x, y + 3, bw - 2, 1, PAL.nat1);
     const tw = lab ? textW(lab) + 2 : 0, ix = x + Math.round((bw - 2 - 16 - tw) / 2);
     A.icon(c, ic, ix, y + 4 + (down ? 1 : 0));
     if (lab) text(c, lab, ix + 18, y + 8, { color: PAL.pap0 });
@@ -188,7 +188,7 @@ function drawHallBar(c, y) {
 }
 function drawList(c, a, ly) {
   const lh = a.y + a.h - ly, x = a.x + 3, w = a.w - 6;
-  rect(c, 0, ly, V.W, lh, PAL.tra4);
+  rect(c, 0, ly, V.W, lh, PAL.nat3);
   rect(c, 0, ly, V.W, 1, PAL.kontur);
   const out = S.parties.slice().sort((p, q) => p.t1 - q.t1), notes = specialNotes().concat(S.board.notes);
   const rows = [];
@@ -263,7 +263,7 @@ export function openQuest(q) {
 // ======================================================================= HJÄLTARNA
 SCR.heroes = (c) => {
   const a = area();
-  rect(c, 0, a.y, V.W, a.h, PAL.tra4);
+  rect(c, 0, a.y, V.W, a.h, PAL.nat3);
   const x = a.x + 4, w = a.w - 8;
   let y = a.y + 6;
   text(c, L(['Heroes {0}/{1}', 'Hjältar {0}/{1}'], S.heroes.length, maxHeroes()), x + 2, y + 5, { color: PAL.pap0 });
@@ -338,7 +338,7 @@ function mapSign(c, x, y, label, fn, o = {}) {
 SCR.map = (c) => {
   if (G.mapPage === 'frost') return frostPage(c);
   const a = area();
-  rect(c, 0, a.y, V.W, a.h, PAL.tra4);
+  rect(c, 0, a.y, V.W, a.h, PAL.nat3);
   const mw = V.W, mh = A.MAP_H, my = a.y + Math.max(2, Math.min(8, Math.floor((a.h - mh - 60) / 2)));
   blit(c, A.mapBg(mw), 0, my);
   const X = (f) => Math.round(f * mw), Y = (f) => my + Math.round(f * mh);
@@ -370,13 +370,13 @@ SCR.map = (c) => {
   // skylten vid himlatrappan: till Himlaruinerna
   const gx = X(A.FROST_GATE[0]) + 6, gy = Y(A.FROST_GATE[1]) + 2;
   const sw = mapSign(c, gx - 30, gy, regName(FROST), () => { G.mapPage = 'frost'; G.onMapPage?.('frost'); }, { icon: 'star' });
-  if (!S.seen.frost) newBadge(c, gx - 30 + sw - 8, gy - 8);
+  if (!S.seen.frost && regionOpen(4)) newBadge(c, gx - 30 + sw - 8, gy - 8);
   R('frostsign', gx - 30, gy, sw, 16);
   repPanel(c, a, my + mh + 6);
 };
 function frostPage(c) {
   const a = area();
-  rect(c, 0, a.y, V.W, a.h, PAL.tra4);
+  rect(c, 0, a.y, V.W, a.h, PAL.nat3);
   const mw = V.W, mh = A.MAP_H, my = a.y + Math.max(2, Math.min(8, Math.floor((a.h - mh - 60) / 2)));
   blit(c, A.frostMapBg(mw), 0, my);
   const X = (f) => Math.round(f * mw), Y = (f) => my + Math.round(f * mh), open = regionOpen(FROST);
@@ -425,7 +425,7 @@ export async function doBuy(k) {
 }
 SCR.shop = (c) => {
   const a = area();
-  rect(c, 0, a.y, V.W, a.h, PAL.tra4);
+  rect(c, 0, a.y, V.W, a.h, PAL.nat3);
   const x = a.x + 4, w = a.w - 8, mk = market(), list = ORDER.filter(hasProduct);
   const hOf = (k) => Math.max(50, 15 + wrap(productDesc(k), w - 108).length * LINE + (k === 'startgille' && offerLeft() > 0 ? 22 : 12));
   const total = list.reduce((t, k) => t + hOf(k), 0) + 24 + mk.length * 32 + 40;
@@ -467,7 +467,7 @@ const fr = { t: -99, busy: false, list: null, entering: false, code: '' };
 export const friends = fr;
 SCR.friends = (c) => {
   const a = area();
-  rect(c, 0, a.y, V.W, a.h, PAL.tra4);
+  rect(c, 0, a.y, V.W, a.h, PAL.nat3);
   if (G.t - fr.t > 20 && !fr.busy) { fr.t = G.t; fr.busy = true; G.tellServer?.(); vanner.lista(today()).then((l) => { fr.list = l?.vanner || vanner.cachad?.()?.vanner || fr.list || []; }).catch(() => {}).finally(() => { fr.busy = false; }); }
   const x = a.x + 4, w = a.w - 8, kod = vanner.kod();
   let y = a.y + 6;

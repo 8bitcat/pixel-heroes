@@ -2,13 +2,13 @@
   "appId": "io.eightbitcat.pixelheroes",
   "appName": "Pixel Heroes",
   "webDir": "www",
-  "backgroundColor": "#2a1d2e",
+  "backgroundColor": "#1c2240",
   "ios": {
     "contentInset": "never",
     "scrollEnabled": false,
     "allowsLinkPreview": false,
     "preferredContentMode": "mobile",
-    "backgroundColor": "#2a1d2e"
+    "backgroundColor": "#1c2240"
   },
   "plugins": {
     "CapacitorUpdater": {
