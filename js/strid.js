@@ -341,7 +341,7 @@ export function drawBattle(c, dt) {
   }
   if (Vs.flash > 0) rect(c, x, top0, w, SH + extra, `rgba(255,248,236,${Math.min(0.8, Vs.flash * 1.2).toFixed(2)})`);
   // namnet på det som görs
-  if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14; panel(c, x + w / 2 - bw / 2, sy + 6 - Math.min(extra, 30), bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, sy + 9 - Math.min(extra, 30), { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); }
+  if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14, ly = Math.max(top0 + 3, sy + 6 - Math.min(extra, 30)); panel(c, x + w / 2 - bw / 2, ly, bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, ly + 3, { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); }
   if (Vs.banner) { const s = Vs.banner.s, bw = textW(s, 2) + 20; panel(c, x + w / 2 - bw / 2, sy + 30, bw, 24, Vs.banner.boss ? 'dark' : 'pap'); text(c, s, x + w / 2, sy + 34, { align: 'c', color: Vs.banner.boss ? PAL.rod0 : PAL.ink, scale: 2 }); }
   if (Vs.end && Vs.endT > 0.2) {
     const s = Vs.end === 'win' ? L(['Victory!', 'Seger!']) : Vs.end === 'lose' ? L(['Defeated…', 'Besegrade…']) : L(['You ran away', 'Ni flydde']);
