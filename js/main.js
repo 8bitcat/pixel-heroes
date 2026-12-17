@@ -5,7 +5,7 @@ import { initInput, begin, end } from './ui.js';
 import { G, drawToast, say1 } from './app.js';
 import { L } from './i18n.js';
 import {
-  S, isNew, persist, markDay, markSession, touch, bumpStreak, owns, today, ensureStart, refreshBoard, collect, partiesHome,
+  S, isNew, persist, markDay, markSession, touch, bumpStreak, owns, today, ensureStart, refreshBoard,
   partiesOut, useHorse, heroById, streakNow, topRegion, nick, skip, now, pending, setFestDates, festActive,
 } from './state.js';
 import { CLASSES, BARKS, ACHS, DAILY, FROST, QUESTS } from './data.js';
@@ -44,25 +44,20 @@ G.setLend = (id) => {
   vanner.lana(h ? { namn: h.name, klass: h.cls, niva: h.lvl } : null);
   if (h) { say1(L(['{0} is now on loan to your friends.', '{0} är nu utlånad till dina vänner.'], h.name)); G.st8('lana_ut'); }
 };
-G.onSent = () => { tipStep(2); G.st8(S.stats.quests ? 'skickad' : 'forsta_skickad'); play('depart'); };
-// snabba hästar: en sparad häst används direkt, annars visas köpet
+G.onSent = () => { tipStep(2); };
+// hemfärdsrullen: en sparad rulle används direkt, annars visas köpet
 G.hurry = () => {
   if (!partiesOut().length) return;
-  if (S.horses > 0) { if (useHorse()) { play('return'); say1(L(['The swift horses bring everyone home!', 'De snabba hästarna tar hem alla!'])); G.st8('hast_anvand'); } return; }
+  if (S.horses > 0) { if (useHorse()) { play('return'); refreshBoard(); if (G.modal === 'party') G.close(); say1(L(['The Homeward Scroll brings everyone home!', 'Hemfärdsrullen tar hem alla!'])); G.st8('hast_anvand'); } return; }
   G.show('horses');
 };
-// en grupp har kommit hem: kistan öppnas och berättelsen visas
-G.openHome = (p) => {
-  p = p || partiesHome()[0];
-  if (!p) return;
-  const first = !S.stats.quests;
-  const e = collect(p);
-  if (!e) return;
-  if (G.modal === 'party') G.close();
-  play('chest'); setTimeout(() => play(e.res === 'fail' ? 'fail' : 'success', 0.8), 350);
+// striden är slut: belöningen och berättelsen visas
+G.onBattleDone = (e) => {
+  const first = S.stats.quests === 1;
+  play('chest');
   if (e.ups.length) setTimeout(() => play('levelup'), 900);
   G.show('result', { e });
-  if (first) { G.st8('intro_klar'); G.st8('forsta_vinst'); }
+  if (first) { G.st8('intro_klar'); if (e.res !== 'fail') G.st8('forsta_vinst'); }
   G.st8(e.res === 'great' ? 'uppdrag_storartat' : e.res === 'ok' ? 'uppdrag_klart' : 'uppdrag_misslyckat');
   if (e.chainDone) G.st8('veckouppdrag_klart');
   if (e.curio) G.st8(e.curiosDone ? 'kuriosa_alla' : 'kuriosa');
@@ -72,13 +67,14 @@ G.openHome = (p) => {
   const h = heroById(e.heroes[0]);
   if (h && e.res !== 'fail') { const b = BARKS[h.cls]; G.nextBark = { id: h.id, cls: h.cls, msg: L(b[Math.floor(Math.random() * b.length)]) }; }
   // kompisens hjälte var med: tack till långivaren (10 % av guldet)
+  const p = e;
   if (p.guest && e.res !== 'fail') vanner.tack({ kod: p.guest.kod, guld: Math.round(e.gold * 0.1), klass: p.guest.klass, namn: nick() });
   const st = bumpStreak(); markDay();
   G.lastStreak = st;
   vanner.rapportera({ dag: today(), stjarnor: Math.min(9, S.stats.today.n), tips: 0, ledtradar: S.stats.quests, streak: st.n, rang: Math.min(99, Math.floor(S.rep / 10)) });
   tipStep(4);
 };
-G.onWatch = () => tipStep(3);
+G.onBattleCmd = () => tipStep(3);
 // efter berättelsen: notisfrågan, startgillet, betygsfrågan, svitens belöning
 G.afterResult = (e) => {
   const st = G.lastStreak || {}; G.lastStreak = null;
@@ -91,33 +87,28 @@ G.afterResult = (e) => {
   else if (e?.curiosDone) happyMoment('kuriosa', S.days.length);
 };
 G.onBought = (k) => {
-  const icon = { guldnyckel: 'key', askkarta: 'map', bord3: 'guild', startgille: 'gift', hastar: 'horse', frostkarta: 'snow', lyktpaket: 'lantern' }[k] || 'star';
+  const icon = { guldnyckel: 'crown', askkarta: 'map', bord3: 'guild', startgille: 'gift', hastar: 'scroll', frostkarta: 'map', lyktpaket: 'lantern' }[k] || 'star';
   const extra = {
-    guldnyckel: ['Every region is open and every chest gives double gold.', 'Alla områden är öppna och varje kista ger dubbelt guld.'],
-    askkarta: ['The Ashpeaks are open, and Brannoc the smith has joined the guild.', 'Askbergen är öppna, och smeden Brannoc har gått med i gillet.'],
-    bord3: ['A new table stands by the fire. One more party can go out at once.', 'Ett nytt bord står vid brasan. En grupp till kan vara ute samtidigt.'],
-    startgille: ['500 gold, an archer and an extra table are yours.', '500 guld, en bågskytt och ett extra bord är dina.'],
-    hastar: ['Tap the horse on a party that is out to bring everyone home.', 'Tryck på hästen vid en grupp som är ute så kommer alla hem.'],
-    frostkarta: ['Frostfell is open, and Sigrun the Rune Skald has joined the guild.', 'Frostfjällen är öppna, och runskalden Sigrun har gått med i gillet.'],
+    guldnyckel: ['Every region is open and every victory gives double gold.', 'Alla områden är öppna och varje seger ger dubbelt guld.'],
+    askkarta: ['The Cinder Wastes are open, and the Berserker Hrodna has joined the guild.', 'Sotödemarken är öppen, och bärsärken Hrodna har gått med i gillet.'],
+    bord3: ['A third banner hangs in the hall. One more party can be on the road at once.', 'En tredje fana hänger i salen. En grupp till kan vara ute samtidigt.'],
+    startgille: ['500 gold, 3 potions, the Rogue Wren and an extra banner are yours.', '500 guld, 3 drycker, skälmen Wren och en extra fana är dina.'],
+    hastar: ['Tap the scroll on a party that is on the way home to bring everyone back.', 'Tryck på rullen vid en grupp på väg hem så kommer alla tillbaka.'],
+    frostkarta: ['The Skyreach Ruins are open, and the Sky Bard Lio has joined the guild.', 'Himlaruinerna är öppna, och himlabarden Lio har gått med i gillet.'],
     lyktpaket: ['The Starry Night banner hangs over the fire and a Snow Owl has moved in.', 'Fanan Stjärnnatten hänger över brasan och en snöuggla har flyttat in.'],
   }[k];
   G.show('reward', { icon, title: productName(k), body: L(['Thank you! Your purchase is ready.', 'Tack! Ditt köp är klart.']) + (extra ? ' ' + L(extra) : '') });
 };
 const REG_MUSIC = ['vale', 'mistwood', 'saltcoast', 'ashpeaks', 'frostfell'];
-const musicFor = (s) => (s === 'map' ? REG_MUSIC[G.mapPage === 'frost' ? 4 : Math.max(0, Math.min(3, topRegion()))] : s === 'watch' ? REG_MUSIC[S.parties.find((p) => p.id === G.data?.id)?.q.r | 0] : 'hall');
+const musicFor = (s) => (s === 'map' ? REG_MUSIC[G.mapPage === 'frost' ? 4 : Math.max(0, Math.min(3, topRegion()))] : s === 'battle' ? REG_MUSIC[S.battle?.q.r | 0] : 'hall');
 // miljöljudet (BESLUT.md 2026-12-17): brasan i salen hela tiden, värdshuset under den när hjältar är hemma (fler
 // hemma = högre), landsbygden i uppdragsvyn i Björnbärsdalen och branden under «En brasa som skenat».
-const BRAND_QI = QUESTS.findIndex((q) => q[0][0] === 'A Bonfire Gone Wild');
 function miljoFor(s) {
   if (s === 'guild') {
     const hemma = ST.homeHeroes().length;
     return { brasa: 1, tavern: hemma ? +(0.4 + 0.6 * Math.min(hemma, 6) / 6).toFixed(2) : 0 };
   }
-  if (s === 'watch') {
-    const q = S.parties.find((p) => p.id === G.data?.id)?.q;
-    if (!q || (q.r | 0) !== 0) return {};
-    return !q.chain && q.qi === BRAND_QI ? { brand: 1, landsbygd: 0.5 } : { landsbygd: 1 };
-  }
+  if (s === 'battle') return (S.battle?.q.r | 0) === 0 ? { landsbygd: 0.6 } : {};
   return {};
 }
 let miljoNu = '';
@@ -182,7 +173,8 @@ function boot() {
   startNotify((djup) => { if (G.modal !== 'result') G.go(djup === 'vanner' || djup === 'tack' ? 'friends' : 'guild'); if (djup === 'tack') thanks(); });
   if (isNew) G.st8('intro_start');
   // 1.1: «Nytt i Bramblegate» en gång för den som spelat förut; nya spelare får guiden i stället
-  if (S.news !== '1.1') { const old = S.stats.quests > 0; S.news = '1.1'; persist(); if (old) setTimeout(() => { if (!G.modal) G.show('news'); }, 900); }
+  if (S.news !== '1.0') { S.news = '1.0'; persist(); }
+  if (S.battle) G.go('battle');   // appen stängdes mitt i en strid: fortsätt där den var
   gcStart();
   // händelsens datum kan styras från servern (grundregel G4)
   fetch(SERVER + '/handelse', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setFestDates(j); }).catch(() => {});

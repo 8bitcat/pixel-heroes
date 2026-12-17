@@ -7,9 +7,10 @@ import { G, say1 } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
 import { CLASSES, REGIONS, QUESTS, CHAINS, ITEM, UPGRADES, FROST, CURIOS, ACHS, FEST_NOTE } from './data.js';
+import { recLevel } from './battle.js';
 import {
   S, now, persist, today, regionOpen, nextUnlock, repFrac, tables, maxHeroes, heroState, power, xpNeed, homeHeroes,
-  refreshBoard, chainNote, nextRefill, partiesOut, partiesHome, freeTables, travelMin, needPower, recruitCost,
+  refreshBoard, chainNote, nextRefill, partiesOut, partiesHome, freeTables, travelMin, recruitCost,
   market, itemPrice, buyItem, PRODUCTS, ORDER, owns, offerLeft, goldKey, giftReady, heal, healCost, nick,
   festNote, festActive, festGiftReady, dailyList, dailyLeft, banner, pet, curioCount,
 } from './state.js';
@@ -43,8 +44,6 @@ export function heroFrame(c, h, x, y, o = {}) {   // porträtt i en liten ram
   rect(c, x, y, 20, 20, o.dim ? PAL.sten3 : PAL.tra4); rect(c, x + 1, y + 1, 18, 18, o.dim ? PAL.sten2 : PAL.pap2);
   if (h) { if (o.dim) { c.save(); c.globalAlpha = 0.55; } A.portrait(c, h, x + 1, y + 1); if (o.dim) c.restore(); }
 }
-const chanceCol = (ch) => (ch >= 0.75 ? 'gras' : ch >= 0.45 ? 'gul' : 'rod');
-export { chanceCol };
 
 // ---------- överraden ----------
 export function drawTop(c) {
@@ -102,16 +101,16 @@ function hallHeroes(c, L0, dt) {
   const list = hs.map((h) => walkers.get(h.id)).sort((a, b) => a.y - b.y);
   for (const wk of list) {
     const x = x0 + Math.round(wk.x), y = L0.y + Math.round(wk.y - L0.y);
-    shadow(c, x + 9, y + 27, 6, 1);
+    shadow(c, x + 14, y + 27, 7, 1);
     const hurt = wk.h.hurt > now();
-    blit(c, A.hero(wk.h, wk.step, wk.blink < 0 || hurt), x, y);
-    if (hurt) A.icon(c, 'heart', x + 11, y - 2, { alpha: 0.9 });
-    hit(x, y, 18, 28, () => G.show('hero', { id: wk.h.id }), { quiet: false });
+    blit(c, A.hero(wk.h, wk.step, wk.blink < 0 || hurt), x, y - 8);
+    if (hurt) A.icon(c, 'heart', x + 16, y - 10, { alpha: 0.9 });
+    hit(x, y - 8, 28, 36, () => G.show('hero', { id: wk.h.id }), { quiet: false });
   }
   // hjälte som pratar (hemkomst)
   if (G.bark && !G.modal && G.t >= G.bark.t && G.t - G.bark.t < 3.5) {
     const wk = walkers.get(G.bark.id);
-    if (wk) { const bx = x0 + wk.x + 9, by = wk.y - 4; const ln = wrap(G.bark.msg, 110), bw = Math.max(...ln.map((l) => textW(l))) + 8, bh = ln.length * LINE + 4; const px = Math.max(V.cx + 2, Math.min(V.cx + V.cw - bw - 2, bx - bw / 2)); panel(c, px, by - bh, bw, bh, 'pap'); ln.forEach((l, i) => text(c, l, px + 4, by - bh + 3 + i * LINE, { color: PAL.ink })); }
+    if (wk) { const bx = x0 + wk.x + 14, by = wk.y - 12; const ln = wrap(G.bark.msg, 110), bw = Math.max(...ln.map((l) => textW(l))) + 8, bh = ln.length * LINE + 4; const px = Math.max(V.cx + 2, Math.min(V.cx + V.cw - bw - 2, bx - bw / 2)); panel(c, px, by - bh, bw, bh, 'pap'); ln.forEach((l, i) => text(c, l, px + 4, by - bh + 3 + i * LINE, { color: PAL.ink })); }
   }
 }
 SCR.guild = (c, dt) => {
@@ -139,7 +138,7 @@ SCR.guild = (c, dt) => {
   // troféer på spiskappan och hyllan
   S.trophies.slice(-8).forEach((k, i) => { const onShelf = i >= 4, tx = onShelf ? lay.shelf.x + 4 + (i - 4) * 12 : lay.mantel.x + 2 + i * 13, ty = y0 + (onShelf ? lay.shelf.y - 13 : lay.mantel.y - 18); blit(c, A.trophySpr(k), tx, ty); });
   // dörren: öppen med en kista när en grupp kommit hem
-  const D = lay.door, home = partiesHome();
+  const D = lay.door, home = [];
   if (goldKey()) { const gx = D.x + D.w / 2 - 8; A.icon(c, 'crown', gx, y0 + D.y - 18); }
   if (home.length) {
     rect(c, D.x + 4, y0 + D.y + 8, D.w - 8, D.h - 8, PAL.plum0); rect(c, D.x + 4, y0 + D.y + 8, D.w - 8, 2, PAL.tra4);
@@ -193,13 +192,14 @@ function drawList(c, a, ly) {
   rect(c, 0, ly, V.W, 1, PAL.kontur);
   const out = S.parties.slice().sort((p, q) => p.t1 - q.t1), notes = specialNotes().concat(S.board.notes);
   const rows = [];
-  rows.push({ t: 'head', label: L(['Parties out  {0}/{1}', 'Grupper ute  {0}/{1}'], out.length, tables()) });
-  if (!out.length) rows.push({ t: 'empty' });
+  rows.push({ t: 'head', label: L(['Parties on the way home  {0}/{1}', 'Grupper på väg hem  {0}/{1}'], out.length + (S.battle ? 1 : 0), tables()) });
+  if (S.battle) rows.push({ t: 'battle' });
+  if (!out.length && !S.battle) rows.push({ t: 'empty' });
   out.forEach((p) => rows.push({ t: 'party', p }));
   rows.push({ t: 'head', label: L(['Quest board', 'Uppdragstavlan']) });
   notes.forEach((q) => rows.push({ t: 'note', q }));
   if (S.board.refill.length) rows.push({ t: 'refill' });
-  const hOf = (r) => (r.t === 'head' ? 14 : r.t === 'empty' || r.t === 'refill' ? 16 : 30);
+  const hOf = (r) => (r.t === 'head' ? 14 : r.t === 'empty' || r.t === 'refill' ? 16 : 30);   // battle/party/note = 30
   const total = rows.reduce((s, r) => s + hOf(r), 0) + 6;
   const off = scroll(c, 'guildlist', a.x, ly + 1, a.w, lh - 1, total);
   let y = ly + 4 - off;
@@ -208,7 +208,8 @@ function drawList(c, a, ly) {
     const h = hOf(r);
     if (y + h > ly - 30 && y < ly + lh + 30) {
       if (r.t === 'head') text(c, r.label, x + 2, y + 3, { color: PAL.tra0 });
-      else if (r.t === 'empty') text(c, L(['All heroes are home. Pick a note below!', 'Alla hjältar är hemma. Välj en lapp nedanför!']), x + 2, y + 3, { color: PAL.tra1 });
+      else if (r.t === 'empty') text(c, L(['All heroes are home. Pick a quest below!', 'Alla hjältar är hemma. Välj ett uppdrag nedanför!']), x + 2, y + 3, { color: PAL.tra1 });
+      else if (r.t === 'battle') { panel(c, x, y, w, 27, 'gold'); A.icon(c, 'sword', x + 4, y + 5); text(c, fit(qTitle(S.battle.q), w - 110), x + 22, y + 4, { color: PAL.ink }); text(c, L(['The battle is waiting!', 'Striden väntar!']), x + 22, y + 15, { color: PAL.rod2 }); button(c, x + w - 78, y + 4, 74, 19, L(['Continue', 'Fortsätt']), () => G.go('battle'), { kind: 'go' }); }
       else if (r.t === 'refill') text(c, L(['New note in {0}', 'Ny lapp om {0}'], fmtTime(nextRefill())), x + 2, y + 3, { color: PAL.tra1 });
       else if (r.t === 'party') { drawParty(c, r.p, x, y, w, firstParty); firstParty = false; }
       else if (r.t === 'note') { drawNote(c, r.q, x, y, w, firstNote); if (!r.q.chain && !r.q.fest) firstNote = false; }
@@ -218,25 +219,19 @@ function drawList(c, a, ly) {
   endScroll(c);
 }
 function drawParty(c, p, x, y, w, first) {
-  const left = p.t1 - now(), home = left <= 0;
-  panel(c, x, y, w, 27, home ? 'gold' : 'pap');
+  const left = Math.max(0, p.t1 - now());
+  panel(c, x, y, w, 27, 'pap');
   const ids = p.heroes.slice(0, 3);
-  ids.forEach((id, i) => { const h = S.heroes.find((x2) => x2.id === id); if (h) blit(c, A.mini(h.cls, home ? 0 : Math.floor(G.t * 4 + i) % 2), x + 4 + i * 8, y + 8); });
-  if (p.guest) blit(c, A.mini(p.guest.klass, 0), x + 4 + ids.length * 8, y + 8);
-  const tx = x + 8 + Math.max(3, ids.length + (p.guest ? 1 : 0)) * 8;
-  text(c, fit(qTitle(p.q), w - (tx - x) - 46), tx, y + 4, { color: PAL.ink });
-  if (home) {
-    text(c, L(['Home! Open the chest', 'Hemma! Öppna kistan']), tx, y + 15, { color: PAL.tra3 });
-    button(c, x + w - 40, y + 4, 36, 19, '', () => G.openHome(p), { kind: 'go', icon: 'chest' });
-  } else {
-    const f = 1 - left / (p.t1 - p.t0), long = left > 30 * 60e3, rx = x + w - (long ? 54 : 30);
-    meter(c, tx, y + 16, Math.max(20, rx - tx - 36), 6, f, 'kri');
-    text(c, fmtTime(left), rx - 4, y + 15, { align: 'r', color: PAL.ink2 });
-    if (long) iconButton(c, x + w - 51, y + 3, 'horse', () => G.hurry(), { size: 21, kind: 'gold' });
-    iconButton(c, x + w - 27, y + 3, 'eye', () => G.watch(p), { size: 21, kind: 'teal' });
-    if (first) R('eye0', x + w - 27, y + 3, 21, 21);
-  }
-  hit(x, y, w - (home ? 44 : 56), 27, () => (home ? G.openHome(p) : G.watch(p)), { quiet: false });
+  ids.forEach((id, i) => { const h = S.heroes.find((x2) => x2.id === id); if (h) blit(c, A.mini(h.cls, Math.floor(G.t * 4 + i) % 2), x + 4 + i * 9, y + 8); });
+  if (p.guest) blit(c, A.mini(p.guest.klass, 0), x + 4 + ids.length * 9, y + 8);
+  const tx = x + 8 + Math.max(3, ids.length + (p.guest ? 1 : 0)) * 9;
+  text(c, fit(qTitle(p.q), w - (tx - x) - 32), tx, y + 4, { color: PAL.ink });
+  A.icon(c, p.res === 'fail' ? 'heart' : 'check', x + w - 46, y + 1, { alpha: 0.9 });
+  const f = 1 - left / (p.t1 - p.t0), rx = x + w - 30;
+  meter(c, tx, y + 16, Math.max(20, rx - tx - 36), 6, f, 'kri');
+  text(c, fmtTime(left), rx - 4, y + 15, { align: 'r', color: PAL.ink2 });
+  iconButton(c, x + w - 27, y + 3, 'scroll', () => G.hurry(), { size: 21, kind: 'gold' });
+  hit(x, y, w - 30, 27, () => G.show('party', { id: p.id }), { quiet: false });
   if (first) R('party0', x, y, w, 27);
 }
 function drawNote(c, q, x, y, w, first) {
@@ -248,8 +243,9 @@ function drawNote(c, q, x, y, w, first) {
   stars(c, tx, y + 17, q.d);
   A.icon(c, 'clock', tx + 32, y + 12);
   text(c, fmtMin(travelMin(q)), tx + 49, y + 15, { color: PAL.ink2 });
-  let nx = tx + 52 + textW(fmtMin(travelMin(q)));
-  q.need.forEach((cl) => { A.icon(c, A.CLS_ICON[cl], nx, y + 11); nx += 15; });
+  const nx = tx + 54 + textW(fmtMin(travelMin(q)));
+  text(c, L(['Lv {0}', 'Nv {0}'], recLevel(q)), nx, y + 15, { color: PAL.tra3 });
+  if (q.d >= 4 || (q.chain && q.chain.p === 2)) text(c, L(['Boss', 'Boss']), nx + 30, y + 15, { color: PAL.rod2 });
   A.icon(c, 'coin', x + w - 40, y + 5);
   text(c, fmtN(q.gold * (goldKey() ? 2 : 1)), x + w - 4, y + 8, { align: 'r', color: PAL.tra3 });
   // området som en färgad flik i kanten (namnet står i lappen och på kartan)
@@ -289,7 +285,7 @@ SCR.heroes = (c) => {
     const gx = x + w - 104;
     ['w', 'a', 't'].forEach((s, k) => { rect(c, gx + k * 18, yy + 4, 17, 17, PAL.pap2); if (h.gear[s]) A.icon(c, A.SLOT_ICON[s], gx + k * 18, yy + 4); else A.icon(c, A.SLOT_ICON[s], gx + k * 18, yy + 4, { alpha: 0.25 }); });
     A.icon(c, 'sword', x + w - 48, yy + 4); text(c, String(power(h)), x + w - 31, yy + 7, { color: PAL.ink });
-    const stTxt = st === 'out' ? L(['On a quest', 'På uppdrag']) : st === 'hurt' ? L(['Resting {0}', 'Vilar {0}'], fmtTime(h.hurt - now())) : (S.lend === h.id ? L(['Lent to friends', 'Utlånad']) : L(['At home', 'Hemma']));
+    const stTxt = st === 'fight' ? L(['In battle', 'I strid']) : st === 'out' ? L(['On the way home', 'På väg hem']) : st === 'hurt' ? L(['Resting {0}', 'Vilar {0}'], fmtTime(h.hurt - now())) : (S.lend === h.id ? L(['Lent to friends', 'Utlånad']) : L(['At home', 'Hemma']));
     text(c, fit(stTxt, 100), x + w - 4, yy + 22, { align: 'r', color: st === 'hurt' ? PAL.rod2 : st === 'out' ? PAL.kri3 : PAL.gras4 });
     hit(x, yy, w, rowH - 4, () => G.show('hero', { id: h.id }));
   });
@@ -409,12 +405,12 @@ function frostPage(c) {
 
 // ======================================================================= BUTIKEN
 const PNAME = {
-  guldnyckel: [['Guild Golden Key', 'Gillets guldnyckel'], ['Every region and class, double gold forever and a golden shield over the door.', 'Alla områden och klasser, dubbelt guld för alltid och en guldsköld över dörren.']],
-  bord3: [['Third Table', 'Tredje bordet'], ['One more party can be out at the same time, forever.', 'En grupp till kan vara ute samtidigt, för alltid.']],
-  askkarta: [['Ashpeaks Map', 'Askbergens karta'], ['Opens Ashpeaks now, and an Ember Smith joins the guild.', 'Öppnar Askbergen direkt, och en glödsmed går med i gillet.']],
-  startgille: [['Starter Guild', 'Startgille'], ['An archer, one more party slot forever and 500 gold.', 'En bågskytt, en gruppplats till för alltid och 500 guld.']],
-  hastar: [['Swift Horses', 'Snabba hästar'], ['Every party that is out comes home right now.', 'Alla grupper som är ute kommer hem direkt.']],
-  frostkarta: [['Frostfell Expedition', 'Frostfjällsexpeditionen'], ['Opens Frostfell, the new world, right now, and a Rune Skald joins the guild.', 'Öppnar Frostfjällen, den nya världen, direkt, och en runskald går med i gillet.']],
+  guldnyckel: [['Hero’s Crown', 'Hjältekronan'], ['Every region and class, double gold from every victory forever, and a crown over the door.', 'Alla områden och klasser, dubbelt guld från varje seger för alltid och en krona över dörren.']],
+  bord3: [['Third Banner', 'Tredje fanan'], ['One more party can be on the road at the same time, forever.', 'En grupp till kan vara ute samtidigt, för alltid.']],
+  askkarta: [['Cinder Wastes Map', 'Sotödemarkens karta'], ['Opens the Cinder Wastes now, and a Berserker joins the guild.', 'Öppnar Sotödemarken direkt, och en bärsärk går med i gillet.']],
+  startgille: [['Starter Pack', 'Startpaket'], ['A Rogue, one more party slot forever, 3 potions and 500 gold.', 'En skälm, en gruppplats till för alltid, 3 drycker och 500 guld.']],
+  hastar: [['Homeward Scroll', 'Hemfärdsrulle'], ['Every party on the way home is back right now.', 'Alla grupper på väg hem är tillbaka direkt.']],
+  frostkarta: [['Skyreach Map', 'Himlaruinernas karta'], ['Opens the Skyreach Ruins right now, and a Sky Bard joins the guild.', 'Öppnar Himlaruinerna direkt, och en himlabarde går med i gillet.']],
   lyktpaket: [['Lantern Pack', 'Lyktpaketet'], ['The Starry Night banner, a Snow Owl by the fire and 300 gold.', 'Fanan Stjärnnatten, en snöuggla vid brasan och 300 guld.']],
 };
 export const productName = (k) => L(PNAME[k][0]);
@@ -528,7 +524,8 @@ SCR.friends = (c) => {
 export function drawScreen(c, dt) {
   G.rects = {};
   (SCR[G.screen] || SCR.guild)(c, dt);
+  if (G.screen === 'battle') return;   // striden fyller hela skärmen
   drawTop(c);
   drawTabs(c);
 }
-export { heal, healCost, needPower, partiesOut, freeTables, homeHeroes, UPGRADES };
+export { heal, healCost, partiesOut, freeTables, homeHeroes, UPGRADES };
