@@ -8,7 +8,7 @@ import { G } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
 import { drawHeroAt, portrait } from './hjaltar.js';
-import { monSpr, monSize, MON } from './monster.js';
+import { monSpr, monSize, MON, boll, stav } from './monster.js';
 import { SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS } from './data.js';
 import { S, persist, bumpDaily, finishBattle } from './state.js';
 import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor, flee } from './battle.js';
@@ -109,22 +109,99 @@ function clouds(reg) {
     for (const [x, y, w] of [[14, 14, 26], [92, 26, 34], [160, 10, 20]]) { P.ellips(x + w / 2, y, w / 2, 5, col[1]); P.ellips(x + w / 2 - 3, y - 2, w / 3, 4, col[0]); P.rect(x, y + 3, w, 2, col[1]); }
   }, false);
 }
-function drawLand(c, x0, y0, w, reg) {
+// ---------- Ängsmarken: en tecknad bakgrund över hela fältet (Carl 17 dec) ----------
+const MW = 288, hex = (n) => '#' + n.toString(16).padStart(6, '0');
+const wrap3 = (fn) => { for (const o of [-MW, 0, MW]) fn(o); };   // ritar över kanten så att lagret går runt utan skarv
+function mClouds() {
+  return A.spr('m0moln', MW, 56, (P) => {
+    const cl = [0xfff8ec, 0xf4f0ea, 0xdfeaf2, 0xc6dae8];
+    for (const [x, y, n] of [[40, 30, 4], [156, 22, 5], [246, 38, 3]]) wrap3((o) => {
+      for (let i = 0; i < n; i++) { const mid = Math.abs(i - (n - 1) / 2), r = Math.round(10 - mid * 2.5); boll(P, x + o + Math.round((i - (n - 1) / 2) * 11), y - Math.round(r * 0.5), r, Math.round(r * 0.75), cl); }
+      const span = n * 6 + 12;   // platt undersida med en skuggrad
+      for (let xx = x + o - span; xx <= x + o + span; xx++) { if (xx < 0 || xx >= MW) continue; for (let yy = y + 1; yy < 56; yy++) P.d[yy * MW + xx] = -1; if (P.get(xx, y - 1) >= 0) P.px(xx, y, cl[3]); }
+    });
+  }, false);
+}
+function mFar() {
+  return A.spr('m0far', MW, 70, (P) => {
+    const back = [0xb8d8c0, 0xa2c6ac, 0x92b89e], front = [0x9ccc6c, 0x86ba5c, 0x72a64e, 0x62944a], T = Math.PI * 2 / MW;
+    for (let x = 0; x < MW; x++) { const top = Math.round(70 - (34 + Math.sin(x * T * 2) * 8 + Math.sin(x * T * 5 + 1) * 4)); P.rect(x, top, 1, 70 - top, back[1]); P.px(x, top, back[0]); if (x % 11 === 3) P.ellips(x, top - 1, 3, 3, back[2]); }
+    wrap3((o) => { const x = 64 + o, top = Math.round(70 - (34 + Math.sin(64 * T * 2) * 8 + Math.sin(64 * T * 5 + 1) * 4)); P.rect(x - 1, top - 12, 3, 12, back[0]); P.linje(x - 6, top - 18, x + 6, top - 6, VIT[1]); P.linje(x + 6, top - 18, x - 6, top - 6, VIT[1]); P.px(x, top - 12, back[2]); });   // väderkvarn
+    for (let x = 0; x < MW; x++) { const top = Math.round(70 - (18 + Math.sin(x * T * 3 + 2) * 6 + Math.sin(x * T * 7) * 2)); P.rect(x, top, 1, 70 - top, front[1]); P.rect(x, top, 1, 2, front[0]); if ((x + top) % 23 === 0) P.rect(x, top + 6, 1, 70 - top - 6, front[2]); }
+    for (let i = 0; i < 6; i++) { const y = 56 + i * 3; P.rect(0, y, MW, 1, front[i % 2 ? 2 : 1], 0.5); }
+    wrap3((o) => { const x = 206 + o, top = Math.round(70 - (18 + Math.sin(206 * T * 3 + 2) * 6 + Math.sin(206 * T * 7) * 2)) - 4; P.rect(x, top, 9, 6, VIT[1]); P.rect(x + 6, top, 3, 6, VIT[2]); P.rect(x - 1, top - 1, 11, 1, ROD[2]); P.rect(x, top - 2, 9, 1, ROD[1]); P.rect(x + 2, top - 3, 5, 1, ROD[1]); P.px(x + 3, top + 2, GUL[1]); P.rect(x + 6, top - 5, 1, 2, STEN[2]); });   // gård
+  }, false);
+}
+function mMid() {
+  return A.spr('m0mid', MW, 96, (P) => {
+    const L = [0xbce070, 0x9ccc54, 0x7cb444, 0x5e9a3a, 0x467e32], base = 92, r = ARK.rng(41);
+    for (const [x, k] of [[26, 0], [104, 1], [186, 2], [256, 1]]) wrap3((o) => {
+      const tx = x + o, th = 24 + k * 3;
+      stav(P, tx - 3, base - th, 7, th, TRA.slice(1)); P.linje(tx + 2, base - th + 6, tx + 8, base - th - 2, TRA[3]);
+      for (const [dx, dy, rx, ry] of [[-13, -th - 8, 11, 9], [13, -th - 8, 11, 9], [0, -th - 14, 17, 13], [-5, -th - 26, 12, 9], [7, -th - 28, 9, 7]]) boll(P, tx + dx, base + dy, rx, ry, L);
+      for (let i = 0; i < 14; i++) { const lx = tx - 16 + Math.floor(r() * 32), ly = base - th - 34 + Math.floor(r() * 28); if (P.get(lx, ly) < 0) continue; const up = r() < 0.5; P.px(lx, ly, up ? L[0] : L[4]); P.px(lx + 1, ly + (up ? 1 : -1), up ? L[1] : L[3]); }
+      if (k === 1) for (const [ax, ay] of [[-8, -th - 10], [6, -th - 16], [10, -th - 6]]) { P.px(tx + ax, base + ay, ROD[1]); P.px(tx + ax + 1, base + ay, ROD[2]); P.px(tx + ax, base + ay - 1, ROD[0]); }   // äpplen
+    });
+    for (let x = 136; x < 168; x += 10) { stav(P, x, base - 15, 3, 15, TRA); P.px(x + 1, base - 16, TRA[1]); }   // gärdesgård
+    for (const y of [base - 12, base - 7]) { P.rect(134, y, 36, 2, TRA[1]); P.rect(134, y + 1, 36, 1, TRA[3]); }
+    for (let x = 0; x < MW; x += 12) { const ry = 5 + ((x * 7) % 3); wrap3((o) => boll(P, x + o, base - ry + 2, 8 + ((x * 3) % 3), ry, L.slice(1))); }   // buskar
+    for (let i = 0; i < 26; i++) { const x = Math.floor(r() * MW), y = base - 2 - Math.floor(r() * 8); if (P.get(x, y) < 0) continue; const col = [VIT[0], GUL[1], 0xf4a0c0, ROD[0]][i % 4]; P.px(x, y, col); P.px(x + 1, y, col); P.px(x, y - 1, col); }
+    P.rect(0, base - 1, MW, 96 - base + 1, GRAS[2]);   // markens översta rader, så att konturen inte ritar en linje längs foten
+    P.kontur();
+    for (let x = 0; x < MW; x += 3) P.linje(x, base + 2, x + ((x * 5) % 3) - 1, base - 3 - ((x * 7) % 4), L[(x % 2) + 2]);   // högt gräs
+  }, false);
+}
+function mGround(gh) {
+  return A.spr('m0gnd:' + gh, MW, gh, (P) => {
+    const r = ARK.rng(gh * 7 + 3), G0 = GRAS;
+    P.rect(0, 0, MW, gh, G0[1]);
+    for (let i = 0; i < 18; i++) { const x = Math.floor(r() * MW), y = 6 + Math.floor(r() * (gh - 6)), k = 0.4 + y / gh, rx = Math.round((12 + r() * 20) * k), ry = Math.max(2, Math.round((2 + r() * 3) * k)); wrap3((o) => P.ellips(x + o, y, rx, ry, i % 3 ? 0x7cb846 : 0x94ca54)); }
+    P.rect(0, 0, MW, 4, G0[2]); P.rect(0, 4, MW, 1, 0x76b044);
+    for (const [x, yf, rx] of [[150, 0.05, 14]]) wrap3((o) => {   // en nött fläck längst bak, där ingen står
+      const y = Math.round(yf * gh), ry = Math.max(3, Math.round(rx * 0.3 * (0.5 + yf)));
+      P.ellips(x + o, y, rx, ry, JORD[2]); P.ellips(x + o - 1, y - 1, rx - 2, ry - 1, JORD[1]); for (let i = 0; i < 4; i++) P.px(x + o - rx + 5 + i * 5, y - ry + 1, JORD[0]);
+      for (let i = 0; i < 6; i++) { const px = x + o - rx + 4 + Math.floor(r() * (rx * 2 - 8)), py = y - ry + 2 + Math.floor(r() * (ry * 2 - 3)); P.px(px, py, i % 2 ? STEN[1] : JORD[3]); P.px(px, py - 1, i % 2 ? STEN[0] : JORD[2]); }
+    });
+    for (let i = 0; i < 170; i++) {   // tuvor, större längre fram
+      const x = Math.floor(r() * MW), y = 5 + Math.floor(r() * (gh - 5)), hgt = 2 + Math.round(y / gh * 3), lite = i % 3 !== 0;
+      wrap3((o) => { P.linje(x + o, y, x + o - 1, y - hgt, lite ? G0[0] : G0[3]); P.linje(x + o + 1, y, x + o + 2, y - hgt + 1, lite ? G0[2] : G0[4]); if (hgt > 3) P.linje(x + o + 2, y, x + o + 4, y - hgt + 2, G0[2]); });
+    }
+    for (let i = 0; i < 46; i++) {   // blommor
+      const x = Math.floor(r() * MW), y = 6 + Math.floor(r() * (gh - 6)), col = [VIT[0], GUL[1], 0xf4a0c0, 0xb8d0ff][i % 4], big = y > gh * 0.45;
+      wrap3((o) => { P.px(x + o, y + 1, G0[3]); if (big) { P.px(x + o - 1, y, col); P.px(x + o + 1, y, col); P.px(x + o, y - 1, col); P.px(x + o, y + 1, col); P.px(x + o, y, GUL[col === GUL[1] ? 3 : 1]); P.px(x + o, y + 2, G0[3]); } else P.px(x + o, y, col); });
+    }
+    for (const [x, yf] of [[18, 0.5], [236, 0.28], [150, 0.4], [96, 0.78]]) wrap3((o) => { const y = Math.round(yf * gh); P.ellips(x + o + 1, y + 2, 4, 1, G0[4]); boll(P, x + o, y, 4, 3, STEN.slice(0, 4)); });
+  }, false);
+}
+function drawMeadow(c, x0, y0, w, h) {
+  const gy = SC.gy, sk = LAND[0].sky, b1 = Math.round(gy * 0.45), b2 = Math.round(gy * 0.78);
+  rect(c, x0, y0, w, b1, hex(sk[0])); rect(c, x0, y0 + b1, w, b2 - b1, hex(sk[1])); rect(c, x0, y0 + b2, w, gy - b2 + 2, hex(sk[2]));
+  const lay = (im, y, drift = 0) => { const off = ((Math.floor(drift) % im.width) + im.width) % im.width; for (let x = -off; x < w; x += im.width) c.drawImage(im, Math.round(x0 + x), Math.round(y)); };
+  lay(mClouds(), y0 + 2, G.t * 3); lay(mFar(), y0 + gy - 66, 20); lay(mGround(h - gy), y0 + gy); lay(mMid(), y0 + gy + 4 - 92, 40);
+}
+function drawLand(c, x0, y0, w, reg, h = SH) {
+  if (reg === 0) return drawMeadow(c, x0, y0, w, h);
+  const oy = SC.gy - 92;   // de andra områdena: den gamla bilden, med marken där fältet börjar
+  rect(c, x0, y0, w, Math.max(0, oy) + 2, hex(LAND[reg].sky[0])); rect(c, x0, y0 + oy + SH - 2, w, h - oy - SH + 2, hex(LAND[reg].ground[1]));
+  y0 += oy;
   c.drawImage(sky(reg), 0, 0, 32, SH, x0, y0, w, SH);
   const lay = (im, y, drift = 0) => { const off = ((Math.floor(drift) % im.width) + im.width) % im.width; for (let x = -off; x < w; x += im.width) c.drawImage(im, Math.round(x0 + x), y0 + y); };
   lay(clouds(reg), 2, G.t * 3); lay(farLayer(reg), 0, 20); lay(midLayer(reg), 0, 40); lay(groundLayer(reg), 92);
 }
 
 // ======================================================================= LÄGET PÅ SKÄRMEN
-// fötternas läge (andel av bredden, y i scenen)
-const H_FEET = [[0.62, 128], [0.79, 140], [0.68, 166], [0.90, 166]];
-const M_FEET = [[0.32, 130], [0.14, 118], [0.17, 156], [0.36, 166]];
-const BOSS_FEET = [[0.25, 150], [0.44, 120], [0.45, 164]];
+// Scenen fyller hela höjden: SC.h = scenens höjd, SC.gy = där marken börjar. Fötterna står på ett djup t i marken
+// (0 = längst bak, 1 = längst fram), så att den extra höjden på stora telefoner blir mark och inte tom himmel.
+const SC = { h: SH, gy: 74 };
+const H_FEET = [[0.62, 0.30], [0.80, 0.52], [0.68, 0.94], [0.90, 0.88]];
+const M_FEET = [[0.34, 0.50], [0.13, 0.14], [0.16, 0.95], [0.43, 0.98]];
+const BOSS_FEET = [[0.25, 0.76], [0.50, 0.12], [0.50, 1.0]];
+const depthY = (t) => Math.round(SC.gy + 16 + t * (SC.h - 10 - SC.gy - 16));
 function feet(B, u, w) {
-  if (u.side === 'h') { const [fx, fy] = H_FEET[u.slot] || H_FEET[0]; return [Math.round(fx * w), fy]; }
+  if (u.side === 'h') { const [fx, t] = H_FEET[u.slot] || H_FEET[0]; return [Math.round(fx * w), depthY(t)]; }
   const boss = B.units.some((x) => x.side === 'm' && x.boss);
-  const [fx, fy] = (boss ? BOSS_FEET : M_FEET)[u.slot] || M_FEET[0];
-  return [Math.round(fx * w), fy];
+  const [fx, t] = (boss ? BOSS_FEET : M_FEET)[u.slot] || M_FEET[0];
+  return [Math.round(fx * w), depthY(t)];
 }
 // mitten på figuren (för effekter och siffror)
 function centre(B, u, w) {
@@ -361,7 +438,11 @@ export function drawBattle(c, dt) {
     rect(c, bx - 1, y - 1, 22, 22, hi ? PAL.gul1 : PAL.kontur);
     rect(c, bx, y, 20, 20, u.side === 'h' ? PAL.kri3 : PAL.rod3);
     if (u.side === 'h') portrait(c, u, bx, y + 1);
-    else { const im = monSpr(u.type, 0), s = monSize(u.type); c.beginPath(); c.rect(bx, y, 20, 20); c.clip(); c.drawImage(im, Math.round(bx + 10 - s.w / 2), Math.round(y + 1 - Math.max(0, (s.h - 22) * 0.15))); }
+    else {   // de stora monstren visar ansiktet (MON.face), de små hela figuren
+      const im = monSpr(u.type, 0), s = monSize(u.type), fc = MON[u.type]?.face; c.beginPath(); c.rect(bx, y, 20, 20); c.clip();
+      if (fc) c.drawImage(im, Math.round(bx + 10 - fc[0] - 2), Math.round(y + 10 - fc[1] - 2));
+      else c.drawImage(im, Math.round(bx + 10 - s.w / 2), Math.round(y + 1 - Math.max(0, (s.h - 22) * 0.15)));
+    }
     c.restore();
   };
   c.save(); c.beginPath(); c.rect(x + lw - 1, y - 1, w - lw - 2, 22); c.clip();
@@ -372,12 +453,10 @@ export function drawBattle(c, dt) {
   // ---------- scenen ----------
   const nH = B.units.filter((u) => u.side === 'h').length;
   const extra = Math.max(0, Math.min(80, (V.H - V.bot - 78) - (y + SH + 6 + nH * 26)));
-  const up = Math.round(extra * 0.4), top0 = y, sy = y + up, sh = Vs.shake > 0 ? Math.round(Math.sin(G.t * 70) * 2) : 0;
+  const top0 = y, sy = y, sh = Vs.shake > 0 ? Math.round(Math.sin(G.t * 70) * 2) : 0;
+  SC.h = SH + extra; SC.gy = Math.round(SC.h * 0.42);
   c.save(); c.beginPath(); c.rect(x, top0, w, SH + extra); c.clip();
-  const hx = (n) => '#' + n.toString(16).padStart(6, '0');
-  rect(c, x, top0, w, up + 2, hx(LAND[B.q.r].sky[0]));
-  rect(c, x, sy + SH - 2, w, extra - up + 2, hx(LAND[B.q.r].ground[1]));
-  drawLand(c, x + sh, sy, w, B.q.r);
+  drawLand(c, x + sh, sy, w, B.q.r, SC.h);
   if (Vs.lim) rect(c, x, top0, w, SH + extra, `rgba(26,16,34,${(0.55 * limEnv(Vs.lim.t)).toFixed(2)})`);   // scenen mörknar, figurerna lyser
   // allt sorteras efter fötterna så att de främre ritas över de bakre
   const list = B.units.filter((u) => { const vu = Vs.u[u.id]; return vu && !(u.side === 'm' && vu.ko && (vu.koT = (vu.koT || 0) + dt) > 0.6); }).map((u) => ({ u, f: feet(B, u, w) })).sort((a, b) => a.f[1] - b.f[1]);
@@ -407,7 +486,7 @@ export function drawBattle(c, dt) {
       fx -= Math.round((vu.enter || 0) ** 2 * 90);   // går in från vänster
       const s = monSize(u.type), fly = monFly(u.type) ? 12 + Math.round(Math.sin(G.t * 4 + u.slot) * 2) : 0;
       const lunge = vu.lunge ? Math.round(Math.sin(Math.min(1, (vu.lt || 0) / 0.45) * Math.PI) * 12) : 0;
-      shadow(c, fx, fy, Math.max(5, s.w / 3), u.boss ? 3 : 1);
+      shadow(c, fx, fy, Math.max(5, s.w / 3), Math.max(1, Math.round(s.w / 16)));
       const im = monSpr(u.type, Math.floor(G.t * (vu.enter > 0 ? 9 : 2.5) + u.slot) % 2);
       c.save();
       let a = vu.a ?? 1;
@@ -420,7 +499,7 @@ export function drawBattle(c, dt) {
       c.drawImage(im, mx, my);
       c.restore();
       if (!vu.ko) {
-        const bw = Math.max(14, Math.min(40, s.w - 4)), bx = Math.round(fx - bw / 2), by = my - 5;
+        const bw = Math.max(14, Math.min(u.boss ? 60 : 40, s.w - 4)), bx = Math.round(fx - bw / 2), by = my - 5;
         rect(c, bx - 1, by, bw + 2, 4, PAL.kontur); rect(c, bx, by + 1, Math.round(bw * Math.max(0, vu.hp) / u.mhp), 2, vu.hp / u.mhp > 0.35 ? PAL.rod1 : PAL.glod1);
         buffPips(c, u, bx, by - 6);
         if (u.id === B.cur && !B.over) rect(c, fx - 1, by - 10, 3, 3, PAL.rod1);
