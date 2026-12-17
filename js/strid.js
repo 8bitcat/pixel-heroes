@@ -340,13 +340,28 @@ export function drawBattle(c, dt) {
   const nxt = L(['Next', 'Tur']), lw = Math.min(64, Math.max(34, textW(nxt) + 10));   // etiketten får plats på alla språk
   const ord = B.over ? [] : order(B, Math.floor((w - lw - 6) / 22));
   text(c, nxt, x + 6, y + 5, { color: PAL.sten1 });
-  ord.forEach((id, i) => {
-    const u = unit(B, id), bx = x + lw + i * 22;
-    rect(c, bx - 1, y - 1, 22, 22, i === 0 ? PAL.gul1 : PAL.kontur);
+  // raden glider ett steg åt vänster när turen går vidare, och den som föll tonas bort (rapporten a5)
+  const O = Vs.ord || (Vs.ord = { list: ord, off: 0, gone: [] });
+  if (O.list.join() !== ord.join()) {
+    const n = Math.min(O.list.length, ord.length);
+    if (n > 1 && O.list.slice(1, n).join() === ord.slice(0, n - 1).join()) { O.off = 22; O.gone.push({ id: O.list[0], i: 0, t: 0, slide: true }); }
+    else O.list.forEach((id, i) => { if (!ord.includes(id) && unit(B, id)) O.gone.push({ id, i, t: 0 }); });
+    O.list = ord;
+  }
+  O.off = Math.max(0, O.off - dt * 22 / 0.22);
+  O.gone = O.gone.filter((g) => (g.t += dt) < 0.3);
+  const cell = (u, bx, hi, a = 1) => {
+    c.save(); c.globalAlpha = a;
+    rect(c, bx - 1, y - 1, 22, 22, hi ? PAL.gul1 : PAL.kontur);
     rect(c, bx, y, 20, 20, u.side === 'h' ? PAL.kri3 : PAL.rod3);
     if (u.side === 'h') portrait(c, u, bx, y + 1);
-    else { const im = monSpr(u.type, 0), s = monSize(u.type); c.save(); c.beginPath(); c.rect(bx, y, 20, 20); c.clip(); c.drawImage(im, Math.round(bx + 10 - s.w / 2), Math.round(y + 1 - Math.max(0, (s.h - 22) * 0.15))); c.restore(); }
-  });
+    else { const im = monSpr(u.type, 0), s = monSize(u.type); c.beginPath(); c.rect(bx, y, 20, 20); c.clip(); c.drawImage(im, Math.round(bx + 10 - s.w / 2), Math.round(y + 1 - Math.max(0, (s.h - 22) * 0.15))); }
+    c.restore();
+  };
+  c.save(); c.beginPath(); c.rect(x + lw - 1, y - 1, w - lw - 2, 22); c.clip();
+  ord.forEach((id, i) => cell(unit(B, id), x + lw + i * 22 + Math.round(O.off), i === 0 && O.off < 4));
+  for (const g of O.gone) { const u = unit(B, g.id); if (u) cell(u, x + lw + g.i * 22 - (g.slide ? Math.round(22 - O.off) : 0), g.slide, Math.max(0, 1 - g.t / 0.3)); }
+  c.restore();
   y += 26;
   // ---------- scenen ----------
   const nH = B.units.filter((u) => u.side === 'h').length;
