@@ -57,7 +57,7 @@ M.quest = (c) => {
     c.restore();
     const m = MONSTERS[f];
     text(c, fit(L(m.n), cellW - 2), cx, y + 47, { align: 'c', color: PAL.pap0 });
-    hit(r.x + 4 + i * cellW, y + 14, cellW, 44, () => G.show('foe', { type: f, lv: recLevel(q) + (BOSS.includes(f) ? 1 : 0) }), { quiet: false });
+    hit(r.x + 4 + i * cellW, y + 14, cellW, 44, () => G.swap('foe', { type: f, lv: recLevel(q) + (BOSS.includes(f) ? 1 : 0) }), { quiet: false });
   });
   y += 64;
   const weak = [...new Set(foes.flatMap((f) => MONSTERS[f].weak))];
@@ -100,7 +100,7 @@ M.quest = (c) => {
     if (st === 'out' || st === 'fight') A.icon(c, 'clock', cx + 14, cy + 12);
     hit(cx, cy, cw - 3, 43, () => {
       if (st === 'out' || st === 'fight') { say1(L(['{0} is on the way home.', '{0} är på väg hem.'], h.name), 'bad'); return; }
-      if (st === 'hurt') { G.show('hero', { id: h.id }); return; }
+      if (st === 'hurt') { G.swap('hero', { id: h.id }); return; }
       if (d.ids.length + (d.guest ? 1 : 0) >= 3) { say1(L(['A party has three heroes at most.', 'En grupp har högst tre hjältar.']), 'bad'); return; }
       d.ids.push(h.id); play('equip', 0.5);
     });
@@ -120,7 +120,7 @@ M.quest = (c) => {
   button(c, r.x, by, bw, 22, L(['Best party', 'Bästa gruppen']), () => autoParty(d), { kind: 'pap' });
   G.rects.best = { x: r.x, y: by, w: bw, h: 22 };
   const can = d.ids.length || d.guest, full = freeTables() <= 0;
-  button(c, r.x + bw + 6, by, bw, 22, L(['Fight!', 'Till strid!']), () => doSend(d), { kind: 'go', icon: 'sword', disabled: !can || full, onDisabled: () => (full ? G.show('busy') : say1(L(['Pick at least one hero.', 'Välj minst en hjälte.']), 'bad')) });
+  button(c, r.x + bw + 6, by, bw, 22, L(['Fight!', 'Till strid!']), () => doSend(d), { kind: 'go', icon: 'sword', disabled: !can || full, onDisabled: () => (full ? G.swap('busy') : say1(L(['Pick at least one hero.', 'Välj minst en hjälte.']), 'bad')) });
   G.rects.send = { x: r.x + bw + 6, y: by, w: bw, h: 22 };
 };
 // bästa gruppen: helst en som tål stryk, en som helar och den starkaste av resten
@@ -264,7 +264,7 @@ M.hero = (c) => {
     A.icon(c, A.SLOT_ICON[s2], r.x + 3, yy + 3, it ? {} : { alpha: 0.3 });
     text(c, it ? fit(L(it.n), r.w - 90) : (s2 === 't' ? L(SLOTS[s2]) : L(SLOTS[s2]) + ': ' + allowedFam(h, s2)), r.x + 22, yy + 7, { color: it ? PAL.ink : PAL.pap4 });
     if (it) text(c, `+${it.p}`, r.x + r.w - 52, yy + 7, { color: PAL.kri3 });
-    button(c, r.x + r.w - 42, yy + 2, 38, 17, cnt ? L(['Pick', 'Välj']) : it ? L(['Off', 'Av']) : '–', () => { if (cnt) G.show('items', { id: h.id, s: s2 }); else if (it) { unequip(h, s2); play('equip'); } }, { kind: cnt ? 'gold' : 'pap', disabled: !cnt && !it, dot: cnt > 0 && !it });
+    button(c, r.x + r.w - 42, yy + 2, 38, 17, cnt ? L(['Pick', 'Välj']) : it ? L(['Off', 'Av']) : '–', () => { if (cnt) G.swap('items', { id: h.id, s: s2 }); else if (it) { unequip(h, s2); play('equip'); } }, { kind: cnt ? 'gold' : 'pap', disabled: !cnt && !it, dot: cnt > 0 && !it });
   });
   y += 78;
   const hst = heroState(h);
@@ -466,7 +466,7 @@ M.more = (c) => {
     [soundOn() ? L(['Sounds: on', 'Ljud: på']) : L(['Sounds: off', 'Ljud: av']), 'sound', () => setSfx(!soundOn())],
     [ambOn() ? L(['Ambience: on', 'Miljöljud: på']) : L(['Ambience: off', 'Miljöljud: av']), 'lantern', () => setAmb(!ambOn())],
     [notisOn() ? L(['Notifications: on', 'Notiser: på']) : L(['Notifications: off', 'Notiser: av']), 'bell', () => setNotis(!notisOn())],
-    [`${L(['Language', 'Språk'])}: ${langName(LANG)}`, 'globe', () => G.show('lang')],
+    [`${L(['Language', 'Språk'])}: ${langName(LANG)}`, 'globe', () => G.swap('lang')],
     [L(['How to play', 'Så spelar du']), 'book', () => { G.guideStep = 0; G.close(); G.show('guide'); }],
     [L(['Achievements', 'Prestationer']), 'medal', () => { G.close(); G.show('ach'); }],
     [L(['More games from 8bitcat', 'Fler spel från 8bitcat']), 'star', () => { G.close(); G.show('flerspel'); }],
