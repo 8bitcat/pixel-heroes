@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#2b2f4e}canvas{image-rendering:pixelated}</style></head><body>
+<canvas id="c"></canvas>
+<script src="../js/kit.js"></script>
+<script type="module">
+import { MON, monSpr } from '../js/monster.js';
+import { drawHeroAt } from '../js/hjaltar.js';
+const S = 3, c = document.getElementById('c'), keys = Object.keys(MON);
+const W = 6 * 140, H = Math.ceil(keys.length / 6) * 78 + 20;
+c.width = W; c.height = H; c.style.width = W * S + 'px'; c.style.height = H * S + 'px';
+const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#7a9a62'; g.fillRect(0, 0, W, H);
+keys.forEach((k, i) => { const x = (i % 6) * 140 + 6, y = Math.floor(i / 6) * 78 + 70;
+  for (let f = 0; f < 2; f++) { const im = monSpr(k, f); g.fillStyle = 'rgba(30,26,20,.26)'; g.fillRect(x + f * 64 + 2, y - 2, im.width - 4, 3); g.drawImage(im, x + f * 64, y - im.height + 2); }
+  g.fillStyle = '#fff8ec'; g.font = '8px monospace'; g.fillText(k, x, y + 6); });
+drawHeroAt(g, { cls: 'guardian', skin: 0, hair: 1, gear: { w: 'w0a', a: '', t: '' } }, W - 20, H - 8, { pose: 0 });
+window.klar = true;
+</script></body></html>

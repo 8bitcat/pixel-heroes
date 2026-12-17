@@ -1,0 +1,370 @@
+// Stridsmotorn: turbaserad strid med synlig turordning (den snabbaste agerar oftast). Ren logik, inget ritas här.
+// Hela striden ligger i ett vanligt objekt (S.battle) så att appen kan stängas mitt i och fortsätta där den var.
+// Varje handling ger en lista händelser (B.ev) som stridsskärmen spelar upp: slag, siffror, buffar, KO, nästa våg.
+import { CLASSES, SKILLS, LIMITS, MONSTERS, FOES, BOSS, ITEM } from './data.js';
+
+// ---------- slump med sparat läge (samma strid om den laddas om) ----------
+function rnd(B) { let s = (B.rs = (B.rs + 0x6D2B79F5) | 0); let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+const pickR = (B, a) => a[Math.floor(rnd(B) * a.length) % a.length];
+
+// ---------- hjältens värden: klass + nivå + utrustning ----------
+export function heroStats(h) {
+  const C = CLASSES[h.cls] || CLASSES.guardian, l = (h.lvl || 1) - 1;
+  const s = {}; for (const k of ['hp', 'mp', 'atk', 'mag', 'def', 'spd']) s[k] = C.st[k] + C.gr[k] * l;
+  s.chg = 1; s.crit = h.cls === 'rogue' ? 0.16 : h.cls === 'ranger' ? 0.1 : 0.06;
+  const g = h.gear || {};
+  const w = ITEM[g.w], a = ITEM[g.a], t = ITEM[g.t];
+  if (w) { if (w.f === 'staff') { s.mag += w.p; s.atk += w.p / 3; } else s.atk += w.p; }
+  if (a) { const p = a.p; if (a.f === 'heavy') { s.def += p * 0.8; s.hp += p * 3; } else if (a.f === 'light') { s.def += p * 0.5; s.hp += p * 2; s.spd += p * 0.1; } else { s.def += p * 0.35; s.mp += p; s.mag += p * 0.3; s.hp += p * 2; } }
+  if (t) { s.hp += t.p * 2; s.spd += t.p * 0.15; s.chg += t.p / 50; }
+  for (const k of ['hp', 'mp', 'atk', 'mag', 'def']) s[k] = Math.round(s[k]);
+  s.spd = Math.round(s.spd * 10) / 10;
+  return s;
+}
+export const heroSkills = (h) => (CLASSES[h.cls]?.sk || []).filter(([, lv]) => (h.lvl || 1) >= lv).map(([id]) => id);
+export const nextSkill = (h) => (CLASSES[h.cls]?.sk || []).find(([, lv]) => (h.lvl || 1) < lv) || null;
+
+// ---------- monstren ----------
+export const recLevel = (q) => Math.max(1, Math.round(q.r * 5 + q.d * 1.2));
+export function monStats(type, lv) {
+  const m = MONSTERS[type], st = m.st;
+  const T = globalThis.__MT || [12, 4.2, 14, 4.8, 2, 0.9];
+  return { hp: Math.round((T[0] + lv * T[1]) * st.hp), mp: 0, atk: Math.round((T[2] + lv * T[3]) * st.atk), mag: Math.round((T[2] + lv * T[3]) * st.mag), def: Math.round((T[4] + lv * T[5]) * st.def), spd: Math.round((6 + lv * 0.25) * st.spd * 10) / 10 };
+}
+// vilka vågor ett uppdrag har (samma varje gång för samma lapp)
+export function plan(q) {
+  const pool = (FOES[q.kind] || FOES.slime)[q.r].split(' ');
+  let seed = 0; for (const ch of String(q.id)) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
+  const B = { rs: seed ^ 0x2f1 };
+  const nW = q.d <= 1 ? 1 : q.d <= 3 ? 2 : 3;
+  const boss = q.d >= 4 || (q.chain && q.chain.p === 2);
+  const waves = [];
+  for (let w = 0; w < nW; w++) {
+    const last = w === nW - 1;
+    if (last && boss) { const extra = q.d >= 5 ? 2 : 1; const list = [BOSS[q.r]]; for (let i = 0; i < extra; i++) list.push(pickR(B, pool)); waves.push(list); continue; }
+    const n = Math.min(4, 2 + (q.d >= 3 ? 1 : 0) + (rnd(B) < 0.15 * q.d ? 1 : 0) + (q.d <= 1 && w === 0 && q.r === 0 && rnd(B) < 0.5 ? -1 : 0));
+    const list = []; for (let i = 0; i < Math.max(1, n); i++) list.push(pickR(B, pool));
+    waves.push(list);
+  }
+  return waves;
+}
+// alla olika monster i uppdraget (för lappen)
+export const foesOf = (q) => [...new Set(plan(q).flat())];
+
+// hur farligt uppdraget ser ut för en grupp: 0 Lätt, 1 Jämnt, 2 Svårt, 3 Livsfarligt
+export function threat(q, heroes) {
+  if (!heroes.length) return 3;
+  const rec = recLevel(q);
+  const lv = heroes.reduce((a, h) => a + (h.lvl || 1) + gearLv(h), 0) / heroes.length;
+  const n = heroes.length, f = (lv / rec) * (0.55 + 0.15 * n);
+  return f >= 1.25 ? 0 : f >= 0.95 ? 1 : f >= 0.7 ? 2 : 3;
+}
+const gearLv = (h) => ['w', 'a', 't'].reduce((a, s) => a + (h.gear?.[s] ? ITEM[h.gear[s]].p : 0), 0) / 12;
+
+// ---------- en ny strid ----------
+// heroes: hjältarna som går (objekt ur S.heroes), guest: vänns hjälte {klass, niva, namn, kod} eller null
+export function newBattle(q, heroes, guest, potions = 0, seed) {
+  const B = { v: 1, q, rs: seed ?? Math.floor(Math.random() * 2 ** 31), waves: plan(q), wave: 0, units: [], pot: potions, potUsed: 0, loot: 0, stolen: 0, round: 0, turns: 0, over: '', ev: [], cur: '' };
+  heroes.forEach((h, i) => B.units.push(heroUnit(h, i)));
+  if (guest && B.units.length < 4) { const g = { id: 'g', name: guest.namn, cls: guest.klass, lvl: guest.niva || 1, gear: guest.gear || {}, skin: guest.skin ?? 2, hair: guest.hair ?? 3 }; B.units.push(heroUnit(g, B.units.length, true)); }
+  spawn(B);
+  B.units.forEach((u) => { u.t = 100 / u.spd * (0.6 + rnd(B) * 0.5); });
+  nextTurn(B);
+  return B;
+}
+function heroUnit(h, slot, guest) {
+  const s = heroStats(h);
+  return { id: guest ? 'g' : 'h' + h.id, hid: guest ? 0 : h.id, side: 'h', slot, name: h.name, cls: h.cls, lvl: h.lvl, gear: { ...(h.gear || {}) }, skin: h.skin, hair: h.hair,
+    hp: s.hp, mhp: s.hp, mp: s.mp, mmp: s.mp, atk: s.atk, mag: s.mag, def: s.def, spd: s.spd, crit: s.crit, chg: s.chg, lim: 0, sk: heroSkills(h), b: {}, ko: false, t: 0, dmg: 0, guest: !!guest };
+}
+function spawn(B) {
+  B.units = B.units.filter((u) => u.side === 'h');
+  const rec = recLevel(B.q), list = B.waves[B.wave];
+  list.forEach((type, i) => {
+    const m = MONSTERS[type], boss = BOSS.includes(type), lv = rec + (boss ? 1 : 0) + (B.wave > 0 && !boss ? 0 : 0);
+    const s = monStats(type, lv); if (boss) { s.spd = Math.round(s.spd * 1.3 * 10) / 10; s.hp = Math.round(s.hp * (globalThis.__BH || 0.6)); }
+    B.units.push({ id: 'm' + B.wave + i, side: 'm', slot: i, type, name: m.n, lvl: lv, boss, hp: s.hp, mhp: s.hp, mp: 0, mmp: 0, atk: s.atk, mag: s.mag, def: s.def, spd: s.spd, crit: 0.05, b: {}, ko: false, t: 0, weak: m.weak, res: m.res });
+  });
+  const tNow = Math.min(...B.units.filter((u) => u.side === 'h').map((u) => u.t || 0));
+  B.units.filter((u) => u.side === 'm').forEach((u) => { u.t = (tNow || 0) + 100 / u.spd * (0.5 + rnd(B) * 0.6); });
+}
+
+// ---------- hjälpare ----------
+export const unit = (B, id) => B.units.find((u) => u.id === id);
+export const heroesOf = (B) => B.units.filter((u) => u.side === 'h');
+export const foesOf2 = (B) => B.units.filter((u) => u.side === 'm');
+const alive = (B, side) => B.units.filter((u) => u.side === side && !u.ko);
+export const current = (B) => unit(B, B.cur);
+const effSpd = (u) => u.spd * (u.b.haste ? 1.5 : 1) * (u.b.slow ? 0.6 : 1);
+function nextTurn(B) {
+  const live = B.units.filter((u) => !u.ko);
+  if (!live.length) return;
+  live.sort((a, b) => a.t - b.t || (a.side === 'h' ? -1 : 1));
+  B.cur = live[0].id;
+}
+// kommande turer (för turordningsraden)
+export function order(B, n = 8) {
+  const live = B.units.filter((u) => !u.ko).map((u) => ({ id: u.id, t: u.t, d: 100 / effSpd(u), side: u.side }));
+  const out = [];
+  for (let i = 0; i < n && live.length; i++) { live.sort((a, b) => a.t - b.t || (a.side === 'h' ? -1 : 1)); out.push(live[0].id); live[0].t += live[0].d; }
+  return out;
+}
+
+// ---------- skada och läkning ----------
+function hurt(B, src, tgt, p, kind, el, opt = {}) {
+  if (tgt.ko) return 0;
+  const A = (kind === 'mag' ? src.mag : src.atk) * (src.b.brave ? 1.5 : 1);
+  let D = tgt.def * (tgt.b.weak ? 0.6 : 1); if (kind === 'mag') D *= 0.7;
+  let dmg = p * A * A / (A + D) * 0.95 * (0.9 + rnd(B) * 0.2);
+  const crit = kind !== 'mag' && rnd(B) < (src.crit || 0.05) + (opt.crit || 0);
+  if (crit) dmg *= 1.6;
+  let weak = false, res = false;
+  if (el && tgt.weak?.includes(el)) { dmg *= 1.6; weak = true; }
+  if (el && tgt.res?.includes(el)) { dmg *= 0.5; res = true; }
+  if (tgt.b.protect) dmg *= 0.65;
+  if (tgt.b.guard) dmg *= 0.5;
+  if (tgt.b.taunt) dmg *= 0.8;
+  dmg = Math.max(1, Math.round(dmg));
+  tgt.hp = Math.max(0, tgt.hp - dmg);
+  B.ev.push({ e: 'dmg', u: tgt.id, src: src.id, n: dmg, crit, weak, res, el: el || '' });
+  if (tgt.b.sleep) { delete tgt.b.sleep; }
+  if (src.side === 'h') { src.dmg += dmg; charge(src, 4 + (crit ? 3 : 0) + (weak ? 3 : 0)); }
+  if (tgt.side === 'h') charge(tgt, dmg / tgt.mhp * 90);
+  if (tgt.hp <= 0) down(B, tgt);
+  return dmg;
+}
+function charge(u, n) { if (u.side !== 'h' || u.ko) return; u.lim = Math.min(100, u.lim + n * (u.chg || 1)); }
+function down(B, u) {
+  u.ko = true; u.hp = 0; u.b = {};
+  B.ev.push({ e: 'ko', u: u.id });
+  if (u.side === 'h') alive(B, 'h').forEach((x) => charge(x, 18));
+}
+function heal(B, u, n) {
+  if (u.ko) return 0;
+  const v = Math.max(1, Math.round(Math.min(u.mhp - u.hp, n)));
+  u.hp += v; B.ev.push({ e: 'heal', u: u.id, n: v });
+  return v;
+}
+function revive(B, u, frac) {
+  if (!u.ko) return;
+  u.ko = false; u.hp = Math.max(1, Math.round(u.mhp * frac)); u.t = Math.max(u.t, Math.min(...B.units.filter((x) => !x.ko && x !== u).map((x) => x.t)) + 20);
+  B.ev.push({ e: 'revive', u: u.id, n: u.hp });
+}
+function buff(B, u, b, turns) {
+  if (u.ko) return;
+  u.b[b] = Math.max(u.b[b] || 0, turns);
+  if (b === 'slow') delete u.b.haste;
+  if (b === 'haste') delete u.b.slow;
+  B.ev.push({ e: 'buff', u: u.id, b });
+}
+
+// ---------- hjältens handling ----------
+// cmd: { k: 'attack'|'skill'|'defend'|'item'|'limit', id?: skill-id, tgt?: unit-id }
+export function targetsFor(B, src, t) {
+  if (t === 'foe' || t === 'foes' || t === 'rand') return alive(B, src.side === 'h' ? 'm' : 'h');
+  if (t === 'ally' || t === 'allies') return alive(B, src.side);
+  if (t === 'dead') return B.units.filter((u) => u.side === src.side && u.ko);
+  if (t === 'any') return B.units.filter((u) => u.side === src.side);   // dryck: levande eller fallen
+  return [src];
+}
+export function canUse(B, u, cmd) {
+  if (B.over || u.id !== B.cur || u.side !== 'h') return false;
+  if (cmd.k === 'skill') { const s = SKILLS[cmd.id]; return !!s && u.sk.includes(cmd.id) && u.mp >= s.mp && targetsFor(B, u, s.t).length > 0; }
+  if (cmd.k === 'limit') return u.lim >= 100;
+  if (cmd.k === 'item') return B.pot - B.potUsed > 0;
+  return true;
+}
+export function heroAct(B, cmd) {
+  const u = current(B); B.ev = [];
+  if (!u || !canUse(B, u, cmd)) return B.ev;
+  if (cmd.k === 'attack') {
+    const tg = pickTarget(B, u, 'foe', cmd.tgt);
+    B.ev.push({ e: 'act', u: u.id, k: 'attack', tgt: tg?.id });
+    if (tg) hurt(B, u, tg, 1, 'phys', '');
+  } else if (cmd.k === 'defend') {
+    B.ev.push({ e: 'act', u: u.id, k: 'defend' });
+    buff(B, u, 'guard', 1); charge(u, 8);
+    const mp = Math.min(u.mmp - u.mp, Math.max(1, Math.round(u.mmp * 0.1))); if (mp > 0) { u.mp += mp; B.ev.push({ e: 'mp', u: u.id, n: mp }); }
+  } else if (cmd.k === 'item') {
+    const tg = cmd.tgt ? unit(B, cmd.tgt) : u;
+    B.potUsed++;
+    B.ev.push({ e: 'act', u: u.id, k: 'item', tgt: tg.id });
+    if (tg.ko) revive(B, tg, 0.35); else heal(B, tg, tg.mhp * 0.5);
+  } else if (cmd.k === 'skill') {
+    const s = SKILLS[cmd.id]; u.mp -= s.mp;
+    B.ev.push({ e: 'act', u: u.id, k: 'skill', id: cmd.id, tgt: cmd.tgt || '' });
+    useSkill(B, u, s, cmd.tgt);
+  } else if (cmd.k === 'limit') {
+    const L = LIMITS[CLASSES[u.cls].lim]; u.lim = 0;
+    B.ev.push({ e: 'act', u: u.id, k: 'limit', id: CLASSES[u.cls].lim, tgt: cmd.tgt || '' });
+    useSkill(B, u, L, cmd.tgt, true);
+  }
+  endTurn(B, u);
+  return B.ev;
+}
+function pickTarget(B, u, t, want) {
+  const list = targetsFor(B, u, t);
+  return list.find((x) => x.id === want) || list.slice().sort((a, b) => a.hp - b.hp)[0];
+}
+function useSkill(B, u, s, want, isLimit) {
+  const foes = alive(B, u.side === 'h' ? 'm' : 'h'), friends = alive(B, u.side);
+  const kind = s.k;
+  if (kind === 'phys' || kind === 'mag') {
+    const hits = s.hits || 1;
+    if (s.t === 'foes') { for (const f of foes) { hurt(B, u, f, s.p, kind, s.el, s); after(B, u, f, s); } }
+    else if (s.t === 'rand') { for (let i = 0; i < hits; i++) { const l = alive(B, 'm'); if (!l.length) break; hurt(B, u, pickR(B, l), s.p, kind, s.el, s); } }
+    else { const tg = pickTarget(B, u, 'foe', want); for (let i = 0; i < hits && tg && !tg.ko; i++) hurt(B, u, tg, s.p, kind, s.el, s); if (tg) after(B, u, tg, s); }
+    if (s.recoil) { const r = Math.max(1, Math.round(u.mhp * s.recoil)); u.hp = Math.max(1, u.hp - r); B.ev.push({ e: 'dmg', u: u.id, src: u.id, n: r, recoil: true }); }
+    if (s.steal) { const g = 3 + (u.lvl || 1) * 2; B.loot += g; B.ev.push({ e: 'steal', u: u.id, n: g }); }
+    if (s.buff) for (const f of friends) buff(B, f, s.buff, s.turns);
+  } else if (kind === 'heal') {
+    const list = s.t === 'allies' ? B.units.filter((x) => x.side === u.side && (!x.ko || s.revive)) : [pickTarget(B, u, 'ally', want)];
+    for (const f of list) { if (!f) continue; if (f.ko && s.revive) revive(B, f, 0.5); else heal(B, f, u.mag * s.p * (0.95 + rnd(B) * 0.1)); }
+    if (s.buff) for (const f of alive(B, u.side)) buff(B, f, s.buff, s.turns);
+    if (s.buffs) for (const f of alive(B, u.side)) for (const b of s.buffs) buff(B, f, b, s.turns);
+  } else if (kind === 'revive') {
+    const tg = B.units.find((x) => x.id === want && x.ko) || B.units.find((x) => x.side === u.side && x.ko);
+    if (tg) revive(B, tg, s.p);
+  } else if (kind === 'buff') {
+    const list = s.t === 'allies' ? friends : s.t === 'self' ? [u] : [pickTarget(B, u, 'ally', want)];
+    for (const f of list) if (f) buff(B, f, s.buff, s.turns);
+  } else if (kind === 'debuff') {
+    const list = s.t === 'foes' ? foes : [pickTarget(B, u, 'foe', want)];
+    for (const f of list) { if (!f) continue; if (s.chance && (rnd(B) > s.chance * (f.boss ? 0.4 : 1))) { B.ev.push({ e: 'miss', u: f.id }); continue; } buff(B, f, s.debuff, s.turns); }
+  }
+  if (isLimit) B.ev.push({ e: 'limitdone', u: u.id });
+}
+function after(B, u, f, s) {
+  if (f.ko) return;
+  if (s.stun && rnd(B) < s.stun * (f.boss ? 0.35 : 1)) buff(B, f, 'stun', 1);
+  if (s.slow) buff(B, f, 'slow', 3);
+  if (s.poison) buff(B, f, 'poison', 4);
+}
+
+// ---------- turens slut: buffar räknas ner, gift och läkning, nästa i tur ----------
+function endTurn(B, u) {
+  B.turns++;
+  if (!u.ko) {
+    if (u.b.poison) { const n = Math.max(1, Math.round(u.mhp * 0.07)); u.hp = Math.max(u.side === 'h' ? 1 : 0, u.hp - n); B.ev.push({ e: 'tick', u: u.id, n, b: 'poison' }); if (u.hp <= 0) down(B, u); }
+    if (!u.ko && u.b.regen) { const n = Math.round(u.mhp * 0.08); if (u.hp < u.mhp) { u.hp = Math.min(u.mhp, u.hp + n); B.ev.push({ e: 'tick', u: u.id, n, b: 'regen' }); } }
+    for (const k of Object.keys(u.b)) { if (k === 'guard') continue; if (--u.b[k] <= 0) { delete u.b[k]; B.ev.push({ e: 'unbuff', u: u.id, b: k }); } }
+  }
+  u.t += 100 / effSpd(u);
+  check(B);
+  if (!B.over) { nextTurn(B); startTurn(B); }
+}
+// i början av sin tur: vakten släpper, sovande/bedövade hoppar över
+function startTurn(B) {
+  for (let guard = 0; guard < 20 && !B.over; guard++) {
+    const u = current(B); if (!u) return;
+    if (u.b.guard) delete u.b.guard;
+    if (u.b.stun || u.b.sleep) {
+      B.ev.push({ e: 'skip', u: u.id, b: u.b.stun ? 'stun' : 'sleep' });
+      if (u.b.stun) delete u.b.stun; else if (--u.b.sleep <= 0) delete u.b.sleep;
+      u.t += 100 / effSpd(u); nextTurn(B); continue;
+    }
+    return;
+  }
+}
+function check(B) {
+  if (!alive(B, 'h').length) { B.over = 'lose'; B.ev.push({ e: 'lose' }); return; }
+  if (!alive(B, 'm').length) {
+    if (B.wave < B.waves.length - 1) { B.wave++; spawn(B); B.ev.push({ e: 'wave', n: B.wave + 1, boss: B.units.some((u) => u.side === 'm' && u.boss) }); }
+    else { B.over = 'win'; B.ev.push({ e: 'win' }); }
+  }
+}
+export function flee(B) { B.ev = [{ e: 'flee' }]; B.over = 'fled'; return B.ev; }
+
+// ---------- monstrets handling ----------
+const SPECIAL = {
+  charge: { t: 'foe', k: 'phys', p: 1.45 }, steal: { t: 'foe', k: 'phys', p: 0.8, steal: true }, sting: { t: 'foe', k: 'phys', p: 0.9, poison: true },
+  roots: { t: 'foes', k: 'phys', p: 0.7, slow: 0.5 }, tongue: { t: 'foe', k: 'phys', p: 1.1, stun: 0.3 }, flame: { t: 'foe', k: 'mag', p: 1.35, el: 'fire' },
+  spores: { t: 'foes', k: 'debuff', debuff: 'sleep', turns: 1, chance: 0.3 }, chill: { t: 'foe', k: 'mag', p: 1.15, el: 'ice', slow: 1 },
+  venom: { t: 'foes', k: 'mag', p: 0.65, poison: 0.6 }, dive: { t: 'foe', k: 'phys', p: 1.5 }, zap: { t: 'foe', k: 'mag', p: 1.2, el: 'bolt', stun: 0.2 },
+  ink: { t: 'foes', k: 'mag', p: 0.6, weak: 0.6 }, breath: { t: 'foes', k: 'mag', p: 0.95, el: 'fire' }, beam: { t: 'foes', k: 'mag', p: 1.0, el: 'holy' },
+};
+function monTarget(B) {
+  const hs = alive(B, 'h'), tank = hs.find((h) => h.b.taunt);
+  if (tank && rnd(B) < 0.75) return tank;
+  // lite oftare mot den som står först och de som slår hårt
+  const w = hs.map((h) => 1 + (h.slot === 0 ? 0.4 : 0) + h.dmg / Math.max(1, B.turns * 20));
+  let r = rnd(B) * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < hs.length; i++) { r -= w[i]; if (r <= 0) return hs[i]; }
+  return hs[hs.length - 1];
+}
+export function monsterAct(B) {
+  const u = current(B); B.ev = [];
+  if (!u || u.side !== 'm' || B.over) return B.ev;
+  const m = MONSTERS[u.type], sp = m.act && SPECIAL[m.act];
+  const useSp = sp && rnd(B) < (u.boss ? 0.42 : 0.28);
+  if (useSp) {
+    B.ev.push({ e: 'act', u: u.id, k: 'special', id: m.act });
+    const list = sp.t === 'foes' ? alive(B, 'h') : [monTarget(B)];
+    for (const h of list) {
+      if (sp.k === 'debuff') { if (rnd(B) < sp.chance) buff(B, h, sp.debuff, sp.turns); else B.ev.push({ e: 'miss', u: h.id }); continue; }
+      hurt(B, u, h, sp.p, sp.k, sp.el || '');
+      if (h.ko) continue;
+      if (sp.poison && rnd(B) < (sp.poison === true ? 1 : sp.poison)) buff(B, h, 'poison', 3);
+      if (sp.slow && rnd(B) < sp.slow) buff(B, h, 'slow', 2);
+      if (sp.stun && rnd(B) < sp.stun) buff(B, h, 'stun', 1);
+      if (sp.weak && rnd(B) < sp.weak) buff(B, h, 'weak', 2);
+    }
+    if (sp.steal) { const g = 2 + u.lvl; B.stolen += g; B.ev.push({ e: 'steal', u: u.id, n: -g }); }
+  } else {
+    const h = monTarget(B);
+    B.ev.push({ e: 'act', u: u.id, k: 'attack', tgt: h.id });
+    hurt(B, u, h, 1, m.magic ? 'mag' : 'phys', '');
+  }
+  endTurn(B, u);
+  return B.ev;
+}
+
+// ---------- automatiskt val (knappen Auto, och provet) ----------
+export function autoCmd(B) {
+  const u = current(B); if (!u || u.side !== 'h') return null;
+  const foes = alive(B, 'm'), hs = alive(B, 'h'), dead = B.units.filter((x) => x.side === 'h' && x.ko);
+  const can = (id) => u.sk.includes(id) && u.mp >= SKILLS[id].mp;
+  const low = hs.filter((h) => h.hp / h.mhp < 0.45).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp);
+  const weakest = foes.slice().sort((a, b) => a.hp - b.hp)[0];
+  const boss = foes.find((f) => f.boss);
+  if (u.lim >= 100) {
+    const L = LIMITS[CLASSES[u.cls].lim];
+    if (L.k !== 'heal' || low.length || dead.length || hs.some((h) => h.hp / h.mhp < 0.7)) return { k: 'limit', tgt: (boss || weakest)?.id };
+  }
+  if (u.cls === 'cleric') {
+    if (dead.length && can('rekindle')) return { k: 'skill', id: 'rekindle', tgt: dead[0].id };
+    if (hs.filter((h) => h.hp / h.mhp < 0.6).length >= 2 && can('glow')) return { k: 'skill', id: 'glow' };
+    if (low.length && can('mend')) return { k: 'skill', id: 'mend', tgt: low[0].id };
+    if (boss && can('ward')) { const t = hs.find((h) => !h.b.protect && h.slot === 0); if (t) return { k: 'skill', id: 'ward', tgt: t.id }; }
+  }
+  const healer = hs.some((h) => h.cls === 'cleric' && h.mp >= 4) ;
+  if (!healer && (B.pot - B.potUsed) > 0) { const t = low.find((h) => h.hp / h.mhp < 0.3) || (dead.length && dead[0]); if (t) return { k: 'item', tgt: t.id }; }
+  if (u.cls === 'mage') {
+    if (foes.length >= 3 && can('chain')) return { k: 'skill', id: 'chain' };
+    for (const id of ['frost', 'ember']) { if (!can(id)) continue; const el = SKILLS[id].el, f = foes.filter((x) => x.weak.includes(el)).sort((a, b) => a.hp - b.hp)[0]; if (f) return { k: 'skill', id, tgt: f.id }; }
+    const ok = foes.find((x) => !x.res.includes('fire')); if (can('ember') && ok) return { k: 'skill', id: 'ember', tgt: (boss && !boss.res.includes('fire') ? boss : ok).id };
+    if (can('frost')) return { k: 'skill', id: 'frost', tgt: (boss || weakest).id };
+  }
+  if (u.cls === 'guardian') {
+    if (can('taunt') && !u.b.taunt && hs.length > 1) return { k: 'skill', id: 'taunt' };
+    if (can('wall') && !hs.some((h) => h.b.protect) && (boss || foes.length >= 3)) return { k: 'skill', id: 'wall' };
+    if (can('bash') && boss && !boss.b.stun) return { k: 'skill', id: 'bash', tgt: boss.id };
+  }
+  if (u.cls === 'rogue') { if (can('venom') && boss && !boss.b.poison) return { k: 'skill', id: 'venom', tgt: boss.id }; if (can('twin')) return { k: 'skill', id: 'twin', tgt: weakest.id }; }
+  if (u.cls === 'ranger') { if (foes.length >= 3 && can('volley')) return { k: 'skill', id: 'volley' }; if (can('mark') && boss && !boss.b.weak) return { k: 'skill', id: 'mark', tgt: boss.id }; if (can('aim')) return { k: 'skill', id: 'aim', tgt: (boss || weakest).id }; }
+  if (u.cls === 'berserker') { if (can('roar') && !u.b.brave) return { k: 'skill', id: 'roar' }; if (foes.length >= 2 && can('cleave')) return { k: 'skill', id: 'cleave' }; if (can('reckless') && u.hp / u.mhp > 0.5) return { k: 'skill', id: 'reckless', tgt: (boss || weakest).id }; }
+  if (u.cls === 'bard') {
+    if (can('verse') && hs.filter((h) => h.hp / h.mhp < 0.7).length >= 2 && !hs.some((h) => h.b.regen)) return { k: 'skill', id: 'verse' };
+    if (can('quick') && !hs.some((h) => h.b.haste)) return { k: 'skill', id: 'quick' };
+    if (can('hymn') && !hs.some((h) => h.b.brave)) return { k: 'skill', id: 'hymn' };
+    if (can('lull') && foes.length >= 3 && !foes.some((f) => f.b.sleep)) return { k: 'skill', id: 'lull' };
+  }
+  if (u.mp < u.mmp * 0.15 && u.mmp > 12 && (u.cls === 'mage' || u.cls === 'cleric') && !low.length) return { k: 'defend' };
+  return { k: 'attack', tgt: (boss && foes.length === 1 ? boss : weakest).id };
+}
+// spelar klart striden automatiskt (provet och "Auto")
+export function autoStep(B) {
+  if (B.over) return B.ev = [];
+  const u = current(B);
+  return u.side === 'm' ? monsterAct(B) : heroAct(B, autoCmd(B));
+}
