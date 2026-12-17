@@ -33,11 +33,15 @@ Du driver ett litet hjältegille i gränsstaden Lanternfall. Bybor, sjöfolk och
 ## Vad som kostar pengar (USD, USA som basland)
 | Köp | Pris | Innehåll | Visas |
 |---|---|---|---|
-| Hemvägsrulle (förbrukas) | $0.99 | Alla grupper på hemväg är hemma direkt | När en grupp har mer än 10 minuter kvar |
-| Startpaket (G2) | $1.99 | En skälm, ett extra bord för alltid, 500 guld och 3 drycker | En gång efter första vinsten mot ett svårt uppdrag, från session 3, i 72 timmar |
-| Tredje fanan | $4.99 | Ytterligare en grupp kan vara ute samtidigt, för alltid (Populärast) | När alla bord är upptagna och tavlan har lappar |
-| Sotödets karta | $9.99 | Öppnar Sotödemarken och bärsärken direkt | På kartan vid det låsta området |
-| Hjältekronan | $19.99 | Alla områden och klasser, dubbelt guld och en guldfana i salen (Bäst värde) | Överst i butiken som jämförelse |
+| Hemvägsrulle / Homeward Scroll (förbrukas) | $0.99 | Alla grupper på hemväg är hemma direkt | När en grupp har mer än 10 minuter kvar |
+| Startpaket / Starter Pack | $1.99 | En skälm, ett extra bord för alltid, 500 guld och 3 drycker | En gång efter första vinsten mot ett svårt uppdrag, från session 3, i 72 timmar |
+| Tredje fanan / Third Banner | $4.99 | Ytterligare en grupp kan vara ute samtidigt, för alltid (Populärast) | När alla bord är upptagna och tavlan har lappar |
+| Askvidderna / Cinder Wastes Map | $9.99 | Öppnar Askvidderna och bärsärken direkt | På kartan vid det låsta området |
+| Himlaruinerna / Skyreach Map | $4.99 | Öppnar Himlaruinerna (kartans sida 2) och himlabarden Lio | På kartans sida 2 och på det låsta området |
+| Lyktpaketet / Lantern Pack | $1.99 | Fanan Stjärnnatten, en snöuggla vid brasan och 300 guld | I salens utsmyckning (Lyktfesten) |
+| Hjältekronan / Hero’s Crown | $19.99 | Alla områden och klasser, dubbelt guld och en guldfana i salen (Bäst värde) | Överst i butiken som jämförelse |
+
+Game Center i 1.0: 16 utmärkelser och två topplistor (Flawless Victories, Quests Won).
 
 Inga annonser och inga slumpdragningar. Allt kan låsas upp genom att spela, och köpen ger tid och platser.
 
