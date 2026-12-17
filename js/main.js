@@ -11,7 +11,7 @@ import {
 import { CLASSES, BARKS, ACHS, DAILY, FROST, QUESTS } from './data.js';
 import { checkAch } from './mal.js';
 import { gcStart, gcCheck } from './gamecenter.js';
-import { drawScreen, productName } from './screens.js';
+import { drawScreen, drawCoins, productName } from './screens.js';
 import * as ST from './state.js';
 import { drawModal, drawTips, tipStep } from './modals.js';
 import './strid.js';
@@ -203,6 +203,7 @@ function frame(t) {
   drawScreen(ctx, G.modal ? 0 : dt);
   if (G.modal) drawModal(ctx);
   drawTips(ctx);
+  drawCoins(ctx, dt);
   drawToast(ctx);
   end();
   requestAnimationFrame(frame);

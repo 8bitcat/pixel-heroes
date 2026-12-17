@@ -46,6 +46,22 @@ export function diffStars(q) {
   const best = S.heroes.slice().sort((a, b) => b.lvl - a.lvl).slice(0, 3);
   return Math.min(5, 1 + threat(q, best) + (q.d >= 4 || (q.chain && q.chain.p === 2) ? 1 : 0));
 }
+// mynten flyger från belöningsrutan till guldet uppe i hörnet när rutan stängs (rapporten a6)
+export function drawCoins(c, dt) {
+  if (G.goldHold && G.modal !== 'result') {
+    G.goldHold = false;
+    const f = G.coinFrom, to = G.goldAt;
+    if (f && to && G.screen !== 'battle') { G.fly = Array.from({ length: 6 }, (_, i) => ({ x0: f.x - 8 + (i % 3) * 6, y0: f.y - 8, x1: to.x, y1: to.y, t: -i * 0.06 })); G.goldWait = 0.55; }
+  }
+  if (!G.fly?.length) return;
+  for (const m of G.fly) {
+    m.t += dt; if (m.t < 0) continue;
+    const k = Math.min(1, m.t / 0.5), e = k * k * (3 - 2 * k);
+    A.icon(c, 'coin', Math.round(m.x0 + (m.x1 - m.x0) * e), Math.round(m.y0 + (m.y1 - m.y0) * e - Math.sin(k * Math.PI) * 28));
+    if (k >= 1 && !m.done) { m.done = 1; play('coins', 0.25, 1 + Math.random() * 0.2); }
+  }
+  G.fly = G.fly.filter((m) => m.t < 0.5);
+}
 export function heroFrame(c, h, x, y, o = {}) {   // porträtt i en liten ram
   rect(c, x, y, 20, 20, o.dim ? PAL.sten3 : PAL.tra4); rect(c, x + 1, y + 1, 18, 18, o.dim ? PAL.sten2 : PAL.pap2);
   if (h) { if (o.dim) { c.save(); c.globalAlpha = 0.55; } A.portrait(c, h, x + 1, y + 1); if (o.dim) c.restore(); }
@@ -63,9 +79,17 @@ export function drawTop(c) {
   hit(x, y - 3, mx + 40 - x, 22, () => G.go('map'));
   const gx = V.cx + V.cw / 2 - 6;
   A.icon(c, 'coin', gx, y);
-  text(c, fmtN(S.gold), gx + 18, y + 2, { color: PAL.gul0, shadow: PAL.tra4 });
+  // guldet räknas upp när mynten från belöningen har landat, och hoppar en bildpunkt medan det räknas (rapporten a6)
+  const dg = Math.min(0.1, Math.max(0, G.t - (G.goldT ?? G.t))); G.goldT = G.t;
+  if (G.goldShow == null || G.goldShow > S.gold) G.goldShow = S.gold;
+  G.goldWait = Math.max(0, (G.goldWait || 0) - dg);
+  if (!G.goldHold && G.goldWait <= 0 && G.goldShow < S.gold) { G.goldShow = Math.min(S.gold, G.goldShow + Math.max(1, (S.gold - G.goldShow) * dg * 5)); G.goldBump = 0.12; }
+  G.goldBump = Math.max(0, (G.goldBump || 0) - dg);
+  const gtxt = fmtN(Math.floor(G.goldShow));
+  text(c, gtxt, gx + 18, y + 2 - (G.goldBump > 0 ? 1 : 0), { color: PAL.gul0, shadow: PAL.tra4 });
+  G.goldAt = { x: gx, y };
   hit(gx, y - 3, 60, 22, () => G.go('shop'));
-  if (goldKey()) A.icon(c, 'crown', gx + 22 + textW(fmtN(S.gold)), y);
+  if (goldKey()) A.icon(c, 'crown', gx + 22 + textW(gtxt), y);
   iconButton(c, V.cx + V.cw - 24, V.top + 3, 'gear', () => G.show('more'), { size: 21 });
 }
 // ---------- flikraden ----------

@@ -229,6 +229,7 @@ M.result = (c) => {
     text(c, lab, tx + tw / 2, y + 16, { align: 'c', color: PAL.tra3 });
   });
   if (k > 0 && k < 1 && Math.floor(G.t * 12) % 2 === 0) play('blip', 0.12, 1.2 + k * 0.6);
+  if (e.gold > 0) { G.goldHold = true; G.coinFrom = { x: r.x + tw / 2, y: y + 6 }; }   // guldet uppe räknas upp först när mynten flugit dit
   y += 32;
   if (e.item) { const it = ITEM[e.item]; panel(c, r.x, y - 4, r.w, 16, 'teal'); A.icon(c, A.SLOT_ICON[it.s], r.x + 2, y - 4); text(c, fit(L(['New: {0} +{1}', 'Ny: {0} +{1}'], L(it.n), it.p), r.w - 24), r.x + 20, y, { color: PAL.ink }); y += 18; }
   if (e.trophy) { blit(c, A.trophySpr(e.trophy), r.x + 2, y - 2); text(c, L(['A new trophy for the shelf!', 'En ny trofé till hyllan!']), r.x + 18, y + 1, { color: PAL.glod2 }); y += 16; }
