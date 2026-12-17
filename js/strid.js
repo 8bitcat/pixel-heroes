@@ -10,6 +10,7 @@ import * as A from './art.js';
 import { drawHeroAt, portrait, bust } from './stridshjalte.js';
 import { monSpr, monSize, MON } from './monster.js';
 import { drawMeadow } from './angsmark.js';
+import { drawMarsh } from './myr.js';
 import { SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS } from './data.js';
 import { S, persist, bumpDaily, finishBattle } from './state.js';
 import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor, flee } from './battle.js';
@@ -110,10 +111,11 @@ function clouds(reg) {
     for (const [x, y, w] of [[14, 14, 26], [92, 26, 34], [160, 10, 20]]) { P.ellips(x + w / 2, y, w / 2, 5, col[1]); P.ellips(x + w / 2 - 3, y - 2, w / 3, 4, col[0]); P.rect(x, y + 3, w, 2, col[1]); }
   }, false);
 }
-// Ängsmarken har en egen målad bakgrund (angsmark.js)
+// Målade bakgrunder: Ängsmarken (angsmark.js), Dystermyren (myr.js)
+const MALAD = [drawMeadow, drawMarsh];
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 function drawLand(c, x0, y0, w, reg, h = SH) {
-  if (reg === 0) return drawMeadow(c, x0, y0, w, h, SC.gy, G.t);
+  if (MALAD[reg]) return MALAD[reg](c, x0, y0, w, h, SC.gy, G.t);
   const oy = SC.gy - 92;   // de andra områdena: den gamla bilden, med marken där fältet börjar
   rect(c, x0, y0, w, Math.max(0, oy) + 2, hex(LAND[reg].sky[0])); rect(c, x0, y0 + oy + SH - 2, w, h - oy - SH + 2, hex(LAND[reg].ground[1]));
   y0 += oy;
