@@ -26,7 +26,8 @@ export function hero(h, step = 0, blink = false) {
   if (!c) { const im = HJ.hero(h, step, blink); c = Object.assign(document.createElement('canvas'), { width: HERO_W, height: HERO_H }); c.getContext('2d').drawImage(im, 6, 4, HERO_W, HERO_H, 0, 0, HERO_W, HERO_H); cache.set(key, c); }
   return c;
 }
-export const portrait = HJ.portrait;
+import { portrait as stridPortrait } from './stridshjalte.js';
+export const portrait = stridPortrait;   // samma ansikten som i striden
 export const mini = HJ.mini;
 
 // ======================================================================= IKONER (16×16, ritas 1:1)
