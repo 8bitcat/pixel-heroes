@@ -77,6 +77,10 @@ const ICON = {
   eye(P) { P.ellips(8, 8, 6, 4, VIT[0]); P.rect(2, 8, 13, 1, VIT[1]); P.ellips(8, 8, 3, 3, KRI[2]); P.ellips(8, 8, 1, 1, K); P.px(7, 6, VIT[0]); P.rect(3, 4, 10, 1, TRA[3]); P.px(2, 5, TRA[3]); P.px(13, 5, TRA[3]); },
   star2(P) { ICON.star(P); },
   // klassikoner
+  flask(P) { P.rect(7, 2, 2, 4, VIT[1]); P.rect(6, 1, 4, 1, TRA[2]); P.ellips(8, 10, 4, 4, VIT[1]); P.ellips(8, 11, 3, 3, GRAS[1]); P.rect(5, 10, 6, 1, GRAS[0]); P.px(6, 8, VIT[0]); P.px(9, 12, GRAS[0]); P.px(11, 3, GRAS[1]); P.px(12, 1, GRAS[0]); },
+  harpoon(P) { P.linje(3, 13, 11, 5, TRA[2]); P.linje(10, 5, 13, 2, STEN[0]); P.linje(9, 3, 11, 5, STEN[1]); P.linje(11, 5, 13, 7, STEN[1]); P.px(13, 2, VIT[0]); P.linje(3, 13, 2, 10, TRA[3]); P.px(3, 9, TRA[3]); },
+  dagger(P) { P.linje(3, 13, 5, 11, TRA[3]); P.linje(4, 9, 7, 12, GUL[2]); P.linje(6, 10, 12, 4, STEN[0]); P.linje(7, 10, 12, 5, STEN[2]); P.px(13, 3, VIT[0]); P.rect(10, 10, 3, 3, ROD[1]); P.px(13, 13, ROD[1]); },
+  crossbow(P) { P.linje(3, 13, 12, 4, TRA[2]); P.linje(6, 3, 13, 10, STEN[1]); P.px(5, 3, STEN[0]); P.px(13, 11, STEN[0]); P.linje(6, 4, 4, 11, VIT[1]); P.linje(12, 10, 5, 12, VIT[1]); P.px(13, 3, STEN[0]); P.rect(8, 8, 2, 2, GUL[2]); },
   helm(P) { P.rect(3, 3, 10, 9, STEN[1]); P.rect(4, 2, 8, 1, STEN[1]); P.rect(3, 8, 10, 1, K); P.rect(4, 3, 3, 4, STEN[0]); P.rect(12, 4, 1, 8, STEN[2]); P.rect(7, 0, 2, 3, ROD[1]); P.rect(3, 12, 10, 1, STEN[2]); },
   hat(P) { P.rect(1, 11, 14, 2, LILA[2]); P.rect(4, 7, 8, 4, LILA[2]); P.rect(5, 4, 5, 3, LILA[2]); P.rect(7, 2, 3, 2, LILA[2]); P.rect(9, 1, 3, 1, LILA[2]); P.rect(5, 7, 2, 3, LILA[1]); P.rect(8, 8, 2, 2, GUL[1]); P.rect(4, 10, 8, 1, ROD[1]); },
   hood(P) { P.rect(3, 3, 10, 11, GRAS[3]); P.rect(4, 2, 8, 1, GRAS[3]); P.rect(12, 1, 2, 2, GRAS[3]); P.rect(5, 6, 6, 6, C.hud[0][1]); P.rect(5, 6, 6, 1, GRAS[4]); P.px(6, 8, K); P.px(9, 8, K); P.rect(4, 3, 2, 3, GRAS[2]); },
@@ -96,7 +100,7 @@ const ICON = {
   tasks(P) { P.rect(3, 2, 10, 12, PAP[1]); P.rect(3, 2, 10, 1, PAP[0]); P.rect(12, 3, 1, 11, PAP[3]); for (let i = 0; i < 3; i++) { P.rect(5, 4 + i * 3, 2, 2, i < 2 ? GRAS[2] : PAP[3]); P.rect(8, 5 + i * 3, 4, 1, PAP[4]); } P.rect(2, 1, 12, 2, TRA[2]); P.rect(2, 13, 12, 2, TRA[2]); },
   news(P) { P.rect(2, 3, 12, 10, ROD[1]); P.rect(2, 3, 12, 1, ROD[0]); P.rect(2, 12, 12, 1, ROD[2]); for (const [x, y] of [[4, 6], [8, 6], [11, 6]]) P.rect(x, y, 2, 4, VIT[0]); P.rect(6, 6, 1, 4, VIT[0]); P.px(5, 7, VIT[0]); P.rect(9, 9, 2, 1, VIT[0]); },
 };
-export const CLS_ICON = { guardian: 'helm', mage: 'hat', cleric: 'lantern', rogue: 'hood', ranger: 'bow', berserker: 'axe', bard: 'harp' };
+export const CLS_ICON = { guardian: 'helm', mage: 'hat', cleric: 'lantern', rogue: 'hood', ranger: 'bow', berserker: 'axe', bard: 'harp', alchemist: 'flask', harpooner: 'harpoon', shadow: 'dagger', tinker: 'crossbow' };
 export const SLOT_ICON = { w: 'sword', a: 'armor', t: 'charm' };
 export function icon(c, name, x, y, o = {}) {
   const f = ICON[name];

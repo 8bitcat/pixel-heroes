@@ -481,12 +481,13 @@ M.flee = (c) => {
 
 // ---------- ett område på kartan ----------
 M.region = (c) => {
-  const i = G.mdata.r, reg = REGIONS[i], open = regionOpen(i), cls = CLS_ORDER.find((k) => CLASSES[k].reg === i);
+  const i = G.mdata.r, reg = REGIONS[i], open = regionOpen(i), cs = CLS_ORDER.filter((k) => CLASSES[k].reg === i), cls = cs[0];
   const r = modal(c, 214, 210, regName(i), close);
   const done = S.log.filter((e) => e.r === i && e.res !== 'fail').length;
   if (open) para(c, L(['Open. {0} quests done here. New notes from {1} appear on the quest board.', 'Öppet. {0} uppdrag klara här. Nya lappar från {1} kommer upp på tavlan.'], done, regName(i)), r.x, r.y + 4, r.w, { color: PAL.ink, align: 'c' });
   else para(c, L(['Opens when the guild has {0} reputation (now {1}).', 'Öppnas när gillet har {0} i rykte (nu {1}).'], reg.rep, S.rep), r.x, r.y + 4, r.w, { color: PAL.ink, align: 'c' });
-  if (cls) { blit(c, A.hero({ cls, skin: 2, hair: 3 }, 0, false), r.x + r.w / 2 - 11, r.y + 27); text(c, L(['New class: {0}', 'Ny klass: {0}'], clsName(cls)), r.x + r.w / 2, r.y + 72, { align: 'c', color: PAL.kri3 }); }
+  if (cs.length > 1 && i > 0) { blit(c, A.hero({ cls: cs[0], skin: 2, hair: 3 }, 0, false), r.x + r.w / 2 - 27, r.y + 27); blit(c, A.hero({ cls: cs[1], skin: 0, hair: 1 }, 0, false), r.x + r.w / 2 + 5, r.y + 27); text(c, L(['New classes: {0} and {1}', 'Nya klasser: {0} och {1}'], clsName(cs[0]), clsName(cs[1])), r.x + r.w / 2, r.y + 72, { align: 'c', color: PAL.kri3 }); }
+  else if (cls) { blit(c, A.hero({ cls, skin: 2, hair: 3 }, 0, false), r.x + r.w / 2 - 11, r.y + 27); text(c, L(['New class: {0}', 'Ny klass: {0}'], clsName(cls)), r.x + r.w / 2, r.y + 72, { align: 'c', color: PAL.kri3 }); }
   if (!open && i === 3) button(c, r.x + 10, r.y + r.h - 26, r.w - 20, 22, `${productName('askkarta')}  ${priceText('askkarta')}`, async () => { G.st8('erbjudande_visat'); const res = await doBuy('askkarta'); if (res === 'ok') G.close(); }, { kind: 'go', icon: 'map' });
   else if (!open && i === FROST && hasProduct('frostkarta')) button(c, r.x + 10, r.y + r.h - 26, r.w - 20, 22, `${productName('frostkarta')}  ${priceText('frostkarta')}`, async () => { G.st8('erbjudande_visat'); const res = await doBuy('frostkarta'); if (res === 'ok') G.close(); }, { kind: 'go', icon: 'snow' });
   else button(c, r.x + 30, r.y + r.h - 24, r.w - 60, 22, 'OK', close, { kind: 'pap' });
