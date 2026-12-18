@@ -699,6 +699,24 @@ export function markIcon(c, x, y, t) {
   disc(c, x, y, 5, T[5]); disc(c, x, y, 4, T[3]); disc(c, x, y, 3, VIT); disc(c, x, y, 1, T[3]); R(c, x, y, 1, 1, T[1]);
   R(c, x - 1, y + 6, 3, 2, T[5]); R(c, x, y + 6, 1, 3, T[3]);
 }
+// ---------- buffarna som små ikoner (rapporten a107): en mörk bricka i buffens färg med ett tecken på 5×5 ----------
+const BUFF_GLYPH = {
+  protect: ['#####', '#####', '#####', '.###.', '..#..'], guard: ['#####', '#...#', '#...#', '.#.#.', '..#..'],
+  brave: ['....#', '...#.', '#.#..', '.#...', '#.#..'], haste: ['#.#..', '.#.#.', '..#.#', '.#.#.', '#.#..'],
+  regen: ['..#..', '..#..', '#####', '..#..', '..#..'], taunt: ['.###.', '.###.', '..#..', '.....', '..#..'],
+  weak: ['..#..', '..#..', '#####', '.###.', '..#..'], slow: ['#####', '.###.', '..#..', '.###.', '#####'],
+  sleep: ['#####', '...#.', '..#..', '.#...', '#####'], poison: ['..#..', '.###.', '#####', '#####', '.###.'],
+  stun: ['..#..', '.###.', '#####', '.###.', '#.#.#'], shadow: ['.###.', '##...', '#....', '##...', '.###.'],
+};
+export const BUFF_W = 8;   // en ikon är 7 bred, plus 1 i mellanrum
+export function buffIcon(c, b, x, y) {
+  const g = BUFF_GLYPH[b]; if (!g) return false;
+  const T = TON[BUFF_TON[b]] || TON.steel; x = Math.round(x); y = Math.round(y);
+  R(c, x + 1, y, 5, 7, OUT); R(c, x, y + 1, 7, 5, OUT);
+  R(c, x + 1, y + 1, 5, 5, T[4]); R(c, x + 1, y + 1, 5, 1, T[3]); R(c, x + 1, y + 1, 1, 5, T[3]);   // ljuset uppifrån vänster
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (g[j][i] === '#') R(c, x + 1 + i, y + 1 + j, 1, 1, j < 2 ? T[0] : T[1]);
+  return true;
+}
 function zed(c, x, y, big, T) {
   x = Math.round(x); y = Math.round(y); const s = big > 1 ? 5 : 3;
   R(c, x - 1, y - 1, s + 2, s + 2, T[5]);

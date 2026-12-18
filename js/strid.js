@@ -8,7 +8,7 @@ import { G } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
 import { drawHeroAt, portrait, bust, tinted } from './stridshjalte.js';
-import { drawFx, auraBack, auraFront, cutIn, powerRing, markIcon, TON, BUFF_TON } from './stridfx.js';
+import { drawFx, auraBack, auraFront, cutIn, powerRing, markIcon, buffIcon, BUFF_W, TON, BUFF_TON } from './stridfx.js';
 import { monSpr, monSize, MON } from './monster.js';
 import { drawMeadow } from './angsmark.js';
 import { drawMarsh } from './myr.js';
@@ -879,7 +879,7 @@ function playEvents(B, evs, w, snap = B.units) {
     } else if (e.e === 'buff') {
       at(tt, () => {
         const tg = U(e.u), vu = Vs.u[e.u], [cx, cy] = C(tg), good = ['protect', 'brave', 'haste', 'regen', 'taunt', 'guard', 'shadow'].includes(e.b);
-        vu.bv[e.b] = 1; if (e.b === 'slow') delete vu.bv.haste; if (e.b === 'haste') delete vu.bv.slow;
+        vu.bv[e.b] = 1; (vu.bf ||= {})[e.b] = G.t; if (e.b === 'slow') delete vu.bv.haste; if (e.b === 'haste') delete vu.bv.slow;
         if (e.quiet) play(good ? 'heal' : 'zap', 0.25, good ? 1.4 : 0.6);   // effekten är redan visad av färdigheten (sköldmuren, jägarmärket)
         else if (e.b !== 'guard') { Vs.fx.push({ k: 'buffburst', b: e.b, x: cx, y: cy, ton: BUFF_TON[e.b] || 'gold', t: 0, d: 0.6 }); play(good ? 'heal' : 'zap', 0.35, good ? 1.4 : 0.6); }
         addNum(Vs, { x: cx, y: cy - 14, s: L(BUFFS[e.b]), col: good ? PAL.kri0 : PAL.lila0, t: 0, small: true });
@@ -961,10 +961,15 @@ const SPECIAL_N = {
 const specialName = (k) => L(SPECIAL_N[k] || ['Attack', 'Anfall']);
 
 // ======================================================================= RITNINGEN
-const BUFF_COL = { protect: PAL.bla1, brave: PAL.rod1, haste: PAL.gul1, regen: PAL.gras1, taunt: PAL.glod1, guard: PAL.sten1, weak: PAL.lila1, sleep: PAL.vit2, poison: PAL.lila2, stun: PAL.gul0, slow: PAL.sten2, shadow: PAL.lila0 };
-function buffPips(c, u, x, y) {
-  const ks = Object.keys(u.b || {}); let i = 0;
-  for (const k of ks) { if (!BUFF_COL[k]) continue; rect(c, x + i * 5, y, 4, 4, PAL.kontur); rect(c, x + i * 5 + 1, y + 1, 2, 2, BUFF_COL[k]); i++; }
+// Buffarna (rapporten a107): en liten ikon per buff ovanför figuren. Den stora auran visas bara en kort stund när
+// buffen sätts på, så att hjältarna syns under hymner och rop. Det som ändrar vad figuren gör syns hela tiden.
+const AURA_KEEP = new Set(['sleep', 'stun', 'poison', 'guard', 'shadow']), AURA_T = 1.4;
+const auraOn = (vu, b) => AURA_KEEP.has(b) || (vu.bf && G.t - vu.bf[b] < AURA_T && G.t >= vu.bf[b]);
+function buffRow(c, vu, x, y, mid, skip) {
+  const ks = Object.keys(vu.bv).filter((b) => b !== skip); let i = 0;
+  if (mid) x -= Math.floor((ks.length * BUFF_W - 1) / 2);
+  for (const b of ks) if (buffIcon(c, b, x + i * BUFF_W, y)) i++;
+  return i;
 }
 // ---------- genombrotten: scenen mörknar, hjältens bild glider in i klassens färg, sedan det stora numret ----------
 // Ingen zoom: pixelstilen tillåter bara heltalsförstoring. Själva numret koreograferas i playEvents (limit).
@@ -1106,16 +1111,16 @@ export function drawBattle(c, dt) {
         else { drawHeroAt(c, u, fx, fy - (fr === 4 ? 2 : 0), { ko: true, alpha: fr === 4 ? 1 : 0.85 }); if (red) drawHeroAt(c, u, fx, fy - (fr === 4 ? 2 : 0), { ko: true, tint: '#e8604c', alpha: 0.45 }); }
       }
       else {
-        for (const b in vu.bv) auraBack(c, b, hx, hy - up, HS, bt);
+        for (const b in vu.bv) if (auraOn(vu, b)) auraBack(c, b, hx, hy - up, HS, bt);
         const pose = won ? 8 : vu.run ? (Math.floor((vu.lt || 0) * 13) % 2 ? 10 : 9) : vu.hurt > 0 ? 5 : vu.pose || (vu.bv.guard ? 7 : 0);
         const step = pose === 0 && u.id === B.cur && !B.over ? Math.round(Math.sin(G.t * 6)) : 0;
         const jump = won ? Math.abs(Math.round(Math.sin(G.t * 8 + u.slot) * 3)) : 0, kb = vu.hurt > 0 && !vu.run ? Math.round(4 * vu.hurt / 0.3) : 0;
         if (vu.trail) vu.trail.forEach(([tx, ty, tu], i) => drawHeroAt(c, u, fx + tx, fy + ty - tu, { pose, flip: vu.flip, tint: limT ? limT[2] : true, alpha: 0.2 + i * 0.1 }));
-        if (vu.bv.haste && !vu.run && !won) { drawHeroAt(c, u, hx + 9, hy - up, { pose, flip: vu.flip, alpha: 0.16 }); drawHeroAt(c, u, hx + 5, hy - up, { pose, flip: vu.flip, alpha: 0.3 }); }
+        if (vu.bv.haste && auraOn(vu, 'haste') && !vu.run && !won) { drawHeroAt(c, u, hx + 9, hy - up, { pose, flip: vu.flip, alpha: 0.16 }); drawHeroAt(c, u, hx + 5, hy - up, { pose, flip: vu.flip, alpha: 0.3 }); }
         if (!vu.hide) drawHeroAt(c, u, hx + kb, hy - up - jump + step, { pose, flip: vu.flip, blink: Math.floor(G.t * 0.7 + u.slot) % 7 === 0, tint: white ? true : undefined, alpha: vu.bv.shadow && !vu.pose && !won ? 0.55 : undefined });
         if (flick && !vu.hide) drawHeroAt(c, u, hx + kb, hy - up - jump + step, { pose, flip: vu.flip, tint: true, alpha: 0.4 });
-        for (const b in vu.bv) auraFront(c, b, hx, hy - up, HS, bt);
-        buffPips(c, u, hx - 10, hy - up - 52);
+        for (const b in vu.bv) if (auraOn(vu, b)) auraFront(c, b, hx, hy - up, HS, bt);
+        buffRow(c, vu, hx, hy - up - 51, true);
         if (won) drawFx(c, { k: 'twinkle', x: hx, y: hy - 22, t: (Vs.endT || 0) + u.slot * 0.37, d: 99, ton: 'gold' }, 0, 0, ENV);
       }
       if (mine) { const ny = fy - 57 + Math.round(Math.sin(G.t * 6) * 1.5); for (let k = 0; k < 4; k++) { rect(c, fx - 4 + k, ny + k, 9 - k * 2, 1, PAL.gul0); rect(c, fx - 5 + k, ny + k, 1, 1, PAL.kontur); rect(c, fx + 4 - k, ny + k, 1, 1, PAL.kontur); } rect(c, fx - 5, ny - 1, 11, 1, PAL.kontur); }
@@ -1128,7 +1133,7 @@ export function drawBattle(c, dt) {
       shadow(c, bx0, by0, Math.max(5, s.w / 3), Math.max(1, Math.round(s.w / 16)));
       const im = monSpr(u.type, Math.floor(G.t * (vu.enter > 0 || vu.tw ? 9 : 2.5) + u.slot) % 2);
       const mx = Math.round(bx0 - s.w / 2 - kb), my = Math.round(by0 - s.h + 2 - fly - up);
-      for (const b in vu.bv) auraBack(c, b, bx0, by0 - fly - up, s, bt);
+      for (const b in vu.bv) if (auraOn(vu, b)) auraBack(c, b, bx0, by0 - fly - up, s, bt);
       c.save();
       if (vu.trail) vu.trail.forEach(([tx, ty, tu], i) => { c.globalAlpha = 0.15 + i * 0.1; c.drawImage(im, Math.round(fx + tx - s.w / 2), Math.round(fy + ty - s.h + 2 - fly - tu)); });
       let a = vu.a ?? 1;
@@ -1138,12 +1143,12 @@ export function drawBattle(c, dt) {
       if (flick) { c.globalAlpha = a * 0.45; c.drawImage(tinted(im), mx, my); }   // blinkar ljust efter träffen
       c.restore();
       if (vu.mark && !vu.bv.weak) vu.mark = false;
-      for (const b in vu.bv) if (!(b === 'weak' && vu.mark)) auraFront(c, b, bx0, by0 - fly - up, s, bt);
-      if (vu.mark) markIcon(c, bx0, my - 14, bt);   // jägarmärket sitter kvar så länge fienden är försvagad
+      for (const b in vu.bv) if (!(b === 'weak' && vu.mark) && auraOn(vu, b)) auraFront(c, b, bx0, by0 - fly - up, s, bt);
+      if (vu.mark) markIcon(c, bx0, my - 22, bt);   // jägarmärket sitter kvar så länge fienden är försvagad
       const bw = Math.max(14, Math.min(u.boss ? 60 : 40, s.w - 4)), bx = Math.round(bx0 - bw / 2), by = my - 5;
       rect(c, bx - 1, by, bw + 2, 4, PAL.kontur); rect(c, bx, by + 1, Math.round(bw * Math.max(0, vu.hp) / u.mhp), 2, vu.hp / u.mhp > 0.35 ? PAL.rod1 : PAL.glod1);
-      buffPips(c, u, bx, by - 6);
-      if (u.id === B.cur && !B.over) rect(c, bx0 - 1, by - 10, 3, 3, PAL.rod1);
+      const nb = buffRow(c, vu, bx0, by - 8, true, vu.mark ? 'weak' : null);
+      if (u.id === B.cur && !B.over) rect(c, bx0 - 1, by - (nb ? 13 : 10), 3, 3, PAL.rod1);
       if (pickList.includes(u.id)) { arrow(c, fx, my - 6); hit(fx - s.w / 2 - 4, my - 6, s.w + 8, s.h + 10, () => pickTarget(B, u.id, w)); G.rects['tgt' + pickList.indexOf(u.id)] = { x: fx - s.w / 2 - 4, y: my - 6, w: s.w + 8, h: s.h + 10 }; }
     }
   }
@@ -1321,7 +1326,7 @@ function drawPanel(c, B, Vs, cur, x, y, w, ph, pickList) {
     if (vu.ko) { c.save(); c.globalAlpha = 0.45; portrait(c, u, x0, ry); c.restore(); } else portrait(c, u, x0, ry);
     text(c, fit(u.name, 58), x0 + 24, ry + 1, { color: vu.ko ? PAL.sten2 : me ? PAL.gul0 : PAL.vit });
     text(c, vu.ko ? L(['Fallen', 'Fallen']) : L(['Lv {0}', 'Nv {0}'], u.lvl), x0 + 24, ry + 10, { color: vu.ko ? PAL.rod0 : PAL.vit2 });
-    if (!vu.ko) buffPips(c, u, x0 + 58, ry + 12);
+    if (!vu.ko) buffRow(c, vu, x0 + 58, ry + 10, false);
     // liv (grönt), magi (blått) och genombrottet (guld, blinkar när det är fullt)
     const bx = x0 + 86, bw = iw - 86 - 20, half = Math.floor((bw - 18) / 2);
     meter(c, bx, ry + 2, bw, 6, vu.hp / u.mhp, vu.hp / u.mhp > 0.35 ? 'gras' : 'rod');
