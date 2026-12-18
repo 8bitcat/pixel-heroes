@@ -231,10 +231,15 @@ export function drawFx(c, e, x0, y0, E) {
     case 'wave': {   // flodvåg som rullar över planen
       const wx = x + (x0 + e.x1 - x) * k, H = e.h || 34, env = Math.min(1, k * 5) * (k > 0.8 ? (1 - k) * 5 : 1);
       ell(c, wx + 30, y + 1, 34, 2, T[4]);
-      for (let i = 8; i >= 0; i--) {
-        const bx = Math.round(wx + i * 7), hh = Math.round(H * Math.sin(Math.min(1, (i + 1) / 3) * PI / 2) * (1 - i / 11) * env + Math.sin(t * 18 + i) * 2); if (hh < 3) continue;
-        R(c, bx - 4, y - hh - 1, 9, hh + 2, T[5]); R(c, bx - 3, y - hh, 7, hh, i < 2 ? T[2] : T[3]); R(c, bx - 3, y - hh, 7, 2, T[0]); R(c, bx - 2, y - hh + 3, 2, Math.max(1, hh - 7), T[1]); R(c, bx + 2, y - Math.round(hh / 2), 2, Math.round(hh / 2), T[4]);
+      for (let i = -3; i < 64; i++) {   // en mjuk vågrygg, en bildpunkt i taget: brant front med kam som välter över, lång rygg bakom
+        const u = Math.max(0, i) / 64, hh = Math.round(H * env * Math.sin(Math.min(1, (i + 4) / 11) * PI / 2) * Math.pow(1 - u, 0.75) + Math.sin(t * 16 + i * 0.35) * 1.5); if (hh < 2) continue;
+        const bx = Math.round(wx) + i, top = y - hh;
+        R(c, bx, top - 1, 1, hh + 2, T[5]); R(c, bx, top, 1, hh, T[3]);
+        R(c, bx, top, 1, Math.max(2, Math.round(hh * 0.45)), T[2]); R(c, bx, top, 1, i < 14 ? 3 : 2, T[0]);
+        if ((i + Math.floor(t * 30)) % 9 < 5 && hh > 9) R(c, bx, top + 4 + (i % 3), 1, 1, T[1]);
+        if (i % 7 === 3 && hh > 12) R(c, bx, y - Math.round(hh * 0.4), 1, Math.round(hh * 0.3), T[4]);
       }
+      { const ch = Math.round(H * env); if (ch > 8) { for (let j = 0; j < 4; j++) { const cx = Math.round(wx) + 2 - j * 3, cy = y - ch + 1 + j * j; disc(c, cx, cy, 4 - (j > 2), T[5]); } for (let j = 0; j < 4; j++) { const cx = Math.round(wx) + 2 - j * 3, cy = y - ch + 1 + j * j; disc(c, cx, cy, 3 - (j > 2), j % 2 ? T[1] : T[0]); } } }
       for (let i = 0; i < 8; i++) { const ph = (t * 3 + i * 0.31) % 1; R(c, wx - 4 - ph * 12 + i * 3, y - H * env * (0.4 + hs(i, 2) * 0.7) - ph * 8, 2, 2, ph < 0.5 ? T[0] : T[1]); }
       break;
     }
