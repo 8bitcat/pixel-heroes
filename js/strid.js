@@ -189,6 +189,7 @@ function addNum(Vs, n) {
   Vs.nums.push(n);
 }
 const PI = Math.PI, cl01 = (v) => Math.max(0, Math.min(1, v));
+const FALL = 0.075;   // en bildruta i hjältens fall
 const POST = new Set(['tick', 'unbuff', 'skip', 'wave', 'win', 'lose', 'flee']);   // det som händer efter själva handlingen
 const WTON = { sword: 'steel', cutlass: 'steel', greatsword: 'ice', axe: 'steel', hammer: 'fire', staff: 'heal', wand: 'heal', coral: 'water', orb: 'fire', star: 'gold' };
 const STARS = ['#ffffff', '#fff8a0', '#f0c8ff', '#a874d0', '#52307c', '#2a1848'], SHADE = ['#f4e8ff', '#d0b0f8', '#9a6cd8', '#6040a8', '#3a2470', '#1e1238'], MAGMA = ['#fff8d0', '#ffd870', '#ff9838', '#e0502c', '#6c2c20', '#2a1614'];
@@ -899,7 +900,11 @@ function playEvents(B, evs, w, snap = B.units) {
           const s = monSize(tg.type), f = F(tg), im = monSpr(tg.type, 0);
           Vs.fx.push({ k: 'shatter', im, white: tinted(im), x: f[0] - s.w / 2 + Math.round(vu.ox || 0), y: f[1] - s.h + 2 - (monFly(tg.type) ? 12 : 0) + Math.round(vu.oy || 0), ton: 'gold', t: 0, d: tg.boss ? 1.1 : 0.8 });
           if (tg.boss) { Vs.shake = 0.4; Vs.flash = 0.2; }
-        } else { const f = F(tg); Vs.fx.push({ k: 'dust', x: f[0] - 8, y: f[1], ton: 'dust', t: 0, d: 0.35 }); }
+        } else {   // hjälten faller: knäna viker sig, kroppen slår i marken med en dammpuff, och figuren blinkar rött (rapporten a105)
+          const f = F(tg); vu.fallT = 0; vu.ox = 0; vu.oy = 0; vu.hop = 0; vu.lift = 0; vu.tw = null; vu.hide = false;
+          Vs.fx.push({ k: 'dust', x: f[0] - 10, y: f[1], ton: 'dust', t: -FALL * 4, d: 0.4 }, { k: 'dust', x: f[0] - 22, y: f[1] + 1, ton: 'dust', t: -FALL * 4 - 0.03, d: 0.4, dir: -1 }, { k: 'smokepuff', x: f[0] - 16, y: f[1] - 2, ton: 'dust', t: -FALL * 4, d: 0.45, r: 7, n: 5 });
+          Vs.q.push({ t: Vs.t + FALL * 4, fn: () => { play('hit', 0.4, 0.5); Vs.shake = Math.max(Vs.shake || 0, 0.08); } });
+        }
         play(tg.side === 'm' ? 'hit' : 'fail', 0.5, 0.7);
       });
       t += 0.2;
@@ -979,7 +984,7 @@ export function drawBattle(c, dt) {
   while (Vs.q.length && Vs.q[0].t <= Vs.t) Vs.q.shift().fn();
   Vs.busy = Math.max(0, Vs.busy - dt);
   for (const k in Vs.u) {
-    const vu = Vs.u[k]; if (vu.hurt > 0) vu.hurt -= dt; if (vu.glow > 0) vu.glow -= dt; if (vu.appear > 0) { vu.appear = Math.max(0, vu.appear - dt * 2); vu.a = 1 - vu.appear; } if (vu.delay > 0) vu.delay -= dt; else if (vu.enter > 0) vu.enter = Math.max(0, vu.enter - dt / 0.6); vu.lt = (vu.lt || 0) + dt;
+    const vu = Vs.u[k]; if (vu.fallT != null) vu.fallT += dt; if (vu.hurt > 0) vu.hurt -= dt; if (vu.glow > 0) vu.glow -= dt; if (vu.appear > 0) { vu.appear = Math.max(0, vu.appear - dt * 2); vu.a = 1 - vu.appear; } if (vu.delay > 0) vu.delay -= dt; else if (vu.enter > 0) vu.enter = Math.max(0, vu.enter - dt / 0.6); vu.lt = (vu.lt || 0) + dt;
     if (vu.tw) {   // förflyttning: e 0 jämn, 1 bromsar in, 2 tar fart; hop = båge i luften
       const m = vu.tw; m.t += dt; const q = Math.min(1, m.t / m.d), e = m.e === 0 ? q : m.e === 2 ? q * q : 1 - (1 - q) * (1 - q);
       vu.ox = m.x0 + (m.x1 - m.x0) * e; vu.oy = m.y0 + (m.y1 - m.y0) * e; vu.lift = m.l0 + (m.l1 - m.l0) * e; vu.hop = m.hop ? Math.sin(q * PI) * m.hop : 0; if (q >= 1) vu.tw = null;
@@ -1085,7 +1090,11 @@ export function drawBattle(c, dt) {
       if (mine) { const g = Math.floor(G.t * 4) % 2 ? PAL.gul0 : PAL.gul1; rect(c, fx - 10, fy - 3, 20, 1, PAL.kontur); rect(c, fx - 10, fy - 2, 20, 1, g); rect(c, fx - 13, fy - 1, 26, 3, g); rect(c, fx - 10, fy + 2, 20, 1, g); rect(c, fx - 10, fy + 3, 20, 1, PAL.kontur); }
       const hx = fx + dx, hy = fy + dy;
       shadow(c, hx, hy, up > 10 ? 6 : 9, 2);
-      if (vu.ko) drawHeroAt(c, u, fx, fy, { ko: true, alpha: 0.85 });
+      if (vu.ko) {   // sex bildrutor: träffad, knäna viker sig, på knä, sjunker ihop, slår i marken, ligger (rapporten a105)
+        const ft = vu.fallT ?? 9, fr = Math.floor(ft / FALL), red = ft < 0.5 && Math.floor(ft / 0.06) % 2 === 0;
+        if (fr < 4) { const o = { pose: [5, 31, 32, 33][fr] }; drawHeroAt(c, u, fx + fr, fy, o); if (red) drawHeroAt(c, u, fx + fr, fy, { ...o, tint: '#e8604c', alpha: 0.55 }); }
+        else { drawHeroAt(c, u, fx, fy - (fr === 4 ? 2 : 0), { ko: true, alpha: fr === 4 ? 1 : 0.85 }); if (red) drawHeroAt(c, u, fx, fy - (fr === 4 ? 2 : 0), { ko: true, tint: '#e8604c', alpha: 0.45 }); }
+      }
       else {
         for (const b in vu.bv) auraBack(c, b, hx, hy - up, HS, bt);
         const pose = won ? 8 : vu.run ? (Math.floor((vu.lt || 0) * 13) % 2 ? 10 : 9) : vu.hurt > 0 ? 5 : vu.pose || (vu.bv.guard ? 7 : 0);
