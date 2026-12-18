@@ -136,13 +136,15 @@ function drawLand(c, x0, y0, w, reg, h = SH) {
 const SC = { h: SH, gy: 74 };
 const H_FEET = [[0.62, 0.30], [0.80, 0.52], [0.68, 0.94], [0.90, 0.88]];
 const M_FEET = [[0.38, 0.28], [0.16, 0.04], [0.16, 0.80], [0.42, 1.0]];   // 8 bildpunkter in från kanten (rapporten u106)
-const BOSS_FEET = [[0.27, 0.55], [0.15, 1.0], [0.43, 1.0]];
+const BOSS_FEET = [[0.27, 0.55], [0.14, 1.0], [0.44, 0.96]];
+// en stor boss står så långt bak som huvudet och livet får plats, och följet ställs framför (rapporten a109)
+const bossT = (type) => Math.max(0.12, Math.min(0.55, (monSize(type).h + 10 - SC.gy - 16) / (SC.h - 10 - SC.gy - 16)));
 const depthY = (t) => Math.round(SC.gy + 16 + t * (SC.h - 10 - SC.gy - 16));
 function feet(B, u, w) {
   if (u.side === 'h') { const [fx, t] = H_FEET[u.slot] || H_FEET[0]; return [Math.round(fx * w), depthY(t)]; }
   const boss = B.units.some((x) => x.side === 'm' && x.boss);
   const [fx, t] = (boss ? BOSS_FEET : M_FEET)[u.slot] || M_FEET[0];
-  return [Math.max(Math.round(fx * w), Math.round(monSize(u.type).w / 2) + 3), depthY(t)];   // ingen klipps av vid vänsterkanten
+  return [Math.max(Math.round(fx * w), Math.round(monSize(u.type).w / 2) + 3), depthY(u.boss ? bossT(u.type) : t)];   // ingen klipps av vid vänsterkanten
 }
 // mitten på figuren (för effekter och siffror)
 function centre(B, u, w) {
@@ -1085,6 +1087,7 @@ export function drawBattle(c, dt) {
   drawLand(c, x + sh, sy, w, B.q.r, SC.h);
   if (Vs.lim) rect(c, x, top0, w, SH + extra, `rgba(26,16,34,${(0.6 * limEnv(Vs.lim)).toFixed(2)})`);   // scenen mörknar, figurerna lyser
   const ENV = { top: top0, w, h: SC.h };
+  G.toastY = top0 + 21;   // prestationer och dagens uppgifter visas under turordningen och färdighetens namn (rapporten a109)
   if (window.__tl) window.__tl.scene = { top: top0, bot: pTop - 2 };   // för proven: var scenen ligger
   for (const e of Vs.fx) if (e.under) drawFx(c, e, x + sh, sy, ENV);   // cirklar och sprickor ligger på marken, under figurerna
   // allt sorteras efter fötterna (där figuren står just nu) så att de främre ritas över de bakre

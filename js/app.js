@@ -26,8 +26,8 @@ export function drawToast(c) {
   if (age > TOAST_T) { toast = null; return; }
   const lines = wrap(toast.msg, V.cw - 40), w = Math.max(...lines.map((l) => textW(l))) + 16, h = lines.length * LINE + 9;
   // i butiken hamnar lappen längst ner, så att den inte täcker en vara (rapporten u6)
-  const low = G.screen === 'shop' && !G.modal;
-  const y = low ? V.H - V.bot - 34 - h - 8 + Math.round(Math.max(0, 1 - age * 8) * 20) : V.top + 40 + Math.round(Math.max(0, 1 - age * 8) * -20), x = Math.round(V.W / 2 - w / 2);
+  const low = G.screen === 'shop' && !G.modal, strid = G.screen === 'battle' && !G.modal && G.toastY;   // i striden: under turordningen (rapporten a109)
+  const y = strid ? G.toastY + Math.round(Math.max(0, 1 - age * 8) * -6) : low ? V.H - V.bot - 34 - h - 8 + Math.round(Math.max(0, 1 - age * 8) * 20) : V.top + 40 + Math.round(Math.max(0, 1 - age * 8) * -20), x = Math.round(V.W / 2 - w / 2);
   // de sista 0,3 sekunderna tonar lappen ut i tre steg och glider en aning (rapporten a108)
   const left = TOAST_T - age, a = left > 0.3 ? 1 : left > 0.2 ? 0.75 : left > 0.1 ? 0.5 : 0.25, yy = y + (left < 0.3 ? Math.round((0.3 - left) * 20) * (low ? 1 : -1) : 0);
   c.save(); c.globalAlpha = a;
