@@ -658,7 +658,7 @@ function drawRoom(c, lay, vx, y0, vw, ox, dt, live) {
   for (const s of lay.st) {
     if (!vis(s.x, s.x + s.w)) continue;
     const sx = X(s.x);
-    if (s.up && !s.lvl) { tap(s, 4, 26, s.w - 8, FL - 20, build); if (s.sign) { const b = Math.floor(t * 2) % 2; if (s.kind === 'place') { sign(c, sx + s.sign.x, y0 + s.sign.y, PLACES[s.pl].icon, true); A.icon(c, 'hammer', sx + 25, y0 + 53 + b); } else A.icon(c, 'hammer', sx + s.sign.x, y0 + s.sign.y - 1 + b); } if (s.kind === 'infirmary' || s.kind === 'yard' || s.kind === 'barracks') continue; }
+    if (s.up && !s.lvl) { tap(s, 4, 26, s.w - 8, FL - 20, s.kind === 'place' ? () => G.show('place', { pl: s.pl }) : build); if (s.sign) { const b = Math.floor(t * 2) % 2; if (s.kind === 'place') { sign(c, sx + s.sign.x, y0 + s.sign.y, PLACES[s.pl].icon, true); A.icon(c, 'hammer', sx + 25, y0 + 53 + b); } else A.icon(c, 'hammer', sx + s.sign.x, y0 + s.sign.y - 1 + b); } if (s.kind === 'infirmary' || s.kind === 'yard' || s.kind === 'barracks') continue; }
     if (s.kind === 'fire') {
       const fx = sx + 39;
       c.drawImage(fireSpr(Math.floor(t * 9) % 6), fx - 17, y0 + 66);
@@ -690,10 +690,7 @@ function drawRoom(c, lay, vx, y0, vw, ox, dt, live) {
         if (n) { c.drawImage(haloSpr(), sx + s.lamp[0] - 12, y0 + s.lamp[1] - 13); R(c, sx + s.lamp[0] - 2, y0 + s.lamp[1] - 3, 5, 6, PAL.gul1); R(c, sx + s.lamp[0] - 2, y0 + s.lamp[1] - 3, 2, 3, PAL.gul0); flame(c, sx + s.lamp[0], y0 + s.lamp[1] + 2, t, s.x); }
         // skuggan innanför valvets vänstra kant ger djup
         for (let y = s.arch.y + 27; y < FL - 2; y++) { R(c, cx - 27, y0 + y, 1, 1, 'rgba(20,16,36,0.55)'); if (y % 2) R(c, cx - 26, y0 + y, 1, 1, 'rgba(20,16,36,0.4)'); }
-        tap(s, 4, 6, 58, FL - 4, () => {
-          const tr = S.heroes.filter((h) => placeOf(h) === s.pl && heroState(h) === 'train');
-          if (tr.length === 1) G.show('trainscene', { id: tr[0].id }); else G.show('trainhall');
-        });
+        tap(s, 4, 6, 58, FL - 4, () => G.show('place', { pl: s.pl }));   // valvet öppnar alltid platsens kort (u103)
       }
     } else if (s.kind === 'stable') {
       if (s.lvl) { sign(c, sx + s.sign.x, y0 + s.sign.y, 'horse'); tap(s, 6, 8, 70, FL - 8, build); }
