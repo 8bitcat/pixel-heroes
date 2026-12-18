@@ -144,6 +144,7 @@ function closeButton(c, x, y, fn, s = 20) {
 // en ruta glider upp 16 bildpunkter och studsar lätt när den öppnas (rapporten a4). Ny rubrik, eller ingen ruta förra
 // bildrutan, räknas som en ny ruta. kind = 'perg' ger en pergamentsida innanför ramen (mörk text).
 const OPEN = { title: null, t0: 0, last: 0 };
+export const MBOX = { x: 0, y: 0, w: 0, h: 0 };   // var den senaste rutan ritades, så att den kan glida ut när den stängs (rapporten a108)
 const backOut = (k) => { const c1 = 2.4, c3 = c1 + 1; return 1 + c3 * (k - 1) ** 3 + c1 * (k - 1) ** 2; };
 export function modal(c, w, h, title, onClose, kind = 'pap') {
   const now = performance.now();
@@ -156,6 +157,7 @@ export function modal(c, w, h, title, onClose, kind = 'pap') {
   w = Math.min(w, V.cw - 8); h = Math.min(h, V.H - V.top - V.bot - 20);
   const x = Math.round((V.W - w) / 2), y = Math.round(V.top + 6 + (V.H - V.top - V.bot - h) / 2) + off;
   hit(x, y, w, h, null, { quiet: true });
+  MBOX.x = x; MBOX.y = y - off; MBOX.w = w; MBOX.h = h;
   frame(c, x, y, w, h);
   if (kind === 'perg') panel(c, x + 3, y + 3, w - 6, h - 6, 'perg');
   if (title) titleTag(c, V.W / 2, y - 9, title);

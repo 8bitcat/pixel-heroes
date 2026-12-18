@@ -1,7 +1,7 @@
 // Pixel Heroes – start, huvudloop och spelets flöde: lapp → grupp → resan → kistan → berättelsen → (notisfrågan,
 // startgillet, betygsfrågan) i tur och ordning, aldrig mitt i ett val.
 import { cv, ctx, resize, V } from './gfx.js';
-import { initInput, begin, end } from './ui.js';
+import { initInput, begin, end, MBOX } from './ui.js';
 import { G, drawToast, say1 } from './app.js';
 import { L } from './i18n.js';
 import {
@@ -11,7 +11,7 @@ import {
 import { CLASSES, BARKS, ACHS, DAILY, FROST, QUESTS } from './data.js';
 import { checkAch } from './mal.js';
 import { gcStart, gcCheck } from './gamecenter.js';
-import { drawScreen, drawCoins, productName } from './screens.js';
+import { drawScreen, drawCoins, productName, TOP, TABS } from './screens.js';
 import * as ST from './state.js';
 import { drawModal, drawTips, tipStep } from './modals.js';
 import './strid.js';
@@ -194,6 +194,33 @@ function boot() {
 }
 boot();
 
+// ---------- övergångar (rapporten a108): rutan glider ut och flikarna glider i sidled, 120 ms ----------
+// Förra bildrutan sparas. När en ruta stängs eller fliken byts ritas den sparade bilden en kort stund ovanpå den nya.
+const GLID = 120, mk = () => { const k = document.createElement('canvas'); return [k, k.getContext('2d')]; };
+const [snap, sctx] = mk(), [old, octx] = mk();
+const UT = { modal: null, box: null, scr: null, tabx: 0, k: null, t0: 0, dir: 0 };
+function glid(c) {
+  const now = performance.now(), tab = G.rects['tab_' + G.screen];
+  if (snap.width !== cv.width || snap.height !== cv.height) { for (const k of [snap, old]) { k.width = cv.width; k.height = cv.height; } UT.k = null; UT.modal = null; UT.scr = null; }
+  const start = (k, dir = 0) => { octx.clearRect(0, 0, old.width, old.height); octx.drawImage(snap, 0, 0); UT.k = k; UT.t0 = now; UT.dir = dir; UT.b = UT.box; };
+  if (UT.modal && !G.modal && UT.box) start('ruta');
+  else if (!UT.modal && !G.modal && UT.scr && UT.scr !== G.screen && UT.tabx != null && tab) start('flik', Math.sign(tab.x - UT.tabx) || 1);
+  const k = UT.k ? (now - UT.t0) / GLID : 1;
+  if (k >= 1 || k < 0) UT.k = null;
+  else if (UT.k === 'ruta') {   // rutan sjunker 12 bildpunkter och tonar ut i tre steg, slöjan släpper samtidigt
+    const b = UT.b, a = k < 0.34 ? 1 : k < 0.67 ? 0.66 : 0.33, m = 24;
+    c.fillStyle = `rgba(12,12,34,${(0.74 * a).toFixed(2)})`; c.fillRect(0, 0, V.W, V.H);
+    c.save(); c.globalAlpha = a; c.drawImage(old, b.x - 6, b.y - m, b.w + 12, b.h + m + 8, b.x - 6, b.y - m + Math.round(k * k * 12), b.w + 12, b.h + m + 8); c.restore();
+  } else if (UT.k === 'flik') {   // den nya fliken skjuter ut den gamla åt sidan (bara ytan mellan toppraden och flikraden)
+    const y = V.top + TOP, h = V.H - V.bot - TABS - y, e = 1 - (1 - k) * (1 - k), dx = Math.round(e * V.W) * UT.dir;
+    c.save(); c.beginPath(); c.rect(0, y, V.W, h); c.clip();
+    c.drawImage(cv, 0, y, V.W, h, V.W * UT.dir - dx, y, V.W, h); c.drawImage(old, 0, y, V.W, h, -dx, y, V.W, h);
+    c.restore();
+  }
+  if (!UT.k) { sctx.drawImage(cv, 0, 0); }
+  UT.modal = G.modal; UT.box = G.modal ? { ...MBOX } : null; UT.scr = G.screen; UT.tabx = tab ? tab.x : null;
+}
+
 let last = performance.now(), boardT = 0, miljoT = 0;
 const FART = (() => { try { const f = Number(new URLSearchParams(location.search).get('fart')); return f > 0 && f <= 10 ? f : 1; } catch { return 1; } })();
 function frame(t) {
@@ -206,6 +233,7 @@ function frame(t) {
   drainNews();
   drawScreen(ctx, G.modal ? 0 : dt);
   if (G.modal) drawModal(ctx);
+  glid(ctx);
   // under striden står guidens förklaring i stridspanelen (strid.js) och inte över monstrens liv (rapporten m102)
   if (!(G.screen === 'battle' && !G.modal && (S.seen.guide | 0) === 4 && !G.rects.cont)) drawTips(ctx);
   drawCoins(ctx, dt);

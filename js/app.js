@@ -18,17 +18,22 @@ export const G = {
 
 // ---------- små meddelanden överst ----------
 let toast = null;
+const TOAST_T = 2.6;
 export function say1(msg, kind = 'info') { toast = { msg, kind, t: G.t }; }
 export function drawToast(c) {
   if (!toast) return;
   const age = G.t - toast.t;
-  if (age > 2.6) { toast = null; return; }
+  if (age > TOAST_T) { toast = null; return; }
   const lines = wrap(toast.msg, V.cw - 40), w = Math.max(...lines.map((l) => textW(l))) + 16, h = lines.length * LINE + 9;
   // i butiken hamnar lappen längst ner, så att den inte täcker en vara (rapporten u6)
   const low = G.screen === 'shop' && !G.modal;
   const y = low ? V.H - V.bot - 34 - h - 8 + Math.round(Math.max(0, 1 - age * 8) * 20) : V.top + 40 + Math.round(Math.max(0, 1 - age * 8) * -20), x = Math.round(V.W / 2 - w / 2);
-  panel(c, x, y, w, h, toast.kind === 'bad' ? 'dark' : 'pap');
-  lines.forEach((l, i) => text(c, l, V.W / 2, y + 5 + i * LINE, { align: 'c', color: toast.kind === 'bad' ? PAL.rod0 : PAL.ink }));
+  // de sista 0,3 sekunderna tonar lappen ut i tre steg och glider en aning (rapporten a108)
+  const left = TOAST_T - age, a = left > 0.3 ? 1 : left > 0.2 ? 0.75 : left > 0.1 ? 0.5 : 0.25, yy = y + (left < 0.3 ? Math.round((0.3 - left) * 20) * (low ? 1 : -1) : 0);
+  c.save(); c.globalAlpha = a;
+  panel(c, x, yy, w, h, toast.kind === 'bad' ? 'dark' : 'pap');
+  lines.forEach((l, i) => text(c, l, V.W / 2, yy + 5 + i * LINE, { align: 'c', color: toast.kind === 'bad' ? PAL.rod0 : PAL.ink }));
+  c.restore();
 }
 
 // ---------- pratbubbla från en hjälte: say(text, x, y) där (x,y) är munnen ----------
