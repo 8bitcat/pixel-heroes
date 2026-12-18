@@ -1,4 +1,6 @@
 export default {
+  "Sign in to Game Center in Settings.": "Masuk ke Game Center di Pengaturan.",
+  "s": "dtk",
   "frost": "frost",
   "Guardian": "Penjaga",
   "Stands in front. Always. Even in queues.": "Berdiri paling depan. Selalu. Bahkan saat antre.",
@@ -664,7 +666,6 @@ export default {
   "Wave {0}/{1}": "Gelombang {0}/{1}",
   "Battle!": "Tarung!",
   "Potion": "Ramuan",
-  "mag": "mag",
   "Weak!": "Lemah!",
   "Resist": "Tahan",
   "Critical!": "Kritis!",

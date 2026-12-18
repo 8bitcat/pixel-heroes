@@ -143,8 +143,12 @@ export function dismiss(h) {
 }
 
 // ---------- uppdragen ----------
-// hemvägen efter striden (minuter): gruppen är borta så länge, och bordet är upptaget
+// uppdragets värde i «minuter» (styr guld och erfarenhet, som förut)
 const DUR = { 1: [2, 3, 5], 2: [5, 8, 12], 3: [12, 20, 30], 4: [30, 45, 60], 5: [60, 90, 120] };
+// vilan efter striden (sekunder): gruppen vilar så länge, och bordet är upptaget. Carl 18 dec: «efter ett enklare uppdrag
+// så får man vila i ca 20–30 sekunder sen är de redo igen». Svårare uppdrag och högre områden vilar längre.
+const REST = { 1: [20, 25, 30], 2: [40, 50, 60], 3: [70, 90, 110], 4: [120, 150, 180], 5: [180, 240, 300] };
+export const restSec = (q) => { const a = REST[q.d] || REST[1]; return Math.round(a[(+q.id || q.qi || 0) % 3] * (1 + 0.3 * q.r)); };
 export const needPower = (q) => Math.round((5 + q.d * 7) * (1 + q.r * 0.85));
 function makeQuest(seed, r, d, qi, extra = {}) {
   const rr = rng(seed), base = QUESTS[qi], min = extra.min || pick(rr, DUR[d]);
@@ -205,7 +209,8 @@ export function partyPower(q, ids, guest) {
   if (guest) p += (guest.niva || 1) * 4;
   return p;
 }
-export const travelMin = (q) => Math.max(1, Math.round(q.min * (1 - 0.1 * S.up.stable) * 10) / 10);
+// vilotiden i minuter (Rastställe: 10 % kortare per nivå)
+export const travelMin = (q) => Math.max(10, Math.round(restSec(q) * (1 - 0.1 * S.up.stable))) / 60;
 export const partiesOut = () => S.parties.filter((p) => p.t1 > now());
 export const partiesHome = () => S.parties.filter((p) => p.t1 <= now());
 export const freeTables = () => tables() - S.parties.length - (S.battle ? 1 : 0);
@@ -232,7 +237,7 @@ export function finishBattle() {
   // första hemvägen tar 20 s, så att nya spelare hinner se gruppen komma hem (rapporten 17 dec, m6)
   const p = { id: `${t0}`, q, heroes: B.ids.slice(), guest: B.units.some((u) => u.guest) ? { ...guestOf(B) } : null, t0, t1: t0 + (first ? 20000 : travelMin(q) * MIN), res, seed: Math.floor(Math.random() * 1e6), paid: true, first };
   S.parties.push(p);
-  const e = rewards(p, { loot: B.loot - B.stolen, fled: B.over === 'fled', kos: hu.filter((u) => u.ko && u.hid).map((u) => u.hid), boss: B.waves.some((w) => w.some((m) => ['oak', 'mire', 'kraken', 'dragon', 'colossus'].includes(m))) });
+  const e = rewards(p, { loot: B.loot - B.stolen, fled: B.over === 'fled', kos: hu.filter((u) => u.ko && u.hid).map((u) => u.hid), boss: B.over === 'win' && B.waves.some((w) => w.some((m) => ['oak', 'mire', 'kraken', 'dragon', 'colossus'].includes(m))) });
   if (res !== 'fail') bumpDaily('send3');
   return e;
 }
@@ -264,9 +269,10 @@ function rewards(p, x = {}) {
     while (h.lvl < 30 && h.xp >= xpNeed(h.lvl)) { h.xp -= xpNeed(h.lvl); h.lvl++; ups.push(h.id); }
     if (!ok && !x.fled) h.hurt = now() + q.d * 6 * MIN / Math.pow(2, S.up.infirmary);   // besegrade: vila en stund
   }
-  // byte: utrustning från uppdragets område
+  // byte: utrustning från uppdragets område. Bosskistan ger alltid något, och fler svärmar ger lite mer guld
   let item = null;
-  if (ok && r() < 0.25 + q.d * 0.1 + (great ? 0.25 : 0)) { const pool = ITEMS.filter((x) => x.t === q.r); item = pick(r, pool).id; S.inv.push(item); }
+  if (ok && (x.boss || r() < 0.25 + q.d * 0.1 + (great ? 0.25 : 0))) { const pool = ITEMS.filter((x) => x.t === q.r); item = pick(r, pool).id; S.inv.push(item); }
+  if (ok && x.boss) { const bonus = Math.round(q.gold * 0.4 * (goldKey() ? 2 : 1)); S.gold += bonus; gold += bonus; }
   // första vinsten ger alltid ett vapen till en hjälte i gruppen som saknar vapen, och guiden visar hur det tas på (rapporten 17 dec, m8)
   if (ok && !S.stats.quests && (S.seen.guide | 0) < 99) {
     // helst ett vapen som inte redan ligger i kistan (startsvärdet), så att det känns nytt

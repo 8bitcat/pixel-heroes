@@ -1,4 +1,6 @@
 export default {
+  "Sign in to Game Center in Settings.": "Accedi a Game Center in Impostazioni.",
+  "s": "s",
   "frost": "frost",
   "Guardian": "Guardiano",
   "Stands in front. Always. Even in queues.": "Sempre davanti. Sempre. Anche in coda.",
@@ -664,7 +666,6 @@ export default {
   "Wave {0}/{1}": "Ondata {0}/{1}",
   "Battle!": "Battaglia!",
   "Potion": "Pozione",
-  "mag": "mag",
   "Weak!": "Debole!",
   "Resist": "Resiste",
   "Critical!": "Critico!",
