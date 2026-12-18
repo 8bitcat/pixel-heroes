@@ -243,11 +243,49 @@ export function drawFx(c, e, x0, y0, E) {
       for (let i = 0; i < 8; i++) { const ph = (t * 3 + i * 0.31) % 1; R(c, wx - 4 - ph * 12 + i * 3, y - H * env * (0.4 + hs(i, 2) * 0.7) - ph * 8, 2, 2, ph < 0.5 ? T[0] : T[1]); }
       break;
     }
-    case 'geyser': {   // vattenpelaren som slår upp under bytet
-      const up = eo(cl(t / 0.14)), fade = cl((d - t) / 0.3), H = Math.round((e.h || 90) * up * (0.4 + 0.6 * fade)), W = e.w || 22, cw = Math.round(W / 7);
-      ell(c, x, y + 1, W * (0.8 + k), 3, T[4]); ell(c, x, y + 1, W * (0.6 + k * 0.8), 2, T[1]);
-      for (let i = -3; i <= 3; i++) { const hh = Math.round(H * (1 - Math.abs(i) * 0.09) + Math.sin(t * 22 + i) * 3), bx = Math.round(x + i * cw - cw / 2); if (hh < 2) continue; R(c, bx - 1, y - hh - 1, cw + 2, hh + 1, T[5]); R(c, bx, y - hh, cw, hh, Math.abs(i) > 2 ? T[4] : Math.abs(i) > 0 ? T[3] : T[2]); R(c, bx, y - hh, cw, 3, T[0]); if (i === -1 && hh > 10) R(c, bx, y - hh + 4, 1, hh - 8, T[1]); }
-      burst(c, x, y - H, t, 18, 80, T, 7, { g: 260, life: d, up: 30, out: 1, big: 1 });
+    case 'geyser': {   // vattenpelaren som slår upp under bytet (rapporten a110): fyra blå toner, skum, droppar och en våg över marken
+      const up = eo(cl(t / 0.14)), fade = cl((d - t) / 0.3), H = Math.round((e.h || 90) * up * (0.35 + 0.65 * fade)), hw = Math.max(6, Math.round(Math.min(30, (e.w || 22) * 0.36) * (0.6 + 0.4 * fade))), X = Math.round(x), top = y - H;
+      // pölen pelaren står i
+      ell(c, X, y + 1, hw * (1.9 + k), 4, T[5]); ell(c, X, y + 1, hw * (1.8 + k), 3, T[4]); ell(c, X, y, hw * (1.3 + k * 0.8), 2, T[1]);
+      // pelaren, en rad i taget: bred fot, smal midja som böljar uppåt, ljus vänsterkant och mörk högerkant
+      const half = (v) => Math.max(2, Math.round(hw * (0.72 + 0.75 * Math.pow(1 - v, 5) + 0.1 * Math.sin(v * 8 - t * 16) + 0.12 * v)));
+      for (let yy = top; yy <= y; yy++) {
+        const v = (y - yy) / Math.max(1, H), hf = half(v), sw = Math.round(Math.sin(v * 5 + t * 9) * 1.5 * v), l = X - hf + sw, wd = hf * 2 + 1;
+        R(c, l - 1, yy, wd + 2, 1, T[5]);
+        const a1 = Math.round(wd * 0.26), a2 = Math.round(wd * 0.72);
+        R(c, l, yy, a1, 1, T[2]); R(c, l + a1, yy, a2 - a1, 1, T[3]); R(c, l + a2, yy, wd - a2, 1, T[4]);
+        if (v > 0.06 && v < 0.9) R(c, l + Math.max(1, Math.round(wd * 0.14)), yy, hf > 9 ? 2 : 1, 1, T[1]);   // glansen
+      }
+      // strimmor som rusar uppåt i vattnet
+      const hmin = Math.round(hw * 0.6);
+      for (let i = -hmin; i <= hmin; i++) { if (hs(i + 60, 3) < 0.6) continue; const ci = i < -hmin * 0.45 ? 1 : i < hmin * 0.45 ? 2 : 3, ph = Math.floor(t * 150 + hs(i + 60, 5) * 40) % 24; for (let yy = top + 6 + (24 - ph) % 24; yy < y - 12; yy += 24) R(c, X + i, yy, 1, 7, T[ci]); }
+      // skummet i toppen: vita klot som bubblar
+      if (H > 8) {
+        const n = Math.max(4, Math.round(hw / 3)), P = [];
+        for (let j = 0; j < n; j++) { const u = n > 1 ? j / (n - 1) * 2 - 1 : 0; P.push([X + Math.round(u * hw * 0.95), Math.round(top + 2 + u * u * 4 + Math.sin(t * 18 + j * 1.9) * 2), 3 + (j % 2) + (hw > 20 ? 1 : 0)]); }
+        for (const [px, py, r] of P) disc(c, px, py, r + 1, T[5]);
+        for (const [px, py, r] of P) disc(c, px, py, r, T[1]);
+        for (const [px, py, r] of P) disc(c, px - 1, py - 1, r - 1, VIT);
+      }
+      // skum kring foten
+      for (let j = 0; j < 6; j++) { const px = X + Math.round((j / 5 * 2 - 1) * (hw * 1.5 + 3)), py = y - 1 + (j % 2) - Math.round(Math.abs(Math.sin(t * 14 + j * 2.1)) * 2); disc(c, px, py, 3, T[5]); disc(c, px, py, 2, j % 2 ? VIT : T[0]); }
+      // dropparna: kastas ut från toppen och faller i en båge, med ett litet plask när de landar
+      for (let j = 0; j < 14; j++) {
+        const t0 = 0.06 + hs(j, 11) * 0.32, tt = t - t0; if (tt < 0) continue;
+        const vx = (hs(j, 12) - 0.5) * (90 + hw * 3), vy = 60 + hs(j, 13) * 90, px = Math.round(X + vx * tt), py = Math.round(y - (e.h || 90) * 0.9 - vy * tt + 190 * tt * tt);
+        if (py >= y) { const land = (vy + Math.sqrt(vy * vy + 4 * 190 * (e.h || 90) * 0.9)) / 380; if (tt - land < 0.09) { R(c, px - 2, y - 1, 5, 1, T[0]); R(c, px - 3, y - 2, 1, 1, T[1]); R(c, px + 3, y - 2, 1, 1, T[1]); } continue; }
+        R(c, px - 1, py - 1, 3, 4, T[5]); R(c, px, py, 1, 2, T[1]); R(c, px, py - 1, 1, 1, j % 3 ? T[2] : VIT);
+      }
+      // vågen som rullar ut över marken åt båda hållen: brant front med skumkam, lång rygg bakom
+      const wk = cl((t - 0.1) / (d - 0.12)), wr = e.r || 70;
+      if (wk > 0 && wk < 1) for (const sd of [-1, 1]) {
+        const wx = X + sd * (hw * 1.5 + 2 + wk * wr), h0 = Math.round(11 * (1 - wk) + 2);
+        for (let i = 0; i < 18; i++) {
+          const hh = Math.round(h0 * Math.sin(cl((i + 1) / 4) * PI / 2) * (1 - i / 18) + Math.sin(t * 16 + i * 0.5) * 0.6); if (hh < 1) continue;
+          const bx = Math.round(wx - sd * i); R(c, bx, y - hh - 1, 1, hh + 2, T[5]); R(c, bx, y - hh, 1, hh, i < 9 ? T[3] : T[4]); R(c, bx, y - hh, 1, Math.min(hh, i < 4 ? 2 : 1), i < 4 ? VIT : T[0]); if (hh > 4) R(c, bx, y - hh + 2 + (i % 2), 1, 1, T[2]);
+        }
+        R(c, wx + sd * 2 - (sd < 0 ? 1 : 0), y - 1, 2, 1, T[0]); R(c, wx + sd * 5, y - 3 - (Math.floor(t * 20) % 2), 1, 1, VIT);
+      }
       break;
     }
     case 'trap': {   // rävsaxen landar, står gapande och smäller igen
