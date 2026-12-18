@@ -1,5 +1,5 @@
 // Träningsprovet: platserna ska byggas innan någon kan träna där (Bygg-rutan, träningsplatserna och hjälterutan säger
-// det). Sedan skickas en hjälte per plats (biblioteket, vapengården, skjutbanan) att träna, scenen öppnas,
+// det). Sedan skickas en hjälte per plats (biblioteket, vapengården, skjutbanan; alkemistverkstaden och de nya klasserna i steg 9) att träna, scenen öppnas,
 // tiden spolas fram och rangen ska ha stigit. Sist: platsens nivå sätter hur hög rang man kan träna till. Allt görs med riktiga tryck på knapparna (G.rects).
 //   node tools/traningsprov.mjs [språk] [bredd] [höjd] [dsf]   → «inga fel» eller en rad per fel, bilder i shots/traning-*.png
 import { createRequire } from 'node:module';
@@ -139,6 +139,33 @@ await shot('valj-bygg-ut');
 // den som redan tränar får träna klart även om platsen inte räcker
 koll(await T((id, M = window.__tr, sh = window.__sh) => { const { S, ST, now } = sh, h = S.heroes.find((x) => x.id === id), sk = Object.keys(h.skr)[0]; h.train = { id: sk, t0: now(), t1: now() + 30e3 }; const st = ST.heroState(h); S.up.library = 0; const st2 = ST.heroState(h); delete h.train; S.up.library = 1; return st === 'train' && st2 === 'train'; }, ids[0]), 'en hjälte som redan tränar får träna klart');
 await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); });
+// 9. de nya klasserna och skälmen: rätt plats, och varje färdighet spelas igenom på alla nivåer (0 = de tre sätten att
+//    misslyckas) utan fel. Scenen ritas direkt, 11 sekunder i steg om 0,1 s: läser → går → provar → reagerar.
+const nya = await ev(async () => {
+  const { S, G, now } = window.__sh, T = await import('/js/traning.js'), D = await import('/js/data.js'), { M } = await import('/js/modals.js');
+  const c = document.querySelector('canvas').getContext('2d'), fel = []; let n = 0;
+  const VANTAT = { alchemist: 'workshop', harpooner: 'range', shadow: 'yard', tinker: 'range', rogue: 'range', ranger: 'range', guardian: 'yard', mage: 'library' };
+  const h = S.heroes[0], spar = { cls: h.cls, gear: h.gear, lvl: h.lvl };
+  G.queue.length = 0; G.close();
+  for (const cls of Object.keys(VANTAT)) {
+    h.cls = cls; h.lvl = 12; h.gear = { w: cls === 'alchemist' || cls === 'mage' ? 'w0b' : cls === 'shadow' || cls === 'rogue' || cls === 'guardian' ? 'w0a' : 'w0c', a: '', t: '' };
+    if (T.placeOf(h) !== VANTAT[cls]) fel.push(cls + ' tränar på ' + T.placeOf(h) + ', väntat ' + VANTAT[cls]);
+    for (const [id] of D.CLASSES[cls].sk) for (let lvl = 0; lvl < 4; lvl++) for (let v = 0; v < (lvl ? 1 : 3); v++) {
+      const t = now(); h.train = { id, t0: t - 5e6, t1: t + 5e6 };
+      G.modal = 'trainscene'; G.mdata = { id: h.id, force: { lvl, v } };
+      try { for (let i = 0; i < 110; i++) { G.t += 0.1; M.trainscene(c); } n++; } catch (e) { fel.push(cls + '/' + id + ' nivå ' + lvl + '.' + v + ': ' + e.message); }
+    }
+  }
+  delete h.train; Object.assign(h, spar); G.close();
+  return { fel, n, platser: T.PLACE_ORDER };
+});
+for (const x of nya.fel) koll(false, x);
+koll(nya.n > 100 && !nya.fel.length, `${nya.n} träningsförsök spelade utan fel (alla klasser på nya platser, alla nivåer)`);
+koll(nya.platser.includes('workshop') && nya.platser.length === 4, 'fyra platser: ' + nya.platser.join(', '));
+await ev(() => { const { S, G, now } = window.__sh, h = S.heroes[0]; h._cls = h.cls; h.cls = 'alchemist'; h.gear = { w: 'w0b', a: '', t: '' }; h.train = { id: 'firebomb', t0: now() - 5e6, t1: now() + 5e6 }; G.queue.length = 0; G.close(); G.show('trainscene', { id: h.id, force: { lvl: 2, v: 0 } }); });
+await wait(6500); koll(await modalNu() === 'trainscene', 'alkemisten tränar i verkstaden'); await shot('scen-verkstaden');
+await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); G.show('trainhall'); }); await shot('platserna-fyra');
+await ev(() => { const { S, G, persist } = window.__sh, h = S.heroes[0]; delete h.train; h.cls = h._cls; delete h._cls; G.queue.length = 0; G.close(); persist(); });
 
 console.log(fel.length ? `FEL (${fel.length}):\n  ${fel.join('\n  ')}` : 'inga fel');
 await br.close(); srv.close(); process.exit(fel.length ? 1 : 0);

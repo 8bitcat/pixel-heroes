@@ -131,6 +131,73 @@ function bgLibrary() {
     F.bake({ into: P });
   }, false);
 }
+// ---------- alkemistverkstaden: flaskhyllor, arbetsbänk med glaskolvar och den stora kitteln ----------
+const GLASS = [0x7cd44c, 0x4fc8b4, 0x5aa4ec, 0xf07a3c, 0xf4d860, 0xc060d0, 0xe8604c];
+function bottle(P, x, base, kind, col) {   // rund kolv, hög flaska eller burk; ger bredden
+  const g = 0xbfe4dc, d = ARK.mul(col, 0.7), l = ARK.mix(col, 0xffffff, 0.45);
+  if (kind === 0) { P.rect(x, base - 5, 5, 5, g); P.rect(x + 1, base - 8, 3, 3, g); P.rect(x + 1, base - 3, 3, 3, col); P.px(x + 3, base - 1, d); P.px(x + 1, base - 3, l); P.px(x + 2, base - 9, 0x8e6038); P.px(x, base - 5, 0x2a1c22); P.px(x + 4, base - 5, 0x2a1c22); return 6; }
+  if (kind === 1) { P.rect(x, base - 9, 3, 9, g); P.rect(x, base - 6, 3, 6, col); P.rect(x + 2, base - 6, 1, 6, d); P.px(x, base - 6, l); P.px(x + 1, base - 10, 0x8e6038); return 4; }
+  P.rect(x, base - 6, 6, 6, g); P.rect(x + 1, base - 4, 4, 4, col); P.rect(x + 4, base - 4, 1, 4, d); P.px(x + 1, base - 4, l); P.rect(x, base - 7, 6, 1, 0xb8ac90); return 7;
+}
+function flaskShelf(P, x0, y0, w, h, seed) {
+  const WD = [0xb07a46, 0x8e6038, 0x6c4428, 0x4e3020, 0x34201a], r = ARK.rng(seed);
+  P.rect(x0, y0, w, h, 0x2a1c22);
+  for (let sy = y0 + 2; sy < y0 + h - 8; sy += 15) {
+    const base = sy + 13; let x = x0 + 3;
+    while (x < x0 + w - 9) { const q = r(); if (q < 0.15) { x += 2 + Math.floor(r() * 4); continue; } x += bottle(P, x, base, Math.floor(r() * 3), GLASS[Math.floor(r() * GLASS.length)]); }
+    P.rect(x0 + 1, base, w - 2, 2, WD[1]); P.rect(x0 + 1, base, w - 2, 1, WD[0]); P.rect(x0 + 2, base + 2, w - 4, 1, 0x160e1a);
+  }
+  P.rect(x0, y0, 2, h, WD[2]); P.rect(x0, y0, 1, h, WD[1]); P.rect(x0 + w - 2, y0, 2, h, WD[3]); P.rect(x0 + w - 2, y0, 1, h, WD[2]);
+  P.rect(x0 - 1, y0 - 3, w + 2, 3, WD[1]); P.rect(x0 - 1, y0 - 3, w + 2, 1, WD[0]); P.rect(x0 - 1, y0, w + 2, 1, WD[4]);
+  for (let y = y0 - 3; y < y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++) lighten(P, x, y, 0x2a1c30, 0.3);
+}
+function bgWorkshop() {
+  return A.spr('trn:verk', SW, SH, (P) => {
+    const WL = [0x8a7460, 0x786252, 0x665248, 0x54423e, 0x403232];
+    for (let y = 0; y < FY - 3; y++) for (let x = 0; x < SW; x++) {
+      const row = Math.floor(y / 8), xx = x + (row % 2) * 8, n = ARK.hash(Math.floor(xx / 16), row, 5);
+      let i = y % 8 === 7 || xx % 16 === 15 ? 3 : y % 8 === 0 ? 1 : n < 0.25 ? 3 : n > 0.8 ? 1 : 2;
+      if (y < 30 && ARK.bayer(x, y) > y / 30) i = Math.min(4, i + 1);
+      P.px(x, y, WL[i]);
+    }
+    // det runda fönstret med kvällshimmel
+    const wx = 100, wy = 30, SKY = [0x2a2c5c, 0x4c3c78, 0x8c4c7c, 0xd0705c, 0xf0a860];
+    for (let y = wy - 14; y <= wy + 14; y++) for (let x = wx - 14; x < wx + 14; x++) {
+      const dd = Math.hypot(x - wx + 0.5, y - wy);
+      if (dd <= 11) { const v = (y - (wy - 11)) / 22 * 4, i = Math.floor(v), fr = v - i; P.px(x, y, SKY[Math.min(4, fr > 0.55 && (x + y) % 2 ? i + 1 : i)]); }
+      else if (dd <= 13) P.px(x, y, x < wx - 3 ? 0x8e6038 : x < wx + 7 ? 0x6c4428 : 0x4e3020);
+    }
+    for (let k = -11; k <= 11; k++) { P.px(wx + k, wy, 0x4e3020); P.px(wx, wy + k, 0x4e3020); P.px(wx - 1, wy + k, 0x6c4428); }
+    flaskShelf(P, 3, 17, 62, FY - 3 - 17, 31); flaskShelf(P, 132, 9, 69, 49, 47);
+    // örtknippen som hänger på tork
+    for (const [hx, col] of [[72, 0x6c8a40], [80, 0x8a5a9a], [122, 0x6c8a40], [88, 0xb89a48]]) { P.rect(hx, 0, 1, 5, 0x6a4a34); P.rect(hx - 2, 5, 5, 7, col); P.rect(hx - 1, 12, 3, 2, ARK.mul(col, 0.75)); P.rect(hx - 2, 5, 1, 6, ARK.mix(col, 0xffffff, 0.25)); P.rect(hx - 2, 4, 5, 1, 0xc4a878); }
+    // stengolvet och eldskenet från kitteln
+    const FL = [0xa49688, 0x8c7e72, 0x74665e, 0x5c504c, 0x443a3a], rows = [0, 3, 8, 15];
+    for (let y = FY - 3; y < SH; y++) for (let x = 0; x < SW; x++) {
+      const d = y - (FY - 3), row = d < 3 ? 0 : d < 8 ? 1 : d < 15 ? 2 : 3, xx = x + row * 17, pl = Math.floor(xx / 26), n = ARK.hash(pl, row, 7);
+      let col = d === 0 ? 0x1c1424 : rows.includes(d) ? FL[0] : rows.includes(d + 1) || xx % 26 === 25 ? FL[3] : n > 0.55 ? FL[1] : FL[2];
+      if (d > 0 && !rows.includes(d) && ARK.hash(Math.floor(x / 5), y, 9) < 0.08) col = FL[3];
+      P.px(x, y, col);
+    }
+    for (let y = 40; y < SH; y++) for (let x = 140; x < SW; x++) { const d = Math.hypot(x - 184, (y - (FY - 4)) * 1.2); if (d < 42 && ARK.bayer(x, y) < (1 - d / 42) * 0.7) lighten(P, x, y, 0xffa858, 0.3); }
+    const IRON = ramp(0x44404c, 5), GL = ramp(0xbfe4dc, 5, { mid: 1 }), F = Form(SW, SH);
+    // arbetsbänken med destillationsapparaten
+    F.part(); F.rect(104, FY - 17, 2, 17, DARKW, { l: 0.1 }); F.rect(134, FY - 17, 2, 17, DARKW, { l: -0.2 }); F.rect(106, FY - 8, 28, 2, DARKW, { l: -0.1 });
+    F.part(); F.rect(101, FY - 20, 38, 3, WOOD, { l: 0.4 });
+    F.part(); F.rect(108, FY - 23, 5, 3, IRON, { l: 0.2 }); F.ell(110, FY - 28, 4.4, 4.4, GL, { dl: 0.1 }); F.cap(110, FY - 32, 110, FY - 36, 1.2, 1, GL);
+    F.part({ shadow: false }); F.cap(110, FY - 36, 120, FY - 38, 0.7, 0.7, GL); F.cap(120, FY - 38, 127, FY - 27, 0.7, 0.7, GL, { dl: -0.2 });
+    F.part(); F.ell(128, FY - 23.5, 3, 3, GL); F.cap(128, FY - 27, 128, FY - 28, 1, 1, GL);
+    F.part(); F.rect(117, FY - 25, 4, 5, ramp(0x8a6a2a, 5), { l: 0.3 }); F.rect(133, FY - 26, 3, 6, ramp(0x8c3038, 5), { l: 0.3 });
+    // kitteln på sin trefot, med ved under
+    F.part(); F.rect(175, FY - 2, 18, 2, WOOD, { l: 0.2 }); F.rect(178, FY - 4, 12, 2, DARKW, { l: 0.2 });
+    F.part(); F.cap(174, FY - 12, 172, FY - 1, 1, 0.8, IRON); F.cap(194, FY - 12, 196, FY - 1, 1, 0.8, IRON, { dl: -0.2 });
+    F.part(); F.ell(184, FY - 13, 12.5, 9.5, IRON, { dl: 0.05 }); F.part(); F.ell(184, FY - 21, 12.5, 2.8, IRON, { dl: 0.25 });
+    F.part({ shadow: false, line: false }); F.ell(184, FY - 21, 10.5, 1.6, ramp(0x7cd44c, 5, { mid: 1 }), { flat: 0.6 });
+    F.pxs(0xf8ffc0, 178, FY - 21, 186, FY - 22, 190, FY - 21); F.pxs(0x8a8494, 176, FY - 16, 177, FY - 17, 176, FY - 12);
+    F.bake({ into: P });
+    P.px(110, FY - 27, 0xa0d838); P.rect(108, FY - 27, 5, 3, 0x7cd44c); P.rect(108, FY - 27, 5, 1, 0xd8f460); P.rect(127, FY - 23, 3, 2, 0x5aa4ec); P.px(109, FY - 30, 0xffffff);
+  }, false);
+}
 const JORD = [0xc8ac7c, 0xb49864, 0x9c7e50, 0x806644, 0x624e38];
 function stenmur(P, y0, y1, seed) {
   const ST = [0xbcb4a2, 0xa49c8c, 0x8c8476, 0x726c62, 0x56504c];
@@ -228,7 +295,7 @@ function bgRange() {
     F.bake({ into: P });
   }, false);
 }
-const BG = { library: bgLibrary, yard: bgYard, range: bgRange };
+const BG = { library: bgLibrary, yard: bgYard, range: bgRange, workshop: bgWorkshop };
 export const placeBg = (pl) => (BG[pl] || bgYard)();
 
 // ======================================================================= DOCKORNA OCH TAVLORNA
@@ -300,15 +367,22 @@ const SKX = {
   roar: { type: 'shout', ton: 'blood', b: 'brave' }, cleave: { type: 'melee', ton: 'steel' }, reckless: { type: 'melee', ton: 'blood' },
   pilfer: { type: 'melee', ton: 'gold' }, twin: { type: 'melee', ton: 'steel' }, venom: { type: 'melee', ton: 'venom' },
   aim: { type: 'shot', ton: 'gold' }, volley: { type: 'shot', ton: 'steel' }, mark: { type: 'shot', ton: 'dark' },
+  // skälmens kastknivar och de fyra nya klasserna: var och en visar just sin färdighet
+  twin: { type: 'shot', ton: 'steel', proj: 'knife' }, venom: { type: 'shot', ton: 'venom', proj: 'knife' },
+  firebomb: { type: 'throw', ton: 'fire' }, acid: { type: 'throw', ton: 'acid' }, tonic: { type: 'throw', ton: 'heal' }, smoke: { type: 'throw', ton: 'smoke' },
+  javelin: { type: 'shot', ton: 'steel', proj: 'harp' }, net: { type: 'shot', ton: 'dust', proj: 'net' }, reel: { type: 'shot', ton: 'gold', proj: 'harp' }, tide: { type: 'shot', ton: 'water', proj: 'wave' },
+  backstab: { type: 'blink', ton: 'shade' }, vanish: { type: 'blink', ton: 'shade' }, shadowstep: { type: 'blink', ton: 'shade' }, dance: { type: 'blink', ton: 'shade' },
+  pierce: { type: 'shot', ton: 'gold', proj: 'bult' }, trap: { type: 'shot', ton: 'steel', proj: 'trap' }, spread: { type: 'shot', ton: 'steel', proj: 'bult' }, gizmo: { type: 'shot', ton: 'brass', proj: 'bird' },
 };
-const SPOT = { cast: 98, song: 98, melee: 72, guard: 64, shout: 74, shot: 142 };
+const SPOT = { cast: 98, song: 98, melee: 72, guard: 64, shout: 74, shot: 142, throw: 104, blink: 84 };
+const spotOf = (sk, pl) => (pl === 'range' && sk.type === 'melee' ? 58 : SPOT[sk.type]);   // skälmens ryck görs intill den närmaste tavlan
 const SEQ = 'study go try react back think idea rush try react back'.split(' ');
 const DUR = { study: 3.4, go: 1.4, try: 2.7, react: 2.2, back: 1.4, think: 1.7, idea: 1.3, rush: 0.75 };
 // hur bra försöket går: före idén och efter idén
 const levelOf = (f, second) => (second ? (f < 0.12 ? 0 : f < 0.45 ? 1 : f < 0.8 ? 2 : 3) : (f < 0.4 ? 0 : f < 0.72 ? 1 : 2));
 
 function newScene() {
-  return { seq: 0, ph: '', t: 0, dur: 1, n: 0, x: DESK, x0: DESK, x1: DESK, flip: true, fx: [], q: [], poses: [], dxs: [], lvl: 0, v: 0, soot: 0, stun: 0, tug: 0, aim: 0, mark: null, last: G.t, age: 0,
+  return { seq: 0, ph: '', t: 0, dur: 1, n: 0, x: DESK, x0: DESK, x1: DESK, flip: true, fx: [], q: [], poses: [], dxs: [], lvl: 0, v: 0, soot: 0, stun: 0, tug: 0, aim: 0, mark: null, last: G.t, age: 0, hide: false, flips: [],
     d: { shake: 0, ang: 0, av: 0, scr: null, down: false, aura: '', auraT: 0, healed: 0, tAura: -1 }, ha: '', haT: 0, arrows: [] };
 }
 const FXP = (st, dl, o) => st.fx.push({ ...o, t: -dl });
@@ -329,7 +403,81 @@ function buildTry(st, h, id, pl) {
     AT(st, 0.6, () => { d.scr = { t0: 0.6, t1: t, a0: d.ang, a1: d.ang + PI, av: 7 }; });
     FXP(st, t, { k: 'hit', x: hx - 4, y: FY - 34, ton: 'steel', d: 0.35, seed: 4 }); PS(st, t, 5); DX(st, t, 5); AT(st, t, () => { st.stun = 1; play('hit', 0.5, 0.7); });
   };
-  if (sk.type === 'cast') {
+  if (pl === 'range') AT(st, 0, () => { d.shakeI = 0; });
+  if (sk.type === 'throw') {   // alkemisten: flaskan lyfts, kastas i en båge mot dockan – eller smäller i ansiktet
+    const R0 = 0.8, fl = 0.4, I = R0 + fl, fx0 = hx - 8, fy0 = FY - 36;
+    PS(st, 0, 4); FXP(st, 0.1, { k: 'charge', x: fx0, y: fy0 - 2, ton, d: R0 - 0.15, r: 9, n: 5, g: 1 }); snd(0.05, 'equip', 0.3, 1.6);
+    const lob = (x1, y1, arc = 30, d2 = fl) => { PS(st, R0 - 0.06, 12); PS(st, R0, 14); FXP(st, R0, { k: 'flask', x: fx0, y: fy0, x1, y1, arc, d: d2, ton, big: lvl >= 3 }); snd(R0, 'arrow', 0.4, 0.8); };
+    if (!lvl) {
+      if (v === 1) { const mx = (hx + D.x) / 2 + 6; lob(mx, FY - 2, 18, 0.34); FXP(st, R0 + 0.34, { k: 'smokepuff', x: mx, y: FY - 6, ton: 'smoke', d: 0.8, r: 7 }); FXP(st, R0 + 0.34, { k: 'splat', x: mx, y: FY - 22, ton, d: 0.5 }); snd(R0 + 0.34, 'fel', 0.3, 1.2); PS(st, R0 + 0.6, 0); }   // flaskan orkar halvvägs
+      else {   // brygden smäller i ansiktet: sot, rök och «?»
+        FXP(st, R0 - 0.3, { k: 'smokepuff', x: fx0, y: fy0 - 4, ton, d: 0.4, r: 4 });
+        FXP(st, R0, { k: 'explode', x: fx0 + 2, y: fy0 + 6, ton: v ? 'fire' : ton, d: 0.55 }); FXP(st, R0 + 0.1, { k: 'smokepuff', x: hx - 2, y: FY - 34, ton: 'smoke', d: 1.5, r: 12, n: 8 }); FXP(st, R0 + 0.5, { k: 'smokepuff', x: hx, y: FY - 46, ton: 'smoke', d: 1.3, r: 7 });
+        PS(st, R0, 5); DX(st, R0, 5); AT(st, R0, () => { st.soot = 1; play('hit', 0.6, 0.5); });
+      }
+      return;
+    }
+    lob(D.x + 4, D.y - 2, 30); PS(st, I + 0.45, 0);
+    if (id === 'firebomb') {
+      if (lvl === 1) { FXP(st, I, { k: 'hit', x: D.x, y: D.y, ton, d: 0.3, seed: 2 }); FXP(st, I, { k: 'burn', x: D.x, y: D.y, ton, d: 0.6 }); shake(I, 0.25); }
+      else { FXP(st, I, { k: 'explode', x: D.x, y: D.y, ton, d: lvl === 3 ? 0.75 : 0.6 }); FXP(st, I, { k: 'shock', x: D.x, y: FY + 1, ton, d: 0.45, r: lvl === 3 ? 56 : 36 }); FXP(st, I + 0.1, { k: 'burn', x: D.x, y: D.y, ton, d: lvl === 3 ? 1.3 : 0.9 }); shake(I, lvl === 3 ? 0.9 : 0.5); snd(I, 'hit', 0.6, 0.6); straw(st, I, lvl - 1); }
+      if (lvl === 3) { FXP(st, I + 0.16, { k: 'explode', x: D.x - 14, y: D.y + 6, ton, d: 0.5 }); FXP(st, I + 0.3, { k: 'explode', x: D.x + 14, y: D.y - 10, ton, d: 0.5 }); FXP(st, I + 0.2, { k: 'burn', x: D.x - 14, y: D.y + 8, ton, d: 1.0 }); FXP(st, I + 0.34, { k: 'burn', x: D.x + 14, y: D.y + 8, ton, d: 1.0 }); }
+    } else if (id === 'acid') {
+      FXP(st, I, { k: 'splat', x: D.x, y: D.y, ton, d: lvl === 1 ? 0.5 : 0.8 }); snd(I, 'hit', 0.35, 1.5); shake(I, 0.2);
+      if (lvl >= 2) { FXP(st, I + 0.1, { k: 'burn', x: D.x, y: D.y + 2, ton, d: 1.0 }); FXP(st, I + 0.1, { k: 'smokepuff', x: D.x, y: D.y - 4, ton, d: 1.0, r: 9 }); dAura(I + 0.2, 'weak', lvl === 3 ? 2.6 : 1.8); }
+      if (lvl === 3) { FXP(st, I, { k: 'ringwave', x: D.x, y: FY, ton, d: 0.6, r: 70 }); FXP(st, I + 0.3, { k: 'smokepuff', x: D.x, y: D.y - 14, ton, d: 1.2, r: 14, n: 8 }); straw(st, I + 0.4, 2); }
+    } else if (id === 'tonic') {
+      FXP(st, I, { k: 'smokepuff', x: D.x, y: D.y - 4, ton, d: 0.6, r: lvl === 1 ? 6 : 10 }); FXP(st, I, { k: 'healglow', x: D.x, y: D.y, ton, d: lvl === 1 ? 0.7 : 1.1 }); AT(st, I, () => { d.healed = lvl === 1 ? 0.7 : 3.2; play('heal', 0.4); });
+      if (lvl === 3) { FXP(st, I + 0.1, { k: 'ringwave', x: D.x, y: FY, ton, d: 0.6, r: 70 }); FXP(st, I + 0.2, { k: 'twinkle', x: D.x, y: D.y, ton, d: 1.2 }); dAura(I + 0.2, 'regen', 2.4); }
+    } else {   // smoke
+      FXP(st, I, { k: 'smokepuff', x: D.x, y: D.y, ton, d: lvl === 1 ? 0.7 : 1.7, r: lvl === 1 ? 8 : lvl === 2 ? 17 : 23, n: lvl === 1 ? 6 : 10 }); snd(I, 'hit', 0.4, 0.5);
+      if (lvl >= 2) { FXP(st, I + 0.2, { k: 'smokepuff', x: D.x - 6, y: D.y - 12, ton, d: 1.4, r: 11, seed: 2 }); dAura(I + 0.3, 'slow', lvl === 3 ? 2.6 : 1.8); }
+      if (lvl === 3) { FXP(st, I + 0.3, { k: 'smokepuff', x: D.x + 12, y: D.y + 4, ton, d: 1.4, r: 13, seed: 4 }); FXP(st, I, { k: 'ringwave', x: D.x, y: FY, ton, d: 0.6, r: 70 }); }
+    }
+  } else if (sk.type === 'blink') {   // skuggdansaren: försvinner i en rökpuff och dyker upp bakom dockan
+    const B0 = 0.55, bx = D.x - 21, fx2 = D.x + 23; let cur = 0;
+    const puff = (t, x, r = 8) => FXP(st, t, { k: 'smokepuff', x, y: FY - 16, ton, d: 0.4, r });
+    const jump = (t, x, fl2, pose = 11, gone = 0.12) => { puff(t, hx + cur); AT(st, t, () => { st.hide = true; }); snd(t, 'arrow', 0.35, 1.6); cur = x - hx; DX(st, t + gone, cur); st.flips.push([t + gone, fl2]); PS(st, t + gone, pose); AT(st, t + gone, () => { st.hide = false; }); puff(t + gone, x, 6); return t + gone; };
+    const stabAt = (t, fl2, big) => { PS(st, t, 12); PS(st, t + 0.05, 13); FXP(st, t + 0.03, { k: 'xslash', x: D.x + (fl2 ? -2 : 4), y: D.y - 4, ton, d: 0.3, flip: fl2, len: big ? 30 : 20 }); FXP(st, t + 0.06, { k: 'hit', x: D.x, y: D.y - 4, ton, d: 0.35, big, seed: 2 }); snd(t + 0.05, 'hit', big ? 0.5 : 0.35, 1.3); };
+    const ghost = (t, x, fl2, pose = 13) => FXP(st, t, { k: 'ghost', u: h, pose, flip: fl2, x, y: FY, col: TON.shade[2], d: 0.5 });
+    PS(st, 0, 7);
+    if (id === 'vanish') {
+      puff(B0, hx, 13); snd(B0, 'arrow', 0.4, 0.6);
+      if (!lvl) {   // röken skingras och han står kvar och hostar – eller så smäller rökpåsen
+        if (v === 2) { FXP(st, B0, { k: 'explode', x: hx - 2, y: FY - 26, ton, d: 0.5 }); PS(st, B0, 5); DX(st, B0, 4); AT(st, B0, () => { st.soot = 1; play('hit', 0.5, 0.6); }); }
+        else { PS(st, B0 + 0.35, 5); FXP(st, B0 + 0.4, { k: 'dust', x: hx - 6, y: FY - 30, ton: 'smoke', d: 0.5 }); FXP(st, B0 + 0.9, { k: 'dust', x: hx - 6, y: FY - 30, ton: 'smoke', d: 0.5 }); snd(B0 + 0.4, 'fel', 0.3, 1.6); }
+        return;
+      }
+      if (lvl === 1) { AT(st, B0 + 0.05, () => { st.hide = true; }); AT(st, B0 + 0.55, () => { st.hide = false; }); puff(B0 + 0.55, hx, 6); PS(st, B0 + 0.55, 0); }
+      else { hAura(B0 + 0.1, 'shadow', lvl === 3 ? 2.8 : 1.9); FXP(st, B0 + 0.1, { k: 'buffburst', x: hx, y: FY - 20, ton, d: 0.6 }); PS(st, B0 + 0.3, 0); }
+      if (lvl === 3) { FXP(st, B0, { k: 'ringwave', x: hx, y: FY, ton, d: 0.7, r: 80 }); ghost(B0 + 0.3, hx - 12, false, 0); ghost(B0 + 0.5, hx + 12, false, 0); puff(B0 + 0.3, hx - 12, 6); puff(B0 + 0.5, hx + 12, 6); }
+      return;
+    }
+    if (!lvl) {
+      if (v === 0) { const a = jump(B0, fx2 + 16, false); PS(st, a + 0.2, 12); PS(st, a + 0.26, 13); FXP(st, a + 0.22, { k: 'arc', x: fx2 + 4, y: FY - 21, r: 18, a0: -PI / 2 + 0.8, a1: -PI - 0.8, th: 5, ton, d: 0.24 }); snd(a + 0.3, 'fel', 0.3, 1.3); PS(st, a + 0.7, 0); }   // dyker upp för långt bort och hugger i luften
+      else if (v === 1) { const a = jump(B0, bx, true, 5); FXP(st, a, { k: 'dust', x: bx, y: FY, ton: 'dust', d: 0.4 }); snd(a, 'fel', 0.3, 1.2); AT(st, a, () => { d.av = 3; }); }                                                                                    // landar snett bakom dockan och snubblar
+      else { FXP(st, B0, { k: 'explode', x: hx - 2, y: FY - 26, ton, d: 0.5 }); puff(B0 + 0.1, hx, 12); PS(st, B0, 5); DX(st, B0, 4); AT(st, B0, () => { st.soot = 1; play('hit', 0.5, 0.6); }); }                                                                 // rökpåsen smäller i handen
+      return;
+    }
+    let tEnd = 0;
+    if (id === 'backstab') {
+      const a = jump(B0, bx, true, 11, lvl === 1 ? 0.12 : 0.28), H = a + (lvl === 1 ? 0.2 : 0.3); stabAt(H, true, lvl >= 2); spin(H + 0.06, lvl === 1 ? -5 : lvl === 2 ? -14 : -24);
+      if (lvl >= 2) { straw(st, H + 0.08, lvl - 1); ghost(H + 0.1, bx, true); }
+      if (lvl === 3) { FXP(st, H + 0.06, { k: 'bigimpact', x: D.x - 2, y: D.y - 4, ton, d: 0.5 }); FXP(st, H + 0.06, { k: 'shock', x: D.x, y: FY + 1, ton, d: 0.5, r: 56 }); }
+      tEnd = H + 0.6;
+    } else if (id === 'shadowstep') {
+      const n = lvl === 1 ? 1 : 3; let t = B0;
+      for (let i = 0; i < n; i++) { const back = i % 2 === 0, a = jump(t, back ? bx : fx2, back, 11, 0.08); stabAt(a + 0.08, back, lvl === 3); if (lvl >= 2) ghost(a + 0.16, back ? bx : fx2, back); t = a + 0.3; }
+      spin(B0 + 0.2, lvl === 1 ? -5 : 12 + lvl * 3); if (lvl >= 2) straw(st, B0 + 0.5, lvl - 1); if (lvl === 3) FXP(st, t, { k: 'shock', x: D.x, y: FY + 1, ton, d: 0.5, r: 56 });
+      tEnd = t + 0.1;
+    } else {   // dance
+      const n = lvl === 1 ? 1 : lvl === 2 ? 2 : 4; let t = B0;
+      for (let i = 0; i < n; i++) { const back = i % 2 === 1, x = back ? bx : fx2, a = jump(t, x, back, 12, 0.06); PS(st, a + 0.05, 13); FXP(st, a + 0.03, { k: 'arc', x: D.x, y: D.y - 2, r: 20, a0: back ? 0 : -PI, a1: back ? TAU : PI, th: lvl === 1 ? 4 : 6, ton, d: 0.26 }); FXP(st, a + 0.08, { k: 'hit', x: D.x, y: D.y - 4, ton, d: 0.3, big: lvl === 3, seed: i + 1 }); snd(a + 0.06, 'hit', 0.35, 1.2 + i * 0.1); if (lvl >= 2) ghost(a + 0.12, x, back); t = a + 0.24; }
+      spin(B0 + 0.2, lvl === 1 ? 6 : 12 + lvl * 4); if (lvl >= 2) straw(st, B0 + 0.4, lvl - 1); if (lvl === 3) FXP(st, t - 0.1, { k: 'ringwave', x: D.x, y: FY, ton, d: 0.6, r: 70 });
+      tEnd = t + 0.1;
+    }
+    jump(tEnd, hx, false, 0);
+  } else if (sk.type === 'cast') {
     const R0 = 0.9, I = 1.36;
     PS(st, 0, 4); FXP(st, 0, { k: 'circle', x: hx, y: FY + 1, ton, d: R0 + 0.25, r: 15 }); FXP(st, 0.08, { k: 'charge', x: tipx, y: tipy, ton, d: R0 - 0.08, g: lvl >= 3 ? 5 : lvl ? 3 : 2 }); snd(0.05, 'zap', 0.25, 1.5);
     if (id === 'rekindle') AT(st, 0, () => { d.down = true; });
@@ -363,7 +511,8 @@ function buildTry(st, h, id, pl) {
     } else if (id === 'mend' || id === 'glow') {
       ball(2);
       FXP(st, I, { k: 'healglow', x: D.x, y: D.y, ton, d: lvl === 1 ? 0.7 : 1.1 }); AT(st, I, () => { d.healed = lvl === 1 ? 0.7 : 3.2; play('heal', 0.4); });
-      if (id === 'glow' && lvl >= 2) { FXP(st, R0, { k: 'ringwave', x: hx, y: FY - 4, ton, d: 0.7, r: 80 }); FXP(st, I, { k: 'healglow', x: hx, y: FY - 20, ton, d: 1.0 }); }
+      if (id === 'glow') FXP(st, R0, { k: 'ringwave', x: hx, y: FY - 4, ton, d: 0.7, r: lvl === 1 ? 36 : 80 });   // glöden går ut som en ring från prästen, läkningen är en kula
+      if (id === 'glow' && lvl >= 2) { FXP(st, I, { k: 'healglow', x: hx, y: FY - 20, ton, d: 1.0 }); }
       if (lvl === 3) { FXP(st, I + 0.1, { k: 'pillar', x: D.x, y: FY, ton: 'holy', d: 0.9, w: 18 }); FXP(st, I + 0.2, { k: 'halo', x: D.x, y: FY - 48, ton: 'holy', d: 1.0 }); }
     } else if (id === 'ward') {
       ball(2);
@@ -405,7 +554,7 @@ function buildTry(st, h, id, pl) {
     const hit1 = (t, big, seed = 1) => { FXP(st, t, { k: 'hit', x: D.x + 8, y: D.y - 4, ton, d: 0.35, big, seed }); snd(t, 'hit', big ? 0.5 : 0.35, big ? 0.8 : 1.2); };
     PS(st, 1.15, 0); DX(st, 1.15, 0);
     if (id === 'bash' || id === 'reckless') {
-      if (lvl === 1) { hit1(H); spin(H, 5); }
+      if (lvl === 1) { hit1(H); spin(H, 5); if (id === 'reckless') { FXP(st, H, { k: 'dust', x: hx - 12, y: FY, ton: 'dust', d: 0.4 }); PS(st, 0.9, 5); DX(st, 0.9, 3); PS(st, 1.3, 0); DX(st, 1.3, 0); } }   // det vårdslösa hugget kostar balansen
       else { FXP(st, H, { k: 'bigimpact', x: D.x + 7, y: D.y - 4, ton, d: 0.5 }); snd(H, 'hit', 0.6, 0.6); spin(H, lvl === 3 ? 24 : 15); straw(st, H, lvl === 3 ? 3 : 1); if (id === 'reckless') { FXP(st, H, { k: 'rocks', x: D.x, y: FY - 2, ton: 'earth', d: 0.7 }); PS(st, 0.95, 5); DX(st, 0.95, 3); PS(st, 1.4, 0); DX(st, 1.4, 0); } }
       if (lvl === 3) { FXP(st, H, { k: 'shock', x: D.x, y: FY + 1, ton: id === 'bash' ? 'gold' : 'fire', d: 0.5, r: 56 }); if (id === 'bash') dAura(H + 0.1, 'stun', 2); else FXP(st, H, { k: 'crack', x: hx - 14, y: FY + 3, x1: D.x - 26, y1: FY + 3, ton: 'fire', d: 1.0, seed: 3 }); }
     } else if (id === 'cleave') {
@@ -450,6 +599,87 @@ function buildTry(st, h, id, pl) {
     if (lvl === 3) { FXP(st, R0, { k: 'ringwave', x: hx, y: FY, ton, d: 0.7, r: 90 }); FXP(st, R0 + 0.2, { k: 'shout', x: mx, y: my, ton, d: 0.6, r: 44, full: true }); straw(st, R0 + 0.3, 2); spin(R0 + 0.3, 16); }
   } else {   // shot
     const R0 = 1.25, ox = hx - 22, oy = FY - 17, fl = 0.26;
+    if (sk.proj) {
+      const P = sk.proj, T0 = 0.9, f2 = P === 'bult' ? 0.1 : P === 'knife' ? 0.2 : 0.16, kx = hx - 12, ky = FY - 24;
+      const stickK = (t, i, dx, dy) => AT(st, t, () => { const [cx, cy] = tgtC(i); st.arrows.push({ x: cx + dx, y: cy + dy, i, k: P }); if (st.arrows.length > 9) st.arrows.shift(); });
+      const fly = (t, x1, y1, o = {}) => {
+        PS(st, t - 0.1, P === 'bult' ? 3 : 11); PS(st, t, P === 'knife' ? 16 : P === 'bult' ? 14 : 12); if (P !== 'knife' && P !== 'bult') PS(st, t + 0.04, 14); snd(t, 'arrow', 0.5, o.rate || 1);
+        if (P === 'knife') FXP(st, t, { k: 'knife', x: kx, y: ky, x1, y1, d: f2, arc: 5, ton: id === 'venom' ? 'venom' : null, dir: o.dir || 1 });
+        else if (P === 'bult') FXP(st, t, { k: 'bult', x: ox + 4, y: oy - 3, x1, y1, d: f2, ton });
+        else FXP(st, t, { k: 'arrow', x: kx - 2, y: ky - 4, x1, y1, d: f2, harp: true });
+        return t + f2;
+      };
+      const hitT = (t, i, big, dx = 0, dy = 0) => { const [cx, cy] = tgtC(i); FXP(st, t, { k: big ? 'bigimpact' : 'hit', x: cx + dx, y: cy + dy, ton: big ? ton : 'steel', d: big ? 0.45 : 0.3, big, seed: i + 1 }); snd(t, 'hit', big ? 0.5 : 0.3, big ? 0.9 : 1.4); AT(st, t, () => { d.shake = big ? 0.5 : 0.25; d.shakeI = i; }); if (P === 'knife' || P === 'bult') stickK(t, i, dx, dy); };
+      const tAura = (t, i, b, len) => AT(st, t, () => { d.tAura = i; d.tAuraB = b; d.auraT = len; });
+      const lobFx = (t, x1, y1) => { PS(st, t - 0.1, 4); PS(st, t, 12); PS(st, t + 0.04, 13); snd(t, 'arrow', 0.4, 0.7); FXP(st, t, { k: 'lob', x: kx, y: ky - 4, x1, y1, ton: 'steel', d: 0.3, arc: 26, r: 3 }); return t + 0.3; };
+      PS(st, 0, P === 'bult' ? 3 : P === 'bird' || P === 'trap' || P === 'wave' ? 4 : 11); if (P === 'bult') { AT(st, 0, () => { st.aim = T0; }); FXP(st, 0.1, { k: 'gear', x: hx - 8, y: FY - 17, r: 3, d: T0 - 0.15, ton: 'brass', sp: 14 }); }
+      if (P === 'wave') FXP(st, 0.1, { k: 'charge', x: hx - 6, y: FY - 44, ton, d: T0 - 0.15 });
+      if (!lvl) {
+        const self = v === 2, mx = 96;
+        if (self) {   // det slinter: saxen smäller vid de egna fötterna, nätet hamnar över en själv, fågeln hackar på sin herre
+          if (P === 'trap') { FXP(st, T0, { k: 'trap', x: hx - 10, y: FY + 1, ton, snap: 0.15, d: 1.2 }); PS(st, T0 + 0.15, 5); DX(st, T0 + 0.15, 6); snd(T0 + 0.15, 'equip', 0.6, 0.7); }
+          else if (P === 'net') { FXP(st, T0, { k: 'net', x: kx, y: ky - 6, x1: hx, y1: FY - 22, arc: 16, fly: 0.3, d: 1.9, ton, r: 13 }); PS(st, T0 + 0.3, 5); AT(st, T0 + 0.3, () => { st.tug = 1.4; play('fel', 0.35, 1.2); }); }
+          else if (P === 'bird') { FXP(st, T0, { k: 'bird', x: kx, y: ky - 14, x1: hx - 4, y1: FY - 38, fly: 0.3, peck: 0.2, d: 1.2, ton }); PS(st, T0 + 0.35, 5); FXP(st, T0 + 0.4, { k: 'hit', x: hx - 4, y: FY - 36, ton: 'steel', d: 0.3, seed: 4 }); AT(st, T0 + 0.4, () => { st.stun = 1; play('hit', 0.4, 1.5); }); }
+          else if (P === 'wave') { FXP(st, T0, { k: 'splat', x: hx, y: FY - 30, ton, d: 0.7 }); FXP(st, T0, { k: 'geyser', x: hx, y: FY + 1, ton, d: 0.6, h: 30, w: 16 }); PS(st, T0, 5); DX(st, T0, 4); snd(T0, 'fel', 0.35, 0.9); }
+          else { PS(st, T0, 5); DX(st, T0, 3); if (P === 'knife') FXP(st, T0, { k: 'knife', x: kx, y: ky, x1: hx - 16, y1: FY + 2, d: 0.2, arc: 14 }); FXP(st, T0 + 0.1, { k: 'dust', x: hx - 17, y: FY + 2, ton: 'dust', d: 0.4 }); snd(T0, 'fel', 0.3, 1.5); }
+        } else if (P === 'trap') { const a = lobFx(T0, mx, FY); FXP(st, a, { k: 'trap', x: mx, y: FY + 1, ton, snap: 0.2, d: 1.5 }); snd(a + 0.2, 'equip', 0.5, 0.8); FXP(st, a, { k: 'dust', x: mx, y: FY, ton: 'dust', d: 0.4 }); snd(a + 0.3, 'fel', 0.3, 1.2); }   // saxen landar halvvägs och smäller i tomma luften
+        else if (P === 'net') { PS(st, T0, 12); PS(st, T0 + 0.05, 14); FXP(st, T0, { k: 'net', x: kx, y: ky - 6, x1: mx, y1: FY - 2, arc: 22, fly: 0.3, d: 1.6, ton, r: 9 }); snd(T0 + 0.3, 'fel', 0.3, 1.2); }
+        else if (P === 'bird') { PS(st, T0, 8); FXP(st, T0, { k: 'bird', x: kx, y: ky - 14, x1: 150, y1: 10, fly: 0.5, peck: 0.2, d: 0.9, ton }); snd(T0 + 0.3, 'fel', 0.3, 1.6); }                                                                    // fågeln flyger sin väg
+        else if (P === 'wave') { PS(st, T0, 13); FXP(st, T0, { k: 'wave', x: hx - 30, y: FY + 2, x1: mx - 30, ton, d: 0.6, h: 9 }); snd(T0, 'fel', 0.3, 1.0); }                                                                                  // en skvätt som rinner ut i sanden
+        else if (v === 0) { const a = fly(T0, 92, FY + 3); FXP(st, a, { k: 'dust', x: 92, y: FY + 3, ton: 'dust', d: 0.4 }); snd(a, 'fel', 0.3, 1.3); }
+        else { const a = fly(T0, 111, FY - 15); FXP(st, a, { k: 'hit', x: 110, y: FY - 14, ton: 'earth', d: 0.3, seed: 2 }); snd(a, 'hit', 0.4, 0.6); }
+        PS(st, 2.0, 0); DX(st, 2.0, 0);
+        return;
+      }
+      const c0 = tgtC(0), c1 = tgtC(1), c2 = tgtC(2);
+      if (id === 'twin') {   // två knivar i rad, sedan en på varje tavla, till slut fyra
+        const seq = lvl === 1 ? [[0, 3, 6], [-1]] : lvl === 2 ? [[0, 0, -2], [1, 0, 0]] : [[0, 0, -3], [1, 0, 0], [2, 0, 0], [0, 2, 3]];
+        seq.forEach(([i, dx, dy], k) => { const t = T0 + k * 0.24; if (i < 0) { const a = fly(t, 50, FY + 2, { dir: -1 }); FXP(st, a, { k: 'dust', x: 50, y: FY + 2, ton: 'dust', d: 0.3 }); } else { const [cx, cy] = tgtC(i), a = fly(t, cx + dx, cy + dy, { dir: k % 2 ? -1 : 1, rate: 1.4 + k * 0.15 }); hitT(a, i, lvl === 3, dx, dy); } });
+        if (lvl === 3) FXP(st, T0 + 1.2, { k: 'twinkle', x: c0[0], y: c0[1], ton: 'gold', d: 0.9 });
+      } else if (id === 'venom') {   // giftkniven: grön svans, stänk och gift som sitter kvar på tavlan
+        const off = lvl === 1 ? [2, 4] : [0, 0], a = fly(T0, c1[0] + off[0], c1[1] + off[1]); hitT(a, 1, false, off[0], off[1]); FXP(st, a, { k: 'splat', x: c1[0], y: c1[1] - 6, ton, d: lvl === 1 ? 0.4 : 0.7 });
+        if (lvl >= 2) tAura(a + 0.2, 1, 'poison', lvl === 3 ? 2.6 : 1.8);
+        if (lvl === 3) { FXP(st, a, { k: 'ringwave', x: c1[0], y: FY - 6, ton, d: 0.6, r: 60 }); FXP(st, a + 0.2, { k: 'smokepuff', x: c1[0], y: c1[1], ton: 'acid', d: 1.0, r: 9 }); }
+      } else if (id === 'javelin') {   // harpunen som kastspjut: rakt i den stora tavlan
+        const off = lvl === 1 ? [3, 7] : [0, 0], a = fly(T0, c0[0] + off[0], c0[1] + off[1]); hitT(a, 0, lvl >= 2, off[0], off[1]); FXP(st, a, { k: 'stuck', x: c0[0] + off[0] + 1, y: c0[1] + off[1], d: 0.01 });
+        FXP(st, a, { k: 'rope', x: kx, y: ky, x1: c0[0] + off[0] + 3, y1: c0[1] + off[1], d: 0.9, sag: 7 });
+        if (lvl === 3) { FXP(st, T0, { k: 'streak', x: kx, y: ky + 8, x1: c0[0], y1: c0[1], d: 0.25, ton, len: 50 }); FXP(st, a, { k: 'shock', x: c0[0], y: FY + 2, ton, d: 0.5, r: 50 }); AT(st, a, () => { d.shake = 0.9; }); }
+      } else if (id === 'reel') {   // harpunen fastnar och linan spänns: tavlan rycks mot hjälten
+        const a = fly(T0, c0[0], c0[1]); hitT(a, 0, false); FXP(st, a, { k: 'rope', x: kx, y: ky, x1: c0[0] + 3, y1: c0[1], d: lvl === 1 ? 0.6 : 1.2, sag: lvl === 1 ? 8 : 2 });
+        PS(st, a + 0.1, 7); DX(st, a + 0.15, 4); AT(st, a + 0.2, () => { d.shake = lvl === 1 ? 0.3 : lvl === 2 ? 0.8 : 1.2; play('equip', 0.4, 0.8); });
+        if (lvl >= 2) { FXP(st, a + 0.25, { k: 'dust', x: c0[0] + 8, y: FY + 2, ton: 'dust', d: 0.4 }); FXP(st, a + 0.5, { k: 'dust', x: c0[0] + 10, y: FY + 2, ton: 'dust', d: 0.4 }); }
+        if (lvl === 3) { FXP(st, a + 0.6, { k: 'bigimpact', x: c0[0] + 4, y: c0[1], ton, d: 0.45 }); FXP(st, a + 0.6, { k: 'ringwave', x: c0[0], y: FY, ton, d: 0.6, r: 60 }); tAura(a + 0.7, 0, 'stun', 2); }
+      } else if (id === 'net') {   // nätet: bredvid, över tavlan, och till slut så att den sitter fast
+        PS(st, T0, 12); PS(st, T0 + 0.05, 14); snd(T0, 'arrow', 0.5, 0.6);
+        FXP(st, T0, { k: 'net', x: kx, y: ky - 6, x1: c0[0] + (lvl === 1 ? 13 : 0), y1: c0[1] + (lvl === 1 ? 12 : 2), arc: 24, fly: 0.34, d: lvl === 1 ? 1.2 : 2.0, ton, r: lvl === 1 ? 8 : 13 });
+        if (lvl >= 2) { AT(st, T0 + 0.34, () => { d.shake = 0.3; d.shakeI = 0; play('hit', 0.3, 0.7); }); tAura(T0 + 0.5, 0, 'slow', lvl === 3 ? 2.6 : 1.8); }
+        if (lvl === 3) FXP(st, T0 + 0.34, { k: 'ringwave', x: c0[0], y: FY, ton, d: 0.6, r: 60 });
+      } else if (id === 'tide') {   // flodvågen: en liten våg, en som når fram, och en som sköljer över alla tavlorna
+        const H2 = lvl === 1 ? 16 : lvl === 2 ? 28 : 40, x1 = lvl === 1 ? 50 : -40, WD = lvl === 1 ? 0.6 : 0.8;
+        PS(st, T0 - 0.05, 13); FXP(st, T0, { k: 'wave', x: hx - 30, y: FY + 3, x1, ton, d: WD, h: H2 }); snd(T0, 'zap', 0.4, 0.6);
+        [c2, c1, c0].forEach((p, k) => { if (lvl === 1 && k < 2) return; const t = T0 + WD * (hx - 30 - p[0]) / (hx - 30 - x1); AT(st, t, () => { d.shake = 0.4 + lvl * 0.15; d.shakeI = 2 - k; }); if (lvl === 3) FXP(st, t, { k: 'iceshatter', x: p[0], y: p[1], ton: 'ice', d: 0.5 }); else if (lvl === 2) FXP(st, t, { k: 'splat', x: p[0], y: p[1] - 10, ton, d: 0.4 }); });
+      } else if (id === 'pierce') {   // bulten går igenom: en tavla, två, alla tre
+        const far = lvl === 1 ? c0 : lvl === 2 ? [c0[0] - 14, c0[1] + 2] : [-20, c0[1] + 8];
+        if (lvl >= 2) FXP(st, 0.4, { k: 'charge', x: ox + 2, y: oy - 3, ton, d: T0 - 0.4, r: 10, n: 6, g: 1 });
+        const a = fly(T0, far[0], far[1]); if (lvl === 3) FXP(st, T0, { k: 'streak', x: ox, y: oy + 4, x1: -20, y1: c0[1] + 10, d: 0.25, ton, len: 60 });
+        if (lvl === 3) hitT(T0 + 0.03, 2, false); if (lvl >= 2) hitT(T0 + 0.05, 1, false); hitT(a - 0.01, 0, lvl >= 2);
+      } else if (id === 'spread') {   // solfjädern: en bult i tavlan och en i marken, sedan en på varje, sedan med kraft
+        if (lvl === 1) { hitT(fly(T0, c0[0] + 2, c0[1] + 6), 0, false, 2, 6); const a = fly(T0 + 0.04, 52, FY + 2); FXP(st, a, { k: 'dust', x: 52, y: FY + 2, ton: 'dust', d: 0.3 }); }
+        else [c0, c1, c2].forEach((p, i) => hitT(fly(T0 + i * 0.03, p[0], p[1]), i, lvl === 3));
+        if (lvl === 3) FXP(st, T0 + 0.2, { k: 'shock', x: 56, y: FY, ton: 'gold', d: 0.5, r: 60 });
+      } else if (id === 'trap') {   // saxen läggs framför tavlan och slår igen om stolpen
+        const tx = c0[0] + (lvl === 1 ? 14 : 4), a = lobFx(T0, tx, FY + 1); FXP(st, a, { k: 'trap', x: tx, y: FY + 2, ton, snap: 0.25, d: lvl === 1 ? 1.0 : 1.6 }); snd(a + 0.25, 'equip', 0.6, 0.7);
+        if (lvl >= 2) { FXP(st, a + 0.25, { k: lvl === 3 ? 'bigimpact' : 'hit', x: tx, y: FY - 4, ton, d: 0.4, big: true, seed: 2 }); AT(st, a + 0.25, () => { d.shake = 0.6; d.shakeI = 0; }); }
+        if (lvl === 3) { tAura(a + 0.4, 0, 'stun', 2.2); FXP(st, a + 0.25, { k: 'ringwave', x: tx, y: FY, ton, d: 0.6, r: 50 }); }
+      } else {   // gizmo: urverksfågeln hackar en, två, tre gånger på mellantavlan
+        const n = lvl, FL = 0.34, PK = 0.22, D2 = FL + n * PK + 0.3;
+        PS(st, T0, 8); snd(T0, 'equip', 0.5, 1.6); FXP(st, T0, { k: 'bird', x: kx, y: ky - 14, x1: c1[0] + 2, y1: c1[1], fly: FL, peck: PK, d: D2, ton });
+        for (let i = 0; i < n; i++) { const t = T0 + FL + i * PK + 0.07; FXP(st, t, { k: 'hit', x: c1[0] + 2, y: c1[1], ton: lvl === 3 ? 'gold' : 'steel', d: 0.25, big: lvl === 3 && i === n - 1, seed: i + 1 }); snd(t, 'hit', 0.3, 1.5 + i * 0.1); AT(st, t, () => { d.shake = 0.25; d.shakeI = 1; }); }
+        if (lvl === 3) FXP(st, T0 + D2 - 0.3, { k: 'twinkle', x: c1[0], y: c1[1], ton: 'gold', d: 0.9 });
+      }
+      PS(st, 2.1, 0); DX(st, 2.1, 0);
+      return;
+    }
     PS(st, 0, 3); AT(st, 0, () => { st.aim = R0; });
     const stick = (t, i, dx, dy) => AT(st, t, () => { const [cx, cy] = tgtC(i); st.arrows.push({ x: cx + dx, y: cy + dy, i }); if (st.arrows.length > 9) st.arrows.shift(); });
     const shot = (t, x1, y1, arc = 0) => { PS(st, t, 14); FXP(st, t, { k: 'arrow', x: ox, y: oy, x1, y1, d: fl, arc }); snd(t, 'arrow', 0.5); };
@@ -473,7 +703,7 @@ function buildTry(st, h, id, pl) {
       const ti = id === 'mark' ? 1 : 0, [cx, cy] = tgtC(ti), off = lvl === 1 ? [2, id === 'mark' ? 4 : 7] : [0, 0], tx = cx + off[0], ty = cy + off[1], I = R0 + fl;
       shot(R0, tx, ty); stick(I, ti, off[0], off[1]); AT(st, I, () => { d.tAura = -1; d.shake = 0.25; d.shakeI = ti; });
       if (lvl === 1) { FXP(st, I, { k: 'hit', x: tx, y: ty, ton: 'steel', d: 0.3, seed: 1 }); snd(I, 'hit', 0.3, 1.4); if (id === 'mark') FXP(st, I + 0.1, { k: 'sigil', x: tx, y: ty, ton, d: 0.62, r: 6 }); }
-      else if (id === 'mark') { FXP(st, I, { k: 'hit', x: tx, y: ty, ton: 'steel', d: 0.3, seed: 1 }); FXP(st, I + 0.05, { k: 'sigil', x: tx, y: ty, ton, d: 0.9, r: lvl === 3 ? 13 : 10 }); snd(I, 'zap', 0.4, 0.6); AT(st, I + 0.6, () => { d.tAura = ti; d.auraT = lvl === 3 ? 2.6 : 1.8; }); if (lvl === 3) FXP(st, I + 0.3, { k: 'ringwave', x: tx, y: FY - 6, ton, d: 0.6, r: 60 }); }
+      else if (id === 'mark') { FXP(st, I, { k: 'hit', x: tx, y: ty, ton: 'steel', d: 0.3, seed: 1 }); FXP(st, I + 0.05, { k: 'sigil', x: tx, y: ty, ton, d: 0.9, r: lvl === 3 ? 13 : 10 }); snd(I, 'zap', 0.4, 0.6); AT(st, I + 0.6, () => { d.tAura = ti; d.tAuraB = 'weak'; d.auraT = lvl === 3 ? 2.6 : 1.8; }); if (lvl === 3) FXP(st, I + 0.3, { k: 'ringwave', x: tx, y: FY - 6, ton, d: 0.6, r: 60 }); }
       else { FXP(st, I, { k: lvl === 3 ? 'bigimpact' : 'hit', x: tx, y: ty, ton, d: 0.45, big: true, seed: 2 }); snd(I, 'hit', 0.5, 1.1); if (lvl === 3) { FXP(st, I, { k: 'ringwave', x: tx, y: FY, ton, d: 0.6, r: 70 }); FXP(st, I + 0.1, { k: 'twinkle', x: tx, y: ty, ton, d: 1.0 }); } }
     }
     PS(st, 2.1, 0);
@@ -482,8 +712,8 @@ function buildTry(st, h, id, pl) {
 
 function enter(st, h, id, f, force) {
   const ph = SEQ[st.seq], pl = placeOf(h), sk = SKX[id] || SKX.ember, d = st.d;
-  st.ph = ph; st.t = 0; st.q = []; st.poses = []; st.dxs = []; st.dur = DUR[ph]; st.mark = null; st.tug = 0; st.aim = 0;
-  const spot = SPOT[sk.type];
+  st.ph = ph; st.t = 0; st.q = []; st.poses = []; st.dxs = []; st.dur = DUR[ph]; st.mark = null; st.tug = 0; st.aim = 0; st.flips = []; st.hide = false;
+  const spot = spotOf(sk, pl);
   if (ph === 'study' || ph === 'think') { st.x = DESK; st.flip = true; st.soot = 0; st.stun = 0; d.ang %= TAU; }
   else if (ph === 'go' || ph === 'rush') { st.x0 = DESK; st.x1 = spot; st.flip = false; if (ph === 'go') st.dur = Math.max(0.6, (DESK - spot) / 58); else FXP(st, 0, { k: 'dust', x: DESK + 4, y: FY, ton: 'dust', d: 0.35 }); }
   else if (ph === 'back') {
@@ -538,6 +768,13 @@ function drawAmbient(c, x0, y0, pl, t) {
   } else if (pl === 'yard') {
     const fr = Math.floor(t * 3) % 3; if (fr) { R(c, x0 + 102 + fr, y0 + 69, 2, 1, '#27454c'); R(c, x0 + 113 - fr, y0 + 69, 2, 1, '#27454c'); }
     for (let i = 0; i < 3; i++) { const ph = (t * 0.07 + i * 0.37) % 1; R(c, x0 + ph * (SW + 20) - 10, y0 + 30 - i * 7 + Math.round(Math.sin(ph * 20 + i) * 2), 2, 1, '#3a3038'); R(c, x0 + ph * (SW + 20) - 9, y0 + 29 - i * 7 + Math.round(Math.sin(ph * 20 + i) * 2) - (Math.floor(t * 6 + i) % 2), 1, 1, '#3a3038'); }
+  } else if (pl === 'workshop') {   // elden under kitteln, bubblor och ånga, och kolven som puttrar på bänken
+    flameAt(c, x0 + 179, y0 + FY - 3, t, 0); flameAt(c, x0 + 184, y0 + FY - 2, t, 1); flameAt(c, x0 + 189, y0 + FY - 3, t, 2);
+    const G2 = TON.acid;
+    for (let i = 0; i < 4; i++) { const ph = (t * 0.7 + i * 0.27) % 1, px = 177 + i * 4 + Math.round(Math.sin(ph * 5 + i)), py = FY - 22 - ph * 13; if (ph < 0.8) { R(c, x0 + px, y0 + py, 2, 2, G2[ph < 0.4 ? 1 : 2]); R(c, x0 + px, y0 + py, 1, 1, G2[0]); } }
+    for (let i = 0; i < 3; i++) { const ph = (t * 0.25 + i * 0.33) % 1; c.globalAlpha = ph < 0.5 ? 0.4 : 0.2; R(c, x0 + 180 + i * 4 + Math.round(Math.sin(ph * 6 + i) * 3), y0 + FY - 32 - ph * 26, 3, 2, '#d8f0d0'); } c.globalAlpha = 1;
+    const fr = Math.floor(t * 4) % 3; R(c, x0 + 109 + fr, y0 + FY - 28 - fr, 1, 1, '#ffffff'); R(c, x0 + 111 - fr, y0 + FY - 26, 1, 1, '#f8ffc0'); if (fr === 2) R(c, x0 + 128, y0 + FY - 26, 1, 1, '#5aa4ec');
+    flameAt(c, x0 + 110, y0 + FY - 20, t, 1);
   } else {
     const fr = Math.floor(t * 5) % 4, T = ['#e8604c', '#c23e3a', '#8c2636'];   // vimpeln visar vinden
     for (let i = 0; i < 12; i++) { const yy = Math.round(Math.sin((i + fr * 1.6) * 0.9) * (i / 6)); R(c, x0 + 73 + i, y0 + 27 + yy + Math.floor(i / 5), 1, Math.max(1, 6 - Math.floor(i / 2)), T[i < 4 ? 0 : i < 9 ? 1 : 2]); }
@@ -546,6 +783,7 @@ function drawAmbient(c, x0, y0, pl, t) {
   }
 }
 // en pil som sitter i en tavla (spetsen i tavlan, fjädrarna åt höger)
+function stuckKnife(c, x, y, k) { if (k === 'knife') { R(c, x, y - 1, 7, 3, '#2a1c1e'); R(c, x, y, 3, 1, '#e4ecf8'); R(c, x + 3, y, 3, 1, '#8a5a3c'); R(c, x + 3, y - 1, 1, 3, '#f6d050'); } else { R(c, x, y - 1, 7, 3, '#2a1c1e'); R(c, x, y, 6, 1, '#c98e52'); R(c, x + 5, y - 1, 1, 3, '#a8bcd8'); } }
 function stuckArrow(c, x, y) { R(c, x, y - 1, 9, 3, '#2a1c1e'); R(c, x, y, 7, 1, '#c98e52'); R(c, x + 6, y - 1, 2, 3, '#e8604c'); R(c, x + 7, y, 1, 1, '#ff9a84'); }
 function drawDummy(c, x0, y0, pl, st, h, t) {
   const d = st ? st.d : null, sh = d && d.shake > 0 ? Math.round(Math.sin(t * 60) * Math.min(2, d.shake * 6)) : 0;
@@ -553,9 +791,9 @@ function drawDummy(c, x0, y0, pl, st, h, t) {
     TGT.forEach(([tx, gy, rx, ry, leg], i) => {
       const im = targetSpr(rx, ry, leg), ox = d && d.shakeI === i ? sh : 0; shadow(c, x0 + tx + 1, y0 + gy, rx + 3, 1);
       c.drawImage(im, x0 + tx - im._cx - 2 + ox, y0 + gy - im._gy);
-      if (d && d.tAura === i) auraFront(c, 'weak', x0 + tx + 4, y0 + gy - leg + 4, { w: rx * 2 + 6, h: ry * 2 + 2 }, t);
+      if (d && d.tAura === i) auraFront(c, d.tAuraB || 'weak', x0 + tx + 4, y0 + gy - leg + 4, { w: rx * 2 + 6, h: ry * 2 + 2 }, t);
     });
-    if (st) for (const a of st.arrows) stuckArrow(c, x0 + a.x, y0 + a.y);
+    if (st) for (const a of st.arrows) (a.k ? stuckKnife(c, x0 + a.x, y0 + a.y, a.k) : stuckArrow(c, x0 + a.x, y0 + a.y));
     return;
   }
   const bx = x0 + DUM + sh, by = y0 + FY, size = { w: 26, h: 44 };
@@ -568,11 +806,11 @@ function drawDummy(c, x0, y0, pl, st, h, t) {
     const front = dep >= 0 ? 1 : -1;
     end(-front); c.drawImage(quintainBody(), bx - 20, by - 51); beam(); end(front);
   } else {
-    const im = strawDummy(h.cls !== 'mage');
+    const lapp = h.cls !== 'mage' && (h.cls !== 'alchemist' || (st ? st.heal : h.train?.id === 'tonic')), im = strawDummy(lapp);
     if (d && d.down) { c.save(); c.translate(bx - 14, by + 2); c.rotate(-PI / 2); c.drawImage(im, -6, -22); c.restore(); }
     else {
       c.drawImage(im, bx - 20, by - 51);
-      if (h.cls !== 'mage') {   // skadan som ska läkas: röda revor som sluts och lyser grönt
+      if (lapp) {   // skadan som ska läkas: röda revor som sluts och lyser grönt
         if (d && d.healed > 0) { const T = TON.heal; if (Math.floor(t * 8) % 2) { R(c, bx + 2, by - 29, 1, 1, T[0]); R(c, bx - 4, by - 19, 1, 1, T[1]); } R(c, bx + 1, by - 28, 3, 1, T[2]); R(c, bx - 3, by - 20, 2, 1, T[2]); }
         else { R(c, bx + 1, by - 29, 1, 3, '#c23e3a'); R(c, bx + 2, by - 28, 2, 1, '#8c2636'); R(c, bx - 3, by - 21, 2, 2, '#c23e3a'); R(c, bx - 4, by - 20, 1, 1, '#8c2636'); }
       }
@@ -627,7 +865,7 @@ function heroPose(st, pl) {
   if (st.ph === 'think') return t % 1.3 < 0.8 ? 15 : 0;
   if (st.ph === 'study') {
     if (pl === 'yard') { const k = (t + 0.4) % 2.6; return k < 0.4 ? 0 : k < 1.3 ? 11 : k < 1.6 ? 12 : k < 2.4 ? 13 : 0; }   // härmar tavlans rörelser långsamt
-    if (pl === 'range') { const k = t % 3.2; return k > 1.5 && k < 2.6 ? 4 : 0; }                                           // känner på vinden
+    if (pl === 'range' || pl === 'workshop') { const k = t % 3.2; return k > 1.5 && k < 2.6 ? 4 : 0; }      // känner på vinden, eller håller upp flaskan mot ljuset                                           // känner på vinden
     return 0;
   }
   let p = 0; for (const [tt, pp] of st.poses) if (tt <= t) p = pp;
@@ -652,6 +890,8 @@ function drawScene(c, x0, y0, h, id, st, o = {}) {
   }
   // hjälten
   let pose = st ? heroPose(st, pl) : 0, hx = st ? st.x : DESK, flip = st ? st.flip : true, hop = 0, bob = 0;
+  if (st) st.heal = id === 'tonic';
+  if (st && st.ph === 'try') for (const [tt2, fl2] of st.flips) if (tt2 <= st.t) flip = fl2;
   if (st) {
     hx += dxAt(st.dxs, st.t);
     if (st.tug > 0) hx += Math.floor(st.t * 14) % 2 ? 1 : -1;
@@ -662,16 +902,16 @@ function drawScene(c, x0, y0, h, id, st, o = {}) {
     if (st.ph === 'try' && st.aim && st.t < st.aim) bob = Math.floor(st.t * 2.2) % 3 === 0 ? 1 : 0;
   }
   if (ph === 'study' && pl === 'library') bob = (tt * 1.1) % 1.6 < 0.25 ? 1 : 0;   // nickar över boken
-  if (ph === 'study' && pl === 'range' && pose === 4) for (let i = 0; i < 3; i++) { const p2 = (t * 0.9 + i * 0.3) % 1; R(c, x0 + hx + 30 - p2 * 50, y0 + FY - 46 + i * 5, 4, 1, '#f4ecd8'); }
+  if (ph === 'study' && pl === 'range' && pose === 4 && (h.cls === 'ranger' || h.cls === 'harpooner')) for (let i = 0; i < 3; i++) { const p2 = (t * 0.9 + i * 0.3) % 1; R(c, x0 + hx + 30 - p2 * 50, y0 + FY - 46 + i * 5, 4, 1, '#f4ecd8'); }
   const X = Math.round(x0 + hx), Y = y0 + FY;
   if (st && st.ha) auraBack(c, st.ha, X, Y, { w: 28, h: 40 }, t);
   shadow(c, X, Y + 1, hop > 3 ? 6 : 9, 2);
   const blink = Math.floor(t * 0.9 + h.id) % 6 === 0 && t % 1 < 0.14;
-  drawHeroAt(c, h, X, Y - hop + bob, { pose, flip, blink });
+  if (!(st && st.hide)) drawHeroAt(c, h, X, Y - hop + bob, { pose, flip, blink, alpha: st && st.ha === 'shadow' ? 0.5 : undefined });
   if (st && st.soot) { drawHeroAt(c, h, X, Y - hop + bob, { pose, flip, tint: '#2a1c1e', alpha: 0.45 }); for (let i = 0; i < 3; i++) { const p2 = (t * 0.8 + i * 0.33) % 1; c.globalAlpha = p2 < 0.6 ? 0.65 : 0.4; R(c, X - 5 + i * 5 + Math.round(Math.sin(p2 * 6 + i) * 2), Y - 40 - p2 * 16, 2, 2, '#5c5040'); } c.globalAlpha = 1; }
   if (st && st.stun && st.ph === 'react') auraFront(c, 'stun', X, Y, { w: 28, h: 42 }, t);
   if (st && st.ha) auraFront(c, st.ha, X, Y, { w: 28, h: 40 }, t);
-  if (ph === 'study' && pl === 'range' && pose === 0) { const ax = X + 12, ay = Y - 20; R(c, ax, ay - 1, 9, 3, '#2a1c1e'); R(c, ax, ay, 8, 1, '#c98e52'); R(c, ax + 7, ay, 2, 1, '#e4ecf8'); R(c, ax, ay - 1, 2, 3, '#e8604c'); }   // synar en pil
+  if (ph === 'study' && pl === 'range' && pose === 0 && h.cls === 'ranger') { const ax = X + 12, ay = Y - 20; R(c, ax, ay - 1, 9, 3, '#2a1c1e'); R(c, ax, ay, 8, 1, '#c98e52'); R(c, ax + 7, ay, 2, 1, '#e4ecf8'); R(c, ax, ay - 1, 2, 3, '#e8604c'); }   // synar en pil
   if (st) {
     for (const e of st.fx) drawFx(c, e, x0, y0, { top: y0 });
     if (st.mark) drawMark(c, st.ph === 'think' ? 'dots' : st.mark, X, Y - 50 - hop, st.t);
@@ -683,7 +923,7 @@ function drawScene(c, x0, y0, h, id, st, o = {}) {
 // ======================================================================= RUTORNA
 const close = () => G.close();
 const CAP = {
-  study: { library: ['Reading the book …', 'Läser i boken …'], yard: ['Studying the moves on the board …', 'Studerar rörelserna på tavlan …'], range: ['Checking the arrows and the wind …', 'Synar pilarna och vinden …'] },
+  study: { library: ['Reading the book …', 'Läser i boken …'], yard: ['Studying the moves on the board …', 'Studerar rörelserna på tavlan …'], range: ['Checking the arrows and the wind …', 'Synar pilarna och vinden …'], workshop: ['Stirring the cauldron …', 'Rör i kitteln …'] },
   go: ['Off to try it …', 'Går för att prova …'], try: ['Trying it out …', 'Provar …'], back: ['Back to think it over.', 'Tillbaka för att tänka.'],
   think: ['Hmm. What went wrong?', 'Hm. Vad gick fel?'], idea: ['An idea!', 'En idé!'], rush: ['Now it has to work!', 'Nu måste det gå!'],
   react: [['That did not work …', 'Det där fungerade inte …'], ['Almost!', 'Nästan!'], ['It works!', 'Det fungerar!'], ['A new, bigger trick!', 'Ett nytt, större trick!']],
@@ -706,6 +946,8 @@ M.trainscene = (c) => {
   G.rects.trainscene = { x: sx, y: sy, w: SW, h: SH };
   let y = sy + SH + 5;
   const rk = skillRank(h, id);
+  // färdighetens namn står i scenen, med en list i färdighetens färg (Carl 18 dec: den vi tränar är den vi visar)
+  { const nm = fit(L(SKILLS[id].n) + (rk ? ' ' + roman(rk) : ''), SW - 20), T2 = TON[(SKX[id] || SKX.ember).ton] || TON.gold, tw = textW(nm); rect(c, sx + 2, sy + 2, tw + 11, 13, PAL.kontur); rect(c, sx + 3, sy + 3, 2, 11, T2[2]); rect(c, sx + 3, sy + 3, 2, 3, T2[1]); text(c, nm, sx + 8, sy + 5, { color: '#fff8ec' }); }
   text(c, fit(`${h.name} · ${L(SKILLS[id].n)}`, r.w - 44), r.x, y, { color: PAL.pap0 });
   pips(c, r.x + r.w - 35, y + 1, rk, !done);
   y += 13;
@@ -777,7 +1019,7 @@ M.trainhall = (c) => {
   const off = scroll(c, 'trainhall', r.x - 2, r.y, r.w + 4, r.h, total);
   let y = r.y - off;
   for (const pl of PLACE_ORDER) {
-    const built = placeLevel(pl) > 0, upk = placeUp(pl), list = of(pl), w = Math.min(r.w, SW), bx = Math.round(r.x + (r.w - w) / 2), who = list[0] || { id: 0, cls: pl === 'library' ? 'mage' : pl === 'yard' ? 'guardian' : 'ranger', skin: 1, hair: 2, gear: {} };
+    const built = placeLevel(pl) > 0, upk = placeUp(pl), list = of(pl), w = Math.min(r.w, SW), bx = Math.round(r.x + (r.w - w) / 2), who = list[0] || { id: 0, cls: pl === 'library' ? 'mage' : pl === 'yard' ? 'guardian' : pl === 'workshop' ? 'alchemist' : 'ranger', skin: 1, hair: 2, gear: {} };
     if (y > r.y - 140 && y < r.y + r.h) {
       rect(c, bx - 1, y - 1, w + 2, 36, PAL.kontur);
       const busy = list.find((h) => heroState(h) === 'train');
@@ -850,7 +1092,7 @@ G.trainRow = (c, h, x, y, w) => {
   const ox = bx - cx0, oy = by - cy0;
   c.drawImage(placeBg(pl), ox, oy); drawAmbient(c, ox, oy, pl, G.t);
   if (pl === 'library') drawBook(c, ox, oy, G.t, false, sk.ton);
-  const pose = pr ? (sk.type === 'shot' ? 3 : sk.type === 'melee' || sk.type === 'guard' ? 12 : 4) : pl === 'library' && (G.t * 1.1) % 1.6 < 0.25 ? 0 : 0;
+  const pose = pr ? (sk.type === 'shot' ? (sk.proj === 'knife' || sk.proj === 'harp' || sk.proj === 'net' ? 11 : sk.proj && sk.proj !== 'bult' ? 4 : 3) : sk.type === 'melee' || sk.type === 'guard' || sk.type === 'blink' ? 12 : 4) : pl === 'library' && (G.t * 1.1) % 1.6 < 0.25 ? 0 : 0;
   drawHeroAt(c, h, ox + DESK - (pl === 'range' ? 8 : 0), oy + FY + (!pr && pl === 'library' && (G.t * 1.1) % 1.6 < 0.25 ? 1 : 0), { pose, flip: !pr || sk.type !== 'shot', blink: Math.floor(G.t + h.id) % 5 === 0 && G.t % 1 < 0.14 });
   if (pr) drawFx(c, { k: 'twinkle', x: DESK - 8, y: FY - 26, ton: sk.ton, t: G.t % 50, d: 999 }, ox, oy);
   c.restore();

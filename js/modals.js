@@ -504,22 +504,24 @@ M.flee = (c) => {
 
 // ---------- ett område på kartan ----------
 M.region = (c) => {
-  const i = G.mdata.r, reg = REGIONS[i], open = regionOpen(i), cls = CLS_ORDER.find((k) => CLASSES[k].reg === i);
-  const r = modal(c, 214, cls ? 232 : 172, regName(i), close);
+  const i = G.mdata.r, reg = REGIONS[i], open = regionOpen(i), cs = CLS_ORDER.filter((k) => CLASSES[k].reg === i), cls = cs[0], two = cs.length > 1 && i > 0;
+  const r = modal(c, 214, cls ? (two ? 296 : 232) : 172, regName(i), close);
   const done = S.log.filter((e) => e.r === i && e.res !== 'fail').length;
   const vw = 96, tx = r.x + vw + 6, tw = r.w - vw - 6, ty = r.y + 4;
   regionView(c, i, r.x, r.y + 2, vw, 80);   // en bit av kartan: så här ser området ut
   if (!open) { well(c, r.x + vw / 2 - 11, r.y + 31, 22, 22, { gold: true }); A.icon(c, 'lock', r.x + vw / 2 - 8, r.y + 34); }
   if (open) para(c, L(['Open. {0} quests done here. New notes from {1} appear on the quest board.', 'Öppet. {0} uppdrag klara här. Nya lappar från {1} kommer upp på tavlan.'], done, regName(i)), tx, ty, tw, { color: PAL.ink });
   else para(c, L(['Opens when the guild has {0} reputation (now {1}).', 'Öppnas när gillet har {0} i rykte (nu {1}).'], reg.rep, S.rep), tx, ty, tw, { color: PAL.ink });
-  if (cls) {   // klassen som området ger: stridshjälten i ett fack och klassens egenhet bredvid
-    const cy = r.y + 88;
-    panel(c, r.x, cy, r.w, 58, 'note');
-    well(c, r.x + 4, cy + 4, 36, 50, { gold: true });
-    shadow(c, r.x + 22, cy + 48, 8, 1);
-    drawHeroAt(c, { cls, skin: 2, hair: 3, gear: {} }, r.x + 22, cy + 48, { pose: 0, blink: Math.floor(G.t * 1.3) % 5 === 0 && G.t % 1 < 0.15 });
-    text(c, L(['New class: {0}', 'Ny klass: {0}'], clsName(cls)), r.x + 45, cy + 6, { color: PAL.gul3 });
-    para(c, L(CLASSES[cls].trait), r.x + 45, cy + 19, r.w - 50, { color: PAL.ink2 });
+  if (cls) {   // klassen (eller klasserna) som området ger: stridshjälten i ett fack och klassens egenhet bredvid
+    (two ? cs.slice(0, 2) : [cls]).forEach((k, n) => {
+      const cy = r.y + 88 + n * 64;
+      panel(c, r.x, cy, r.w, 58, 'note');
+      well(c, r.x + 4, cy + 4, 36, 50, { gold: true });
+      shadow(c, r.x + 22, cy + 48, 8, 1);
+      drawHeroAt(c, { cls: k, skin: n ? 0 : 2, hair: n ? 1 : 3, gear: {} }, r.x + 22, cy + 48, { pose: 0, blink: Math.floor(G.t * 1.3 + n) % 5 === 0 && G.t % 1 < 0.15 });
+      text(c, L(['New class: {0}', 'Ny klass: {0}'], clsName(k)), r.x + 45, cy + 6, { color: PAL.gul3 });
+      para(c, L(CLASSES[k].trait), r.x + 45, cy + 19, r.w - 50, { color: PAL.ink2 });
+    });
   }
   if (!open && i === 3) button(c, r.x + 10, r.y + r.h - 26, r.w - 20, 22, `${productName('askkarta')}  ${priceText('askkarta')}`, async () => { G.st8('erbjudande_visat'); const res = await doBuy('askkarta'); if (res === 'ok') G.close(); }, { kind: 'go', icon: 'map' });
   else if (!open && i === FROST && hasProduct('frostkarta')) button(c, r.x + 10, r.y + r.h - 26, r.w - 20, 22, `${productName('frostkarta')}  ${priceText('frostkarta')}`, async () => { G.st8('erbjudande_visat'); const res = await doBuy('frostkarta'); if (res === 'ok') G.close(); }, { kind: 'go', icon: 'snow' });

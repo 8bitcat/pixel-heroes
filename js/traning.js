@@ -14,11 +14,12 @@ import { play } from './sound.js';
 // platserna. En ny plats (t.ex. en musiksal för barden) = en rad här, en rad i CLASS_PLACE och en bakgrund i traningsvy.js
 export const PLACES = {
   library: { name: ['The Library', 'Biblioteket'], icon: 'book', blurb: ['Mages, clerics and bards study spells here and try them on a straw dummy.', 'Här läser magiker, präster och barder in sina formler och provar dem på en halmdocka.'] },
-  yard: { name: ['The Weapon Yard', 'Vapengården'], icon: 'sword', blurb: ['Guardians, berserkers and rogues drill their moves against the quintain.', 'Här nöter väktare, bärsärkar och skälmar sina hugg mot den snurrande dockan.'] },
-  range: { name: ['The Archery Range', 'Skjutbanan'], icon: 'bow', blurb: ['Rangers shoot at targets near and far.', 'Här skjuter jägarna på tavlor nära och långt bort.'] },
+  yard: { name: ['The Weapon Yard', 'Vapengården'], icon: 'sword', blurb: ['Guardians, berserkers and shadow dancers drill their moves against the quintain.', 'Här nöter väktare, bärsärkar och skuggdansare sina hugg mot den snurrande dockan.'] },
+  range: { name: ['The Archery Range', 'Skjutbanan'], icon: 'bow', blurb: ['Rangers, rogues, harpooners and crossbow tinkers shoot and throw at targets near and far.', 'Här skjuter och kastar jägare, skälmar, harpunerare och armborstskyttar på tavlor nära och långt bort.'] },
+  workshop: { name: ['The Alchemy Workshop', 'Alkemistverkstaden'], icon: 'flask', blurb: ['Alchemists brew by the cauldron and throw their flasks at a straw dummy. It often goes off in their face.', 'Här brygger alkemisterna vid kitteln och kastar sina flaskor på en halmdocka. Ofta smäller det i ansiktet.'] },
 };
 export const PLACE_ORDER = Object.keys(PLACES);
-export const CLASS_PLACE = { mage: 'library', cleric: 'library', bard: 'library', guardian: 'yard', berserker: 'yard', rogue: 'yard', ranger: 'range' };
+export const CLASS_PLACE = { mage: 'library', cleric: 'library', bard: 'library', guardian: 'yard', berserker: 'yard', rogue: 'range', ranger: 'range', alchemist: 'workshop', harpooner: 'range', shadow: 'yard', tinker: 'range' };
 export const placeOf = (h) => CLASS_PLACE[h.cls] || 'yard';
 
 // platserna byggs i gillet innan någon kan träna där. Uppgraderingen hittas via fältet place i UPGRADES (data.js), eller
