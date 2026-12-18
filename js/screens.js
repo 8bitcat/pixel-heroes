@@ -243,7 +243,7 @@ function drawNote(c, q, x, y, w, first) {
   stars(c, tx, y + 17, diffStars(q));
   // antal svärmar (och alltid en boss sist) i stället för tiden: uppdragen är längre strider sedan 18 dec
   A.icon(c, 'sword', tx + 32, y + 12);
-  const wv = L(['{0} waves', '{0} vågor'], swarms(q));
+  const wv = L(['{0} waves', '{0} vågor'], swarms(q) + 1);   // med bossens våg, som på lappen och i striden (rapporten m101)
   text(c, wv, tx + 49, y + 15, { color: PAL.ink2 });
   const nx = tx + 54 + textW(wv);
   text(c, L(['Lv {0}', 'Nv {0}'], recLevel(q)), nx, y + 15, { color: PAL.tra3 });
