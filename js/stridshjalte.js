@@ -83,6 +83,14 @@ function skel(pose, cls, armed) {
   else if (pose === 15) { mv(['hd'], 1, 1); J.eF = [22.5, 15]; J.hF = [19, 7.5]; }   // förvirrad: bortre handen upp i håret
   else if (pose === 8) { mv(UP, 0, -1); if (g) { J.eF = [21.5, 13]; J.hF = [21, 7]; } else { J.eN = [6.5, 15]; J.hN = [6, 9]; J.eF = [21.5, 17]; J.hF = [23, 12]; } }
   if (kast && !g) { J.eF = [10, 18.5]; J.hF = [5, 19.5]; J.eN = [9, 24.5]; J.hN = [12, 27]; }   // bortre handen har just släppt kniven, vapnet hålls lågt
+  // ---------- fallet när hjälten slås ut (strid.js, rapporten a105): 31 knäna viker sig, 32 på knä, 33 sjunker ihop ----------
+  if (pose >= 31 && pose <= 33) {
+    const d = pose - 31, dy = [3, 8, 13][d], dx = [1, 2, 5][d];
+    mv(UP, dx, dy); mv(['hp'], dx * 0.5, [2, 6, 10][d]); mv(['hd'], [0, 1, 3][d], [1, 2, 3][d]);
+    J.kN = [[8.5, 32], [8, 35], [8.5, 36.5]][d]; J.kF = [[15.5, 32.5], [14.5, 36], [14.5, 37]][d];
+    if (d) { J.fN = [13.5, 37.5]; J.fF = [21, 37.5]; }
+    J.eN = [J.sN[0] - 1.5, J.sN[1] + 4]; J.hN = [J.eN[0] - 0.5 + d, J.eN[1] + 3.5]; J.eF = [J.sF[0] + 1.5, J.sF[1] + 4]; J.hF = [J.eF[0] + d, J.eF[1] + 3.5];
+  }
   return J;
 }
 

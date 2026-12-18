@@ -243,11 +243,49 @@ export function drawFx(c, e, x0, y0, E) {
       for (let i = 0; i < 8; i++) { const ph = (t * 3 + i * 0.31) % 1; R(c, wx - 4 - ph * 12 + i * 3, y - H * env * (0.4 + hs(i, 2) * 0.7) - ph * 8, 2, 2, ph < 0.5 ? T[0] : T[1]); }
       break;
     }
-    case 'geyser': {   // vattenpelaren som slår upp under bytet
-      const up = eo(cl(t / 0.14)), fade = cl((d - t) / 0.3), H = Math.round((e.h || 90) * up * (0.4 + 0.6 * fade)), W = e.w || 22, cw = Math.round(W / 7);
-      ell(c, x, y + 1, W * (0.8 + k), 3, T[4]); ell(c, x, y + 1, W * (0.6 + k * 0.8), 2, T[1]);
-      for (let i = -3; i <= 3; i++) { const hh = Math.round(H * (1 - Math.abs(i) * 0.09) + Math.sin(t * 22 + i) * 3), bx = Math.round(x + i * cw - cw / 2); if (hh < 2) continue; R(c, bx - 1, y - hh - 1, cw + 2, hh + 1, T[5]); R(c, bx, y - hh, cw, hh, Math.abs(i) > 2 ? T[4] : Math.abs(i) > 0 ? T[3] : T[2]); R(c, bx, y - hh, cw, 3, T[0]); if (i === -1 && hh > 10) R(c, bx, y - hh + 4, 1, hh - 8, T[1]); }
-      burst(c, x, y - H, t, 18, 80, T, 7, { g: 260, life: d, up: 30, out: 1, big: 1 });
+    case 'geyser': {   // vattenpelaren som slår upp under bytet (rapporten a110): fyra blå toner, skum, droppar och en våg över marken
+      const up = eo(cl(t / 0.14)), fade = cl((d - t) / 0.3), H = Math.round((e.h || 90) * up * (0.35 + 0.65 * fade)), hw = Math.max(6, Math.round(Math.min(30, (e.w || 22) * 0.36) * (0.6 + 0.4 * fade))), X = Math.round(x), top = y - H;
+      // pölen pelaren står i
+      ell(c, X, y + 1, hw * (1.9 + k), 4, T[5]); ell(c, X, y + 1, hw * (1.8 + k), 3, T[4]); ell(c, X, y, hw * (1.3 + k * 0.8), 2, T[1]);
+      // pelaren, en rad i taget: bred fot, smal midja som böljar uppåt, ljus vänsterkant och mörk högerkant
+      const half = (v) => Math.max(2, Math.round(hw * (0.72 + 0.75 * Math.pow(1 - v, 5) + 0.1 * Math.sin(v * 8 - t * 16) + 0.12 * v)));
+      for (let yy = top; yy <= y; yy++) {
+        const v = (y - yy) / Math.max(1, H), hf = half(v), sw = Math.round(Math.sin(v * 5 + t * 9) * 1.5 * v), l = X - hf + sw, wd = hf * 2 + 1;
+        R(c, l - 1, yy, wd + 2, 1, T[5]);
+        const a1 = Math.round(wd * 0.26), a2 = Math.round(wd * 0.72);
+        R(c, l, yy, a1, 1, T[2]); R(c, l + a1, yy, a2 - a1, 1, T[3]); R(c, l + a2, yy, wd - a2, 1, T[4]);
+        if (v > 0.06 && v < 0.9) R(c, l + Math.max(1, Math.round(wd * 0.14)), yy, hf > 9 ? 2 : 1, 1, T[1]);   // glansen
+      }
+      // strimmor som rusar uppåt i vattnet
+      const hmin = Math.round(hw * 0.6);
+      for (let i = -hmin; i <= hmin; i++) { if (hs(i + 60, 3) < 0.6) continue; const ci = i < -hmin * 0.45 ? 1 : i < hmin * 0.45 ? 2 : 3, ph = Math.floor(t * 150 + hs(i + 60, 5) * 40) % 24; for (let yy = top + 6 + (24 - ph) % 24; yy < y - 12; yy += 24) R(c, X + i, yy, 1, 7, T[ci]); }
+      // skummet i toppen: vita klot som bubblar
+      if (H > 8) {
+        const n = Math.max(4, Math.round(hw / 3)), P = [];
+        for (let j = 0; j < n; j++) { const u = n > 1 ? j / (n - 1) * 2 - 1 : 0; P.push([X + Math.round(u * hw * 0.95), Math.round(top + 2 + u * u * 4 + Math.sin(t * 18 + j * 1.9) * 2), 3 + (j % 2) + (hw > 20 ? 1 : 0)]); }
+        for (const [px, py, r] of P) disc(c, px, py, r + 1, T[5]);
+        for (const [px, py, r] of P) disc(c, px, py, r, T[1]);
+        for (const [px, py, r] of P) disc(c, px - 1, py - 1, r - 1, VIT);
+      }
+      // skum kring foten
+      for (let j = 0; j < 6; j++) { const px = X + Math.round((j / 5 * 2 - 1) * (hw * 1.5 + 3)), py = y - 1 + (j % 2) - Math.round(Math.abs(Math.sin(t * 14 + j * 2.1)) * 2); disc(c, px, py, 3, T[5]); disc(c, px, py, 2, j % 2 ? VIT : T[0]); }
+      // dropparna: kastas ut från toppen och faller i en båge, med ett litet plask när de landar
+      for (let j = 0; j < 14; j++) {
+        const t0 = 0.06 + hs(j, 11) * 0.32, tt = t - t0; if (tt < 0) continue;
+        const vx = (hs(j, 12) - 0.5) * (90 + hw * 3), vy = 60 + hs(j, 13) * 90, px = Math.round(X + vx * tt), py = Math.round(y - (e.h || 90) * 0.9 - vy * tt + 190 * tt * tt);
+        if (py >= y) { const land = (vy + Math.sqrt(vy * vy + 4 * 190 * (e.h || 90) * 0.9)) / 380; if (tt - land < 0.09) { R(c, px - 2, y - 1, 5, 1, T[0]); R(c, px - 3, y - 2, 1, 1, T[1]); R(c, px + 3, y - 2, 1, 1, T[1]); } continue; }
+        R(c, px - 1, py - 1, 3, 4, T[5]); R(c, px, py, 1, 2, T[1]); R(c, px, py - 1, 1, 1, j % 3 ? T[2] : VIT);
+      }
+      // vågen som rullar ut över marken åt båda hållen: brant front med skumkam, lång rygg bakom
+      const wk = cl((t - 0.1) / (d - 0.12)), wr = e.r || 70;
+      if (wk > 0 && wk < 1) for (const sd of [-1, 1]) {
+        const wx = X + sd * (hw * 1.5 + 2 + wk * wr), h0 = Math.round(11 * (1 - wk) + 2);
+        for (let i = 0; i < 18; i++) {
+          const hh = Math.round(h0 * Math.sin(cl((i + 1) / 4) * PI / 2) * (1 - i / 18) + Math.sin(t * 16 + i * 0.5) * 0.6); if (hh < 1) continue;
+          const bx = Math.round(wx - sd * i); R(c, bx, y - hh - 1, 1, hh + 2, T[5]); R(c, bx, y - hh, 1, hh, i < 9 ? T[3] : T[4]); R(c, bx, y - hh, 1, Math.min(hh, i < 4 ? 2 : 1), i < 4 ? VIT : T[0]); if (hh > 4) R(c, bx, y - hh + 2 + (i % 2), 1, 1, T[2]);
+        }
+        R(c, wx + sd * 2 - (sd < 0 ? 1 : 0), y - 1, 2, 1, T[0]); R(c, wx + sd * 5, y - 3 - (Math.floor(t * 20) % 2), 1, 1, VIT);
+      }
       break;
     }
     case 'trap': {   // rävsaxen landar, står gapande och smäller igen
@@ -627,11 +665,95 @@ export function drawFx(c, e, x0, y0, E) {
       for (let i = 0; i < 5; i++) { const ph = (t * 1.4 + i * 0.2) % 1, a = hs(i + Math.floor(t * 1.4 + i * 0.2) * 7, 3) * TAU, r = 12 + hs(i, 4) * 10, s = ph < 0.25 ? 1 : ph < 0.5 ? 3 : ph < 0.75 ? 2 : 0; if (s) spark(c, x + Math.cos(a) * r, y - 4 + Math.sin(a) * r * 1.2, s, i % 2 ? T[1] : T[2]); }
       break;
     }
+    // ---------- 19 dec: kistan (m103). Nästa steg (sällsynthet, s111) skalar med e.lvl 0–3 och byter e.ton ----------
+    case 'glint': {   // en liten blänk (lås, klinga)
+      spark(c, x, y, Math.round((k < 0.5 ? k : 1 - k) * 6), T[1]);
+      break;
+    }
+    case 'lootglow': {   // skenet bakom ett föremål som visas upp: strålar som vrider sig, en skiva och gnistor
+      const lvl = e.lvl | 0, n = 8 + lvl * 2, g = eo(cl(t / 0.3)), a0 = t * 0.9;
+      for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, L = Math.round((i % 2 ? 9 : 15) * g + lvl * 3), cs = Math.cos(a), sn = Math.sin(a); for (let s = 10; s < 10 + L; s += 2) R(c, x + cs * s, y + sn * s, s < 15 ? 2 : 1, s < 15 ? 2 : 1, i % 2 ? T[2] : T[1]); }
+      al(c, 0.4); disc(c, x, y, Math.round(10 * g), T[2]); c.globalAlpha = 1; ring(c, x, y, 10 * g, 10 * g, T[1], { gap: 2, ph: -t });
+      for (let i = 0; i < 5 + lvl * 2; i++) { const ph = (t * 1.2 + i * 0.23) % 1, a = hs(i + Math.floor(t * 1.2 + i * 0.23) * 5, 7) * TAU, r = 13 + hs(i, 2) * 12; if (ph < 0.6) spark(c, x + Math.cos(a) * r, y + Math.sin(a) * r, ph < 0.3 ? 2 : 1, i % 2 ? T[0] : T[1]); }
+      break;
+    }
+    case 'tone': {   // bardens ton: en not som flyger, med ljudvågor efter sig (a101)
+      const [px, py] = arcPos(e, k), dir = e.x1 < e.x ? 1 : -1;
+      for (let i = 1; i < 4; i++) { const kk = k - i * 0.1; if (kk <= 0) continue; const [qx, qy] = arcPos(e, kk); ring(c, x0 + qx + dir * 2, y0 + qy - 2, 2 + i, 3 + i * 2, T[i < 2 ? 1 : i < 3 ? 2 : 3], { a0: dir > 0 ? -0.9 : PI - 0.9, a1: dir > 0 ? 0.9 : PI + 0.9, n: 8 + i * 3 }); }
+      note(c, x0 + px - 3, y0 + py + 2 + Math.round(Math.sin(t * 34) * 1.5), T[1], true);
+      break;
+    }
+    case 'shieldwall': {   // sköldmuren: en hög sköld slår upp ur marken framför hjälten, blänker och tonar bort (a103). (x, y) = sköldens fot
+      const up = eo(cl(t / 0.1)), fade = cl((d - t) / 0.25), H = 30, W = 7, GD = TON.gold, n = Math.round(H * up), top = Math.round(y) - n;
+      const wd = (i) => (i < 3 ? W - (2 - i) : i < H * 0.55 ? W : Math.max(0, Math.round(W * (1 - (i - H * 0.55) / (H * 0.45)))));
+      al(c, fade);
+      for (let i = 0; i < n; i++) R(c, x - wd(i) - 1, top + i - (i ? 0 : 1), wd(i) * 2 + 3, i ? 1 : 2, T[5]);
+      for (let i = 0; i < n; i++) { const w = wd(i); R(c, x - w, top + i, w * 2 + 1, 1, T[3]); R(c, x - w, top + i, Math.max(1, w), 1, T[2]); R(c, x - w, top + i, 1, 1, GD[1]); R(c, x + w, top + i, 1, 1, GD[3]); if (i === 0) R(c, x - w, top, w * 2 + 1, 1, GD[1]); }
+      if (n > 14) { disc(c, x, top + 10, 3, GD[4]); disc(c, x, top + 10, 2, GD[2]); R(c, x - 1, top + 9, 1, 1, GD[0]); }
+      const sw = Math.round(-6 + ((t - 0.1) / 0.3) * (H + 10)); if (t > 0.1 && t < 0.4) for (let i = 0; i < 3; i++) { const yy = sw - i; if (yy > 0 && yy < n - 2) R(c, x - wd(yy) + 1, top + yy, Math.max(1, wd(yy) * 2 - 1), 1, T[0]); }
+      c.globalAlpha = 1;
+      if (t < 0.25) { spark(c, x - 4, top + 3, 3, T[1]); burst(c, x, y, t, 7, 55, TON.dust, 3, { life: 0.3, up: 30, g: 200 }); }
+      break;
+    }
+    case 'target': {   // jägarmärket: en måltavla snäpper fast på fienden (miss = den glider av och tonar bort) (a103)
+      const g = cl(t / 0.14), r = Math.round(20 - eo(g) * 11), fade = cl((d - t) / 0.2), ox = e.miss ? Math.round(t * t * 160) : 0, oy = e.miss ? Math.round(t * t * 90) : 0;
+      al(c, fade); bullseye(c, x + ox, y + oy, r, T); c.globalAlpha = 1;
+      if (!e.miss && t > 0.14 && t < 0.3) { for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; spark(c, x + Math.cos(a) * 14, y + Math.sin(a) * 14, 2, T[0]); } }
+      break;
+    }
+    case 'stars': {   // stjärnor slås ur fienden och snurrar över huvudet (sköldslaget, a102)
+      const n = e.n || 4, out = eo(cl(t / 0.15)), fade = cl((d - t) / 0.2);
+      for (let i = 0; i < n; i++) { const a = t * 7 + i / n * TAU, sn = Math.sin(a), px = x + Math.cos(a) * 14 * out, py = y - out * 4 + sn * 4 * out, r = fade < 0.5 ? 1 : sn > -0.2 ? 3 : 2; spark(c, px, py, r + 1, T[5]); spark(c, px, py, r, sn > -0.2 ? T[2] : T[3]); }
+      break;
+    }
+    case 'sight': {   // siktet: en ring med fyra streck som sluter sig om målet och låser (siktat skott, a102)
+      const lock = e.lock ?? d * 0.7, g = cl(t / lock), r = Math.round(22 - eo(g) * 13), on = t >= lock, col = on ? T[0] : T[1], a0 = (1 - g) * 1.2;
+      if (on && Math.floor((t - lock) / 0.05) % 2) break;
+      ring(c, x, y, r + 1, r + 1, T[5], { sz: 2, gap: on ? 1 : 2 }); ring(c, x, y, r, r, col, { gap: on ? 1 : 2 });
+      for (let i = 0; i < 4; i++) { const a = a0 + i * PI / 2, cs = Math.cos(a), sn = Math.sin(a); line(c, x + cs * (r - 3), y + sn * (r - 3), x + cs * (r + 4), y + sn * (r + 4), T[5], 3); line(c, x + cs * (r - 3), y + sn * (r - 3), x + cs * (r + 4), y + sn * (r + 4), col, 1); }
+      R(c, x - 1, y - 1, 3, 3, T[5]); R(c, x, y, 1, 1, on ? '#ff5a4c' : T[1]);
+      break;
+    }
+    case 'trail': {   // ljusspår efter ett snabbt skott: en rak strimma som tunnas ut bakifrån
+      const X1 = x0 + e.x1, Y1 = y0 + e.y1, q = cl(t / d), n = Math.ceil(Math.hypot(X1 - x, Y1 - y) / 2);
+      for (let i = Math.floor(q * n); i <= n; i++) { const s = i / n, px = x + (X1 - x) * s, py = y + (Y1 - y) * s; if (q < 0.4) R(c, px, py - 1, 2, 3, T[3]); R(c, px, py, 2, 1, s > q + 0.3 ? T[0] : T[1]); }
+      break;
+    }
     case 'sleepz': {   // Z som stiger (vaggvisa, sporer)
       for (let i = 0; i < 3; i++) { const ph = cl((t - i * 0.12) / (d - 0.3)); if (ph <= 0 || ph >= 1) continue; zed(c, x + 4 + i * 4 + Math.sin(ph * 6) * 2, y - 8 - ph * 20, i === 2 ? 2 : 1, T); }
       break;
     }
   }
+}
+// måltavla: röd ring, vit ring, röd mitt och fyra siktstreck utanför
+function bullseye(c, x, y, r, T) {
+  x = Math.round(x); y = Math.round(y);
+  ring(c, x, y, r + 1, r + 1, T[5], { sz: 2 }); ring(c, x, y, r, r, T[3], { sz: 2 }); if (r > 5) ring(c, x, y, r - 3, r - 3, VIT); disc(c, x, y, Math.max(1, Math.round(r * 0.3)), T[5]); disc(c, x, y, Math.max(0, Math.round(r * 0.3) - 1), T[2]); R(c, x, y, 1, 1, VIT);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { R(c, x + dx * (r + 2) - (dx ? (dx > 0 ? 0 : 3) : 1), y + dy * (r + 2) - (dy ? (dy > 0 ? 0 : 3) : 1), dx ? 4 : 3, dy ? 4 : 3, T[5]); R(c, x + dx * (r + 3) - (dx < 0 ? 1 : 0), y + dy * (r + 3) - (dy < 0 ? 1 : 0), dx ? 2 : 1, dy ? 2 : 1, VIT); }
+}
+// det lilla jägarmärket som sitter kvar över en märkt fiende
+export function markIcon(c, x, y, t) {
+  const T = TON.blood; x = Math.round(x); y = Math.round(y + Math.sin(t * 4) * 1.5);
+  disc(c, x, y, 5, T[5]); disc(c, x, y, 4, T[3]); disc(c, x, y, 3, VIT); disc(c, x, y, 1, T[3]); R(c, x, y, 1, 1, T[1]);
+  R(c, x - 1, y + 6, 3, 2, T[5]); R(c, x, y + 6, 1, 3, T[3]);
+}
+// ---------- buffarna som små ikoner (rapporten a107): en mörk bricka i buffens färg med ett tecken på 5×5 ----------
+const BUFF_GLYPH = {
+  protect: ['#####', '#####', '#####', '.###.', '..#..'], guard: ['#####', '#...#', '#...#', '.#.#.', '..#..'],
+  brave: ['....#', '...#.', '#.#..', '.#...', '#.#..'], haste: ['#.#..', '.#.#.', '..#.#', '.#.#.', '#.#..'],
+  regen: ['..#..', '..#..', '#####', '..#..', '..#..'], taunt: ['.###.', '.###.', '..#..', '.....', '..#..'],
+  weak: ['..#..', '..#..', '#####', '.###.', '..#..'], slow: ['#####', '.###.', '..#..', '.###.', '#####'],
+  sleep: ['#####', '...#.', '..#..', '.#...', '#####'], poison: ['..#..', '.###.', '#####', '#####', '.###.'],
+  stun: ['..#..', '.###.', '#####', '.###.', '#.#.#'], shadow: ['.###.', '##...', '#....', '##...', '.###.'],
+};
+export const BUFF_W = 8;   // en ikon är 7 bred, plus 1 i mellanrum
+export function buffIcon(c, b, x, y) {
+  const g = BUFF_GLYPH[b]; if (!g) return false;
+  const T = TON[BUFF_TON[b]] || TON.steel; x = Math.round(x); y = Math.round(y);
+  R(c, x + 1, y, 5, 7, OUT); R(c, x, y + 1, 7, 5, OUT);
+  R(c, x + 1, y + 1, 5, 5, T[4]); R(c, x + 1, y + 1, 5, 1, T[3]); R(c, x + 1, y + 1, 1, 5, T[3]);   // ljuset uppifrån vänster
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (g[j][i] === '#') R(c, x + 1 + i, y + 1 + j, 1, 1, j < 2 ? T[0] : T[1]);
+  return true;
 }
 function zed(c, x, y, big, T) {
   x = Math.round(x); y = Math.round(y); const s = big > 1 ? 5 : 3;

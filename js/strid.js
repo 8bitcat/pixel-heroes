@@ -2,23 +2,24 @@
 // (vem som agerar härnäst), längst ner hjältarnas liv, magi och genombrott och kommandona när det är en hjältes tur:
 // Anfall, Färdighet, Försvar, Dryck och Genombrott. Motorn (battle.js) avgör allt; här spelas händelserna upp.
 // Allt ritas i Drömgårdens kit: 1 bildpunkt = 1 spelpixel, ljus uppifrån vänster, sel-out-kontur, varma skuggor.
-import { V, PAL, rect, panel, meter, shadow, blit, text, textW } from './gfx.js';
+import { V, PAL, rect, panel, frame, meter, shadow, blit, text, textW } from './gfx.js';
 import { hit, button, block } from './ui.js';
 import { G } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
 import { drawHeroAt, portrait, bust, tinted } from './stridshjalte.js';
-import { drawFx, auraBack, auraFront, cutIn, powerRing, TON, BUFF_TON } from './stridfx.js';
+import { drawFx, auraBack, auraFront, cutIn, powerRing, markIcon, buffIcon, BUFF_W, TON, BUFF_TON } from './stridfx.js';
 import { monSpr, monSize, MON } from './monster.js';
 import { drawMeadow } from './angsmark.js';
 import { drawMarsh } from './myr.js';
 import { drawCoast } from './kust.js';
 import { drawWaste } from './sot.js';
 import { drawRuins } from './ruiner.js';
-import { SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS, MONSTERS, ITEM } from './data.js';
+import { SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS, MONSTERS, ITEM, BOSS } from './data.js';
 import { S, persist, bumpDaily, finishBattle } from './state.js';
 import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor, flee } from './battle.js';
-import { SCR, fit, qTitle } from './screens.js';
+import { SCR, fit, qTitle, fmtN } from './screens.js';
+import { Form, ramp } from './form.js';
 import { play } from './sound.js';
 import { wrap, LINE } from './font.js';
 import { rankTxt } from './traning.js';
@@ -134,14 +135,16 @@ function drawLand(c, x0, y0, w, reg, h = SH) {
 // (0 = längst bak, 1 = längst fram), så att den extra höjden på stora telefoner blir mark och inte tom himmel.
 const SC = { h: SH, gy: 74 };
 const H_FEET = [[0.62, 0.30], [0.80, 0.52], [0.68, 0.94], [0.90, 0.88]];
-const M_FEET = [[0.38, 0.28], [0.13, 0.04], [0.13, 0.80], [0.40, 1.0]];
-const BOSS_FEET = [[0.27, 0.55], [0.15, 1.0], [0.43, 1.0]];
+const M_FEET = [[0.38, 0.28], [0.16, 0.04], [0.16, 0.80], [0.42, 1.0]];   // 8 bildpunkter in från kanten (rapporten u106)
+const BOSS_FEET = [[0.27, 0.55], [0.14, 1.0], [0.44, 0.96]];
+// en stor boss står så långt bak som huvudet och livet får plats, och följet ställs framför (rapporten a109)
+const bossT = (type) => Math.max(0.12, Math.min(0.55, (monSize(type).h + 10 - SC.gy - 16) / (SC.h - 10 - SC.gy - 16)));
 const depthY = (t) => Math.round(SC.gy + 16 + t * (SC.h - 10 - SC.gy - 16));
 function feet(B, u, w) {
   if (u.side === 'h') { const [fx, t] = H_FEET[u.slot] || H_FEET[0]; return [Math.round(fx * w), depthY(t)]; }
   const boss = B.units.some((x) => x.side === 'm' && x.boss);
   const [fx, t] = (boss ? BOSS_FEET : M_FEET)[u.slot] || M_FEET[0];
-  return [Math.round(fx * w), depthY(t)];
+  return [Math.max(Math.round(fx * w), Math.round(monSize(u.type).w / 2) + 3), depthY(u.boss ? bossT(u.type) : t)];   // ingen klipps av vid vänsterkanten
 }
 // mitten på figuren (för effekter och siffror)
 function centre(B, u, w) {
@@ -162,13 +165,19 @@ function vis(B) {
   if (!VIS || VIS.B !== B) {
     VIS = { B, u: {}, fx: [], nums: [], q: [], t: 0, busy: 0, stop: 0, mode: 'cmd', pick: null, skillOpen: false, auto: !!S.seen.autoOn, banner: null, end: 0, wait: 0.6, msg: '', old: null };
     for (const u of B.units) VIS.u[u.id] = newVu(u);
+    // remsan längst ner i panelen: guidens förklaring (m102) och tipset om Auto i första långa uppdraget (m105).
+    // Den får sin plats från början, så att scenen inte hoppar när texten kommer.
+    VIS.tipAuto = !B.tut && !B.over && !S.seen.autoTip && !VIS.auto && B.waves.length > 3;
+    if (VIS.tipAuto) { S.seen.autoTip = 1; persist(); }
+    VIS.strip = B.tut || VIS.tipAuto;
     VIS.banner = { s: B.waves.length > 1 ? L(['Wave {0}/{1}', 'Våg {0}/{1}'], B.wave + 1, B.waves.length) : L(['Battle!', 'Strid!']), t: 0 };
     // striden var redan slut när appen stängdes eller sidan laddades om (Carl 18 dec: «inget händer»):
     // visa segern/förlusten och knappen Fortsätt direkt i stället för en tom skärm utan kommandon
     if (B.over) {
       VIS.banner = null; VIS.end = B.over === 'fled' ? 'flee' : B.over; VIS.endT = 2;
+      if (B.over === 'fled') for (const u of B.units) if (u.side === 'h' && !u.ko) VIS.u[u.id].hide = true;   // de har redan sprungit
       const bu = B.over === 'win' && B.units.find((u) => u.side === 'm' && u.boss);
-      if (bu) VIS.chest = { x: feet(B, bu, V.cw)[0], y: feet(B, bu, V.cw)[1] };
+      if (bu) VIS.chest = chestAt(feet(B, bu, V.cw), V.cw);
     }
   }
   // en ny våg syns inte förrän bannern har kommit (händelsen 'wave' nedan låter den gå in)
@@ -183,6 +192,8 @@ function addNum(Vs, n) {
   Vs.nums.push(n);
 }
 const PI = Math.PI, cl01 = (v) => Math.max(0, Math.min(1, v));
+const FALL = 0.075;
+const ENTRE = 1.5, DROP = 0.3;   // bossens entré: hela numret och själva fallet, i sekunder   // en bildruta i hjältens fall
 const POST = new Set(['tick', 'unbuff', 'skip', 'wave', 'win', 'lose', 'flee']);   // det som händer efter själva handlingen
 const WTON = { sword: 'steel', cutlass: 'steel', greatsword: 'ice', axe: 'steel', hammer: 'fire', staff: 'heal', wand: 'heal', coral: 'water', orb: 'fire', star: 'gold' };
 const STARS = ['#ffffff', '#fff8a0', '#f0c8ff', '#a874d0', '#52307c', '#2a1848'], SHADE = ['#f4e8ff', '#d0b0f8', '#9a6cd8', '#6040a8', '#3a2470', '#1e1238'], MAGMA = ['#fff8d0', '#ffd870', '#ff9838', '#e0502c', '#6c2c20', '#2a1614'];
@@ -312,6 +323,84 @@ function playEvents(B, evs, w, snap = B.units) {
   const klass = (e, rest, hits) => {
     if (e.k !== 'attack' && e.k !== 'skill') return null;
     const cls = actor.cls, id = e.k === 'attack' ? 'attack' : e.id, K = kit(), { vu, ax, ay } = K, h0 = hits[0], tg0 = h0 && U(h0.u), need = () => !h0;
+    if ((cls === 'mage' || cls === 'cleric' || cls === 'bard') && id === 'attack') {   // stavklasserna står kvar och skjuter en kula i klassens färg (rapporten a101)
+      if (need()) return 0.3;
+      const ton = cls === 'mage' ? 'fire' : cls === 'cleric' ? 'holy' : 'water', [tx, ty] = tip(actor), [cx, cy] = C(tg0), CH = 0.24, FL = 0.17;
+      ps(vu, 0, 4); FX(0.02, { k: 'charge', x: tx, y: ty, ton, d: CH - 0.02, r: 10, n: 6, g: 2 }); at(0.02, () => play('zap', 0.3, cls === 'bard' ? 1.8 : 1.5));
+      ps(vu, CH, 3); FX(CH, { k: 'castflash', x: tx, y: ty, ton, d: 0.14 });
+      FX(CH, cls === 'bard' ? { k: 'tone', x: tx - 2, y: ty, x1: cx + 4, y1: cy, d: FL, ton } : { k: 'ball', x: tx - 2, y: ty, x1: cx + 4, y1: cy, d: FL, ton, arc: 5, r: 3 });
+      T.set(h0, CH + FL); ps(vu, CH + FL + 0.2, 0);
+      plan = { stop: 0.04, snd: 'zap', hitFx: (ev, tg, x, y) => [{ k: 'hit', x: x + 2, y, ton, big: ev.crit || ev.weak, seed: ev.n, d: 0.36 }, ...(cls === 'bard' ? [{ k: 'ringwave', x: x + 2, y, ton, d: 0.3, r: 16 }] : [])] };
+      return CH + FL + 0.32;
+    }
+    if (cls === 'guardian' && id === 'wall') {   // sköldmuren: skölden i marken, och en sköld reser sig framför var och en (rapporten a103)
+      const bs = pre(rest).filter((x) => x.e === 'buff');
+      ps(vu, 0, 7); mv(vu, 0, 0.1, -5, 0, { e: 2 }); at(0.1, () => { play('equip', 0.6, 0.8); Vs.shake = Math.max(Vs.shake || 0, 0.1); });
+      FX(0.1, { k: 'shock', x: ax - 12, y: ay + 1, ton: 'steel', d: 0.4, r: 34 });
+      bs.forEach((x, i) => { const f = F(U(x.u)), ts = 0.2 + i * 0.1; x.quiet = true; FX(ts, { k: 'shieldwall', x: f[0] - 17, y: f[1] + 1, ton: 'steel', d: 0.85 }); at(ts + 0.08, () => play('equip', 0.4, 1.1 + i * 0.12)); T.set(x, ts + 0.1); });
+      mv(vu, 0.75, 0.15, 0, 0); ps(vu, 0.85, 0);
+      return 0.2 + bs.length * 0.1 + 0.75;
+    }
+    if (cls === 'ranger' && id === 'mark') {   // jägarmärket: en signalpil, och en röd måltavla som sitter kvar över fienden (rapporten a103)
+      const x0 = pre(rest).find((x) => x.e === 'buff' || x.e === 'miss'), tg = x0 && U(x0.u); if (!tg) return 0.3;
+      const [cx, cy] = C(tg), ox = ax - 13, oy = ay - 20, miss = x0.e === 'miss', land = 0.43;
+      ps(vu, 0, 3); FX(0.06, { k: 'charge', x: ox - 5, y: oy, ton: 'blood', d: 0.22, r: 9, n: 5, g: 1 });
+      ps(vu, 0.3, 14); at(0.3, () => play('arrow', 0.5, 1.3)); FX(0.3, { k: 'arrow', x: ox, y: oy, x1: cx + 4, y1: cy, d: 0.13 });
+      FX(land, { k: 'target', x: cx, y: cy, ton: 'blood', d: miss ? 0.45 : 0.8, miss }); at(land, () => play(miss ? 'arrow' : 'equip', 0.5, miss ? 0.6 : 1.5));
+      if (!miss) { x0.quiet = true; at(land + 0.3, () => { const m = Vs.u[x0.u]; if (m) m.mark = true; }); }
+      T.set(x0, land + 0.3); ps(vu, land + 0.2, 0);
+      return land + 0.75;
+    }
+    if (cls === 'guardian' && id === 'bash') {   // sköldslaget: rusar fram med skölden före, knuffen kastar fienden bakåt och stjärnorna snurrar (rapporten a102)
+      if (need()) return 0.3; const f0 = F(tg0), [cx, cy] = C(tg0), mvu = Vs.u[h0.u], sx = Math.round(Math.min(f0[0] + mhalf(tg0) + 17, ax - 4)), sy = f0[1] + 1, RUN = 0.2;
+      const stun = pre(rest).some((x) => x.e === 'buff' && x.b === 'stun');
+      ps(vu, 0, 7); mv(vu, 0.08, RUN, sx - ax, sy - ay, { e: 2 }); FX(0.08, { k: 'dust', x: ax + 5, y: ay, ton: 'dust', d: 0.3 }); at(0.08, () => { vu.ghost = true; play('arrow', 0.3, 0.8); });
+      const S1 = 0.08 + RUN; at(S1 + 0.04, () => { vu.ghost = false; });
+      mv(vu, S1, 0.05, sx - ax - 8, sy - ay); FX(S1, { k: 'guardup', x: sx - 21, y: sy - 20, ton: 'gold', d: 0.4 });
+      mv(mvu, S1 + 0.03, 0.1, tg0.boss ? -4 : -11, 0); mv(mvu, S1 + 0.34, 0.25, 0, 0, { hop: 3 });
+      FX(S1 + 0.06, { k: 'stars', x: cx - (tg0.boss ? 4 : 11), y: cy - Math.round(monSize(tg0.type).h / 2) - 2, ton: 'bolt', d: stun ? 1.0 : 0.5, n: stun ? 5 : 3 });
+      T.set(h0, S1 + 0.03); pre(rest).forEach((x) => { if (x.e === 'buff') T.set(x, S1 + 0.3); });
+      ps(vu, S1 + 0.32, 9, { run: true, flip: true }); mv(vu, S1 + 0.32, 0.24, 0, 0); ps(vu, S1 + 0.56, 0);
+      plan = { stop: 0.09, shake: 0.25, hitFx: () => [{ k: 'bigimpact', x: cx + 4, y: cy, ton: 'steel', d: 0.45 }] };
+      return S1 + 0.62;
+    }
+    if (cls === 'berserker' && id === 'reckless') {   // vilt slag: två tunga svingar med rött ljusspår (rapporten a102)
+      if (need()) return 0.3; const f0 = F(tg0), sx = Math.round(Math.min(f0[0] + mhalf(tg0) + 12, ax - 4)), sy = f0[1] + 1, RUN = 0.2;
+      ps(vu, 0, 8); FX(0, { k: 'shout', x: ax - 4, y: ay - 26, ton: 'blood', d: 0.3, r: 16 }); at(0, () => play('hit', 0.3, 0.6));
+      ps(vu, 0.14, 9, { run: true }); mv(vu, 0.14, RUN, sx - ax, sy - ay, { e: 2 }); FX(0.14, { k: 'dust', x: ax + 5, y: ay, ton: 'dust', d: 0.3 }); at(0.14, () => { vu.ghost = true; });
+      const A1 = 0.14 + RUN + 0.05, A2 = A1 + 0.26;
+      ps(vu, 0.14 + RUN, 11);
+      ps(vu, A1, 12); ps(vu, A1 + 0.05, 13); at(A1, () => play('arrow', 0.4, 0.9)); FX(A1, { k: 'arc', x: sx - 5, y: sy - 21, r: 29, a0: -PI / 2 + 0.8, a1: -PI - 0.8, th: 9, ton: 'blood', d: 0.26 });
+      ps(vu, A2 - 0.08, 12); ps(vu, A2 - 0.02, 11); at(A2 - 0.05, () => play('arrow', 0.5, 0.7)); FX(A2 - 0.06, { k: 'arc', x: sx - 5, y: sy - 21, r: 34, a0: -PI - 0.8, a1: -PI / 2 + 0.9, th: 10, ton: 'blood', d: 0.28 });
+      at(A2 + 0.1, () => { vu.ghost = false; });
+      T.set(h0, A2);
+      const back = A2 + 0.3; ps(vu, back, 9, { run: true, flip: true }); mv(vu, back, 0.24, 0, 0); ps(vu, back + 0.24, 0);
+      plan = { stop: 0.09, shake: 0.3, split: [[-0.24, 0.4], [0, 0.6]], hitFx: (ev, tg, x, y, last) => [{ k: last ? 'bigimpact' : 'hit', x: x + 3, y, ton: 'blood', big: 1, seed: ev.n, d: 0.4 }] };
+      return back + 0.27;
+    }
+    if (cls === 'ranger' && id === 'aim') {   // siktat skott: spänner bågen, siktet sluter sig om målet, pilen går med ett ljusspår (rapporten a102)
+      if (need()) return 0.3; const [cx, cy] = C(tg0), ox = ax - 13, oy = ay - 20, AIM = 0.58, FL = 0.07;
+      ps(vu, 0, 3); FX(0.04, { k: 'sight', x: cx, y: cy, ton: 'gold', d: AIM + 0.12, lock: AIM - 0.14 }); FX(0.1, { k: 'charge', x: ox - 5, y: oy, ton: 'gold', d: AIM - 0.1, r: 11, n: 7, g: 2 }); at(0.05, () => play('equip', 0.3, 1.6)); at(AIM - 0.14, () => play('equip', 0.4, 2));
+      ps(vu, AIM, 14); at(AIM, () => play('arrow', 0.7, 1.4)); mv(vu, AIM, 0.04, 3, 0); mv(vu, AIM + 0.05, 0.08, 0, 0);
+      FX(AIM, { k: 'arrow', x: ox, y: oy, x1: cx + 4, y1: cy, d: FL }); FX(AIM, { k: 'trail', x: ox, y: oy, x1: cx + 4, y1: cy, d: 0.3, ton: 'gold' }); FX(AIM, { k: 'castflash', x: ox - 4, y: oy, ton: 'gold', d: 0.12 });
+      T.set(h0, AIM + FL); ps(vu, AIM + FL + 0.25, 0);
+      plan = { stop: 0.08, shake: 0.15, hitFx: (ev, tg, x, y) => [{ k: 'hit', x: x + 2, y, ton: 'gold', big: 1, seed: ev.n, d: 0.4 }] };
+      return AIM + FL + 0.4;
+    }
+    if (cls === 'ranger' && id === 'volley') {   // pilskuren: minst fem pilar i en hög båge över fienderna (rapporten a102)
+      if (need()) return 0.3; const ox = ax - 13, oy = ay - 24, tgs = hits.map((h) => U(h.u)), N = Math.max(5, hits.length), FL = 0.36;
+      ps(vu, 0, 3); FX(0.04, { k: 'charge', x: ox - 5, y: oy, ton: 'gold', d: 0.22, r: 10, n: 6, g: 1 });
+      for (let i = 0; i < N; i++) {
+        const own = i < hits.length, m = tgs[i % tgs.length], [cx, cy] = C(m), f = F(m), rel = 0.28 + i * 0.06;
+        ps(vu, rel - 0.03, 3); ps(vu, rel, 14); at(rel, () => play('arrow', 0.4, 1 + i * 0.1));
+        const px = own ? cx + 4 : f[0] + ((i * 37) % 34) - 17, py = own ? cy : f[1] + ((i * 13) % 7) - 2;
+        FX(rel, { k: 'arrow', x: ox, y: oy, x1: px, y1: py, d: FL, arc: 36 + (i % 3) * 10 });
+        if (own) T.set(hits[i], rel + FL); else FX(rel + FL, { k: 'stuck', x: px, y: py, d: 0.7 });
+      }
+      const last = 0.28 + (N - 1) * 0.06 + FL; ps(vu, 0.28 + N * 0.06 + 0.1, 0);
+      plan = { stop: 0.03, hitFx: (ev, t2, x, y) => [{ k: 'hit', x: x + 2, y, ton: 'gold', big: ev.crit || ev.weak, seed: ev.n, d: 0.36 }] };
+      return last + 0.3;
+    }
     if (cls === 'rogue' && (id === 'twin' || id === 'venom' || (id === 'attack' && ITEM[actor.gear?.w]?.f !== 'bow'))) {   // kastknivar som snurrar
       if (need()) return 0.3; const ven = id === 'venom'; let last = 0;
       ps(vu, 0, 11);
@@ -793,8 +882,9 @@ function playEvents(B, evs, w, snap = B.units) {
     } else if (e.e === 'buff') {
       at(tt, () => {
         const tg = U(e.u), vu = Vs.u[e.u], [cx, cy] = C(tg), good = ['protect', 'brave', 'haste', 'regen', 'taunt', 'guard', 'shadow'].includes(e.b);
-        vu.bv[e.b] = 1; if (e.b === 'slow') delete vu.bv.haste; if (e.b === 'haste') delete vu.bv.slow;
-        if (e.b !== 'guard') { Vs.fx.push({ k: 'buffburst', b: e.b, x: cx, y: cy, ton: BUFF_TON[e.b] || 'gold', t: 0, d: 0.6 }); play(good ? 'heal' : 'zap', 0.35, good ? 1.4 : 0.6); }
+        vu.bv[e.b] = 1; (vu.bf ||= {})[e.b] = G.t; if (e.b === 'slow') delete vu.bv.haste; if (e.b === 'haste') delete vu.bv.slow;
+        if (e.quiet) play(good ? 'heal' : 'zap', 0.25, good ? 1.4 : 0.6);   // effekten är redan visad av färdigheten (sköldmuren, jägarmärket)
+        else if (e.b !== 'guard') { Vs.fx.push({ k: 'buffburst', b: e.b, x: cx, y: cy, ton: BUFF_TON[e.b] || 'gold', t: 0, d: 0.6 }); play(good ? 'heal' : 'zap', 0.35, good ? 1.4 : 0.6); }
         addNum(Vs, { x: cx, y: cy - 14, s: L(BUFFS[e.b]), col: good ? PAL.kri0 : PAL.lila0, t: 0, small: true });
       });
     } else if (e.e === 'unbuff') {
@@ -814,7 +904,11 @@ function playEvents(B, evs, w, snap = B.units) {
           const s = monSize(tg.type), f = F(tg), im = monSpr(tg.type, 0);
           Vs.fx.push({ k: 'shatter', im, white: tinted(im), x: f[0] - s.w / 2 + Math.round(vu.ox || 0), y: f[1] - s.h + 2 - (monFly(tg.type) ? 12 : 0) + Math.round(vu.oy || 0), ton: 'gold', t: 0, d: tg.boss ? 1.1 : 0.8 });
           if (tg.boss) { Vs.shake = 0.4; Vs.flash = 0.2; }
-        } else { const f = F(tg); Vs.fx.push({ k: 'dust', x: f[0] - 8, y: f[1], ton: 'dust', t: 0, d: 0.35 }); }
+        } else {   // hjälten faller: knäna viker sig, kroppen slår i marken med en dammpuff, och figuren blinkar rött (rapporten a105)
+          const f = F(tg); vu.fallT = 0; vu.ox = 0; vu.oy = 0; vu.hop = 0; vu.lift = 0; vu.tw = null; vu.hide = false;
+          Vs.fx.push({ k: 'dust', x: f[0] - 10, y: f[1], ton: 'dust', t: -FALL * 4, d: 0.4 }, { k: 'dust', x: f[0] - 22, y: f[1] + 1, ton: 'dust', t: -FALL * 4 - 0.03, d: 0.4, dir: -1 }, { k: 'smokepuff', x: f[0] - 16, y: f[1] - 2, ton: 'dust', t: -FALL * 4, d: 0.45, r: 7, n: 5 });
+          Vs.q.push({ t: Vs.t + FALL * 4, fn: () => { play('hit', 0.4, 0.5); Vs.shake = Math.max(Vs.shake || 0, 0.08); } });
+        }
         play(tg.side === 'm' ? 'hit' : 'fail', 0.5, 0.7);
       });
       t += 0.2;
@@ -828,19 +922,41 @@ function playEvents(B, evs, w, snap = B.units) {
     } else if (e.e === 'wave') {
       t += 0.5;
       at(t, () => {
-        Vs.old = null; Vs.banner = { s: e.boss ? L(['A boss appears!', 'En boss dyker upp!']) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], e.n, B.waves.length), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6);
-        for (const u of B.units) if (u.side === 'm') { Vs.u[u.id] = newVu(u, { ko: false, enter: 1, delay: 0.45 + u.slot * 0.08, bv: {} }); }
+        Vs.old = null; const big = e.boss && B.units.find((u) => u.side === 'm' && u.boss);
+        if (big) Vs.dim = { t: 0, d: ENTRE };   // scenen mörknar kort bakom bossen
+        else { Vs.banner = { s: e.boss ? L(['The boss has the chest!', 'Bossen har kistan!']) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], e.n, B.waves.length), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6); }
+        for (const u of B.units) if (u.side === 'm') { Vs.u[u.id] = newVu(u, u === big ? { ko: false, enter: 0, delay: 0.15, drop: 1, bv: {} } : { ko: false, enter: 1, delay: (big ? 0.6 : 0.45) + u.slot * 0.08, bv: {} }); }
         // andhämtningen mellan svärmarna (battle.js check): hjältarna lyser grönt och livet fylls på
         for (const u of B.units) { const vu = Vs.u[u.id]; if (u.side !== 'h' || u.ko || !vu || vu.hp >= u.hp) continue; const n = u.hp - vu.hp; vu.hp = u.hp; const [cx, cy] = C(u); Vs.fx.push({ k: 'healglow', x: cx, y: cy, ton: 'heal', t: 0, d: 0.6 }); addNum(Vs, { x: cx, y: cy - 6, s: '+' + n, col: PAL.gras0, t: 0, small: true }); }
       });
-      t += 1.3;   // bannern först, sedan går monstren in från vänster (rapporten a1)
+      // Bossens entré (rapporten a111): bossen faller ner och landar med ett skak, damm och en stötvåg, och namnskylten
+      // kommer när den står. Det sker en gång per uppdrag, eftersom bossen alltid är sista vågen.
+      const boss = e.boss && B.units.find((u) => u.side === 'm' && u.boss);
+      if (boss) {
+        const land = t + 0.15 + DROP, f = F(boss), hw = Math.round(monSize(boss.type).w / 2);
+        at(t, () => play('arrow', 0.4, 0.5));
+        at(land, () => { Vs.shake = 0.3; play('hit', 0.9, 0.45); play('fail', 0.6); Vs.banner = { s: L(MONSTERS[boss.type].n), sub: L(['The boss has the chest!', 'Bossen har kistan!']), t: 0, boss: true, d: ENTRE - 0.15 - DROP }; });
+        FX(land, { k: 'shock', x: f[0], y: f[1] + 1, ton: 'dust', d: 0.5, r: hw + 26 });
+        FX(land, { k: 'dust', x: f[0] - hw, y: f[1], ton: 'dust', d: 0.45, dir: -1 }); FX(land, { k: 'dust', x: f[0] + hw, y: f[1], ton: 'dust', d: 0.45 });
+        FX(land + 0.05, { k: 'smokepuff', x: f[0] - hw * 0.5, y: f[1] - 3, ton: 'dust', d: 0.5, r: 8 }); FX(land + 0.05, { k: 'smokepuff', x: f[0] + hw * 0.5, y: f[1] - 3, ton: 'dust', d: 0.5, r: 8 });
+      }
+      t += boss ? ENTRE : 1.3;   // bannern först, sedan går monstren in från vänster (rapporten a1)
     } else if (e.e === 'win' || e.e === 'lose' || e.e === 'flee') {
+      if (e.e === 'flee') {   // gruppen vänder och springer ut till höger med damm efter sig, sedan kommer «Ni flydde» (rapporten a106)
+        B.units.filter((u) => u.side === 'h' && !u.ko).sort((a, b) => F(b)[0] - F(a)[0]).forEach((u, i) => {
+          const vu = Vs.u[u.id], f = F(u), t0 = t + 0.1 + i * 0.09;
+          ps(vu, t, 5, { flip: true }); ps(vu, t0, 9, { run: true, flip: true }); mv(vu, t0, 0.5, w - f[0] + 36, 0, { e: 2 });
+          FX(t0, { k: 'dust', x: f[0] - 5, y: f[1], ton: 'dust', d: 0.35, dir: -1 }); FX(t0 + 0.2, { k: 'dust', x: f[0] + 16, y: f[1], ton: 'dust', d: 0.35, dir: -1 }); FX(t0 + 0.34, { k: 'dust', x: f[0] + 44, y: f[1], ton: 'dust', d: 0.35, dir: -1 });
+          at(t0, () => play('arrow', 0.35, 0.7 + i * 0.1));
+        });
+        t += 0.55;
+      }
       t += 0.45;
       at(t, () => {
         Vs.end = e.e; Vs.endT = 0; play(e.e === 'win' ? 'success' : 'fail', 0.8);
         // bosskistan faller ner där bossen stod (Carl 18 dec: «en boss i slutet så man får kistan»)
         const bu = e.e === 'win' && B.units.find((u) => u.side === 'm' && u.boss);
-        if (bu) { const f = feet(B, bu, w); Vs.chest = { x: f[0], y: f[1] }; setTimeout(() => play('chest', 0.7), 900); }
+        if (bu) Vs.chest = chestAt(feet(B, bu, w), w);
       });
     }
   });
@@ -861,10 +977,15 @@ const SPECIAL_N = {
 const specialName = (k) => L(SPECIAL_N[k] || ['Attack', 'Anfall']);
 
 // ======================================================================= RITNINGEN
-const BUFF_COL = { protect: PAL.bla1, brave: PAL.rod1, haste: PAL.gul1, regen: PAL.gras1, taunt: PAL.glod1, guard: PAL.sten1, weak: PAL.lila1, sleep: PAL.vit2, poison: PAL.lila2, stun: PAL.gul0, slow: PAL.sten2, shadow: PAL.lila0 };
-function buffPips(c, u, x, y) {
-  const ks = Object.keys(u.b || {}); let i = 0;
-  for (const k of ks) { if (!BUFF_COL[k]) continue; rect(c, x + i * 5, y, 4, 4, PAL.kontur); rect(c, x + i * 5 + 1, y + 1, 2, 2, BUFF_COL[k]); i++; }
+// Buffarna (rapporten a107): en liten ikon per buff ovanför figuren. Den stora auran visas bara en kort stund när
+// buffen sätts på, så att hjältarna syns under hymner och rop. Det som ändrar vad figuren gör syns hela tiden.
+const AURA_KEEP = new Set(['sleep', 'stun', 'poison', 'guard', 'shadow']), AURA_T = 1.4;
+const auraOn = (vu, b) => AURA_KEEP.has(b) || (vu.bf && G.t - vu.bf[b] < AURA_T && G.t >= vu.bf[b]);
+function buffRow(c, vu, x, y, mid, skip) {
+  const ks = Object.keys(vu.bv).filter((b) => b !== skip); let i = 0;
+  if (mid) x -= Math.floor((ks.length * BUFF_W - 1) / 2);
+  for (const b of ks) if (buffIcon(c, b, x + i * BUFF_W, y)) i++;
+  return i;
 }
 // ---------- genombrotten: scenen mörknar, hjältens bild glider in i klassens färg, sedan det stora numret ----------
 // Ingen zoom: pixelstilen tillåter bara heltalsförstoring. Själva numret koreograferas i playEvents (limit).
@@ -883,7 +1004,7 @@ function arrow(c, x, y) {
 
 SCR.battle = (c, dt) => drawBattle(c, dt);
 export function drawBattle(c, dt) {
-  const B = S.battle;
+  const B = S.battle || DONE?.B;
   if (!B) { G.go('guild'); return; }
   const x = V.cx, w = V.cw, Vs = vis(B);
   rect(c, 0, 0, V.W, V.H, '#1e1a2e');
@@ -894,7 +1015,7 @@ export function drawBattle(c, dt) {
   while (Vs.q.length && Vs.q[0].t <= Vs.t) Vs.q.shift().fn();
   Vs.busy = Math.max(0, Vs.busy - dt);
   for (const k in Vs.u) {
-    const vu = Vs.u[k]; if (vu.hurt > 0) vu.hurt -= dt; if (vu.glow > 0) vu.glow -= dt; if (vu.appear > 0) { vu.appear = Math.max(0, vu.appear - dt * 2); vu.a = 1 - vu.appear; } if (vu.delay > 0) vu.delay -= dt; else if (vu.enter > 0) vu.enter = Math.max(0, vu.enter - dt / 0.6); vu.lt = (vu.lt || 0) + dt;
+    const vu = Vs.u[k]; if (vu.fallT != null) vu.fallT += dt; if (vu.hurt > 0) vu.hurt -= dt; if (vu.glow > 0) vu.glow -= dt; if (vu.appear > 0) { vu.appear = Math.max(0, vu.appear - dt * 2); vu.a = 1 - vu.appear; } if (vu.delay > 0) vu.delay -= dt; else if (vu.drop > 0) vu.drop = Math.max(0, vu.drop - dt / DROP); else if (vu.enter > 0) vu.enter = Math.max(0, vu.enter - dt / 0.6); vu.lt = (vu.lt || 0) + dt;
     if (vu.tw) {   // förflyttning: e 0 jämn, 1 bromsar in, 2 tar fart; hop = båge i luften
       const m = vu.tw; m.t += dt; const q = Math.min(1, m.t / m.d), e = m.e === 0 ? q : m.e === 2 ? q * q : 1 - (1 - q) * (1 - q);
       vu.ox = m.x0 + (m.x1 - m.x0) * e; vu.oy = m.y0 + (m.y1 - m.y0) * e; vu.lift = m.l0 + (m.l1 - m.l0) * e; vu.hop = m.hop ? Math.sin(q * PI) * m.hop : 0; if (q >= 1) vu.tw = null;
@@ -906,7 +1027,8 @@ export function drawBattle(c, dt) {
   }
   Vs.fx = Vs.fx.filter((f) => (f.t += dt) < (f.d || 0.6));
   Vs.nums = Vs.nums.filter((n) => (n.t += dt) < 1.1);
-  if (Vs.banner) { Vs.banner.t += dt; if (Vs.banner.t > 1.4) Vs.banner = null; }
+  if (Vs.banner) { Vs.banner.t += dt; if (Vs.banner.t > (Vs.banner.d || 1.4)) Vs.banner = null; }
+  if (Vs.dim) { Vs.dim.t += dt; if (Vs.dim.t > Vs.dim.d) Vs.dim = null; }
   if (Vs.label) { Vs.label.t += dt; if (Vs.label.t > 1.0) Vs.label = null; }
   if (Vs.shake > 0) Vs.shake -= dt;
   if (Vs.flash > 0) Vs.flash -= dt;
@@ -922,15 +1044,22 @@ export function drawBattle(c, dt) {
 
   // ---------- rubrik ----------
   let y = V.top + 2;
-  text(c, fit(qTitle(B.q), w - 100), x + 6, y + 2, { color: PAL.pap0 });
-  text(c, L(REGIONS[B.q.r].name) + ' · ' + L(['Wave {0}/{1}', 'Våg {0}/{1}'], B.wave + 1, B.waves.length), x + 6, y + 12, { color: PAL.kri1 });
-  if (!B.over) {
-    button(c, x + w - 60, y + 1, 56, 22, L(['Auto', 'Auto']), () => { Vs.auto = !Vs.auto; S.seen.autoOn = Vs.auto ? 1 : 0; Vs.pick = null; Vs.skillOpen = false; persist(); G.st8(Vs.auto ? 'auto_pa' : 'auto_av'); }, { kind: Vs.auto ? 'go' : 'dark', icon: 'sword' });
-    button(c, x + w - 90, y + 1, 24, 22, '…', () => G.show('flee'), { kind: 'dark' });
-    G.rects.auto = { x: x + w - 60, y: y + 1, w: 56, h: 22 };
-    G.rects.more = { x: x + w - 90, y: y + 1, w: 24, h: 22 };
+  text(c, fit(qTitle(B.q), w - 108), x + 6, y + 5, { color: PAL.pap0 });
+  text(c, L(REGIONS[B.q.r].name) + ' · ' + L(['Wave {0}/{1}', 'Våg {0}/{1}'], B.wave + 1, B.waves.length), x + 6, y + 16, { color: PAL.kri1 });
+  if (Vs.chest?.e) {   // guldräknaren: räknar upp när mynten från kistan kommer fram, och studsar till (rapporten a104)
+    const ch = Vs.chest, s = fmtN(Math.round(ch.g0 + (ch.g1 - ch.g0) * ch.got / COINS)), bump = G.t - (ch.bump ?? -9) < 0.09 ? -2 : 0, tw = textW(s);
+    A.icon(c, 'coin', x + w - 8 - tw - 18, y + 6 + bump); text(c, s, x + w - 6 - tw, y + 10 + bump, { color: bump ? PAL.vit : PAL.gul0 });
   }
-  y += 26;
+  if (!B.over) {
+    // Auto och ⋯ (Fly) är 28 bildpunkter höga (44 pt) med 8 emellan, så att man inte flyr av misstag (rapporten u106)
+    const ax = x + w - 60, mx = ax - 8 - TAP;
+    button(c, ax, y + 1, 56, TAP, L(['Auto', 'Auto']), () => setAuto(Vs, !Vs.auto), { kind: Vs.auto ? 'go' : 'dark', icon: 'sword' });
+    button(c, mx, y + 1, TAP, TAP, '…', () => G.show('flee'), { kind: 'dark' });
+    G.rects.auto = { x: ax, y: y + 1, w: 56, h: TAP };
+    G.rects.more = { x: mx, y: y + 1, w: TAP, h: TAP };
+    if (Vs.tipAuto && !Vs.auto && Math.floor(G.t * 3) % 2) { rect(c, ax - 2, y - 1, 60, 1, PAL.gul0); rect(c, ax - 2, y + TAP + 1, 60, 1, PAL.gul0); rect(c, ax - 2, y - 1, 1, TAP + 3, PAL.gul0); rect(c, ax + 57, y - 1, 1, TAP + 3, PAL.gul0); }
+  }
+  y += TAP + 4;
   // ---------- turordningen ----------
   const nxt = L(['Next', 'Tur']), lw = Math.min(64, Math.max(34, textW(nxt) + 10));   // etiketten får plats på alla språk
   const ord = B.over ? [] : order(B, Math.floor((w - lw - 6) / 22));
@@ -965,14 +1094,17 @@ export function drawBattle(c, dt) {
   // ---------- scenen ----------
   // stridspanelen ligger längst ner och scenen fyller allt ovanför den, så att ingen tom yta blir kvar (Carl 17 dec)
   const nH = B.units.filter((u) => u.side === 'h').length;
-  const PH = panelH(nH), pTop = Math.max(y + SH + 2, V.H - V.bot - PH - 2);
+  const PH = panelH(nH) + (Vs.strip ? STRIP : 0), pTop = Math.max(y + SH + 2, V.H - V.bot - PH - 2);
   const extra = pTop - 2 - y - SH;
   const top0 = y, sy = y, sh = Vs.shake > 0 ? Math.round(Math.sin(G.t * 70) * 2) : 0;
   SC.h = SH + extra; SC.gy = Math.round(Math.min(SC.h * 0.42, 112));
   c.save(); c.beginPath(); c.rect(x, top0, w, SH + extra); c.clip();
   drawLand(c, x + sh, sy, w, B.q.r, SC.h);
+  if (Vs.dim) { const k = Vs.dim.t / Vs.dim.d, a = k < 0.1 ? 0.2 : k < 0.2 ? 0.4 : k < 0.8 ? 0.55 : k < 0.9 ? 0.4 : 0.2; rect(c, x, top0, w, SH + extra, `rgba(20,14,34,${a})`); }
   if (Vs.lim) rect(c, x, top0, w, SH + extra, `rgba(26,16,34,${(0.6 * limEnv(Vs.lim)).toFixed(2)})`);   // scenen mörknar, figurerna lyser
   const ENV = { top: top0, w, h: SC.h };
+  G.toastY = top0 + 21;   // prestationer och dagens uppgifter visas under turordningen och färdighetens namn (rapporten a109)
+  if (window.__tl) window.__tl.scene = { top: top0, bot: pTop - 2 };   // för proven: var scenen ligger
   for (const e of Vs.fx) if (e.under) drawFx(c, e, x + sh, sy, ENV);   // cirklar och sprickor ligger på marken, under figurerna
   // allt sorteras efter fötterna (där figuren står just nu) så att de främre ritas över de bakre
   const ents = B.units.filter((u) => Vs.u[u.id] && !(u.side === 'm' && Vs.u[u.id].ko)).map((u) => ({ u, f: feet(B, u, w) }));
@@ -992,18 +1124,22 @@ export function drawBattle(c, dt) {
       if (mine) { const g = Math.floor(G.t * 4) % 2 ? PAL.gul0 : PAL.gul1; rect(c, fx - 10, fy - 3, 20, 1, PAL.kontur); rect(c, fx - 10, fy - 2, 20, 1, g); rect(c, fx - 13, fy - 1, 26, 3, g); rect(c, fx - 10, fy + 2, 20, 1, g); rect(c, fx - 10, fy + 3, 20, 1, PAL.kontur); }
       const hx = fx + dx, hy = fy + dy;
       shadow(c, hx, hy, up > 10 ? 6 : 9, 2);
-      if (vu.ko) drawHeroAt(c, u, fx, fy, { ko: true, alpha: 0.85 });
+      if (vu.ko) {   // sex bildrutor: träffad, knäna viker sig, på knä, sjunker ihop, slår i marken, ligger (rapporten a105)
+        const ft = vu.fallT ?? 9, fr = Math.floor(ft / FALL), red = ft < 0.5 && Math.floor(ft / 0.06) % 2 === 0;
+        if (fr < 4) { const o = { pose: [5, 31, 32, 33][fr] }; drawHeroAt(c, u, fx + fr, fy, o); if (red) drawHeroAt(c, u, fx + fr, fy, { ...o, tint: '#e8604c', alpha: 0.55 }); }
+        else { drawHeroAt(c, u, fx, fy - (fr === 4 ? 2 : 0), { ko: true, alpha: fr === 4 ? 1 : 0.85 }); if (red) drawHeroAt(c, u, fx, fy - (fr === 4 ? 2 : 0), { ko: true, tint: '#e8604c', alpha: 0.45 }); }
+      }
       else {
-        for (const b in vu.bv) auraBack(c, b, hx, hy - up, HS, bt);
+        for (const b in vu.bv) if (auraOn(vu, b)) auraBack(c, b, hx, hy - up, HS, bt);
         const pose = won ? 8 : vu.run ? (Math.floor((vu.lt || 0) * 13) % 2 ? 10 : 9) : vu.hurt > 0 ? 5 : vu.pose || (vu.bv.guard ? 7 : 0);
         const step = pose === 0 && u.id === B.cur && !B.over ? Math.round(Math.sin(G.t * 6)) : 0;
         const jump = won ? Math.abs(Math.round(Math.sin(G.t * 8 + u.slot) * 3)) : 0, kb = vu.hurt > 0 && !vu.run ? Math.round(4 * vu.hurt / 0.3) : 0;
         if (vu.trail) vu.trail.forEach(([tx, ty, tu], i) => drawHeroAt(c, u, fx + tx, fy + ty - tu, { pose, flip: vu.flip, tint: limT ? limT[2] : true, alpha: 0.2 + i * 0.1 }));
-        if (vu.bv.haste && !vu.run && !won) { drawHeroAt(c, u, hx + 9, hy - up, { pose, flip: vu.flip, alpha: 0.16 }); drawHeroAt(c, u, hx + 5, hy - up, { pose, flip: vu.flip, alpha: 0.3 }); }
+        if (vu.bv.haste && auraOn(vu, 'haste') && !vu.run && !won) { drawHeroAt(c, u, hx + 9, hy - up, { pose, flip: vu.flip, alpha: 0.16 }); drawHeroAt(c, u, hx + 5, hy - up, { pose, flip: vu.flip, alpha: 0.3 }); }
         if (!vu.hide) drawHeroAt(c, u, hx + kb, hy - up - jump + step, { pose, flip: vu.flip, blink: Math.floor(G.t * 0.7 + u.slot) % 7 === 0, tint: white ? true : undefined, alpha: vu.bv.shadow && !vu.pose && !won ? 0.55 : undefined });
         if (flick && !vu.hide) drawHeroAt(c, u, hx + kb, hy - up - jump + step, { pose, flip: vu.flip, tint: true, alpha: 0.4 });
-        for (const b in vu.bv) auraFront(c, b, hx, hy - up, HS, bt);
-        buffPips(c, u, hx - 10, hy - up - 52);
+        for (const b in vu.bv) if (auraOn(vu, b)) auraFront(c, b, hx, hy - up, HS, bt);
+        buffRow(c, vu, hx, hy - up - 51, true);
         if (won) drawFx(c, { k: 'twinkle', x: hx, y: hy - 22, t: (Vs.endT || 0) + u.slot * 0.37, d: 99, ton: 'gold' }, 0, 0, ENV);
       }
       if (mine) { const ny = fy - 57 + Math.round(Math.sin(G.t * 6) * 1.5); for (let k = 0; k < 4; k++) { rect(c, fx - 4 + k, ny + k, 9 - k * 2, 1, PAL.gul0); rect(c, fx - 5 + k, ny + k, 1, 1, PAL.kontur); rect(c, fx + 4 - k, ny + k, 1, 1, PAL.kontur); } rect(c, fx - 5, ny - 1, 11, 1, PAL.kontur); }
@@ -1013,10 +1149,11 @@ export function drawBattle(c, dt) {
       fx -= Math.round((vu.enter || 0) ** 2 * 90);   // går in från vänster
       const s = monSize(u.type), fly = monFly(u.type) ? 12 + Math.round(Math.sin(G.t * 4 + u.slot) * 2) : 0;
       const bx0 = fx + dx, by0 = fy + dy, kb = vu.hurt > 0 ? Math.round(5 * vu.hurt / 0.3) : 0;
+      const fall = vu.drop > 0 ? Math.round((1 - (1 - vu.drop) ** 2) * (by0 - top0 + 12)) : 0;   // bossen faller in uppifrån, allt fortare
       shadow(c, bx0, by0, Math.max(5, s.w / 3), Math.max(1, Math.round(s.w / 16)));
       const im = monSpr(u.type, Math.floor(G.t * (vu.enter > 0 || vu.tw ? 9 : 2.5) + u.slot) % 2);
-      const mx = Math.round(bx0 - s.w / 2 - kb), my = Math.round(by0 - s.h + 2 - fly - up);
-      for (const b in vu.bv) auraBack(c, b, bx0, by0 - fly - up, s, bt);
+      const mx = Math.round(bx0 - s.w / 2 - kb), my = Math.round(by0 - s.h + 2 - fly - up) - fall;
+      for (const b in vu.bv) if (auraOn(vu, b)) auraBack(c, b, bx0, by0 - fly - up, s, bt);
       c.save();
       if (vu.trail) vu.trail.forEach(([tx, ty, tu], i) => { c.globalAlpha = 0.15 + i * 0.1; c.drawImage(im, Math.round(fx + tx - s.w / 2), Math.round(fy + ty - s.h + 2 - fly - tu)); });
       let a = vu.a ?? 1;
@@ -1025,15 +1162,21 @@ export function drawBattle(c, dt) {
       c.drawImage(white ? tinted(im) : im, mx, my);
       if (flick) { c.globalAlpha = a * 0.45; c.drawImage(tinted(im), mx, my); }   // blinkar ljust efter träffen
       c.restore();
-      for (const b in vu.bv) auraFront(c, b, bx0, by0 - fly - up, s, bt);
+      if (vu.mark && !vu.bv.weak) vu.mark = false;
+      for (const b in vu.bv) if (!(b === 'weak' && vu.mark) && auraOn(vu, b)) auraFront(c, b, bx0, by0 - fly - up, s, bt);
+      if (vu.mark) markIcon(c, bx0, my - 22, bt);   // jägarmärket sitter kvar så länge fienden är försvagad
       const bw = Math.max(14, Math.min(u.boss ? 60 : 40, s.w - 4)), bx = Math.round(bx0 - bw / 2), by = my - 5;
       rect(c, bx - 1, by, bw + 2, 4, PAL.kontur); rect(c, bx, by + 1, Math.round(bw * Math.max(0, vu.hp) / u.mhp), 2, vu.hp / u.mhp > 0.35 ? PAL.rod1 : PAL.glod1);
-      buffPips(c, u, bx, by - 6);
-      if (u.id === B.cur && !B.over) rect(c, bx0 - 1, by - 10, 3, 3, PAL.rod1);
+      const nb = buffRow(c, vu, bx0, by - 8, true, vu.mark ? 'weak' : null);
+      if (u.id === B.cur && !B.over) rect(c, bx0 - 1, by - (nb ? 13 : 10), 3, 3, PAL.rod1);
       if (pickList.includes(u.id)) { arrow(c, fx, my - 6); hit(fx - s.w / 2 - 4, my - 6, s.w + 8, s.h + 10, () => pickTarget(B, u.id, w)); G.rects['tgt' + pickList.indexOf(u.id)] = { x: fx - s.w / 2 - 4, y: my - 6, w: s.w + 8, h: s.h + 10 }; }
     }
   }
-  if (Vs.chest && Vs.end === 'win') drawChest(c, Vs.chest.x + x + sh, Vs.chest.y + sy, Vs.endT || 0);
+  if (Vs.chest && Vs.end === 'win') {
+    const ch = Vs.chest, hx = ch.x + x + sh, hy = ch.y + sy;
+    drawChest(c, hx, hy, Vs.endT || 0, ch);
+    if (ch.open == null && Vs.endT > 0.9 && !G.modal) { hit(hx - 22, hy - 40, 44, 46, () => openChest(B, Vs)); G.rects.chest = { x: hx - 22, y: hy - 40, w: 44, h: 46 }; }
+  }
   // effekter
   for (const e of Vs.fx) if (!e.under) drawFx(c, e, x + sh, sy, ENV);
   for (const n of Vs.nums) {
@@ -1046,7 +1189,10 @@ export function drawBattle(c, dt) {
   if (Vs.lim) { const me = list.find((e) => e.u.id === Vs.lim.u); if (me) cutIn(c, x, top0 + 22, w, Vs.lim.t, limT, me.u, L(LIMITS[Vs.lim.id].n)); }
   // namnet på det som görs
   if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14, ly = Math.max(top0 + 3, sy + 6 - Math.min(extra, 30)); panel(c, x + w / 2 - bw / 2, ly, bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, ly + 3, { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); }
-  if (Vs.banner) { const s = Vs.banner.s, bw = textW(s, 2) + 20; panel(c, x + w / 2 - bw / 2, sy + 30, bw, 24, Vs.banner.boss ? 'dark' : 'pap'); text(c, s, x + w / 2, sy + 34, { align: 'c', color: Vs.banner.boss ? PAL.rod0 : PAL.ink, scale: 2 }); }
+  if (Vs.banner && Vs.banner.sub) {   // bossens namnskylt: namnet stort i guld, och under det vad som står på spel
+    const s = Vs.banner.s, sub = Vs.banner.sub, sc = textW(s, 2) + 24 <= w - 8 ? 2 : 1, bw = Math.min(w - 4, Math.max(textW(s, sc), textW(sub)) + 24), bh = (sc === 2 ? 22 : 13) + LINE + 6, by = sy + 26 + (Vs.banner.t < 0.08 ? -3 : 0);
+    frame(c, Math.round(x + w / 2 - bw / 2), by, bw, bh); text(c, s, x + w / 2, by + 5, { align: 'c', color: PAL.gul0, scale: sc, shadow: PAL.kontur }); text(c, sub, x + w / 2, by + (sc === 2 ? 24 : 15), { align: 'c', color: PAL.rod0 });
+  } else if (Vs.banner) { const s = Vs.banner.s, sc = textW(s, 2) + 20 <= w - 8 ? 2 : 1, bw = textW(s, sc) + 20; panel(c, x + w / 2 - bw / 2, sy + 30, bw, 24, Vs.banner.boss ? 'dark' : 'pap'); text(c, s, x + w / 2, sy + (sc === 2 ? 34 : 38), { align: 'c', color: Vs.banner.boss ? PAL.rod0 : PAL.ink, scale: sc }); }
   if (Vs.end && Vs.endT > 0.2) {
     const s = Vs.end === 'win' ? L(['Victory!', 'Seger!']) : Vs.end === 'lose' ? L(['Defeated…', 'Besegrade…']) : L(['You ran away', 'Ni flydde']);
     const bw = textW(s, 2) + 24; panel(c, x + w / 2 - bw / 2, sy + 40, bw, 26, Vs.end === 'win' ? 'gold' : 'dark'); text(c, s, x + w / 2, sy + 45, { align: 'c', color: Vs.end === 'win' ? PAL.ink : PAL.rod0, scale: 2 });
@@ -1055,39 +1201,145 @@ export function drawBattle(c, dt) {
   // förklaringen till genombrottet syns ovanför panelen
   if (Vs.msg && G.t - Vs.msgT < 2.5) { const ls = wrap(Vs.msg, w - 16); ls.forEach((s, i) => text(c, s, x + w / 2, pTop - 4 - (ls.length - i) * LINE, { align: 'c', color: PAL.gul0, outline: PAL.kontur })); }
   drawPanel(c, B, Vs, cur, x, pTop, w, PH, pickList);
+  if (Vs.chest?.e && Vs.end === 'win') drawLoot(c, Vs, Vs.chest.x + x, Vs.chest.y + sy, x, w, V.top + 2);
 }
 
-// bosskistan: faller, studsar, skakar till och öppnas med ett guldsken och mynt som sprätter upp
-function drawChest(c, fx, fy, t) {
-  const fall = Math.min(1, t / 0.35), bounce = t > 0.35 && t < 0.6 ? Math.round(Math.sin((t - 0.35) / 0.25 * Math.PI) * 5) : 0;
-  const open = t > 0.95, wob = t > 0.7 && !open ? Math.round(Math.sin(t * 60)) : 0;
-  const cx = Math.round(fx - 11 + wob), cy = Math.round(fy - 17 - (1 - fall) * (1 - fall) * 70 - bounce);
-  shadow(c, fx, fy, Math.round(4 + 6 * fall), 2);
+// ---------- bosskistan (rapporten m103, a104) ----------
+// Den faller ner där bossen stod, studsar och står och skakar till tills spelaren trycker på den. Då öppnas locket,
+// föremålet flyger upp med sitt namn, mynten flyger till guldräknaren överst, och först sedan kommer Fortsätt.
+// DONE = belöningen är utdelad (finishBattle har tömt S.battle) men stridsskärmen står kvar tills Fortsätt.
+let DONE = null;
+const COINS = 8;
+const chestAt = (f, w) => ({ x: Math.max(26, Math.min(w - 26, f[0])), y: f[1], open: null, e: null, got: 0 });
+function openChest(B, Vs) {
+  const ch = Vs.chest; if (!ch || ch.open != null || DONE) return;
+  const e = finishBattle(); if (!e) return;
+  DONE = { B, e }; ch.open = Vs.endT || 0; ch.e = e; ch.g1 = S.gold; ch.g0 = S.gold - e.gold; ch.got = 0;
+  Vs.shake = 0.15; Vs.flash = 0.1; play('chest', 0.8);
+  Vs.fx.push({ k: 'hit', x: ch.x, y: ch.y - 18, ton: 'gold', big: 1, t: 0, d: 0.36 });
+  G.st8('kista_oppnad');
+}
+// kistan i stridens skala (36×30, hjälten är 26×40): järnbeslaget trä, guldlås, öppen med guldet synligt
+const kr5 = (col, o) => ramp(col, 5, { mid: 1, ...o }), kr6 = (col, o) => ramp(col, 6, { mid: 2, ...o });
+const K_GOLD = kr6(0xe0b040), K_STEEL = kr6(0x8c96a6), K_IRON = kr5(0x4a5068), K_WOOD = kr5(0x9a6a3c), K_DARK = kr5(0x5a3a2a), K_RED = kr6(0xc8463e), K_TEAL = kr6(0x4f9d9a);
+const chests = [];
+function bossChest(open) {
+  const i = open ? 1 : 0; if (chests[i]) return chests[i];
+  const F = Form(36, 30), INK = 0x2a1c26;
+  if (open) {
+    F.part(); F.rect(3, 1, 30, 13, K_DARK, { l: -0.15, bev: 0.2 });                        // lockets insida, uppfällt
+    F.part({ shadow: false }); F.rect(7, 1, 3, 13, K_IRON, { l: 0.1, bev: 0 }); F.rect(26, 1, 3, 13, K_IRON, { l: 0, bev: 0 });
+    F.part(); F.ell(17.5, 14, 12.5, 4.2, K_GOLD, { flat: 0.5, dl: 0.1 });                  // guldet
+    F.part({ shadow: false }); F.ell(11, 11.6, 3.4, 2.3, K_GOLD, { dl: 0.2 }); F.ell(23, 11.2, 4, 2.6, K_GOLD, { dl: 0.1 }); F.ell(17, 10, 2.8, 2, K_GOLD, { dl: 0.25 });
+    F.pxs(0xfff8ec, 10, 10, 21, 10, 25, 13, 14, 13, 17, 9); F.pxs(K_RED[1], 15, 12, 16, 12, 15, 13); F.px(15, 11, K_RED[0]); F.pxs(K_TEAL[1], 27, 12, 28, 12);
+  } else {
+    F.part(); F.rect(3, 3, 30, 14, K_WOOD, { rund: 'y', dl: -0.16 });                       // välvt lock
+    F.part({ shadow: false }); for (const x of [13, 22]) for (let y = 5; y < 16; y++) F.add(x, y, -0.35);
+  }
+  F.part(); F.rect(3, 16, 30, 13, K_WOOD, { l: 0.15, bev: 0.3 });                           // lådan
+  F.part({ shadow: false }); for (let x = 5; x < 31; x++) F.add(x, 22, -0.3);
+  F.rect(7, open ? 16 : 3, 3, open ? 13 : 26, K_STEEL, { l: 0.35, bev: 0.2 }); F.rect(26, open ? 16 : 3, 3, open ? 13 : 26, K_STEEL, { l: 0.15, bev: 0.2 });
+  F.pxs(K_STEEL[0], 7, 19, 26, 19, 7, 25, 26, 25); F.pxs(K_IRON[3], 9, 27, 28, 27);
+  F.part(); F.rect(15, open ? 17 : 12, 6, 8, K_GOLD, { l: 0.45, bev: 0.35 }); F.pxs(INK, 17, open ? 20 : 15, 18, open ? 20 : 15, 17, open ? 21 : 16, 17, open ? 22 : 17);
+  return (chests[i] = F.bake().canvas());
+}
+function drawChest(c, fx, fy, t, ch) {
+  const open = ch.open != null, k = open ? t - ch.open : 0;
+  const fall = Math.min(1, t / 0.35), bounce = t > 0.35 && t < 0.6 ? Math.round(Math.sin((t - 0.35) / 0.25 * PI) * 5) : 0;
+  const wob = !open && t > 0.7 && (t - 0.7) % 1.3 < 0.28 ? Math.round(Math.sin(t * 60)) : 0, pop = open && k < 0.1 ? 2 : 0;
+  const cx = Math.round(fx - 18 + wob), cy = Math.round(fy - 28 - (1 - fall) * (1 - fall) * 70 - bounce - pop);
+  shadow(c, fx, fy, Math.round(6 + 9 * fall), 2);
   if (open) {   // ljusstrålar bakom kistan
-    const k = Math.min(1, (t - 0.95) / 0.3);
-    c.save(); c.globalAlpha = 0.35 * k;
-    for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.32 + Math.sin(G.t * 1.5) * 0.05, L0 = 22 + (i % 2) * 8; for (let s = 6; s < L0; s += 2) rect(c, Math.round(fx + Math.cos(a) * s), Math.round(cy + 4 + Math.sin(a) * s), 2, 2, i % 2 ? PAL.gul1 : PAL.gul0); }
+    const g = Math.min(1, k / 0.3);
+    c.save(); c.globalAlpha = 0.35 * g;
+    for (let i = 0; i < 9; i++) { const a = -PI / 2 + (i - 4) * 0.3 + Math.sin(G.t * 1.5) * 0.05, L0 = 32 + (i % 2) * 12; for (let s = 8; s < L0; s += 2) rect(c, Math.round(fx + Math.cos(a) * s), Math.round(cy + 8 + Math.sin(a) * s), 2, 2, i % 2 ? PAL.gul1 : PAL.gul0); }
     c.restore();
   }
-  blit(c, A.chestSpr(open), cx, cy);
+  blit(c, bossChest(open), cx, cy);
   if (open) {
-    const k = t - 0.95;
-    for (let i = 0; i < 9; i++) {   // mynten flyger upp och faller
+    for (let i = 0; i < 9; i++) {   // mynt som sprätter upp och faller
       const tt = k * 1.6 - i * 0.05; if (tt < 0 || tt > 1.2) continue;
-      const vx = (i - 4) * 9, px = Math.round(fx + vx * tt), py = Math.round(cy + 4 - 46 * tt + 50 * tt * tt);
+      const vx = (i - 4) * 11, px = Math.round(fx + vx * tt), py = Math.round(cy + 8 - 56 * tt + 60 * tt * tt);
       rect(c, px - 1, py - 1, 3, 3, PAL.kontur); rect(c, px, py, 1, 1, PAL.gul0); rect(c, px - 1, py, 1, 1, PAL.gul1);
     }
-    if (Math.floor(G.t * 6) % 2) { rect(c, cx + 2, cy - 3, 1, 1, PAL.gul0); rect(c, cx + 19, cy, 1, 1, PAL.gul0); rect(c, cx + 11, cy - 6, 1, 1, PAL.vit); }
+    if (Math.floor(G.t * 6) % 2) { rect(c, cx + 4, cy - 3, 1, 1, PAL.gul0); rect(c, cx + 31, cy + 1, 1, 1, PAL.gul0); rect(c, cx + 18, cy - 6, 1, 1, PAL.vit); }
+  } else if (t > 0.9) {   // väntar på ett tryck: pilen pekar och låset blänker
+    arrow(c, fx, cy - 3);
+    const gl = Math.floor(G.t * 2.5) % 4; if (gl < 2) drawFx(c, { k: 'glint', x: cx + (gl ? 29 : 6), y: cy + (gl ? 6 : 19), t: (G.t * 2.5) % 1 * 0.4, d: 0.4, ton: 'gold' }, 0, 0, null);
   }
+}
+// det som kommer ur kistan, ovanpå allt: föremålet stiger, snurrar ett varv och visar sitt namn; mynten till räknaren
+function drawLoot(c, Vs, sx, sy, x, w, top) {
+  const ch = Vs.chest, e = ch.e, k = (Vs.endT || 0) - ch.open, it = e.item && ITEM[e.item];
+  const name = it ? L(it.n) : e.potion ? L(['Potion', 'Dryck']) : '';
+  if (name && k > 0.12) {
+    const q = cl01((k - 0.12) / 0.5), up = 1 - (1 - q) * (1 - q), ix = sx, iy = Math.round(sy - 30 - up * 40 + (q >= 1 ? Math.sin(G.t * 3) * 1.5 : 0));
+    drawFx(c, { k: 'lootglow', x: ix, y: iy, t: k - 0.12, d: 99, ton: ch.ton || 'gold', lvl: ch.lvl | 0 }, 0, 0, null);
+    spinIcon(c, it ? A.itemIcon(it) : 'potion', ix, iy, q < 1 ? q : 1);
+    if (q >= 1) { const tw = textW(name), tx = Math.round(Math.max(x + 4 + tw / 2, Math.min(x + w - 4 - tw / 2, ix))); text(c, name, tx, iy - 22, { align: 'c', color: PAL.gul0, outline: PAL.kontur }); }
+  }
+  const tx = x + w - 16 - textW(fmtN(ch.g1)), ty = top + 14, x0 = sx, y0 = sy - 22; let got = 0;   // mynten landar på räknarens mynt
+  for (let i = 0; i < COINS; i++) {
+    const kk = (k - 0.35 - i * 0.07) / 0.55; if (kk >= 1) { got++; continue; } if (kk <= 0) continue;
+    const s = kk * kk * (3 - 2 * kk);
+    A.icon(c, 'coin', Math.round(x0 - 8 + ((i % 3) - 1) * 6 * (1 - s) + (tx - x0) * s), Math.round(y0 - 8 + (ty - y0) * s - Math.sin(kk * PI) * 34));
+  }
+  if (got > ch.got) { ch.got = got; ch.bump = G.t; play('coins', 0.25, 1 + got * 0.05); }
+}
+// en ikon som snurrar ett varv kring sin lodräta axel: kolumner faller bort (ingen omskalning av bildpunkterna)
+const iconIm = {};
+function spinIcon(c, name, cx, cy, q) {
+  let im = iconIm[name];
+  if (!im) { im = iconIm[name] = Object.assign(document.createElement('canvas'), { width: 16, height: 16 }); A.icon(im.getContext('2d'), name, 0, 0); }
+  const cs = Math.cos(q * PI * 2), wd = Math.max(1, Math.round(Math.abs(cs) * 16)), flip = cs < 0;
+  for (let i = 0; i < wd; i++) { const sx = Math.min(15, Math.floor((i + 0.5) * 16 / wd)); c.drawImage(im, flip ? 15 - sx : sx, 0, 1, 16, Math.round(cx - wd / 2) + i, Math.round(cy - 8), 1, 16); }
 }
 
 // ======================================================================= STRIDSPANELEN
 // En ram längst ner: överst alla hjältar med liv, magi och genombrott, under det den som har turen (byst) och kommandona.
-const ROW = 20, CMD_H = 92;
+// TAP = 28 bildpunkter = 44 pt på telefonen: minsta höjden på det man trycker på i striden (rapporten u106)
+const ROW = 20, TAP = 28, CMD_H = 104, STRIP = 2 * LINE + 5;
 const panelH = (n) => 10 + n * ROW + 4 + CMD_H;
+function setAuto(Vs, on) { Vs.auto = !!on; Vs.tipAuto = false; S.seen.autoOn = Vs.auto ? 1 : 0; Vs.pick = null; Vs.skillOpen = false; persist(); G.st8(Vs.auto ? 'auto_pa' : 'auto_av'); }
+// vågmätaren: en bricka per svärm, sedan bossens ansikte och kistan. Det som är klart är guld, där man är blinkar.
+function waveMeter(c, B, x, y, w) {
+  const n = B.waves.length, bt = B.waves[n - 1][0], isBoss = BOSS.includes(bt), sw = isBoss ? n - 1 : n;
+  const endW = (isBoss ? 22 : 0) + 4 + 22, step = sw > 0 ? Math.max(6, Math.min(16, Math.floor((w - endW) / sw))) : 0, blink = Math.floor(G.t * 4) % 2;
+  const cy = y + 10;
+  rect(c, x + 3, cy, sw * step + (isBoss ? 14 : 4), 1, PAL.nat4); rect(c, x + 3, cy + 1, sw * step + (isBoss ? 14 : 4), 1, PAL.kontur);
+  const done = Math.min(sw, B.over === 'win' ? n : B.wave);
+  if (done > 0) rect(c, x + 3, cy, Math.min(done, sw) * step, 1, PAL.gul1);
+  for (let i = 0; i < sw; i++) {
+    const px = x + i * step + 3, on = i < B.wave || B.over === 'win', now = i === B.wave && !B.over;
+    rect(c, px - 3, cy - 2, 7, 5, PAL.kontur); rect(c, px - 2, cy - 3, 5, 7, PAL.kontur);
+    rect(c, px - 2, cy - 2, 5, 5, on ? PAL.gul2 : now ? (blink ? PAL.gul0 : PAL.glod1) : PAL.sten2); rect(c, px - 1, cy - 1, 3, 3, on ? PAL.gul1 : now ? (blink ? PAL.vit : PAL.gul0) : PAL.nat3);
+    if (on || now) rect(c, px - 1, cy - 1, 1, 1, PAL.gul0);
+  }
+  let ex = x + sw * step + 2;
+  if (isBoss) {   // bossens ansikte i röd ram (guld när den är framme)
+    const now = B.wave === n - 1 && !B.over, im = monSpr(bt, 0), s = monSize(bt), fc = MON[bt]?.face || [s.w / 2 - 2, s.h / 2 - 2];
+    rect(c, ex - 1, y - 1, 22, 22, now ? (blink ? PAL.gul0 : PAL.gul2) : B.over === 'win' ? PAL.gul2 : PAL.kontur); rect(c, ex, y, 20, 20, B.over === 'win' ? PAL.nat3 : PAL.rod3);
+    c.save(); c.beginPath(); c.rect(ex, y, 20, 20); c.clip(); if (B.over === 'win') c.globalAlpha = 0.4; c.drawImage(im, Math.round(ex + 10 - fc[0] - 2), Math.round(y + 10 - fc[1] - 2)); c.restore();
+    ex += 24;
+  }
+  blit(c, A.chestSpr(false), ex, y + 2);
+}
+const bossOf = (B) => { const t = B.waves[B.waves.length - 1][0]; return BOSS.includes(t) ? t : ''; };
+// det som står på remsan längst ner i panelen just nu ('' = tom)
+function stripText(B, Vs) {
+  if (B.over) return '';
+  if (B.tut) return (S.seen.guide | 0) === 4 ? L(['Keep fighting until the monsters are gone. Tip: Auto lets the party fight on its own.', 'Slåss tills monstren är borta. Tips: Auto låter gruppen slåss själv.']) : '';
+  if (Vs.tipAuto && !Vs.auto) return L(['Long quest: tap Auto and the party fights on its own.', 'Långt uppdrag: tryck Auto så slåss gruppen själv.']);
+  return '';
+}
 function drawPanel(c, B, Vs, cur, x, y, w, ph, pickList) {
   panel(c, x + 2, y, w - 4, ph, 'wood');
   const x0 = x + 7, iw = w - 14;
+  if (Vs.strip) {
+    const sy = y + ph - STRIP - 3, ls = wrap(stripText(B, Vs), iw - 4).slice(0, 2);
+    rect(c, x0, sy, iw, 1, PAL.nat4); rect(c, x0, sy + 1, iw, 1, PAL.gul3);
+    ls.forEach((s, i) => text(c, s, x + w / 2, sy + 4 + (ls.length === 1 ? 5 : 0) + i * LINE, { align: 'c', color: PAL.gul0 }));
+  }
   // ---------- hjältarna ----------
   const hs = B.units.filter((u) => u.side === 'h');
   hs.forEach((u, i) => {
@@ -1097,7 +1349,7 @@ function drawPanel(c, B, Vs, cur, x, y, w, ph, pickList) {
     if (vu.ko) { c.save(); c.globalAlpha = 0.45; portrait(c, u, x0, ry); c.restore(); } else portrait(c, u, x0, ry);
     text(c, fit(u.name, 58), x0 + 24, ry + 1, { color: vu.ko ? PAL.sten2 : me ? PAL.gul0 : PAL.vit });
     text(c, vu.ko ? L(['Fallen', 'Fallen']) : L(['Lv {0}', 'Nv {0}'], u.lvl), x0 + 24, ry + 10, { color: vu.ko ? PAL.rod0 : PAL.vit2 });
-    if (!vu.ko) buffPips(c, u, x0 + 58, ry + 12);
+    if (!vu.ko) buffRow(c, vu, x0 + 58, ry + 10, false);
     // liv (grönt), magi (blått) och genombrottet (guld, blinkar när det är fullt)
     const bx = x0 + 86, bw = iw - 86 - 20, half = Math.floor((bw - 18) / 2);
     meter(c, bx, ry + 2, bw, 6, vu.hp / u.mhp, vu.hp / u.mhp > 0.35 ? 'gras' : 'rod');
@@ -1125,14 +1377,25 @@ function drawPanel(c, B, Vs, cur, x, y, w, ph, pickList) {
   // ---------- kommandona ----------
   const rx = x0 + 57, rw = x0 + iw - rx;
   if (B.over) {
-    if (Vs.end && Vs.endT > 1.2 && !Vs.busy) { button(c, rx, cy + 40, rw, 26, L(['Continue', 'Fortsätt']), () => endBattle(B), { kind: 'go' }); G.rects.cont = { x: rx, y: cy + 40, w: rw, h: 26 }; }
+    const ch = Vs.end === 'win' ? Vs.chest : null;
+    if (ch && ch.open == null) { if (Vs.endT > 0.9 && Math.floor(G.t * 2.5) % 4) text(c, L(['Tap the chest!', 'Tryck på kistan!']), rx + rw / 2, cy + 46, { align: 'c', color: PAL.gul0 }); return; }
+    if (ch && Vs.endT - ch.open < 1.9) return;
+    if (Vs.end && Vs.endT > 1.2 && !Vs.busy) { button(c, rx, cy + 40, rw, TAP, L(['Continue', 'Fortsätt']), () => endBattle(B), { kind: 'go' }); G.rects.cont = { x: rx, y: cy + 40, w: rw, h: TAP }; }
     return;
   }
-  if (Vs.auto) { wrap(L(['Auto battle is on. Tap Auto to take over.', 'Automatisk strid. Tryck Auto för att ta över.']), rw).forEach((s, i) => text(c, s, rx, cy + 14 + i * LINE, { color: PAL.nat0 })); return; }
+  if (Vs.auto) {   // på Auto: hur långt det är kvar till bossen och kistan (rapporten u106)
+    const bt = bossOf(B);
+    text(c, L(['Wave {0}/{1}', 'Våg {0}/{1}'], B.wave + 1, B.waves.length), rx, cy + 1, { color: PAL.gul1 });
+    waveMeter(c, B, rx, cy + 14, rw);
+    if (bt) wrap(L(['{0} waits at the end with the chest.', '{0} väntar sist och har kistan.'], L(MONSTERS[bt].n)), rw).slice(0, 3).forEach((s, i) => text(c, s, rx, cy + 40 + i * LINE, { color: PAL.nat0 }));
+    button(c, rx, cy + CMD_H - TAP - 3, rw, TAP, L(['Take over', 'Ta över']), () => setAuto(Vs, false), { kind: 'wood', icon: 'sword' });
+    G.rects.takeover = { x: rx, y: cy + CMD_H - TAP - 3, w: rw, h: TAP };
+    return;
+  }
   const ready = cur?.side === 'h' && !Vs.busy && !Vs.q.length;
   if (ready && Vs.pick) {
     wrap(Vs.pick.hint, rw).forEach((s, i) => text(c, s, rx, cy + 14 + i * LINE, { color: PAL.gul0 }));
-    button(c, rx, cy + 13 + 2 * 27, rw, 24, L(['Back', 'Tillbaka']), () => { Vs.pick = null; }, { kind: 'wood' });
+    button(c, rx, cy + 13 + 2 * (TAP + 2), rw, TAP, L(['Back', 'Tillbaka']), () => { Vs.pick = null; }, { kind: 'wood' });
     return;
   }
   if (ready && Vs.skillOpen) { drawSkills(c, B, cur, x, cy, w); return; }
@@ -1141,7 +1404,7 @@ function drawPanel(c, B, Vs, cur, x, y, w, ph, pickList) {
 function drawCommands(c, B, u, x, y, w, ready, sw) {
   const Vs = vis(B), hero = u?.side === 'h';
   if (hero) text(c, fit(L(['{0}’s turn', '{0}s tur'], u.name), w), x, y + 1, { color: ready ? PAL.gul1 : PAL.nat0 });
-  const potLeft = B.pot - B.potUsed, full = hero && u.lim >= 100, bw = Math.floor((w - 3) / 2), bh = 24;
+  const potLeft = B.pot - B.potUsed, full = hero && u.lim >= 100, bw = Math.floor((w - 3) / 2), bh = TAP;
   const cmds = [
     [L(['Attack', 'Anfall']), 'sword', () => choose(B, { k: 'attack' }, 'foe'), 'go', false],
     [L(['Skills', 'Färdigheter']), 'book', () => { Vs.skillOpen = true; }, 'teal', !hero || !u.sk.length],
@@ -1150,7 +1413,7 @@ function drawCommands(c, B, u, x, y, w, ready, sw) {
     [full ? L(['Limit', 'Genombrott']) : L(['Limit {0}%', 'Genombrott {0} %'], Math.floor(hero ? u.lim : 0)), 'star', () => { const Lm = LIMITS[CLASSES[u.cls].lim]; choose(B, { k: 'limit' }, Lm.t === 'foe' ? 'foe' : ''); }, full ? 'red' : 'dark', !full],
   ];
   cmds.forEach(([lab, ic, fn, kind, dis], i) => {
-    const r = Math.floor(i / 2), col = i % 2, bx = x + (i === 4 ? 0 : col * (bw + 3)), bww = i === 4 ? w : bw, by = y + 13 + r * (bh + 3);
+    const r = Math.floor(i / 2), col = i % 2, bx = x + (i === 4 ? 0 : col * (bw + 3)), bww = i === 4 ? w : bw, by = y + 13 + r * (bh + 2);
     if (!ready) { button(c, bx, by, bww, bh, fit(lab, bww - 22), null, { kind, icon: ic, disabled: true }); return; }
     button(c, bx, by, bww, bh, fit(lab, bww - 22), fn, { kind, icon: ic, disabled: dis, onDisabled: i === 4 ? () => { Vs.msg = L(['The limit bar fills when heroes deal and take damage.', 'Genombrottet laddas när hjältarna slår och blir träffade.']); Vs.msgT = G.t; } : null });
     G.rects['cmd' + i] = { x: bx, y: by, w: bww, h: bh };
@@ -1196,8 +1459,8 @@ function doCmd(B, cmd, w) {
 G.flee = () => doFlee();
 export function doFlee() { const B = S.battle; if (!B || B.over) return; const snap = B.units.slice(); playEvents(B, flee(B), V.cw, snap); persist(); G.st8('flydde'); }
 function endBattle(B) {
-  const e = finishBattle();
-  VIS = null;
+  const e = DONE && DONE.B === B ? DONE.e : finishBattle();   // med kista är belöningen redan utdelad (openChest)
+  DONE = null; VIS = null;
   G.go('guild');
   if (e) G.onBattleDone?.(e, B);
 }

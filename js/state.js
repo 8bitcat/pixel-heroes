@@ -1,7 +1,7 @@
 // Sparläget (pixelheroes.save) och köpen (pixelheroes.kop, för sig så att inget i spelet kan ta bort ett köp).
 // Här bor spelets regler: hjältarna, uppdragstavlan, grupperna på riktiga timers, chansen, bytet och berättelsen,
 // rykte och områden, uppgraderingar, rekryter, marknaden, veckouppdraget, sviten och dagens gåva.
-import { newBattle } from './battle.js';
+import { newBattle, setTutCheck } from './battle.js';
 import { CLASSES, CLS_ORDER, REGIONS, QUESTS, CHAINS, ITEMS, ITEM, STORIES, NAMES, STARTERS, GIFTS, UPGRADES, NICK_A, NICK_B, FROST, CURIOS, CURIO_REWARD, BANNERS, PETS, DAILY, DAILY_GOLD, DAILY_BONUS, FEST } from './data.js';
 
 const KEY = 'pixelheroes.save', KOP_KEY = 'pixelheroes.kop';
@@ -216,6 +216,8 @@ export const partiesOut = () => S.parties.filter((p) => p.t1 > now());
 export const partiesHome = () => S.parties.filter((p) => p.t1 <= now());
 export const freeTables = () => tables() - S.parties.length - (S.battle ? 1 : 0);
 // skicka ut = striden börjar direkt. Lappen tas av tavlan; striden sparas i S.battle tills den är slut.
+// guidens första strid är kortare: lappen och listan ska visa samma antal vågor som striden får (rapporten m101)
+setTutCheck(() => !S.stats.quests && (S.seen.guide | 0) < 99);
 export function startBattle(q, ids, guest) {
   if (S.battle || freeTables() <= 0 || (!ids.length && !guest)) return null;
   if (ids.some((id) => heroState(heroById(id)) !== 'home')) return null;

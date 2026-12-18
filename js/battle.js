@@ -35,9 +35,12 @@ export function monStats(type, lv) {
 // vilka vågor ett uppdrag har (samma varje gång för samma lapp).
 // Carl 18 dec: «varje uppdrag mycket längre … 5–10 svärmar med fiender och en boss i slutet, så man får kistan».
 // Svårighet 1 ger 5 svärmar, svårighet 5 ger 9–10, och sist kommer alltid områdets boss. Guidens första strid är kortare.
-export const swarms = (q, tut) => (tut ? 2 : Math.min(10, 4 + q.d + (q.d >= 4 && seedOf(q) % 2 ? 1 : 0)));
+// tutNext: state.js anmäler hur man vet att nästa strid är guidens, så att listan, lappen och striden räknar lika (m101)
+let tutNext = () => false;
+export const setTutCheck = (fn) => { tutNext = fn; };
+export const swarms = (q, tut = tutNext()) => (tut ? 2 : Math.min(10, 4 + q.d + (q.d >= 4 && seedOf(q) % 2 ? 1 : 0)));
 const seedOf = (q) => { let s = 0; for (const ch of String(q.id)) s = (s * 31 + ch.charCodeAt(0)) | 0; return Math.abs(s); };
-export function plan(q, tut) {
+export function plan(q, tut = tutNext()) {
   const pool = (FOES[q.kind] || FOES.slime)[q.r].split(' ');
   const B = { rs: seedOf(q) ^ 0x2f1 };
   const nW = swarms(q, tut), waves = [];
