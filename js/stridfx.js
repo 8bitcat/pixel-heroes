@@ -645,11 +645,41 @@ export function drawFx(c, e, x0, y0, E) {
       note(c, x0 + px - 3, y0 + py + 2 + Math.round(Math.sin(t * 34) * 1.5), T[1], true);
       break;
     }
+    case 'shieldwall': {   // sköldmuren: en hög sköld slår upp ur marken framför hjälten, blänker och tonar bort (a103). (x, y) = sköldens fot
+      const up = eo(cl(t / 0.1)), fade = cl((d - t) / 0.25), H = 30, W = 7, GD = TON.gold, n = Math.round(H * up), top = Math.round(y) - n;
+      const wd = (i) => (i < 3 ? W - (2 - i) : i < H * 0.55 ? W : Math.max(0, Math.round(W * (1 - (i - H * 0.55) / (H * 0.45)))));
+      al(c, fade);
+      for (let i = 0; i < n; i++) R(c, x - wd(i) - 1, top + i - (i ? 0 : 1), wd(i) * 2 + 3, i ? 1 : 2, T[5]);
+      for (let i = 0; i < n; i++) { const w = wd(i); R(c, x - w, top + i, w * 2 + 1, 1, T[3]); R(c, x - w, top + i, Math.max(1, w), 1, T[2]); R(c, x - w, top + i, 1, 1, GD[1]); R(c, x + w, top + i, 1, 1, GD[3]); if (i === 0) R(c, x - w, top, w * 2 + 1, 1, GD[1]); }
+      if (n > 14) { disc(c, x, top + 10, 3, GD[4]); disc(c, x, top + 10, 2, GD[2]); R(c, x - 1, top + 9, 1, 1, GD[0]); }
+      const sw = Math.round(-6 + ((t - 0.1) / 0.3) * (H + 10)); if (t > 0.1 && t < 0.4) for (let i = 0; i < 3; i++) { const yy = sw - i; if (yy > 0 && yy < n - 2) R(c, x - wd(yy) + 1, top + yy, Math.max(1, wd(yy) * 2 - 1), 1, T[0]); }
+      c.globalAlpha = 1;
+      if (t < 0.25) { spark(c, x - 4, top + 3, 3, T[1]); burst(c, x, y, t, 7, 55, TON.dust, 3, { life: 0.3, up: 30, g: 200 }); }
+      break;
+    }
+    case 'target': {   // jägarmärket: en måltavla snäpper fast på fienden (miss = den glider av och tonar bort) (a103)
+      const g = cl(t / 0.14), r = Math.round(20 - eo(g) * 11), fade = cl((d - t) / 0.2), ox = e.miss ? Math.round(t * t * 160) : 0, oy = e.miss ? Math.round(t * t * 90) : 0;
+      al(c, fade); bullseye(c, x + ox, y + oy, r, T); c.globalAlpha = 1;
+      if (!e.miss && t > 0.14 && t < 0.3) { for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; spark(c, x + Math.cos(a) * 14, y + Math.sin(a) * 14, 2, T[0]); } }
+      break;
+    }
     case 'sleepz': {   // Z som stiger (vaggvisa, sporer)
       for (let i = 0; i < 3; i++) { const ph = cl((t - i * 0.12) / (d - 0.3)); if (ph <= 0 || ph >= 1) continue; zed(c, x + 4 + i * 4 + Math.sin(ph * 6) * 2, y - 8 - ph * 20, i === 2 ? 2 : 1, T); }
       break;
     }
   }
+}
+// måltavla: röd ring, vit ring, röd mitt och fyra siktstreck utanför
+function bullseye(c, x, y, r, T) {
+  x = Math.round(x); y = Math.round(y);
+  ring(c, x, y, r + 1, r + 1, T[5], { sz: 2 }); ring(c, x, y, r, r, T[3], { sz: 2 }); if (r > 5) ring(c, x, y, r - 3, r - 3, VIT); disc(c, x, y, Math.max(1, Math.round(r * 0.3)), T[5]); disc(c, x, y, Math.max(0, Math.round(r * 0.3) - 1), T[2]); R(c, x, y, 1, 1, VIT);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { R(c, x + dx * (r + 2) - (dx ? (dx > 0 ? 0 : 3) : 1), y + dy * (r + 2) - (dy ? (dy > 0 ? 0 : 3) : 1), dx ? 4 : 3, dy ? 4 : 3, T[5]); R(c, x + dx * (r + 3) - (dx < 0 ? 1 : 0), y + dy * (r + 3) - (dy < 0 ? 1 : 0), dx ? 2 : 1, dy ? 2 : 1, VIT); }
+}
+// det lilla jägarmärket som sitter kvar över en märkt fiende
+export function markIcon(c, x, y, t) {
+  const T = TON.blood; x = Math.round(x); y = Math.round(y + Math.sin(t * 4) * 1.5);
+  disc(c, x, y, 5, T[5]); disc(c, x, y, 4, T[3]); disc(c, x, y, 3, VIT); disc(c, x, y, 1, T[3]); R(c, x, y, 1, 1, T[1]);
+  R(c, x - 1, y + 6, 3, 2, T[5]); R(c, x, y + 6, 1, 3, T[3]);
 }
 function zed(c, x, y, big, T) {
   x = Math.round(x); y = Math.round(y); const s = big > 1 ? 5 : 3;

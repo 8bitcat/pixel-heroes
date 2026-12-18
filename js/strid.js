@@ -8,7 +8,7 @@ import { G } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
 import { drawHeroAt, portrait, bust, tinted } from './stridshjalte.js';
-import { drawFx, auraBack, auraFront, cutIn, powerRing, TON, BUFF_TON } from './stridfx.js';
+import { drawFx, auraBack, auraFront, cutIn, powerRing, markIcon, TON, BUFF_TON } from './stridfx.js';
 import { monSpr, monSize, MON } from './monster.js';
 import { drawMeadow } from './angsmark.js';
 import { drawMarsh } from './myr.js';
@@ -327,6 +327,24 @@ function playEvents(B, evs, w, snap = B.units) {
       T.set(h0, CH + FL); ps(vu, CH + FL + 0.2, 0);
       plan = { stop: 0.04, snd: 'zap', hitFx: (ev, tg, x, y) => [{ k: 'hit', x: x + 2, y, ton, big: ev.crit || ev.weak, seed: ev.n, d: 0.36 }, ...(cls === 'bard' ? [{ k: 'ringwave', x: x + 2, y, ton, d: 0.3, r: 16 }] : [])] };
       return CH + FL + 0.32;
+    }
+    if (cls === 'guardian' && id === 'wall') {   // sköldmuren: skölden i marken, och en sköld reser sig framför var och en (rapporten a103)
+      const bs = pre(rest).filter((x) => x.e === 'buff');
+      ps(vu, 0, 7); mv(vu, 0, 0.1, -5, 0, { e: 2 }); at(0.1, () => { play('equip', 0.6, 0.8); Vs.shake = Math.max(Vs.shake || 0, 0.1); });
+      FX(0.1, { k: 'shock', x: ax - 12, y: ay + 1, ton: 'steel', d: 0.4, r: 34 });
+      bs.forEach((x, i) => { const f = F(U(x.u)), ts = 0.2 + i * 0.1; x.quiet = true; FX(ts, { k: 'shieldwall', x: f[0] - 17, y: f[1] + 1, ton: 'steel', d: 0.85 }); at(ts + 0.08, () => play('equip', 0.4, 1.1 + i * 0.12)); T.set(x, ts + 0.1); });
+      mv(vu, 0.75, 0.15, 0, 0); ps(vu, 0.85, 0);
+      return 0.2 + bs.length * 0.1 + 0.75;
+    }
+    if (cls === 'ranger' && id === 'mark') {   // jägarmärket: en signalpil, och en röd måltavla som sitter kvar över fienden (rapporten a103)
+      const x0 = pre(rest).find((x) => x.e === 'buff' || x.e === 'miss'), tg = x0 && U(x0.u); if (!tg) return 0.3;
+      const [cx, cy] = C(tg), ox = ax - 13, oy = ay - 20, miss = x0.e === 'miss', land = 0.43;
+      ps(vu, 0, 3); FX(0.06, { k: 'charge', x: ox - 5, y: oy, ton: 'blood', d: 0.22, r: 9, n: 5, g: 1 });
+      ps(vu, 0.3, 14); at(0.3, () => play('arrow', 0.5, 1.3)); FX(0.3, { k: 'arrow', x: ox, y: oy, x1: cx + 4, y1: cy, d: 0.13 });
+      FX(land, { k: 'target', x: cx, y: cy, ton: 'blood', d: miss ? 0.45 : 0.8, miss }); at(land, () => play(miss ? 'arrow' : 'equip', 0.5, miss ? 0.6 : 1.5));
+      if (!miss) { x0.quiet = true; at(land + 0.3, () => { const m = Vs.u[x0.u]; if (m) m.mark = true; }); }
+      T.set(x0, land + 0.3); ps(vu, land + 0.2, 0);
+      return land + 0.75;
     }
     if (cls === 'rogue' && (id === 'twin' || id === 'venom' || (id === 'attack' && ITEM[actor.gear?.w]?.f !== 'bow'))) {   // kastknivar som snurrar
       if (need()) return 0.3; const ven = id === 'venom'; let last = 0;
@@ -810,7 +828,8 @@ function playEvents(B, evs, w, snap = B.units) {
       at(tt, () => {
         const tg = U(e.u), vu = Vs.u[e.u], [cx, cy] = C(tg), good = ['protect', 'brave', 'haste', 'regen', 'taunt', 'guard', 'shadow'].includes(e.b);
         vu.bv[e.b] = 1; if (e.b === 'slow') delete vu.bv.haste; if (e.b === 'haste') delete vu.bv.slow;
-        if (e.b !== 'guard') { Vs.fx.push({ k: 'buffburst', b: e.b, x: cx, y: cy, ton: BUFF_TON[e.b] || 'gold', t: 0, d: 0.6 }); play(good ? 'heal' : 'zap', 0.35, good ? 1.4 : 0.6); }
+        if (e.quiet) play(good ? 'heal' : 'zap', 0.25, good ? 1.4 : 0.6);   // effekten är redan visad av färdigheten (sköldmuren, jägarmärket)
+        else if (e.b !== 'guard') { Vs.fx.push({ k: 'buffburst', b: e.b, x: cx, y: cy, ton: BUFF_TON[e.b] || 'gold', t: 0, d: 0.6 }); play(good ? 'heal' : 'zap', 0.35, good ? 1.4 : 0.6); }
         addNum(Vs, { x: cx, y: cy - 14, s: L(BUFFS[e.b]), col: good ? PAL.kri0 : PAL.lila0, t: 0, small: true });
       });
     } else if (e.e === 'unbuff') {
@@ -1049,7 +1068,9 @@ export function drawBattle(c, dt) {
       c.drawImage(white ? tinted(im) : im, mx, my);
       if (flick) { c.globalAlpha = a * 0.45; c.drawImage(tinted(im), mx, my); }   // blinkar ljust efter träffen
       c.restore();
-      for (const b in vu.bv) auraFront(c, b, bx0, by0 - fly - up, s, bt);
+      if (vu.mark && !vu.bv.weak) vu.mark = false;
+      for (const b in vu.bv) if (!(b === 'weak' && vu.mark)) auraFront(c, b, bx0, by0 - fly - up, s, bt);
+      if (vu.mark) markIcon(c, bx0, my - 14, bt);   // jägarmärket sitter kvar så länge fienden är försvagad
       const bw = Math.max(14, Math.min(u.boss ? 60 : 40, s.w - 4)), bx = Math.round(bx0 - bw / 2), by = my - 5;
       rect(c, bx - 1, by, bw + 2, 4, PAL.kontur); rect(c, bx, by + 1, Math.round(bw * Math.max(0, vu.hp) / u.mhp), 2, vu.hp / u.mhp > 0.35 ? PAL.rod1 : PAL.glod1);
       buffPips(c, u, bx, by - 6);
