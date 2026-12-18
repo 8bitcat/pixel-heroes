@@ -627,6 +627,18 @@ export function drawFx(c, e, x0, y0, E) {
       for (let i = 0; i < 5; i++) { const ph = (t * 1.4 + i * 0.2) % 1, a = hs(i + Math.floor(t * 1.4 + i * 0.2) * 7, 3) * TAU, r = 12 + hs(i, 4) * 10, s = ph < 0.25 ? 1 : ph < 0.5 ? 3 : ph < 0.75 ? 2 : 0; if (s) spark(c, x + Math.cos(a) * r, y - 4 + Math.sin(a) * r * 1.2, s, i % 2 ? T[1] : T[2]); }
       break;
     }
+    // ---------- 19 dec: kistan (m103). Nästa steg (sällsynthet, s111) skalar med e.lvl 0–3 och byter e.ton ----------
+    case 'glint': {   // en liten blänk (lås, klinga)
+      spark(c, x, y, Math.round((k < 0.5 ? k : 1 - k) * 6), T[1]);
+      break;
+    }
+    case 'lootglow': {   // skenet bakom ett föremål som visas upp: strålar som vrider sig, en skiva och gnistor
+      const lvl = e.lvl | 0, n = 8 + lvl * 2, g = eo(cl(t / 0.3)), a0 = t * 0.9;
+      for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, L = Math.round((i % 2 ? 9 : 15) * g + lvl * 3), cs = Math.cos(a), sn = Math.sin(a); for (let s = 10; s < 10 + L; s += 2) R(c, x + cs * s, y + sn * s, s < 15 ? 2 : 1, s < 15 ? 2 : 1, i % 2 ? T[2] : T[1]); }
+      al(c, 0.4); disc(c, x, y, Math.round(10 * g), T[2]); c.globalAlpha = 1; ring(c, x, y, 10 * g, 10 * g, T[1], { gap: 2, ph: -t });
+      for (let i = 0; i < 5 + lvl * 2; i++) { const ph = (t * 1.2 + i * 0.23) % 1, a = hs(i + Math.floor(t * 1.2 + i * 0.23) * 5, 7) * TAU, r = 13 + hs(i, 2) * 12; if (ph < 0.6) spark(c, x + Math.cos(a) * r, y + Math.sin(a) * r, ph < 0.3 ? 2 : 1, i % 2 ? T[0] : T[1]); }
+      break;
+    }
     case 'sleepz': {   // Z som stiger (vaggvisa, sporer)
       for (let i = 0; i < 3; i++) { const ph = cl((t - i * 0.12) / (d - 0.3)); if (ph <= 0 || ph >= 1) continue; zed(c, x + 4 + i * 4 + Math.sin(ph * 6) * 2, y - 8 - ph * 20, i === 2 ? 2 : 1, T); }
       break;

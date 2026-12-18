@@ -852,4 +852,5 @@ export default {
   "Take over": "Ambil alih",
   "The boss has the chest!": "Bos memegang petinya!",
   "Long quest: tap Auto and the party fights on its own.": "Misi panjang: ketuk Auto dan regu bertarung sendiri.",
+  "Tap the chest!": "Ketuk petinya!",
 };

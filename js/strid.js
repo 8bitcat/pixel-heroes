@@ -18,7 +18,8 @@ import { drawRuins } from './ruiner.js';
 import { SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS, MONSTERS, ITEM, BOSS } from './data.js';
 import { S, persist, bumpDaily, finishBattle } from './state.js';
 import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor, flee } from './battle.js';
-import { SCR, fit, qTitle } from './screens.js';
+import { SCR, fit, qTitle, fmtN } from './screens.js';
+import { Form, ramp } from './form.js';
 import { play } from './sound.js';
 import { wrap, LINE } from './font.js';
 import { rankTxt } from './traning.js';
@@ -173,7 +174,7 @@ function vis(B) {
     if (B.over) {
       VIS.banner = null; VIS.end = B.over === 'fled' ? 'flee' : B.over; VIS.endT = 2;
       const bu = B.over === 'win' && B.units.find((u) => u.side === 'm' && u.boss);
-      if (bu) VIS.chest = { x: feet(B, bu, V.cw)[0], y: feet(B, bu, V.cw)[1] };
+      if (bu) VIS.chest = chestAt(feet(B, bu, V.cw), V.cw);
     }
   }
   // en ny våg syns inte förrän bannern har kommit (händelsen 'wave' nedan låter den gå in)
@@ -845,7 +846,7 @@ function playEvents(B, evs, w, snap = B.units) {
         Vs.end = e.e; Vs.endT = 0; play(e.e === 'win' ? 'success' : 'fail', 0.8);
         // bosskistan faller ner där bossen stod (Carl 18 dec: «en boss i slutet så man får kistan»)
         const bu = e.e === 'win' && B.units.find((u) => u.side === 'm' && u.boss);
-        if (bu) { const f = feet(B, bu, w); Vs.chest = { x: f[0], y: f[1] }; setTimeout(() => play('chest', 0.7), 900); }
+        if (bu) Vs.chest = chestAt(feet(B, bu, w), w);
       });
     }
   });
@@ -888,7 +889,7 @@ function arrow(c, x, y) {
 
 SCR.battle = (c, dt) => drawBattle(c, dt);
 export function drawBattle(c, dt) {
-  const B = S.battle;
+  const B = S.battle || DONE?.B;
   if (!B) { G.go('guild'); return; }
   const x = V.cx, w = V.cw, Vs = vis(B);
   rect(c, 0, 0, V.W, V.H, '#1e1a2e');
@@ -929,6 +930,10 @@ export function drawBattle(c, dt) {
   let y = V.top + 2;
   text(c, fit(qTitle(B.q), w - 108), x + 6, y + 5, { color: PAL.pap0 });
   text(c, L(REGIONS[B.q.r].name) + ' · ' + L(['Wave {0}/{1}', 'Våg {0}/{1}'], B.wave + 1, B.waves.length), x + 6, y + 16, { color: PAL.kri1 });
+  if (Vs.chest?.e) {   // guldräknaren: räknar upp när mynten från kistan kommer fram, och studsar till (rapporten a104)
+    const ch = Vs.chest, s = fmtN(Math.round(ch.g0 + (ch.g1 - ch.g0) * ch.got / COINS)), bump = G.t - (ch.bump ?? -9) < 0.09 ? -2 : 0, tw = textW(s);
+    A.icon(c, 'coin', x + w - 8 - tw - 18, y + 6 + bump); text(c, s, x + w - 6 - tw, y + 10 + bump, { color: bump ? PAL.vit : PAL.gul0 });
+  }
   if (!B.over) {
     // Auto och ⋯ (Fly) är 28 bildpunkter höga (44 pt) med 8 emellan, så att man inte flyr av misstag (rapporten u106)
     const ax = x + w - 60, mx = ax - 8 - TAP;
@@ -1042,7 +1047,11 @@ export function drawBattle(c, dt) {
       if (pickList.includes(u.id)) { arrow(c, fx, my - 6); hit(fx - s.w / 2 - 4, my - 6, s.w + 8, s.h + 10, () => pickTarget(B, u.id, w)); G.rects['tgt' + pickList.indexOf(u.id)] = { x: fx - s.w / 2 - 4, y: my - 6, w: s.w + 8, h: s.h + 10 }; }
     }
   }
-  if (Vs.chest && Vs.end === 'win') drawChest(c, Vs.chest.x + x + sh, Vs.chest.y + sy, Vs.endT || 0);
+  if (Vs.chest && Vs.end === 'win') {
+    const ch = Vs.chest, hx = ch.x + x + sh, hy = ch.y + sy;
+    drawChest(c, hx, hy, Vs.endT || 0, ch);
+    if (ch.open == null && Vs.endT > 0.9 && !G.modal) { hit(hx - 22, hy - 40, 44, 46, () => openChest(B, Vs)); G.rects.chest = { x: hx - 22, y: hy - 40, w: 44, h: 46 }; }
+  }
   // effekter
   for (const e of Vs.fx) if (!e.under) drawFx(c, e, x + sh, sy, ENV);
   for (const n of Vs.nums) {
@@ -1064,30 +1073,98 @@ export function drawBattle(c, dt) {
   // förklaringen till genombrottet syns ovanför panelen
   if (Vs.msg && G.t - Vs.msgT < 2.5) { const ls = wrap(Vs.msg, w - 16); ls.forEach((s, i) => text(c, s, x + w / 2, pTop - 4 - (ls.length - i) * LINE, { align: 'c', color: PAL.gul0, outline: PAL.kontur })); }
   drawPanel(c, B, Vs, cur, x, pTop, w, PH, pickList);
+  if (Vs.chest?.e && Vs.end === 'win') drawLoot(c, Vs, Vs.chest.x + x, Vs.chest.y + sy, x, w, V.top + 2);
 }
 
-// bosskistan: faller, studsar, skakar till och öppnas med ett guldsken och mynt som sprätter upp
-function drawChest(c, fx, fy, t) {
-  const fall = Math.min(1, t / 0.35), bounce = t > 0.35 && t < 0.6 ? Math.round(Math.sin((t - 0.35) / 0.25 * Math.PI) * 5) : 0;
-  const open = t > 0.95, wob = t > 0.7 && !open ? Math.round(Math.sin(t * 60)) : 0;
-  const cx = Math.round(fx - 11 + wob), cy = Math.round(fy - 17 - (1 - fall) * (1 - fall) * 70 - bounce);
-  shadow(c, fx, fy, Math.round(4 + 6 * fall), 2);
+// ---------- bosskistan (rapporten m103, a104) ----------
+// Den faller ner där bossen stod, studsar och står och skakar till tills spelaren trycker på den. Då öppnas locket,
+// föremålet flyger upp med sitt namn, mynten flyger till guldräknaren överst, och först sedan kommer Fortsätt.
+// DONE = belöningen är utdelad (finishBattle har tömt S.battle) men stridsskärmen står kvar tills Fortsätt.
+let DONE = null;
+const COINS = 8;
+const chestAt = (f, w) => ({ x: Math.max(26, Math.min(w - 26, f[0])), y: f[1], open: null, e: null, got: 0 });
+function openChest(B, Vs) {
+  const ch = Vs.chest; if (!ch || ch.open != null || DONE) return;
+  const e = finishBattle(); if (!e) return;
+  DONE = { B, e }; ch.open = Vs.endT || 0; ch.e = e; ch.g1 = S.gold; ch.g0 = S.gold - e.gold; ch.got = 0;
+  Vs.shake = 0.15; Vs.flash = 0.1; play('chest', 0.8);
+  Vs.fx.push({ k: 'hit', x: ch.x, y: ch.y - 18, ton: 'gold', big: 1, t: 0, d: 0.36 });
+  G.st8('kista_oppnad');
+}
+// kistan i stridens skala (36×30, hjälten är 26×40): järnbeslaget trä, guldlås, öppen med guldet synligt
+const kr5 = (col, o) => ramp(col, 5, { mid: 1, ...o }), kr6 = (col, o) => ramp(col, 6, { mid: 2, ...o });
+const K_GOLD = kr6(0xe0b040), K_STEEL = kr6(0x8c96a6), K_IRON = kr5(0x4a5068), K_WOOD = kr5(0x9a6a3c), K_DARK = kr5(0x5a3a2a), K_RED = kr6(0xc8463e), K_TEAL = kr6(0x4f9d9a);
+const chests = [];
+function bossChest(open) {
+  const i = open ? 1 : 0; if (chests[i]) return chests[i];
+  const F = Form(36, 30), INK = 0x2a1c26;
+  if (open) {
+    F.part(); F.rect(3, 1, 30, 13, K_DARK, { l: -0.15, bev: 0.2 });                        // lockets insida, uppfällt
+    F.part({ shadow: false }); F.rect(7, 1, 3, 13, K_IRON, { l: 0.1, bev: 0 }); F.rect(26, 1, 3, 13, K_IRON, { l: 0, bev: 0 });
+    F.part(); F.ell(17.5, 14, 12.5, 4.2, K_GOLD, { flat: 0.5, dl: 0.1 });                  // guldet
+    F.part({ shadow: false }); F.ell(11, 11.6, 3.4, 2.3, K_GOLD, { dl: 0.2 }); F.ell(23, 11.2, 4, 2.6, K_GOLD, { dl: 0.1 }); F.ell(17, 10, 2.8, 2, K_GOLD, { dl: 0.25 });
+    F.pxs(0xfff8ec, 10, 10, 21, 10, 25, 13, 14, 13, 17, 9); F.pxs(K_RED[1], 15, 12, 16, 12, 15, 13); F.px(15, 11, K_RED[0]); F.pxs(K_TEAL[1], 27, 12, 28, 12);
+  } else {
+    F.part(); F.rect(3, 3, 30, 14, K_WOOD, { rund: 'y', dl: -0.16 });                       // välvt lock
+    F.part({ shadow: false }); for (const x of [13, 22]) for (let y = 5; y < 16; y++) F.add(x, y, -0.35);
+  }
+  F.part(); F.rect(3, 16, 30, 13, K_WOOD, { l: 0.15, bev: 0.3 });                           // lådan
+  F.part({ shadow: false }); for (let x = 5; x < 31; x++) F.add(x, 22, -0.3);
+  F.rect(7, open ? 16 : 3, 3, open ? 13 : 26, K_STEEL, { l: 0.35, bev: 0.2 }); F.rect(26, open ? 16 : 3, 3, open ? 13 : 26, K_STEEL, { l: 0.15, bev: 0.2 });
+  F.pxs(K_STEEL[0], 7, 19, 26, 19, 7, 25, 26, 25); F.pxs(K_IRON[3], 9, 27, 28, 27);
+  F.part(); F.rect(15, open ? 17 : 12, 6, 8, K_GOLD, { l: 0.45, bev: 0.35 }); F.pxs(INK, 17, open ? 20 : 15, 18, open ? 20 : 15, 17, open ? 21 : 16, 17, open ? 22 : 17);
+  return (chests[i] = F.bake().canvas());
+}
+function drawChest(c, fx, fy, t, ch) {
+  const open = ch.open != null, k = open ? t - ch.open : 0;
+  const fall = Math.min(1, t / 0.35), bounce = t > 0.35 && t < 0.6 ? Math.round(Math.sin((t - 0.35) / 0.25 * PI) * 5) : 0;
+  const wob = !open && t > 0.7 && (t - 0.7) % 1.3 < 0.28 ? Math.round(Math.sin(t * 60)) : 0, pop = open && k < 0.1 ? 2 : 0;
+  const cx = Math.round(fx - 18 + wob), cy = Math.round(fy - 28 - (1 - fall) * (1 - fall) * 70 - bounce - pop);
+  shadow(c, fx, fy, Math.round(6 + 9 * fall), 2);
   if (open) {   // ljusstrålar bakom kistan
-    const k = Math.min(1, (t - 0.95) / 0.3);
-    c.save(); c.globalAlpha = 0.35 * k;
-    for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.32 + Math.sin(G.t * 1.5) * 0.05, L0 = 22 + (i % 2) * 8; for (let s = 6; s < L0; s += 2) rect(c, Math.round(fx + Math.cos(a) * s), Math.round(cy + 4 + Math.sin(a) * s), 2, 2, i % 2 ? PAL.gul1 : PAL.gul0); }
+    const g = Math.min(1, k / 0.3);
+    c.save(); c.globalAlpha = 0.35 * g;
+    for (let i = 0; i < 9; i++) { const a = -PI / 2 + (i - 4) * 0.3 + Math.sin(G.t * 1.5) * 0.05, L0 = 32 + (i % 2) * 12; for (let s = 8; s < L0; s += 2) rect(c, Math.round(fx + Math.cos(a) * s), Math.round(cy + 8 + Math.sin(a) * s), 2, 2, i % 2 ? PAL.gul1 : PAL.gul0); }
     c.restore();
   }
-  blit(c, A.chestSpr(open), cx, cy);
+  blit(c, bossChest(open), cx, cy);
   if (open) {
-    const k = t - 0.95;
-    for (let i = 0; i < 9; i++) {   // mynten flyger upp och faller
+    for (let i = 0; i < 9; i++) {   // mynt som sprätter upp och faller
       const tt = k * 1.6 - i * 0.05; if (tt < 0 || tt > 1.2) continue;
-      const vx = (i - 4) * 9, px = Math.round(fx + vx * tt), py = Math.round(cy + 4 - 46 * tt + 50 * tt * tt);
+      const vx = (i - 4) * 11, px = Math.round(fx + vx * tt), py = Math.round(cy + 8 - 56 * tt + 60 * tt * tt);
       rect(c, px - 1, py - 1, 3, 3, PAL.kontur); rect(c, px, py, 1, 1, PAL.gul0); rect(c, px - 1, py, 1, 1, PAL.gul1);
     }
-    if (Math.floor(G.t * 6) % 2) { rect(c, cx + 2, cy - 3, 1, 1, PAL.gul0); rect(c, cx + 19, cy, 1, 1, PAL.gul0); rect(c, cx + 11, cy - 6, 1, 1, PAL.vit); }
+    if (Math.floor(G.t * 6) % 2) { rect(c, cx + 4, cy - 3, 1, 1, PAL.gul0); rect(c, cx + 31, cy + 1, 1, 1, PAL.gul0); rect(c, cx + 18, cy - 6, 1, 1, PAL.vit); }
+  } else if (t > 0.9) {   // väntar på ett tryck: pilen pekar och låset blänker
+    arrow(c, fx, cy - 3);
+    const gl = Math.floor(G.t * 2.5) % 4; if (gl < 2) drawFx(c, { k: 'glint', x: cx + (gl ? 29 : 6), y: cy + (gl ? 6 : 19), t: (G.t * 2.5) % 1 * 0.4, d: 0.4, ton: 'gold' }, 0, 0, null);
   }
+}
+// det som kommer ur kistan, ovanpå allt: föremålet stiger, snurrar ett varv och visar sitt namn; mynten till räknaren
+function drawLoot(c, Vs, sx, sy, x, w, top) {
+  const ch = Vs.chest, e = ch.e, k = (Vs.endT || 0) - ch.open, it = e.item && ITEM[e.item];
+  const name = it ? L(it.n) : e.potion ? L(['Potion', 'Dryck']) : '';
+  if (name && k > 0.12) {
+    const q = cl01((k - 0.12) / 0.5), up = 1 - (1 - q) * (1 - q), ix = sx, iy = Math.round(sy - 30 - up * 40 + (q >= 1 ? Math.sin(G.t * 3) * 1.5 : 0));
+    drawFx(c, { k: 'lootglow', x: ix, y: iy, t: k - 0.12, d: 99, ton: ch.ton || 'gold', lvl: ch.lvl | 0 }, 0, 0, null);
+    spinIcon(c, it ? A.itemIcon(it) : 'potion', ix, iy, q < 1 ? q : 1);
+    if (q >= 1) { const tw = textW(name), tx = Math.round(Math.max(x + 4 + tw / 2, Math.min(x + w - 4 - tw / 2, ix))); text(c, name, tx, iy - 22, { align: 'c', color: PAL.gul0, outline: PAL.kontur }); }
+  }
+  const tx = x + w - 16 - textW(fmtN(ch.g1)), ty = top + 14, x0 = sx, y0 = sy - 22; let got = 0;   // mynten landar på räknarens mynt
+  for (let i = 0; i < COINS; i++) {
+    const kk = (k - 0.35 - i * 0.07) / 0.55; if (kk >= 1) { got++; continue; } if (kk <= 0) continue;
+    const s = kk * kk * (3 - 2 * kk);
+    A.icon(c, 'coin', Math.round(x0 - 8 + ((i % 3) - 1) * 6 * (1 - s) + (tx - x0) * s), Math.round(y0 - 8 + (ty - y0) * s - Math.sin(kk * PI) * 34));
+  }
+  if (got > ch.got) { ch.got = got; ch.bump = G.t; play('coins', 0.25, 1 + got * 0.05); }
+}
+// en ikon som snurrar ett varv kring sin lodräta axel: kolumner faller bort (ingen omskalning av bildpunkterna)
+const iconIm = {};
+function spinIcon(c, name, cx, cy, q) {
+  let im = iconIm[name];
+  if (!im) { im = iconIm[name] = Object.assign(document.createElement('canvas'), { width: 16, height: 16 }); A.icon(im.getContext('2d'), name, 0, 0); }
+  const cs = Math.cos(q * PI * 2), wd = Math.max(1, Math.round(Math.abs(cs) * 16)), flip = cs < 0;
+  for (let i = 0; i < wd; i++) { const sx = Math.min(15, Math.floor((i + 0.5) * 16 / wd)); c.drawImage(im, flip ? 15 - sx : sx, 0, 1, 16, Math.round(cx - wd / 2) + i, Math.round(cy - 8), 1, 16); }
 }
 
 // ======================================================================= STRIDSPANELEN
@@ -1172,6 +1249,9 @@ function drawPanel(c, B, Vs, cur, x, y, w, ph, pickList) {
   // ---------- kommandona ----------
   const rx = x0 + 57, rw = x0 + iw - rx;
   if (B.over) {
+    const ch = Vs.end === 'win' ? Vs.chest : null;
+    if (ch && ch.open == null) { if (Vs.endT > 0.9 && Math.floor(G.t * 2.5) % 4) text(c, L(['Tap the chest!', 'Tryck på kistan!']), rx + rw / 2, cy + 46, { align: 'c', color: PAL.gul0 }); return; }
+    if (ch && Vs.endT - ch.open < 1.9) return;
     if (Vs.end && Vs.endT > 1.2 && !Vs.busy) { button(c, rx, cy + 40, rw, TAP, L(['Continue', 'Fortsätt']), () => endBattle(B), { kind: 'go' }); G.rects.cont = { x: rx, y: cy + 40, w: rw, h: TAP }; }
     return;
   }
@@ -1251,8 +1331,8 @@ function doCmd(B, cmd, w) {
 G.flee = () => doFlee();
 export function doFlee() { const B = S.battle; if (!B || B.over) return; const snap = B.units.slice(); playEvents(B, flee(B), V.cw, snap); persist(); G.st8('flydde'); }
 function endBattle(B) {
-  const e = finishBattle();
-  VIS = null;
+  const e = DONE && DONE.B === B ? DONE.e : finishBattle();   // med kista är belöningen redan utdelad (openChest)
+  DONE = null; VIS = null;
   G.go('guild');
   if (e) G.onBattleDone?.(e, B);
 }

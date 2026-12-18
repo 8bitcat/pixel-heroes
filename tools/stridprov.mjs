@@ -52,7 +52,10 @@ await tapR('auto');
 for (let k = 0; k < 160; k++) { const over = await ev(() => !window.__sh.S.battle || window.__sh.S.battle.over); if (over) break; await pg.waitForTimeout(250); if (k === 20) await shot('auto'); }
 await pg.waitForTimeout(1800); await shot('slut');
 const V = await ev(() => ({ ...window.__sh.V }));
-await tap(V.W / 2, V.H - V.bot - 62 + 27); await pg.waitForTimeout(1500);
+// kistan först (rapporten m103), sedan Fortsätt
+if (await ev(() => !!window.__sh.G.rects.chest)) { await tapR('chest'); await pg.waitForTimeout(900); await shot('kistan'); await pg.waitForTimeout(1600); }
+if (await ev(() => !!window.__sh.G.rects.cont)) await tapR('cont'); else await tap(V.W / 2, V.H - V.bot - 62 + 27);
+await pg.waitForTimeout(1500);
 await shot('berattelse');
 console.log(errs.length ? errs.join('\n') : 'inga fel');
 await br.close(); srv.close();

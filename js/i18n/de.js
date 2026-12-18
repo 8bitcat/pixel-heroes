@@ -852,4 +852,5 @@ export default {
   "Take over": "Übernehmen",
   "The boss has the chest!": "Der Boss hat die Truhe!",
   "Long quest: tap Auto and the party fights on its own.": "Langer Auftrag: Tippe auf Auto, dann kämpft die Gruppe allein.",
+  "Tap the chest!": "Tippe auf die Truhe!",
 };

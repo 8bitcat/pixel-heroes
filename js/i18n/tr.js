@@ -852,4 +852,5 @@ export default {
   "Take over": "Devral",
   "The boss has the chest!": "Sandık patronda!",
   "Long quest: tap Auto and the party fights on its own.": "Uzun görev: Auto’ya dokun, grup kendi savaşsın.",
+  "Tap the chest!": "Sandığa dokun!",
 };

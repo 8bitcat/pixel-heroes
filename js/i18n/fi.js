@@ -852,4 +852,5 @@ export default {
   "Take over": "Ota ohjat",
   "The boss has the chest!": "Pomolla on arkku!",
   "Long quest: tap Auto and the party fights on its own.": "Pitkä tehtävä: paina Auto, niin ryhmä taistelee itse.",
+  "Tap the chest!": "Napauta arkkua!",
 };

@@ -852,4 +852,5 @@ export default {
   "Take over": "Riprendi",
   "The boss has the chest!": "Il boss ha il forziere!",
   "Long quest: tap Auto and the party fights on its own.": "Missione lunga: tocca Auto e il gruppo combatte da solo.",
+  "Tap the chest!": "Tocca il forziere!",
 };

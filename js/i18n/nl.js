@@ -852,4 +852,5 @@ export default {
   "Take over": "Neem over",
   "The boss has the chest!": "De baas heeft de kist!",
   "Long quest: tap Auto and the party fights on its own.": "Lange opdracht: tik op Auto en de groep vecht zelf.",
+  "Tap the chest!": "Tik op de kist!",
 };

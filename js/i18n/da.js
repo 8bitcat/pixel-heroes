@@ -852,4 +852,5 @@ export default {
   "Take over": "Tag over",
   "The boss has the chest!": "Bossen har kisten!",
   "Long quest: tap Auto and the party fights on its own.": "Lang opgave: tryk på Auto, så kæmper gruppen selv.",
+  "Tap the chest!": "Tryk på kisten!",
 };
