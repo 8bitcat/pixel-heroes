@@ -644,12 +644,15 @@ function sign(c, x, y, icon, dim) { if (dim) { c.save(); c.globalAlpha = 0.55; A
 function drawRoom(c, lay, vx, y0, vw, ox, dt, live) {
   const t = G.t, X = (x) => vx + x - ox, vis = (x0, x1) => x1 - ox > -4 && x0 - ox < vw + 4;
   c.save(); c.beginPath(); c.rect(vx, y0, vw, HH); c.clip();
-  // genom valven ser man in i träningsplatserna (ritas först, väggen har hål där)
+  // bakgrunden byggs först: den sätter valvens öppning (s.arch). Efter ett köp i Bygg får salen en ny plan, och då
+  // fanns öppningen inte än när valven ritades, så spelet frös (rapporten 18 dec, u101)
+  const bg = bgRoom(lay);
+  // genom valven ser man in i träningsplatserna (ritas före väggen, som har hål där)
   for (const s of lay.pls) {
-    if (!s.lvl || !vis(s.x, s.x + s.w)) { s.n = 0; continue; }
+    if (!s.lvl || !s.arch || !vis(s.x, s.x + s.w)) { s.n = 0; continue; }
     s.n = G.trainPeek ? G.trainPeek(c, X(s.x + s.arch.x), y0 + s.arch.y, s.arch.w, s.arch.h, s.pl) : 0;
   }
-  c.drawImage(bgRoom(lay), vx - ox, y0);
+  c.drawImage(bg, vx - ox, y0);
   const tap = (s, x, y, w, h, fn) => { if (live) hit(X(s.x + x), y0 + y, w, h, fn); };
   const build = () => G.show('upgrades');
   for (const s of lay.st) {
