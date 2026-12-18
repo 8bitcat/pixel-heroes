@@ -34,9 +34,27 @@ export const CLASSES = {
     st: { hp: 44, mp: 22, atk: 7, mag: 9, def: 6, spd: 9 }, gr: { hp: 7, mp: 2.2, atk: 1, mag: 1.5, def: 1, spd: 0.35 },
     sk: [['quick', 1], ['hymn', 2], ['lull', 4], ['verse', 6]], lim: 'anthem',
     trait: ['Plays the lute so well that clouds stop to listen.', 'Spelar luta så bra att molnen stannar och lyssnar.'] },
+  // Carl 18 dec: «alla 4 plus en rogue, han ska dyka bakom … tål inte mycket, dock så har han bra dodge». Varje område
+  // efter det första ger nu två klasser. dodge = chansen att väja för en fiendes slag (hälften mot magi).
+  alchemist: { name: ['Alchemist', 'Alkemist'], reg: 1, role: 'bomb', wpn: ['staff'], arm: ['light', 'robe'],
+    st: { hp: 38, mp: 22, atk: 6, mag: 10, def: 5, spd: 8 }, gr: { hp: 6, mp: 2.2, atk: 0.7, mag: 1.8, def: 0.9, spd: 0.3 },
+    sk: [['firebomb', 1], ['acid', 2], ['tonic', 4], ['smoke', 6]], lim: 'brew',
+    trait: ['Labels every flask. Reads none of them.', 'Märker varje flaska. Läser aldrig etiketten.'] },
+  harpooner: { name: ['Harpooner', 'Harpunerare'], reg: 2, role: 'range', wpn: ['bow'], arm: ['light', 'heavy'],
+    st: { hp: 48, mp: 12, atk: 12, mag: 3, def: 7, spd: 7 }, gr: { hp: 7.5, mp: 1, atk: 1.9, mag: 0.3, def: 1.2, spd: 0.28 },
+    sk: [['javelin', 1], ['net', 2], ['reel', 4], ['tide', 6]], lim: 'leviathan',
+    trait: ['Once caught a whale. The whale tells it differently.', 'Har fångat en val. Valen berättar det annorlunda.'] },
+  shadow: { name: ['Shadow Dancer', 'Skuggdansare'], reg: 3, role: 'stealth', wpn: ['blade'], arm: ['light'], dodge: 0.3,
+    st: { hp: 30, mp: 14, atk: 12, mag: 4, def: 3, spd: 12 }, gr: { hp: 4.5, mp: 1.1, atk: 2.0, mag: 0.4, def: 0.6, spd: 0.5 },
+    sk: [['backstab', 1], ['vanish', 2], ['shadowstep', 4], ['dance', 6]], lim: 'eclipse',
+    trait: ['Always behind you. Yes, now too.', 'Står alltid bakom dig. Ja, nu också.'] },
+  tinker: { name: ['Crossbow Tinker', 'Armborstskytt'], reg: 4, role: 'range', wpn: ['bow'], arm: ['light', 'heavy'],
+    st: { hp: 44, mp: 14, atk: 11, mag: 5, def: 7, spd: 7 }, gr: { hp: 7, mp: 1.3, atk: 1.8, mag: 0.5, def: 1.2, spd: 0.3 },
+    sk: [['pierce', 1], ['trap', 2], ['spread', 4], ['gizmo', 6]], lim: 'barrage',
+    trait: ['Has a gadget for everything. Most of them tick.', 'Har en manick för allt. De flesta tickar.'] },
 };
-export const CLS_ORDER = ['guardian', 'mage', 'cleric', 'rogue', 'ranger', 'berserker', 'bard'];
-export const ROLE = { tank: ['Protector', 'Beskyddare'], magic: ['Magic damage', 'Magisk skada'], heal: ['Healer', 'Helare'], fast: ['Fast striker', 'Snabb anfallare'], range: ['Archer', 'Skytt'], power: ['Heavy hitter', 'Tung slagare'], support: ['Songs and buffs', 'Sånger och förstärkning'] };
+export const CLS_ORDER = ['guardian', 'mage', 'cleric', 'rogue', 'ranger', 'berserker', 'bard', 'alchemist', 'harpooner', 'shadow', 'tinker'];
+export const ROLE = { tank: ['Protector', 'Beskyddare'], magic: ['Magic damage', 'Magisk skada'], heal: ['Healer', 'Helare'], fast: ['Fast striker', 'Snabb anfallare'], range: ['Archer', 'Skytt'], power: ['Heavy hitter', 'Tung slagare'], support: ['Songs and buffs', 'Sånger och förstärkning'], bomb: ['Bombs and potions', 'Bomber och drycker'], stealth: ['Strikes from behind', 'Slår bakifrån'] };
 
 // ---------- färdigheter ----------
 // t: vem den riktas mot ('foe' en fiende, 'foes' alla fiender, 'ally' en vän, 'allies' alla vänner, 'self', 'dead' en fallen vän)
@@ -56,9 +74,9 @@ export const SKILLS = {
   glow: { n: ['Soothing Light', 'Lugnande ljus'], d: ['Heals the whole party.', 'Helar hela gruppen.'], t: 'allies', k: 'heal', p: 1.3, mp: 9 },
   rekindle: { n: ['Rekindle', 'Återtänd'], d: ['Brings a fallen hero back.', 'Väcker en fallen hjälte.'], t: 'dead', k: 'revive', p: 0.45, mp: 10 },
   // Skälmen
-  pilfer: { n: ['Pilfer', 'Snatta'], d: ['A quick cut that also steals gold.', 'Ett snabbt hugg som också stjäl guld.'], t: 'foe', k: 'phys', p: 0.9, steal: true, mp: 2 },
-  twin: { n: ['Twin Strike', 'Dubbelhugg'], d: ['Two fast hits.', 'Två snabba hugg.'], t: 'foe', k: 'phys', p: 0.8, hits: 2, mp: 4 },
-  venom: { n: ['Venom Blade', 'Giftklinga'], d: ['Poisons one enemy.', 'Förgiftar en fiende.'], t: 'foe', k: 'phys', p: 0.9, poison: true, mp: 4 },
+  pilfer: { n: ['Pilfer', 'Snatta'], d: ['A quick grab up close that also steals gold.', 'Ett snabbt ryck på nära håll som också stjäl guld.'], t: 'foe', k: 'phys', p: 0.9, steal: true, mp: 2 },
+  twin: { n: ['Twin Knives', 'Dubbelknivar'], d: ['Throws two knives.', 'Kastar två knivar.'], t: 'foe', k: 'phys', p: 0.8, hits: 2, mp: 4 },
+  venom: { n: ['Venom Knife', 'Giftkniv'], d: ['A poisoned throwing knife.', 'En förgiftad kastkniv.'], t: 'foe', k: 'phys', p: 0.9, poison: true, mp: 4 },
   // Jägaren
   aim: { n: ['Aimed Shot', 'Siktat skott'], d: ['A careful shot that often lands a critical hit.', 'Ett noga skott som ofta blir en fullträff.'], t: 'foe', k: 'phys', p: 1.8, crit: 0.4, mp: 3 },
   volley: { n: ['Volley', 'Pilskur'], d: ['Arrows on every enemy.', 'Pilar mot alla fiender.'], t: 'foes', k: 'phys', p: 0.85, mp: 6 },
@@ -72,6 +90,26 @@ export const SKILLS = {
   hymn: { n: ['Battle Hymn', 'Stridshymn'], d: ['The party hits harder for 3 turns.', 'Gruppen slår hårdare i 3 turer.'], t: 'allies', k: 'buff', buff: 'brave', turns: 3, mp: 7 },
   lull: { n: ['Lullaby', 'Vaggvisa'], d: ['May put every enemy to sleep.', 'Kan söva alla fiender.'], t: 'foes', k: 'debuff', debuff: 'sleep', turns: 2, chance: 0.6, mp: 6 },
   verse: { n: ['Warm Verse', 'Varm vers'], d: ['The party heals a little every turn.', 'Gruppen helas lite varje tur.'], t: 'allies', k: 'buff', buff: 'regen', turns: 4, mp: 6 },
+  // Alkemisten: flaskor i båge. splash = andelen av skadan som stänker på de andra fienderna
+  firebomb: { n: ['Fire Flask', 'Eldflaska'], d: ['Fire on one enemy that splashes onto the rest.', 'Eld mot en fiende som stänker på de andra.'], t: 'foe', k: 'mag', p: 1.4, el: 'fire', splash: 0.4, mp: 4 },
+  acid: { n: ['Acid Flask', 'Syraflaska'], d: ['Burns one enemy and lowers its defence.', 'Fräter på en fiende och sänker försvaret.'], t: 'foe', k: 'mag', p: 1.2, weaken: 3, mp: 4 },
+  tonic: { n: ['Healing Tonic', 'Läkedryck'], d: ['Throws a tonic to a friend.', 'Kastar en dryck till en vän.'], t: 'ally', k: 'heal', p: 2.0, mp: 4 },
+  smoke: { n: ['Smoke Bomb', 'Rökbomb'], d: ['May slow every enemy.', 'Kan sakta ner alla fiender.'], t: 'foes', k: 'debuff', debuff: 'slow', turns: 3, chance: 0.75, mp: 6 },
+  // Harpuneraren
+  javelin: { n: ['Javelin Throw', 'Spjutkast'], d: ['A hard throw at one enemy.', 'Ett hårt kast mot en fiende.'], t: 'foe', k: 'phys', p: 1.6, mp: 3 },
+  net: { n: ['Net', 'Nät'], d: ['Tangles one enemy so it acts less often.', 'Snärjer en fiende så att den får färre turer.'], t: 'foe', k: 'phys', p: 0.7, slow: 0.9, mp: 3 },
+  reel: { n: ['Reel In', 'Dra in'], d: ['Hauls an enemy close for a blow that may stun.', 'Drar en fiende till sig och ger ett slag som kan bedöva.'], t: 'foe', k: 'phys', p: 1.5, stun: 0.4, pull: true, mp: 4 },
+  tide: { n: ['Tide Throw', 'Tidvattenkast'], d: ['An icy wave over every enemy.', 'En iskall våg över alla fiender.'], t: 'foes', k: 'phys', p: 0.9, el: 'ice', mp: 6 },
+  // Skuggdansaren
+  backstab: { n: ['Backstab', 'Rygghugg'], d: ['Appears behind an enemy. Often a critical hit.', 'Dyker upp bakom en fiende. Ofta en fullträff.'], t: 'foe', k: 'phys', p: 1.5, crit: 0.35, mp: 3 },
+  vanish: { n: ['Vanish', 'Försvinn'], d: ['Hides in shadow and dodges far more for 2 turns.', 'Gömmer sig i skuggan och väjer mycket mer i 2 turer.'], t: 'self', k: 'buff', buff: 'shadow', turns: 2, mp: 3 },
+  shadowstep: { n: ['Shadow Step', 'Skuggsteg'], d: ['Three cuts from three sides.', 'Tre hugg från tre håll.'], t: 'foe', k: 'phys', p: 0.75, hits: 3, mp: 5 },
+  dance: { n: ['Death Dance', 'Dödsdans'], d: ['Leaps between all the enemies.', 'Hoppar mellan alla fiender.'], t: 'foes', k: 'phys', p: 1.0, crit: 0.1, mp: 6 },
+  // Armborstskytten. pierce = hur mycket av försvaret som räknas
+  pierce: { n: ['Piercing Bolt', 'Genomborrande bult'], d: ['A bolt that goes through most armour.', 'En bult som går igenom det mesta av försvaret.'], t: 'foe', k: 'phys', p: 1.4, pierce: 0.4, mp: 3 },
+  trap: { n: ['Snap Trap', 'Fälla'], d: ['A trap that may stun.', 'En fälla som kan bedöva.'], t: 'foe', k: 'phys', p: 1.0, stun: 0.5, mp: 3 },
+  spread: { n: ['Spread Shot', 'Spridskott'], d: ['Bolts at every enemy.', 'Bultar mot alla fiender.'], t: 'foes', k: 'phys', p: 0.85, mp: 6 },
+  gizmo: { n: ['Clockwork Bird', 'Urverksfågel'], d: ['A little brass bird pecks three times.', 'En liten mässingsfågel hackar tre gånger.'], t: 'foe', k: 'phys', p: 0.65, hits: 3, mp: 5 },
 };
 // genombrotten (laddas under striden)
 export const LIMITS = {
@@ -82,10 +120,14 @@ export const LIMITS = {
   storm: { n: ['Arrow Storm', 'Pilstorm'], d: ['A storm of arrows on every enemy.', 'En storm av pilar över alla fiender.'], t: 'foes', k: 'phys', p: 2.3 },
   quake: { n: ['Earthsplitter', 'Jordklyvaren'], d: ['Splits the ground under every enemy.', 'Klyver marken under alla fiender.'], t: 'foes', k: 'phys', p: 2.5, stun: 0.5 },
   anthem: { n: ['Heroes’ Anthem', 'Hjältehymnen'], d: ['Heals, hastes and strengthens the party.', 'Helar, snabbar på och stärker gruppen.'], t: 'allies', k: 'heal', p: 3, buffs: ['haste', 'brave', 'protect'], turns: 3 },
+  brew: { n: ['Grand Concoction', 'Mästerbrygden'], d: ['Fire on every enemy, and it may poison.', 'Eld mot alla fiender, och den kan förgifta.'], t: 'foes', k: 'mag', p: 2.4, el: 'fire', poison: 0.5 },
+  leviathan: { n: ['Leviathan Strike', 'Leviatanstöten'], d: ['A giant throw that may stun.', 'Ett jättekast som kan bedöva.'], t: 'foe', k: 'phys', p: 4.2, stun: 0.7 },
+  eclipse: { n: ['Eclipse', 'Förmörkelse'], d: ['The sky goes dark. Five cuts from behind.', 'Himlen mörknar. Fem hugg bakifrån.'], t: 'rand', k: 'phys', p: 1.1, hits: 5, crit: 0.3 },
+  barrage: { n: ['Clockwork Barrage', 'Urverksskuren'], d: ['Eight bolts at random enemies.', 'Åtta bultar mot slumpade fiender.'], t: 'rand', k: 'phys', p: 0.8, hits: 8 },
 };
 export const BUFFS = {
   protect: ['Shield', 'Sköld'], brave: ['Strength', 'Styrka'], haste: ['Haste', 'Fart'], regen: ['Regen', 'Läker'], taunt: ['Provoke', 'Utmanar'],
-  weak: ['Weak', 'Svag'], sleep: ['Asleep', 'Sover'], poison: ['Poison', 'Gift'], stun: ['Stunned', 'Bedövad'], slow: ['Slow', 'Långsam'], guard: ['Guard', 'Försvar'],
+  weak: ['Weak', 'Svag'], sleep: ['Asleep', 'Sover'], poison: ['Poison', 'Gift'], stun: ['Stunned', 'Bedövad'], slow: ['Slow', 'Långsam'], guard: ['Guard', 'Försvar'], shadow: ['Hidden', 'Gömd'],
 };
 export const ELEMENTS = { fire: ['fire', 'eld'], ice: ['ice', 'is'], bolt: ['lightning', 'blixt'], holy: ['light', 'ljus'] };
 
@@ -315,6 +357,10 @@ export const BARKS = {
   ranger: [['Bullseye. Twice.', 'Mitt i prick. Två gånger.'], ['The wind was on my side.', 'Vinden var på min sida.']],
   berserker: [['MORE MONSTERS! Please.', 'FLER MONSTER! Snälla.'], ['That was a good warm-up.', 'Det var en bra uppvärmning.']],
   bard: [['A song for every victory!', 'En sång för varje seger!'], ['The clouds sang along.', 'Molnen sjöng med.']],
+  alchemist: [['It was meant to explode. Probably.', 'Den skulle smälla. Troligen.'], ['Has anyone seen my eyebrows?', 'Har någon sett mina ögonbryn?']],
+  harpooner: [['Biggest catch of the week!', 'Veckans största fångst!'], ['I only lost one harpoon.', 'Jag tappade bara en harpun.']],
+  shadow: [['They never saw me. Did you?', 'De såg mig aldrig. Gjorde ni?'], ['I was behind them the whole time.', 'Jag stod bakom dem hela tiden.']],
+  tinker: [['The bird did most of it.', 'Fågeln gjorde det mesta.'], ['Tick, tock, bullseye.', 'Tick, tack, mitt i prick.']],
 };
 
 export const NAMES = ['Ash', 'Bryn', 'Cora', 'Dax', 'Edda', 'Finn', 'Gale', 'Hilde', 'Ivo', 'Juno', 'Kip', 'Lyra', 'Milo', 'Nova', 'Odo', 'Pia', 'Quinn', 'Rune', 'Sol', 'Tilde', 'Ulf', 'Vera', 'Wren', 'Yara', 'Zed', 'Arlo', 'Bix', 'Cleo', 'Dune', 'Elio', 'Faye', 'Gus', 'Hana', 'Iris', 'Jax', 'Kaia', 'Leif', 'Mira', 'Nils', 'Orla'];
