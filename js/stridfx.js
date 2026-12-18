@@ -663,6 +663,24 @@ export function drawFx(c, e, x0, y0, E) {
       if (!e.miss && t > 0.14 && t < 0.3) { for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; spark(c, x + Math.cos(a) * 14, y + Math.sin(a) * 14, 2, T[0]); } }
       break;
     }
+    case 'stars': {   // stjärnor slås ur fienden och snurrar över huvudet (sköldslaget, a102)
+      const n = e.n || 4, out = eo(cl(t / 0.15)), fade = cl((d - t) / 0.2);
+      for (let i = 0; i < n; i++) { const a = t * 7 + i / n * TAU, sn = Math.sin(a), px = x + Math.cos(a) * 14 * out, py = y - out * 4 + sn * 4 * out, r = fade < 0.5 ? 1 : sn > -0.2 ? 3 : 2; spark(c, px, py, r + 1, T[5]); spark(c, px, py, r, sn > -0.2 ? T[2] : T[3]); }
+      break;
+    }
+    case 'sight': {   // siktet: en ring med fyra streck som sluter sig om målet och låser (siktat skott, a102)
+      const lock = e.lock ?? d * 0.7, g = cl(t / lock), r = Math.round(22 - eo(g) * 13), on = t >= lock, col = on ? T[0] : T[1], a0 = (1 - g) * 1.2;
+      if (on && Math.floor((t - lock) / 0.05) % 2) break;
+      ring(c, x, y, r + 1, r + 1, T[5], { sz: 2, gap: on ? 1 : 2 }); ring(c, x, y, r, r, col, { gap: on ? 1 : 2 });
+      for (let i = 0; i < 4; i++) { const a = a0 + i * PI / 2, cs = Math.cos(a), sn = Math.sin(a); line(c, x + cs * (r - 3), y + sn * (r - 3), x + cs * (r + 4), y + sn * (r + 4), T[5], 3); line(c, x + cs * (r - 3), y + sn * (r - 3), x + cs * (r + 4), y + sn * (r + 4), col, 1); }
+      R(c, x - 1, y - 1, 3, 3, T[5]); R(c, x, y, 1, 1, on ? '#ff5a4c' : T[1]);
+      break;
+    }
+    case 'trail': {   // ljusspår efter ett snabbt skott: en rak strimma som tunnas ut bakifrån
+      const X1 = x0 + e.x1, Y1 = y0 + e.y1, q = cl(t / d), n = Math.ceil(Math.hypot(X1 - x, Y1 - y) / 2);
+      for (let i = Math.floor(q * n); i <= n; i++) { const s = i / n, px = x + (X1 - x) * s, py = y + (Y1 - y) * s; if (q < 0.4) R(c, px, py - 1, 2, 3, T[3]); R(c, px, py, 2, 1, s > q + 0.3 ? T[0] : T[1]); }
+      break;
+    }
     case 'sleepz': {   // Z som stiger (vaggvisa, sporer)
       for (let i = 0; i < 3; i++) { const ph = cl((t - i * 0.12) / (d - 0.3)); if (ph <= 0 || ph >= 1) continue; zed(c, x + 4 + i * 4 + Math.sin(ph * 6) * 2, y - 8 - ph * 20, i === 2 ? 2 : 1, T); }
       break;

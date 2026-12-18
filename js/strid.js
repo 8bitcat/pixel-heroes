@@ -346,6 +346,56 @@ function playEvents(B, evs, w, snap = B.units) {
       T.set(x0, land + 0.3); ps(vu, land + 0.2, 0);
       return land + 0.75;
     }
+    if (cls === 'guardian' && id === 'bash') {   // sköldslaget: rusar fram med skölden före, knuffen kastar fienden bakåt och stjärnorna snurrar (rapporten a102)
+      if (need()) return 0.3; const f0 = F(tg0), [cx, cy] = C(tg0), mvu = Vs.u[h0.u], sx = Math.round(Math.min(f0[0] + mhalf(tg0) + 17, ax - 4)), sy = f0[1] + 1, RUN = 0.2;
+      const stun = pre(rest).some((x) => x.e === 'buff' && x.b === 'stun');
+      ps(vu, 0, 7); mv(vu, 0.08, RUN, sx - ax, sy - ay, { e: 2 }); FX(0.08, { k: 'dust', x: ax + 5, y: ay, ton: 'dust', d: 0.3 }); at(0.08, () => { vu.ghost = true; play('arrow', 0.3, 0.8); });
+      const S1 = 0.08 + RUN; at(S1 + 0.04, () => { vu.ghost = false; });
+      mv(vu, S1, 0.05, sx - ax - 8, sy - ay); FX(S1, { k: 'guardup', x: sx - 21, y: sy - 20, ton: 'gold', d: 0.4 });
+      mv(mvu, S1 + 0.03, 0.1, tg0.boss ? -4 : -11, 0); mv(mvu, S1 + 0.34, 0.25, 0, 0, { hop: 3 });
+      FX(S1 + 0.06, { k: 'stars', x: cx - (tg0.boss ? 4 : 11), y: cy - Math.round(monSize(tg0.type).h / 2) - 2, ton: 'bolt', d: stun ? 1.0 : 0.5, n: stun ? 5 : 3 });
+      T.set(h0, S1 + 0.03); pre(rest).forEach((x) => { if (x.e === 'buff') T.set(x, S1 + 0.3); });
+      ps(vu, S1 + 0.32, 9, { run: true, flip: true }); mv(vu, S1 + 0.32, 0.24, 0, 0); ps(vu, S1 + 0.56, 0);
+      plan = { stop: 0.09, shake: 0.25, hitFx: () => [{ k: 'bigimpact', x: cx + 4, y: cy, ton: 'steel', d: 0.45 }] };
+      return S1 + 0.62;
+    }
+    if (cls === 'berserker' && id === 'reckless') {   // vilt slag: två tunga svingar med rött ljusspår (rapporten a102)
+      if (need()) return 0.3; const f0 = F(tg0), sx = Math.round(Math.min(f0[0] + mhalf(tg0) + 12, ax - 4)), sy = f0[1] + 1, RUN = 0.2;
+      ps(vu, 0, 8); FX(0, { k: 'shout', x: ax - 4, y: ay - 26, ton: 'blood', d: 0.3, r: 16 }); at(0, () => play('hit', 0.3, 0.6));
+      ps(vu, 0.14, 9, { run: true }); mv(vu, 0.14, RUN, sx - ax, sy - ay, { e: 2 }); FX(0.14, { k: 'dust', x: ax + 5, y: ay, ton: 'dust', d: 0.3 }); at(0.14, () => { vu.ghost = true; });
+      const A1 = 0.14 + RUN + 0.05, A2 = A1 + 0.26;
+      ps(vu, 0.14 + RUN, 11);
+      ps(vu, A1, 12); ps(vu, A1 + 0.05, 13); at(A1, () => play('arrow', 0.4, 0.9)); FX(A1, { k: 'arc', x: sx - 5, y: sy - 21, r: 29, a0: -PI / 2 + 0.8, a1: -PI - 0.8, th: 9, ton: 'blood', d: 0.26 });
+      ps(vu, A2 - 0.08, 12); ps(vu, A2 - 0.02, 11); at(A2 - 0.05, () => play('arrow', 0.5, 0.7)); FX(A2 - 0.06, { k: 'arc', x: sx - 5, y: sy - 21, r: 34, a0: -PI - 0.8, a1: -PI / 2 + 0.9, th: 10, ton: 'blood', d: 0.28 });
+      at(A2 + 0.1, () => { vu.ghost = false; });
+      T.set(h0, A2);
+      const back = A2 + 0.3; ps(vu, back, 9, { run: true, flip: true }); mv(vu, back, 0.24, 0, 0); ps(vu, back + 0.24, 0);
+      plan = { stop: 0.09, shake: 0.3, split: [[-0.24, 0.4], [0, 0.6]], hitFx: (ev, tg, x, y, last) => [{ k: last ? 'bigimpact' : 'hit', x: x + 3, y, ton: 'blood', big: 1, seed: ev.n, d: 0.4 }] };
+      return back + 0.27;
+    }
+    if (cls === 'ranger' && id === 'aim') {   // siktat skott: spänner bågen, siktet sluter sig om målet, pilen går med ett ljusspår (rapporten a102)
+      if (need()) return 0.3; const [cx, cy] = C(tg0), ox = ax - 13, oy = ay - 20, AIM = 0.58, FL = 0.07;
+      ps(vu, 0, 3); FX(0.04, { k: 'sight', x: cx, y: cy, ton: 'gold', d: AIM + 0.12, lock: AIM - 0.14 }); FX(0.1, { k: 'charge', x: ox - 5, y: oy, ton: 'gold', d: AIM - 0.1, r: 11, n: 7, g: 2 }); at(0.05, () => play('equip', 0.3, 1.6)); at(AIM - 0.14, () => play('equip', 0.4, 2));
+      ps(vu, AIM, 14); at(AIM, () => play('arrow', 0.7, 1.4)); mv(vu, AIM, 0.04, 3, 0); mv(vu, AIM + 0.05, 0.08, 0, 0);
+      FX(AIM, { k: 'arrow', x: ox, y: oy, x1: cx + 4, y1: cy, d: FL }); FX(AIM, { k: 'trail', x: ox, y: oy, x1: cx + 4, y1: cy, d: 0.3, ton: 'gold' }); FX(AIM, { k: 'castflash', x: ox - 4, y: oy, ton: 'gold', d: 0.12 });
+      T.set(h0, AIM + FL); ps(vu, AIM + FL + 0.25, 0);
+      plan = { stop: 0.08, shake: 0.15, hitFx: (ev, tg, x, y) => [{ k: 'hit', x: x + 2, y, ton: 'gold', big: 1, seed: ev.n, d: 0.4 }] };
+      return AIM + FL + 0.4;
+    }
+    if (cls === 'ranger' && id === 'volley') {   // pilskuren: minst fem pilar i en hög båge över fienderna (rapporten a102)
+      if (need()) return 0.3; const ox = ax - 13, oy = ay - 24, tgs = hits.map((h) => U(h.u)), N = Math.max(5, hits.length), FL = 0.36;
+      ps(vu, 0, 3); FX(0.04, { k: 'charge', x: ox - 5, y: oy, ton: 'gold', d: 0.22, r: 10, n: 6, g: 1 });
+      for (let i = 0; i < N; i++) {
+        const own = i < hits.length, m = tgs[i % tgs.length], [cx, cy] = C(m), f = F(m), rel = 0.28 + i * 0.06;
+        ps(vu, rel - 0.03, 3); ps(vu, rel, 14); at(rel, () => play('arrow', 0.4, 1 + i * 0.1));
+        const px = own ? cx + 4 : f[0] + ((i * 37) % 34) - 17, py = own ? cy : f[1] + ((i * 13) % 7) - 2;
+        FX(rel, { k: 'arrow', x: ox, y: oy, x1: px, y1: py, d: FL, arc: 36 + (i % 3) * 10 });
+        if (own) T.set(hits[i], rel + FL); else FX(rel + FL, { k: 'stuck', x: px, y: py, d: 0.7 });
+      }
+      const last = 0.28 + (N - 1) * 0.06 + FL; ps(vu, 0.28 + N * 0.06 + 0.1, 0);
+      plan = { stop: 0.03, hitFx: (ev, t2, x, y) => [{ k: 'hit', x: x + 2, y, ton: 'gold', big: ev.crit || ev.weak, seed: ev.n, d: 0.36 }] };
+      return last + 0.3;
+    }
     if (cls === 'rogue' && (id === 'twin' || id === 'venom' || (id === 'attack' && ITEM[actor.gear?.w]?.f !== 'bow'))) {   // kastknivar som snurrar
       if (need()) return 0.3; const ven = id === 'venom'; let last = 0;
       ps(vu, 0, 11);
