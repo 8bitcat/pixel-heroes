@@ -1,4 +1,4 @@
-# Överlämning – grenen forslag/rapport (worktree pixel-heroes-forslag), 17 dec 2026 kväll
+# Överlämning – grenen forslag/rapport (worktree pixel-heroes-forslag), 18 dec 2026
 
 ## Läget nu
 - **Carls beslut 17 dec: grafiken först.** Bygge 2 (byggrad 157, QUEUED) startas inte förrän Carl säger att grafiken
@@ -19,6 +19,23 @@
   (bakgrunderna, dockorna och slingan studera → prova → «?» → idé → lyckas). Rangen ger +10 % per steg i striden
   (`rankSkill` i battle.js). Prov: `tools/traningsprov.mjs`. Remsor och klipp: scratchpad `g7\`. Barden tränar i biblioteket
   (egen musiksal = en rad i `PLACES`). Ingen push-notis när träningen är klar med appen stängd.
+- **Kartan (18 dec, Fable), 33f1874:** `js/karta.js` målar världskartan och Himlaruinernas sida i stilen, låsta områden
+  under formföljande moln, skyltar i nattblå sten. Verktyg `tools/kartbild.mjs`. Svagt: Lanternfalls skylt täcker södra porten.
+- **Gillesalen (18 dec, Fable), merge deb7698:** `js/sal.js`, ett långt rum (~4 skärmbredder) som dras i sidled. Det byggda
+  syns per nivå, träningsplatserna är valv med levande `drawScene` (tryck = scenen eller platslistan), troféskåp, kuriosahylla
+  över dörren. Skadade i sjukstugan, vilande grupper vid spisen/bordet/sängarna. **Träningsplatserna måste byggas**
+  (`library`/`weaponyard`/`range`/`workshop`, 200/900/2400 guld, nivå 1 = rang II, 2 = IV, 3 = V). Gamla träningsanimationen är kvar.
+  Bilder: scratchpad `g11\`.
+- **Resten av gränssnittet (18 dec, Fable), merge a40ffb1:** sten och guld överallt utom salen. Panel/knapp-API i `gfx.js`
+  (`panel` kinds, `frame`, `titleTag`, `well`, `tag`, `band`, `plate`) och `ui.js` (`button` kinds `go/gold/wood/on/…`), målade
+  ikoner i `js/ikoner.js`, ny kista (`A.chestSpr`, 22×18). Gammal text-färg blir ljus på sten automatiskt; `{ raw: true }` stänger av.
+  Kvar i gammal stil: kuriosaföremål, fanor, husdjur, troféer i rutorna och ett tiotal gamla ikoner. Verktyg `tools/uibilder.mjs`,
+  `tools/ikonprov.mjs`. Bilder: scratchpad `g12\`.
+- **Fyra nya klasser + Skälmens kastknivar (18 dec, Fable), merge 72f5431:** Alkemist (område 1, Alkemistverkstaden),
+  Harpunerare (2), Skuggdansare (3, 30 % väj, teleporterar bakom), Armborstskytt (4). Skälmen kastar knivar och tränar på
+  Skjutbanan. Områdesrutan visar två klasser där området ger två. stridsim: nya lag 96–100 % på rätt nivå. Bilder: scratchpad `g10\`.
+- Proven efter alla tre sammanslagningarna: stridprov, guideprov (99, 39 bilder), traningsprov (en gång ✗ «träningsknappen
+  syns i salen», sedan två gånger utan fel: tidskänsligt), i18n-koll 0 fel i 13 språk.
 - **Ängsmarken är klar i den nya stilen** och skickad till Carl. Han har inte svarat än.
   - c5f4205: hjältarna efter Carls skiss (`js/form.js`, `js/stridshjalte.js`), 7 klasser, alla poser.
   - 7c73052: Ängsmarkens monster (`js/angsmonster.js`), den målade bakgrunden (`js/angsmark.js`) och bysterna.
@@ -33,7 +50,8 @@
   i18n-koll.
 
 ## Nästa steg
-1. Rätta det Carl säger om Ängsmarken.
+1. Rätta det Carl säger om salen, gränssnittet och klasserna. Kvar: «Grupper på väg hem» ska säga vila, egen liggpose
+   för skadade, kuriosaföremål/fanor/husdjur/troféer och gamla ikoner i stilen, Leviathans vattenpelare.
 2. Putsa de svaga figurerna ovan om Carl vill. Den gamla bakgrundskoden (`LAND`, `sky`, `farLayer` …) i `strid.js` och de
    gamla monsterteckningarna i `monster.js` används inte längre och kan tas bort.
 3. Kvar att putsa: jägaren med mörkast hy är mörk under hatten, och den gamla `hero`/`mini` i `js/hjaltar.js` används inte
