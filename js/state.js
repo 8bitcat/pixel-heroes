@@ -270,6 +270,8 @@ function rewards(p, x = {}) {
     while (h.lvl < 30 && h.xp >= xpNeed(h.lvl)) { h.xp -= xpNeed(h.lvl); h.lvl++; ups.push(h.id); }
     if (!ok && !x.fled) h.hurt = now() + q.d * 6 * MIN / Math.pow(2, S.up.infirmary);   // besegrade: vila en stund
   }
+  // guidens strid ger alltid nivå 2, så att magikern och prästen får sin andra färdighet (rapporten 18 dec, m107)
+  if (ok && !S.stats.quests && (S.seen.guide | 0) < 99) for (const h of hs) if (!h.guest && h.lvl < 2) { h.lvl = 2; h.xp = 0; if (!ups.includes(h.id)) ups.push(h.id); }
   // byte: utrustning från uppdragets område. Bosskistan ger alltid något, och fler svärmar ger lite mer guld
   let item = null;
   if (ok && (x.boss || r() < 0.25 + q.d * 0.1 + (great ? 0.25 : 0))) { const pool = ITEMS.filter((x) => x.t === q.r); item = pick(r, pool).id; S.inv.push(item); }
