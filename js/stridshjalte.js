@@ -673,3 +673,37 @@ export function walker(cls, frame = 0, flip = false) {
   c = F.bake().canvas(); cache.set(key, c);
   return c;
 }
+
+// --------------------------------------------------------------------- den som ligger (salens britsar och sjukstuga, a112)
+// En egen liggande figur, 36×20: huvudet till vänster på kudden, ansiktet uppåt i profil med slutna ögon, hals och
+// axlar i klassens tyg eller rustning. Resten ligger under täcket, som salen ritar. hurt = förband om pannan.
+// Huvudets mitt ligger på (10, 10). Egen bild, inga av posen 0–16 ändras.
+export const LIE_W = 36, LIE_H = 20;
+export function lying(h, hurt = false) {
+  if (!LOOK[h.cls]) h = { ...h, cls: 'guardian' };
+  const g = h.gear || {}, key = `lig:${h.cls}:${h.skin}:${h.hair}:${g.a || ''}:${hurt ? 1 : 0}`;
+  let c = cache.get(key);
+  if (c) return c;
+  const F = Form(LIE_W, LIE_H), cls = h.cls, look = LOOK[cls], arm = g.a && ITEM[g.a], fam = arm ? arm.f : look.fam;
+  const sk = r5(skinOf(h), { mid: 1, cool: 350, shift: 16, dark: 0.46 }), hr = ramp(hairOf(h), 6, { mid: 2 }), cl = r5(look.cloth);
+  const M = arm ? (fam === 'heavy' ? r6 : r5)(TIER[arm.f][arm.t]) : fam === 'heavy' ? STEEL : cl, bald = cls === 'berserker';
+  // kudden
+  F.part(); F.cap(5, 15, 15, 15, 3, 3, CREAM, { f: (x) => (x % 6 === 0 ? 0.3 : 0) });
+  // axeln och bröstet (täcket börjar vid x = 25)
+  F.part(); F.ell(23, 11.5, 6.5, 4.8, M, { flat: 0.2 }); F.rect(18, 9, 2, 6, fam === 'bare' ? sk : cl, { l: 0.2, bev: 0.2 });
+  F.part({ shadow: false }); F.pxs(GOLD[1], 20, 8, 20, 9, 20, 10, 21, 7); F.pxs(GOLD[2], 20, 11, 20, 12);
+  // halsen
+  F.part(); F.rect(15, 9, 4, 4, sk, { l: 0.1, bev: 0.2 });
+  // håret: hjässan till vänster och nacken mot kudden
+  F.part(); if (bald) F.ell(9.5, 10, 6.2, 5.4, sk, { flat: 0.3 }); else F.ell(9, 10.2, 6.6, 5.8, hr, { f: strimma(0.5, 3, 3, true) });
+  // ansiktet: uppåt, hakan åt höger
+  F.part({ shadow: false }); F.clip = (x, y) => bald || (x >= 6 && y <= 12 && x + (12 - y) >= 9); F.ell(10.5, 9.6, 5.4, 4.8, sk, { flat: 0.3, dl: 0.1 }); F.clip = null;
+  F.part({ shadow: false }); F.pxs(sk[1], 11, 4, 12, 4); F.px(12, 3, sk[1]);                       // näsan
+  F.pxs(K, 9, 7, 10, 7); F.px(8, 6, hr[4] ?? K);                                                   // slutet öga och ögonbryn
+  F.px(14, 7, sk[3]); F.px(14, 8, sk[4] ?? sk[3]);                                                  // munnen
+  if (cls === 'berserker') { F.pxs(hr[2], 14, 9, 15, 9, 15, 8, 16, 9, 14, 10, 15, 10); }             // skägget
+  if (cls === 'shadow') F.pxs(SCARF[1], 16, 8, 17, 8, 16, 9, 17, 9, 17, 10);                         // halsduken
+  if (hurt) { F.part({ shadow: false }); F.rect(6, 4, 2, 12, CREAM, { l: 0.6, bev: 0 }); F.pxs(CREAM[3], 8, 5, 8, 14); F.pxs(WINE[1], 6, 7, 7, 7); F.px(7, 8, WINE[2]); }
+  c = F.bake().canvas(); cache.set(key, c);
+  return c;
+}

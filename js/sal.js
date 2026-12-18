@@ -15,7 +15,7 @@ import { G, say1 } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
 import { Form, ramp, brus, strimma } from './form.js';
-import { drawHeroAt, hero as heroIm } from './stridshjalte.js';
+import { drawHeroAt, lying } from './stridshjalte.js';
 import { TON } from './stridfx.js';
 import { CURIOS } from './data.js';
 import { S, persist, heroState, upCost, banner, pet, goldKey, giftReady, festActive } from './state.js';
@@ -68,7 +68,8 @@ function plan() {
   const stools = [S0('stool', fire.x + 5, 117, { flip: true }), S0('stool', fire.x + 73, 117), S0('stool', fire.x + 17, 128, { flip: true, low: 1 }), S0('stool', fire.x + 62, 130, { low: 1 })];
   P0.table = { x: tro.x + 22, y: 139 };
   const seats = [S0('table', tro.x + 34, 126, { flip: true }), S0('table', tro.x + 58, 126)];
-  const pri = []; for (let i = 0; i < 6; i++) { if (stools[i] && i < 2) pri.push(stools[i]); if (seats[i]) pri.push(seats[i]); if (P0.bunks[i]) pri.push(P0.bunks[i]); }
+  // de som vilar sover i britsarna först (a112), sedan pallarna vid brasan och bordet
+  const pri = P0.bunks.slice(0, 6); for (let i = 0; i < 6; i++) { if (stools[i] && i < 2) pri.push(stools[i]); if (seats[i]) pri.push(seats[i]); }
   P0.rest = pri.concat(stools.slice(2), [[-14, 124, 1], [92, 122, 0], [30, 140, 1], [50, 141, 0], [-30, 136, 1], [104, 134, 0]].map(([x, y, f]) => S0('stool', fire.x + x, y, { flip: !!f, low: 1 })));
   // ställen där de som är hemma stannar till
   const Q = (x, y, flip, kind) => ({ x, y, flip, kind, by: 0 });
@@ -510,22 +511,7 @@ const quiltSpr = (k) => spr('tacke:' + k, 24, 12, (F) => {
   F.part({ shadow: false }); F.rect(0, 4, 3, 8, CREAM, { l: 0.55, bev: 0.2 });
 });
 const matSpr = () => spr('halm', 54, 9, (F) => { F.part(); F.rect(1, 3, 52, 5, STRAW, { l: 0.3, bev: 0.3, f: strimma(0.6, 4, 4) }); F.part({ shadow: false }); for (let i = 0; i < 12; i++) F.cap(2 + i * 4.4, 3, 1 + i * 4.6, 1 + (i % 2), 0.6, 0.3, STRAW); F.ell(10, 2.5, 7, 2, ramp(0xb09468, 5, { cool: 300 })); });
-// en hjälte som ligger: figuren speglad över diagonalen (huvudet till vänster, ansiktet uppåt), bara huvud och axlar.
-// Resten ligger under täcket. hurt = ett förband om pannan. Huvudets mitt hamnar på (22, 14) i bilden.
-const lies = new Map();
-export function lieSpr(h, hurt) {
-  const key = `${h.cls}:${h.skin}:${h.hair}:${h.gear?.a || ''}:${hurt ? 1 : 0}`;
-  let c = lies.get(key);
-  if (!c) {
-    const im = heroIm({ cls: h.cls, skin: h.skin || 0, hair: h.hair || 0, gear: { a: h.gear?.a } }, 0, true);
-    c = Object.assign(document.createElement('canvas'), { width: 42, height: 30 });
-    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    g.save(); g.beginPath(); g.rect(0, 0, 31, 30); g.rect(31, 9, 9, 21); g.clip(); g.transform(0, 1, 1, 0, -6, -13); g.drawImage(im, 0, 0); g.restore();
-    if (hurt) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff8ec'; g.fillRect(20, 5, 2, 20); g.fillStyle = '#d8c8ac'; g.fillRect(22, 5, 1, 20); }
-    lies.set(key, c);
-  }
-  return c;
-}
+// en hjälte som ligger har en egen figur (stridshjalte.js lying): huvudet på kudden och förband om pannan när hon är skadad (a112)
 const heartSpr = () => A.spr('sal:hjarta', 7, 6, (P) => { P.rect(0, 1, 3, 3, 0xe8604c); P.rect(4, 1, 3, 3, 0xe8604c); P.rect(1, 0, 1, 1, 0xe8604c); P.rect(5, 0, 1, 1, 0xe8604c); P.rect(1, 3, 5, 2, 0xe8604c); P.rect(2, 5, 3, 1, 0xc23e3a); P.px(3, 5, 0xc23e3a); P.px(1, 1, 0xff9a84); P.rect(5, 2, 1, 2, 0xc23e3a); P.px(3, 1, -1); }, true);
 function zzz(c, x, y, t, s = 0) { for (let i = 0; i < 3; i++) { const p = (t * 0.45 + i / 3 + s) % 1; if (p > 0.85) continue; text(c, i === 2 ? 'Z' : 'z', Math.round(x + p * 9 + Math.sin(p * 6) * 2), Math.round(y - p * 16), { color: p < 0.5 ? '#fff8ec' : '#b8d8ff', outline: '#2a1c1e' }); } }
 
@@ -545,7 +531,7 @@ function stepActors(lay, dt) {
     if (st !== a.st) {
       const was = a.st; free(a); a.st = st;
       if (st === 'hurt') { a.slot = take(lay.beds, a) || take(lay.mats, a, i) || lay.mats[0]; a.mode = 'bed'; }
-      else if (st === 'out') { a.slot = take(lay.rest, a, (i * 3) % Math.max(1, Math.min(lay.rest.length, 6))) || lay.rest[0]; a.mode = a.slot.kind; }
+      else if (st === 'out') { a.slot = take(lay.rest, a) || lay.rest[0]; a.mode = a.slot.kind; }
       else if (st === 'home') { if (was === 'out' || was === 'hurt') { a.mode = 'rise'; a.wait = 1.1; } else { a.mode = 'idle'; a.wait = Math.random() * 2; } }
       else a.mode = 'gone';
       if (a.slot) { a.x = a.slot.fx; a.y = a.slot.fy; a.flip = !!a.slot.flip; }
@@ -586,10 +572,11 @@ function drawSit(c, a, x, y, t) {
 function drawLie(c, a, x, y, t, kind) {   // (x, y) = sängens huvudände och där benen står
   const hurt = a.st === 'hurt';
   if (kind === 'mat') { c.drawImage(matSpr(), x - 3, y - 7); y += 6; }
-  c.drawImage(lieSpr(a.h, hurt), x - 12, y - 31);
-  c.drawImage(quiltSpr(kind === 'bed' ? -1 : a.h.id), x + 25, y - 22);
-  if (hurt) { const b = Math.round(Math.sin(t * 3 + a.seed * 6)); c.drawImage(heartSpr(), x + 33, y - 33 + b); zzz(c, x + 12, y - 27, t, a.seed); }
-  else zzz(c, x + 12, y - 25, t, a.seed);
+  const br = (t * 0.55 + a.seed) % 1 < 0.45 ? 1 : 0;   // täcket häver sig när hon andas
+  c.drawImage(lying(a.h, hurt), x, y - 27);
+  c.drawImage(quiltSpr(kind === 'bed' ? -1 : a.h.id), x + 25, y - 22 - br);
+  if (hurt) { const b = Math.round(Math.sin(t * 3 + a.seed * 6)); c.drawImage(heartSpr(), x + 33, y - 33 + b); zzz(c, x + 17, y - 31, t, a.seed); }
+  else zzz(c, x + 17, y - 31, t, a.seed);
 }
 function drawActor(c, a, X, Y, t) {
   const h = a.h, x = Math.round(X), y = Math.round(Y);
