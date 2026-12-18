@@ -162,7 +162,14 @@ function vis(B) {
   if (!VIS || VIS.B !== B) {
     VIS = { B, u: {}, fx: [], nums: [], q: [], t: 0, busy: 0, stop: 0, mode: 'cmd', pick: null, skillOpen: false, auto: !!S.seen.autoOn, banner: null, end: 0, wait: 0.6, msg: '', old: null };
     for (const u of B.units) VIS.u[u.id] = newVu(u);
-    VIS.banner = { s: B.waves.length > 1 ? L(['Wave {0}/{1}', 'Våg {0}/{1}'], 1, B.waves.length) : L(['Battle!', 'Strid!']), t: 0 };
+    VIS.banner = { s: B.waves.length > 1 ? L(['Wave {0}/{1}', 'Våg {0}/{1}'], B.wave + 1, B.waves.length) : L(['Battle!', 'Strid!']), t: 0 };
+    // striden var redan slut när appen stängdes eller sidan laddades om (Carl 18 dec: «inget händer»):
+    // visa segern/förlusten och knappen Fortsätt direkt i stället för en tom skärm utan kommandon
+    if (B.over) {
+      VIS.banner = null; VIS.end = B.over === 'fled' ? 'flee' : B.over; VIS.endT = 2;
+      const bu = B.over === 'win' && B.units.find((u) => u.side === 'm' && u.boss);
+      if (bu) VIS.chest = { x: feet(B, bu, V.cw)[0], y: feet(B, bu, V.cw)[1] };
+    }
   }
   // en ny våg syns inte förrän bannern har kommit (händelsen 'wave' nedan låter den gå in)
   for (const u of B.units) if (!VIS.u[u.id]) VIS.u[u.id] = newVu(u, { ko: false, a: 0, appear: u.side === 'm' ? 0 : 1, wait: u.side === 'm', bv: {} });
