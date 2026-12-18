@@ -1,5 +1,6 @@
-// Träningsprovet: en hjälte per plats (biblioteket, vapengården, skjutbanan) skickas att träna, scenen öppnas,
-// tiden spolas fram och rangen ska ha stigit. Allt görs med riktiga tryck på knapparna (G.rects).
+// Träningsprovet: platserna ska byggas innan någon kan träna där (Bygg-rutan, träningsplatserna och hjälterutan säger
+// det). Sedan skickas en hjälte per plats (biblioteket, vapengården, skjutbanan) att träna, scenen öppnas,
+// tiden spolas fram och rangen ska ha stigit. Sist: platsens nivå sätter hur hög rang man kan träna till. Allt görs med riktiga tryck på knapparna (G.rects).
 //   node tools/traningsprov.mjs [språk] [bredd] [höjd] [dsf]   → «inga fel» eller en rad per fel, bilder i shots/traning-*.png
 import { createRequire } from 'node:module';
 import fs from 'node:fs'; import path from 'node:path';
@@ -27,7 +28,7 @@ const tap = async (key) => {
   if (!p) { fel.push('ingen knapp: ' + key); console.log('✗ ingen knapp: ' + key); return false; }
   await pg.mouse.click(p[0], p[1]); await wait(250); return true;
 };
-const clear = () => ev(() => { const R = window.__sh.G.rects; for (const k of Object.keys(R)) if (/^(train|hall_)/.test(k)) delete R[k]; });
+const clear = () => ev(() => { const R = window.__sh.G.rects; for (const k of Object.keys(R)) if (/^(train|hall_|hallbuild_|up_)/.test(k)) delete R[k]; });
 const modalNu = () => ev(() => window.__sh.G.modal || '');
 
 // 1. en ny spelare ska inte se träningen (först efter guiden och första uppdraget)
@@ -36,7 +37,8 @@ koll(await ev(() => !window.__sh.G.rects.train && !(window.__sh.S.stats.quests >
 
 // 2. en spelare som kommit en bit: tre hjältar, en per plats
 const ids = await ev(() => {
-  const { S, G } = window.__sh; G.close?.(); G.queue.length = 0; S.seen.guide = 99; S.stats.quests = 3; S.parties = []; S.battle = null;
+  const { S, G } = window.__sh; G.close?.(); G.queue.length = 0; S.seen.guide = 99; S.seen.buildTip = 3; S.stats.quests = 3; S.parties = []; S.battle = null; S.gold = 100;
+  for (const k of ['library', 'weaponyard', 'range', 'workshop']) S.up[k] = 0;
   const K = [['mage', 'w0b'], ['guardian', 'w0a'], ['ranger', 'w0c']];
   while (S.heroes.length < 3) S.heroes.push({ ...S.heroes[0], id: 900 + S.heroes.length, name: ['Vide', 'Alva', 'Tore'][S.heroes.length], gear: {} });
   K.forEach(([cls, w], i) => { const h = S.heroes[i]; h.cls = cls; h.lvl = 6; h.hurt = 0; h.gear = { w, a: '', t: '' }; h.skin = i; h.hair = i * 2 + 1; delete h.train; delete h.skr; });
@@ -45,6 +47,25 @@ const ids = await ev(() => {
 await clear(); await wait(400);
 koll(await ev(() => !!window.__sh.G.rects.train), 'träningsknappen syns i salen');
 await shot('sal-knapp');
+
+// 2b. inget är byggt: det går inte att träna, och rutorna leder till Bygg
+await ev(async () => { window.__tr = await import('/js/traning.js'); });   // reglerna (samma modul som spelet har laddat)
+const T = ev;
+koll(await T((ids, M = window.__tr, sh = window.__sh) => ids.every((id) => { const h = sh.S.heroes.find((x) => x.id === id); return M.placeLevel(M.placeOf(h)) === 0 && !M.startTraining(h, 'x'); }), ids), 'inget byggt: platserna har nivå 0 och startTraining vägrar');
+await tap('train'); koll(await modalNu() === 'trainhall', 'salens knapp öppnar träningsplatserna (inget byggt)');
+koll(await ev((ids) => ids.every((id) => !window.__sh.G.rects['hall_' + id]) && !!window.__sh.G.rects.hallbuild_library, ids), 'platserna är låsta: ingen Träna-knapp, men en byggknapp med pris'); await shot('platserna-lasta');
+await tap('hallbuild_library'); koll(await ev(() => window.__sh.S.up.library === 0), 'för lite guld: Biblioteket byggs inte');
+await clear(); await ev((id) => { const { G } = window.__sh; G.queue.length = 0; G.close(); G.show('hero', { id }); }, ids[0]); await wait(300);
+await tap('train_btn'); koll(await modalNu() === 'train', 'hjälterutans Träna öppnar valet (inget byggt)');
+koll(await ev(() => !!window.__sh.G.rects.trainbuild && !window.__sh.G.rects.trainstart), 'valet visar «Bygg Biblioteket först» i stället för Börja träna'); await shot('valj-bygg-forst');
+await tap('trainbuild'); koll(await modalNu() === 'upgrades', '«Bygg Biblioteket först» öppnar Bygg'); await wait(300);
+koll(await ev(() => !!window.__sh.G.rects.up_library), 'Biblioteket finns i Bygg-rutan'); await shot('bygg-rutan');
+await ev(() => { window.__sh.S.gold = 5000; }); await tap('up_library');
+koll(await ev(() => window.__sh.S.up.library === 1 && window.__sh.S.gold === 4800), 'Biblioteket byggs för 200 guld');
+await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); }); await clear(); await wait(300);
+await tap('train'); await tap('hallbuild_yard'); koll(await ev(() => window.__sh.S.up.weaponyard === 1), 'Vapengården byggs med knappen bland träningsplatserna');
+await ev(() => { const { S, G } = window.__sh; for (const k of ['range', 'workshop']) S.up[k] = 1; G.queue.length = 0; G.close(); }); await clear(); await wait(300);
+koll(await ev(() => { const st = window.__sh.G.hallInfo().st.filter((x) => x.kind === 'place'); return st.length >= 3 && st.every((x) => x.lvl === 1); }), 'salen visar platserna som byggda');
 
 // 3. hjälte 1 (biblioteket) via salens knapp → platserna → välj färdighet → börja
 await tap('train'); koll(await modalNu() === 'trainhall', 'salens knapp öppnar träningsplatserna'); await shot('platserna');
@@ -104,6 +125,20 @@ const strid = await ev((ids) => {
   S.battle = null; G.go('guild'); return u;
 }, ids);
 koll(strid.length === 3 && strid.every((s) => s && Object.values(s)[0] === 1), `rangerna följer med till stridsenheterna (${JSON.stringify(strid)})`);
+
+// 8. platsens nivå sätter taket: nivå 1 → rang II, nivå 2 → rang IV, nivå 3 → rang V
+const tak = await T((id, M = window.__tr, sh = window.__sh) => {
+  const { S } = sh, h = S.heroes.find((x) => x.id === id), sk = Object.keys(h.skr)[0], ut = [];
+  for (const [lv, rk, ok] of [[1, 1, true], [1, 2, false], [2, 2, true], [2, 3, true], [2, 4, false], [3, 4, true], [3, 5, false]]) { S.up.library = lv; h.skr[sk] = rk; if (M.canTrain(h, sk) !== ok) ut.push('nivå ' + lv + ' rang ' + rk + ': ' + M.canTrain(h, sk)); }
+  S.up.library = 1; h.skr[sk] = 2; const blk = M.trainBlock(h, sk); h.skr[sk] = 1;
+  return { ut, blk };
+}, ids[0]);
+koll(!tak.ut.length && tak.blk === 'cap', 'nivå 1 ger rang II, nivå 2 rang IV och nivå 3 rang V (' + (tak.ut.join(', ') || 'rätt') + ')');
+await ev((id) => { const { S, G } = window.__sh, h = S.heroes.find((x) => x.id === id); h.skr[Object.keys(h.skr)[0]] = 2; G.queue.length = 0; G.close(); G.show('train', { id }); }, ids[0]); await clear(); await wait(400);
+await shot('valj-bygg-ut');
+// den som redan tränar får träna klart även om platsen inte räcker
+koll(await T((id, M = window.__tr, sh = window.__sh) => { const { S, ST, now } = sh, h = S.heroes.find((x) => x.id === id), sk = Object.keys(h.skr)[0]; h.train = { id: sk, t0: now(), t1: now() + 30e3 }; const st = ST.heroState(h); S.up.library = 0; const st2 = ST.heroState(h); delete h.train; S.up.library = 1; return st === 'train' && st2 === 'train'; }, ids[0]), 'en hjälte som redan tränar får träna klart');
+await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); });
 
 console.log(fel.length ? `FEL (${fel.length}):\n  ${fel.join('\n  ')}` : 'inga fel');
 await br.close(); srv.close(); process.exit(fel.length ? 1 : 0);

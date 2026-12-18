@@ -27,6 +27,8 @@ import { vanner } from './vanner.js';
 import { APP_STORE_ID, VERSION, WEB } from './config.js';
 import { moreGames, loadMore, moreIcon, openStore } from './flerspel.js';
 import { rankTxt, trainOpen } from './traning.js';
+import { upList } from './traning.js';
+import { scrollTo } from './ui.js';
 
 export const M = {};
 const close = () => G.close();
@@ -363,17 +365,25 @@ M.recruit = (c) => {
 // ---------- gillets uppgraderingar ----------
 M.upgrades = (c) => {
   const r = modal(c, 228, 290, L(['Guild upgrades', 'Gillets uppgraderingar']), close);
-  UP_ORDER.forEach((k, i) => {
-    const u = UPGRADES[k], y = r.y + 2 + i * 52, lvl = S.up[k], cost = upCost(k);
+  // listan rullar (träningsplatserna kom till 18 dec). Tipset om första bygget rullar fram den billigaste raden
+  const list = upList(), tip = S.seen.buildTip === 2 ? list.filter((x) => upCost(x) != null && S.gold >= upCost(x)).sort((x, y) => upCost(x) - upCost(y))[0] : '';
+  if (tip) scrollTo('upgrades', Math.max(0, Math.min(list.length * 52 - r.h, list.indexOf(tip) * 52 - 104)));
+  for (const k of UP_ORDER) delete G.rects['up_' + k];
+  const off = scroll(c, 'upgrades', r.x - 2, r.y, r.w + 4, r.h, list.length * 52);
+  list.forEach((k, i) => {
+    const u = UPGRADES[k], y = r.y + 2 + i * 52 - off, lvl = S.up[k], cost = upCost(k);
+    if (y < r.y - 52 || y > r.y + r.h) return;
+    const vis = y + 14 >= r.y && y + 33 <= r.y + r.h;
     panel(c, r.x, y, r.w, 48, 'note');
     A.icon(c, u.icon, r.x + 4, y + 4);
     text(c, fit(L(u.name), r.w - 90), r.x + 24, y + 4, { color: PAL.ink });
     for (let j = 0; j < u.cost.length; j++) rect(c, r.x + 24 + j * 8, y + 15, 6, 4, j < lvl ? PAL.gul1 : PAL.pap3);
     para(c, L(u.desc), r.x + 6, y + 24, r.w - 76, { color: PAL.ink2 });
-    if (cost != null) G.rects['up_' + k] = { x: r.x + r.w - 66, y: y + 14, w: 62, h: 19 };
+    if (cost != null && vis) G.rects['up_' + k] = { x: r.x + r.w - 66, y: y + 14, w: 62, h: 19 };
     if (cost == null) text(c, L(['Done', 'Klar']), r.x + r.w - 8, y + 16, { align: 'r', color: PAL.gras4 });
     else button(c, r.x + r.w - 66, y + 14, 62, 19, fmtN(cost), () => { if (upgrade(k)) { if (S.seen.buildTip === 2) S.seen.buildTip = 3; play('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(u.name))); G.st8('uppgradering'); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
   });
+  endScroll(c);
 };
 
 // ---------- loggen: berättelserna ----------
@@ -758,7 +768,7 @@ function gearTip(c) {
 function buildTip(c) {
   const b = S.seen.buildTip | 0, done = () => { S.seen.buildTip = 3; persist(); };
   if (b !== 1 && b !== 2) return;
-  const k = UP_ORDER.filter((x) => upCost(x) != null && S.gold >= upCost(x)).sort((x, y) => upCost(x) - upCost(y))[0];
+  const k = upList().filter((x) => upCost(x) != null && S.gold >= upCost(x)).sort((x, y) => upCost(x) - upCost(y))[0];
   if (b === 1 && k && !G.modal && G.screen === 'guild' && G.rects.hammer) pointAt(c, G.rects.hammer, L(['You can afford to build! Tap the hammer to upgrade the guild.', 'Nu har ni råd att bygga! Tryck på hammaren för att bygga ut gillet.']), done);
   if (b === 2) {
     if (G.modal !== 'upgrades') { done(); return; }

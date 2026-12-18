@@ -782,4 +782,10 @@ export default {
   "Train": "Train",
   "Training: {0} {1}": "Traint: {0} {1}",
   "Train a skill": "Train een vaardigheid",
+  "Train here. Level 1: rank II, 2: IV, 3: V.": "Train hier. Niveau 1: rang II, 2: IV, 3: V.",
+  "The Alchemy Workshop": "De alchemiewerkplaats",
+  "The trophy cabinet: {0} of {1} trophies.": "De prijzenkast: {0} van {1} trofeeën.",
+  "Build {0} first": "Bouw eerst: {0}",
+  "Upgrade {0} for rank {1}": "Breid uit voor rang {1}: {0}",
+  "Not built yet": "Nog niet gebouwd",
 };

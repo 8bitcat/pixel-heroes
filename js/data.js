@@ -338,7 +338,15 @@ export const UPGRADES = {
   infirmary: { name: ['Infirmary', 'Sjukstuga'], desc: ['Wounds heal twice as fast per level.', 'Sår läker dubbelt så fort per nivå.'], cost: [150, 700], icon: 'potion' },
   barracks: { name: ['Bunk Beds', 'Våningssängar'], desc: ['Room for two more heroes.', 'Plats för två hjältar till.'], cost: [200, 900, 2800], icon: 'bed' },
 };
-export const UP_ORDER = ['board', 'stable', 'yard', 'barracks', 'infirmary'];
+// träningsplatserna byggs som allt annat i gillet (Carl 18 dec: «det är först efter man har köpt dessa det ska gå att träna de
+// färdigheterna»). place = platsen i traning.js (PLACES). Nivå 1 → rang II, nivå 2 → rang IV, nivå 3 → rang V (RANK_CAP där).
+Object.assign(UPGRADES, {
+  library: { name: ['The Library', 'Biblioteket'], desc: ['Train here. Level 1: rank II, 2: IV, 3: V.', 'Träna här. Nivå 1: rang II, 2: IV, 3: V.'], cost: [200, 900, 2400], icon: 'book', place: 'library' },
+  weaponyard: { name: ['The Weapon Yard', 'Vapengården'], desc: ['Train here. Level 1: rank II, 2: IV, 3: V.', 'Träna här. Nivå 1: rang II, 2: IV, 3: V.'], cost: [200, 900, 2400], icon: 'sword', place: 'yard' },
+  range: { name: ['The Archery Range', 'Skjutbanan'], desc: ['Train here. Level 1: rank II, 2: IV, 3: V.', 'Träna här. Nivå 1: rang II, 2: IV, 3: V.'], cost: [200, 900, 2400], icon: 'bow', place: 'range' },
+  workshop: { name: ['The Alchemy Workshop', 'Alkemistverkstaden'], desc: ['Train here. Level 1: rank II, 2: IV, 3: V.', 'Träna här. Nivå 1: rang II, 2: IV, 3: V.'], cost: [200, 900, 2400], icon: 'potion', place: 'workshop' },
+});
+export const UP_ORDER = ['library', 'weaponyard', 'range', 'workshop', 'board', 'stable', 'yard', 'barracks', 'infirmary'];
 
 // ---------- kuriosahyllan: två saker per område, hittas efter segrar. Hela hyllan ger stjärnräven och guld ----------
 export const CURIOS = [

@@ -782,4 +782,10 @@ export default {
   "Train": "Latih",
   "Training: {0} {1}": "Berlatih: {0} {1}",
   "Train a skill": "Latih keahlian",
+  "Train here. Level 1: rank II, 2: IV, 3: V.": "Berlatih di sini. Level 1: peringkat II, 2: IV, 3: V.",
+  "The Alchemy Workshop": "Bengkel Alkimia",
+  "The trophy cabinet: {0} of {1} trophies.": "Lemari trofi: {0} dari {1} trofi.",
+  "Build {0} first": "Bangun dulu: {0}",
+  "Upgrade {0} for rank {1}": "Perluas untuk peringkat {1}: {0}",
+  "Not built yet": "Belum dibangun",
 };
