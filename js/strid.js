@@ -2,7 +2,7 @@
 // (vem som agerar härnäst), längst ner hjältarnas liv, magi och genombrott och kommandona när det är en hjältes tur:
 // Anfall, Färdighet, Försvar, Dryck och Genombrott. Motorn (battle.js) avgör allt; här spelas händelserna upp.
 // Allt ritas i Drömgårdens kit: 1 bildpunkt = 1 spelpixel, ljus uppifrån vänster, sel-out-kontur, varma skuggor.
-import { V, PAL, rect, panel, meter, shadow, blit, text, textW } from './gfx.js';
+import { V, PAL, rect, panel, frame, meter, shadow, blit, text, textW } from './gfx.js';
 import { hit, button, block } from './ui.js';
 import { G } from './app.js';
 import { L } from './i18n.js';
@@ -192,7 +192,8 @@ function addNum(Vs, n) {
   Vs.nums.push(n);
 }
 const PI = Math.PI, cl01 = (v) => Math.max(0, Math.min(1, v));
-const FALL = 0.075;   // en bildruta i hjältens fall
+const FALL = 0.075;
+const ENTRE = 1.5, DROP = 0.3;   // bossens entré: hela numret och själva fallet, i sekunder   // en bildruta i hjältens fall
 const POST = new Set(['tick', 'unbuff', 'skip', 'wave', 'win', 'lose', 'flee']);   // det som händer efter själva handlingen
 const WTON = { sword: 'steel', cutlass: 'steel', greatsword: 'ice', axe: 'steel', hammer: 'fire', staff: 'heal', wand: 'heal', coral: 'water', orb: 'fire', star: 'gold' };
 const STARS = ['#ffffff', '#fff8a0', '#f0c8ff', '#a874d0', '#52307c', '#2a1848'], SHADE = ['#f4e8ff', '#d0b0f8', '#9a6cd8', '#6040a8', '#3a2470', '#1e1238'], MAGMA = ['#fff8d0', '#ffd870', '#ff9838', '#e0502c', '#6c2c20', '#2a1614'];
@@ -921,12 +922,25 @@ function playEvents(B, evs, w, snap = B.units) {
     } else if (e.e === 'wave') {
       t += 0.5;
       at(t, () => {
-        Vs.old = null; Vs.banner = { s: e.boss ? L(['The boss has the chest!', 'Bossen har kistan!']) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], e.n, B.waves.length), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6);
-        for (const u of B.units) if (u.side === 'm') { Vs.u[u.id] = newVu(u, { ko: false, enter: 1, delay: 0.45 + u.slot * 0.08, bv: {} }); }
+        Vs.old = null; const big = e.boss && B.units.find((u) => u.side === 'm' && u.boss);
+        if (big) Vs.dim = { t: 0, d: ENTRE };   // scenen mörknar kort bakom bossen
+        else { Vs.banner = { s: e.boss ? L(['The boss has the chest!', 'Bossen har kistan!']) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], e.n, B.waves.length), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6); }
+        for (const u of B.units) if (u.side === 'm') { Vs.u[u.id] = newVu(u, u === big ? { ko: false, enter: 0, delay: 0.15, drop: 1, bv: {} } : { ko: false, enter: 1, delay: (big ? 0.6 : 0.45) + u.slot * 0.08, bv: {} }); }
         // andhämtningen mellan svärmarna (battle.js check): hjältarna lyser grönt och livet fylls på
         for (const u of B.units) { const vu = Vs.u[u.id]; if (u.side !== 'h' || u.ko || !vu || vu.hp >= u.hp) continue; const n = u.hp - vu.hp; vu.hp = u.hp; const [cx, cy] = C(u); Vs.fx.push({ k: 'healglow', x: cx, y: cy, ton: 'heal', t: 0, d: 0.6 }); addNum(Vs, { x: cx, y: cy - 6, s: '+' + n, col: PAL.gras0, t: 0, small: true }); }
       });
-      t += 1.3;   // bannern först, sedan går monstren in från vänster (rapporten a1)
+      // Bossens entré (rapporten a111): bossen faller ner och landar med ett skak, damm och en stötvåg, och namnskylten
+      // kommer när den står. Det sker en gång per uppdrag, eftersom bossen alltid är sista vågen.
+      const boss = e.boss && B.units.find((u) => u.side === 'm' && u.boss);
+      if (boss) {
+        const land = t + 0.15 + DROP, f = F(boss), hw = Math.round(monSize(boss.type).w / 2);
+        at(t, () => play('arrow', 0.4, 0.5));
+        at(land, () => { Vs.shake = 0.3; play('hit', 0.9, 0.45); play('fail', 0.6); Vs.banner = { s: L(MONSTERS[boss.type].n), sub: L(['The boss has the chest!', 'Bossen har kistan!']), t: 0, boss: true, d: ENTRE - 0.15 - DROP }; });
+        FX(land, { k: 'shock', x: f[0], y: f[1] + 1, ton: 'dust', d: 0.5, r: hw + 26 });
+        FX(land, { k: 'dust', x: f[0] - hw, y: f[1], ton: 'dust', d: 0.45, dir: -1 }); FX(land, { k: 'dust', x: f[0] + hw, y: f[1], ton: 'dust', d: 0.45 });
+        FX(land + 0.05, { k: 'smokepuff', x: f[0] - hw * 0.5, y: f[1] - 3, ton: 'dust', d: 0.5, r: 8 }); FX(land + 0.05, { k: 'smokepuff', x: f[0] + hw * 0.5, y: f[1] - 3, ton: 'dust', d: 0.5, r: 8 });
+      }
+      t += boss ? ENTRE : 1.3;   // bannern först, sedan går monstren in från vänster (rapporten a1)
     } else if (e.e === 'win' || e.e === 'lose' || e.e === 'flee') {
       if (e.e === 'flee') {   // gruppen vänder och springer ut till höger med damm efter sig, sedan kommer «Ni flydde» (rapporten a106)
         B.units.filter((u) => u.side === 'h' && !u.ko).sort((a, b) => F(b)[0] - F(a)[0]).forEach((u, i) => {
@@ -1001,7 +1015,7 @@ export function drawBattle(c, dt) {
   while (Vs.q.length && Vs.q[0].t <= Vs.t) Vs.q.shift().fn();
   Vs.busy = Math.max(0, Vs.busy - dt);
   for (const k in Vs.u) {
-    const vu = Vs.u[k]; if (vu.fallT != null) vu.fallT += dt; if (vu.hurt > 0) vu.hurt -= dt; if (vu.glow > 0) vu.glow -= dt; if (vu.appear > 0) { vu.appear = Math.max(0, vu.appear - dt * 2); vu.a = 1 - vu.appear; } if (vu.delay > 0) vu.delay -= dt; else if (vu.enter > 0) vu.enter = Math.max(0, vu.enter - dt / 0.6); vu.lt = (vu.lt || 0) + dt;
+    const vu = Vs.u[k]; if (vu.fallT != null) vu.fallT += dt; if (vu.hurt > 0) vu.hurt -= dt; if (vu.glow > 0) vu.glow -= dt; if (vu.appear > 0) { vu.appear = Math.max(0, vu.appear - dt * 2); vu.a = 1 - vu.appear; } if (vu.delay > 0) vu.delay -= dt; else if (vu.drop > 0) vu.drop = Math.max(0, vu.drop - dt / DROP); else if (vu.enter > 0) vu.enter = Math.max(0, vu.enter - dt / 0.6); vu.lt = (vu.lt || 0) + dt;
     if (vu.tw) {   // förflyttning: e 0 jämn, 1 bromsar in, 2 tar fart; hop = båge i luften
       const m = vu.tw; m.t += dt; const q = Math.min(1, m.t / m.d), e = m.e === 0 ? q : m.e === 2 ? q * q : 1 - (1 - q) * (1 - q);
       vu.ox = m.x0 + (m.x1 - m.x0) * e; vu.oy = m.y0 + (m.y1 - m.y0) * e; vu.lift = m.l0 + (m.l1 - m.l0) * e; vu.hop = m.hop ? Math.sin(q * PI) * m.hop : 0; if (q >= 1) vu.tw = null;
@@ -1013,7 +1027,8 @@ export function drawBattle(c, dt) {
   }
   Vs.fx = Vs.fx.filter((f) => (f.t += dt) < (f.d || 0.6));
   Vs.nums = Vs.nums.filter((n) => (n.t += dt) < 1.1);
-  if (Vs.banner) { Vs.banner.t += dt; if (Vs.banner.t > 1.4) Vs.banner = null; }
+  if (Vs.banner) { Vs.banner.t += dt; if (Vs.banner.t > (Vs.banner.d || 1.4)) Vs.banner = null; }
+  if (Vs.dim) { Vs.dim.t += dt; if (Vs.dim.t > Vs.dim.d) Vs.dim = null; }
   if (Vs.label) { Vs.label.t += dt; if (Vs.label.t > 1.0) Vs.label = null; }
   if (Vs.shake > 0) Vs.shake -= dt;
   if (Vs.flash > 0) Vs.flash -= dt;
@@ -1085,6 +1100,7 @@ export function drawBattle(c, dt) {
   SC.h = SH + extra; SC.gy = Math.round(Math.min(SC.h * 0.42, 112));
   c.save(); c.beginPath(); c.rect(x, top0, w, SH + extra); c.clip();
   drawLand(c, x + sh, sy, w, B.q.r, SC.h);
+  if (Vs.dim) { const k = Vs.dim.t / Vs.dim.d, a = k < 0.1 ? 0.2 : k < 0.2 ? 0.4 : k < 0.8 ? 0.55 : k < 0.9 ? 0.4 : 0.2; rect(c, x, top0, w, SH + extra, `rgba(20,14,34,${a})`); }
   if (Vs.lim) rect(c, x, top0, w, SH + extra, `rgba(26,16,34,${(0.6 * limEnv(Vs.lim)).toFixed(2)})`);   // scenen mörknar, figurerna lyser
   const ENV = { top: top0, w, h: SC.h };
   G.toastY = top0 + 21;   // prestationer och dagens uppgifter visas under turordningen och färdighetens namn (rapporten a109)
@@ -1133,9 +1149,10 @@ export function drawBattle(c, dt) {
       fx -= Math.round((vu.enter || 0) ** 2 * 90);   // går in från vänster
       const s = monSize(u.type), fly = monFly(u.type) ? 12 + Math.round(Math.sin(G.t * 4 + u.slot) * 2) : 0;
       const bx0 = fx + dx, by0 = fy + dy, kb = vu.hurt > 0 ? Math.round(5 * vu.hurt / 0.3) : 0;
+      const fall = vu.drop > 0 ? Math.round((1 - (1 - vu.drop) ** 2) * (by0 - top0 + 12)) : 0;   // bossen faller in uppifrån, allt fortare
       shadow(c, bx0, by0, Math.max(5, s.w / 3), Math.max(1, Math.round(s.w / 16)));
       const im = monSpr(u.type, Math.floor(G.t * (vu.enter > 0 || vu.tw ? 9 : 2.5) + u.slot) % 2);
-      const mx = Math.round(bx0 - s.w / 2 - kb), my = Math.round(by0 - s.h + 2 - fly - up);
+      const mx = Math.round(bx0 - s.w / 2 - kb), my = Math.round(by0 - s.h + 2 - fly - up) - fall;
       for (const b in vu.bv) if (auraOn(vu, b)) auraBack(c, b, bx0, by0 - fly - up, s, bt);
       c.save();
       if (vu.trail) vu.trail.forEach(([tx, ty, tu], i) => { c.globalAlpha = 0.15 + i * 0.1; c.drawImage(im, Math.round(fx + tx - s.w / 2), Math.round(fy + ty - s.h + 2 - fly - tu)); });
@@ -1172,7 +1189,10 @@ export function drawBattle(c, dt) {
   if (Vs.lim) { const me = list.find((e) => e.u.id === Vs.lim.u); if (me) cutIn(c, x, top0 + 22, w, Vs.lim.t, limT, me.u, L(LIMITS[Vs.lim.id].n)); }
   // namnet på det som görs
   if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14, ly = Math.max(top0 + 3, sy + 6 - Math.min(extra, 30)); panel(c, x + w / 2 - bw / 2, ly, bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, ly + 3, { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); }
-  if (Vs.banner) { const s = Vs.banner.s, sc = textW(s, 2) + 20 <= w - 8 ? 2 : 1, bw = textW(s, sc) + 20; panel(c, x + w / 2 - bw / 2, sy + 30, bw, 24, Vs.banner.boss ? 'dark' : 'pap'); text(c, s, x + w / 2, sy + (sc === 2 ? 34 : 38), { align: 'c', color: Vs.banner.boss ? PAL.rod0 : PAL.ink, scale: sc }); }
+  if (Vs.banner && Vs.banner.sub) {   // bossens namnskylt: namnet stort i guld, och under det vad som står på spel
+    const s = Vs.banner.s, sub = Vs.banner.sub, sc = textW(s, 2) + 24 <= w - 8 ? 2 : 1, bw = Math.min(w - 4, Math.max(textW(s, sc), textW(sub)) + 24), bh = (sc === 2 ? 22 : 13) + LINE + 6, by = sy + 26 + (Vs.banner.t < 0.08 ? -3 : 0);
+    frame(c, Math.round(x + w / 2 - bw / 2), by, bw, bh); text(c, s, x + w / 2, by + 5, { align: 'c', color: PAL.gul0, scale: sc, shadow: PAL.kontur }); text(c, sub, x + w / 2, by + (sc === 2 ? 24 : 15), { align: 'c', color: PAL.rod0 });
+  } else if (Vs.banner) { const s = Vs.banner.s, sc = textW(s, 2) + 20 <= w - 8 ? 2 : 1, bw = textW(s, sc) + 20; panel(c, x + w / 2 - bw / 2, sy + 30, bw, 24, Vs.banner.boss ? 'dark' : 'pap'); text(c, s, x + w / 2, sy + (sc === 2 ? 34 : 38), { align: 'c', color: Vs.banner.boss ? PAL.rod0 : PAL.ink, scale: sc }); }
   if (Vs.end && Vs.endT > 0.2) {
     const s = Vs.end === 'win' ? L(['Victory!', 'Seger!']) : Vs.end === 'lose' ? L(['Defeated…', 'Besegrade…']) : L(['You ran away', 'Ni flydde']);
     const bw = textW(s, 2) + 24; panel(c, x + w / 2 - bw / 2, sy + 40, bw, 26, Vs.end === 'win' ? 'gold' : 'dark'); text(c, s, x + w / 2, sy + 45, { align: 'c', color: Vs.end === 'win' ? PAL.ink : PAL.rod0, scale: 2 });
