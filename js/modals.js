@@ -26,6 +26,7 @@ import { soundOn, musicOn, ambOn, setSfx, setMusic, setAmb, play } from './sound
 import { vanner } from './vanner.js';
 import { APP_STORE_ID, VERSION, WEB } from './config.js';
 import { moreGames, loadMore, moreIcon, openStore } from './flerspel.js';
+import { rankTxt, trainOpen } from './traning.js';
 
 export const M = {};
 const close = () => G.close();
@@ -98,9 +99,11 @@ M.quest = (c) => {
     text(c, fit(h.name, cw - 5), cx + 1, cy + 33, { color: st === 'home' ? PAL.ink : PAL.sten3, outline: PAL.pap1 });
     if (st === 'hurt') A.icon(c, 'heart', cx + 14, cy + 12);
     if (st === 'out' || st === 'fight') A.icon(c, 'clock', cx + 14, cy + 12);
+    if (st === 'train') A.icon(c, 'book', cx + 14, cy + 12);
     hit(cx, cy, cw - 3, 43, () => {
       if (st === 'out' || st === 'fight') { say1(L(['{0} is on the way home.', '{0} är på väg hem.'], h.name), 'bad'); return; }
       if (st === 'hurt') { G.swap('hero', { id: h.id }); return; }
+      if (st === 'train') { say1(L(['{0} is training.', '{0} tränar.'], h.name), 'bad'); return; }
       if (d.ids.length + (d.guest ? 1 : 0) >= 3) { say1(L(['A party has three heroes at most.', 'En grupp har högst tre hjältar.']), 'bad'); return; }
       d.ids.push(h.id); play('equip', 0.5);
     });
@@ -289,7 +292,7 @@ M.hero = (c) => {
   // varje färdighet med namn och kostnad på första raden och hela texten under (rapporten u5)
   for (const [id, lv] of CLASSES[h.cls].sk) {
     const sk = SKILLS[id], has = h.lvl >= lv;
-    text(c, fit(L(sk.n), r.w - 70), r.x, y, { color: has ? PAL.ink : PAL.sten2 });
+    text(c, fit(L(sk.n) + rankTxt(h, id), r.w - 70), r.x, y, { color: has ? PAL.ink : PAL.sten2 });
     text(c, has ? `${sk.mp} ${L(['MP', 'MP'])}` : L(['At level {0}', 'På nivå {0}'], lv), r.x + r.w, y, { align: 'r', color: has ? PAL.bla2 : PAL.sten2 });
     y += 10;
     if (has) { const n = para(c, L(sk.d), r.x + 4, y, r.w - 4, { color: PAL.tra3 }); y += n * LINE + 2; } else y += 2;
@@ -309,6 +312,7 @@ M.hero = (c) => {
   const hst = heroState(h);
   if (hst === 'hurt') { text(c, L(['Resting: {0}', 'Vilar: {0}'], fmtTime(h.hurt - now())), r.x, y + 4, { color: PAL.rod2 }); button(c, r.x + r.w - 92, y, 92, 18, S.potions > 0 ? L(['Potion ({0})', 'Dryck ({0})'], S.potions) : `${healCost(h)}`, () => { if (heal(h)) { play('heal'); say1(L(['{0} feels much better!', '{0} mår mycket bättre!'], h.name)); } else say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); }, { kind: 'teal', icon: S.potions > 0 ? 'potion' : 'coin' }); }
   else if (hst === 'out') text(c, L(['On the way home.', 'På väg hem.']), r.x, y + 4, { color: PAL.kri3 });
+  else if (trainOpen()) G.trainBar?.(c, h, r.x, y, r.w);   // «Träna» eller «Tränar 0:45 · Titta» (js/traningsvy.js)
   const lent = S.lend === h.id;
   button(c, r.x, r.y + r.h - 22, r.w - 50, 20, lent ? L(['Lent to friends', 'Utlånad till vänner']) : L(['Lend to friends', 'Låna ut till vänner']), () => G.setLend(lent ? 0 : h.id), { kind: lent ? 'teal' : 'pap', icon: 'friends' });
   const can = S.heroes.length > 3 && hst !== 'out' && hst !== 'fight';

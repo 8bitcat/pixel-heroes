@@ -3,7 +3,7 @@
 // Figuren tittar åt vänster (monstren står till vänster). Skelettet (skel) ger lederna per pos, formerna ritas med
 // form.js. Poser: 0 stå, 1–2 gå, 3 anfall, 4 trolla, 5 träffad, 7 försvar, 8 seger. Fallen = pos 0 vriden.
 // Stridens rörelser: 9–10 springa, 11 vapnet lyft bakåt, 12 mitt i svingen, 13 genomslaget (vapnet nere framför),
-// 14 bågen efter skottet. De ritas i en större bild (BW×BH) så att ett lyft storsvärd får plats.
+// 14 bågen efter skottet, 15 kliar sig i huvudet (träningen). De ritas i en större bild (BW×BH) så att ett lyft storsvärd får plats.
 // Listor och gillesalen använder fortfarande den lilla figuren i hjaltar.js (deras rutor är 28×36).
 import { ITEM } from './data.js';
 import { Form, ramp, strimma } from './form.js';
@@ -72,6 +72,7 @@ function skel(pose, cls, armed) {
     else if (armed) { J.eN = [4.5, 23]; J.hN = [1.5, 26.5]; J.eF = [19, 23]; J.hF = [21, 25]; }
     else { J.eN = [3.5, 21]; J.hN = [-0.5, 21]; J.eF = [19, 23]; J.hF = [21, 25]; }
   }
+  else if (pose === 15) { mv(['hd'], 1, 1); J.eF = [22.5, 15]; J.hF = [19, 7.5]; }   // förvirrad: bortre handen upp i håret
   else if (pose === 8) { mv(UP, 0, -1); if (g) { J.eF = [21.5, 13]; J.hF = [21, 7]; } else { J.eN = [6.5, 15]; J.hN = [6, 9]; J.eF = [21.5, 17]; J.hF = [23, 12]; } }
   return J;
 }
@@ -243,7 +244,8 @@ function drawHero(F, h, pose, blink) {
     if (pose === 5) return farW ? [0.9, -0.5] : [-0.8, -0.6];
     return rod ? [-0.06, -1] : farW ? [0.42, -1] : [-0.3, -1];
   };
-  const drawW = (hand) => { if (wlook) { const [dx, dy] = wdir(); weapon(F, wlook, Math.round(hand[0]), Math.round(hand[1]), dx, dy, pose); } };
+  const scratch = pose === 15, restF = scratch ? skel(0, cls, !!wpn).hF : null;   // väktarens svärd hänger kvar vid sidan när handen kliar
+  const drawW = (hand) => { if (scratch && farW) hand = restF; if (wlook) { const [dx, dy] = wdir(); weapon(F, wlook, Math.round(hand[0]), Math.round(hand[1]), dx, dy, pose); } };
   const armR = heavy ? M : bare ? sk : robe ? M : cls === 'bard' || cls === 'ranger' || cls === 'rogue' ? cl : LINNE;
   const arm1 = (s, e, hd, far) => {
     const o = far ? { dl: -0.2 } : undefined;
@@ -326,6 +328,7 @@ function drawHero(F, h, pose, blink) {
   }
   // --- huvudet
   head(F, h, Math.round(J.hd[0]), Math.round(J.hd[1]), pose, blink, M, !!arm && heavy);
+  if (scratch) { F.part(); F.cap(J.hF[0] + 1.5, J.hF[1] + 3, J.hF[0], J.hF[1], 1.5, 1.5, heavy ? M : sk); F.ell(J.hF[0], J.hF[1], 1.7, 1.7, heavy ? M : sk); }   // handen framför håret
   // --- närmre armen, vapnet och skölden
   if (farFront) { arm1(J.sN, J.eN, J.hN, false); drawW(J.hF); arm1(J.sF, J.eF, J.hF, false); }
   else if (farW) arm1(J.sN, J.eN, J.hN, false);

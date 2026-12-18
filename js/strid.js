@@ -21,6 +21,7 @@ import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor,
 import { SCR, fit, qTitle } from './screens.js';
 import { play } from './sound.js';
 import { wrap, LINE } from './font.js';
+import { rankTxt } from './traning.js';
 
 const ARK = window.ARK, C = ARK.PAL;
 const STEN = C.sten, GUL = C.gul, ROD = C.rod, GRAS = C.gras, VAT = C.vatten, VIT = C.vitt, TRA = C.tra, JORD = C.jord, SAND = C.sand;
@@ -887,7 +888,7 @@ function drawSkills(c, B, u, x, y, w) {
   u.sk.forEach((id, i) => {
     const s = SKILLS[id], ok = canUse(B, u, { k: 'skill', id }), yy = top + i * 22;
     button(c, x + 7, yy, w - 14, 20, '', () => { Vs.skillOpen = false; choose(B, { k: 'skill', id }, s.t === 'foe' ? 'foe' : s.t === 'ally' ? 'ally' : s.t === 'dead' ? 'dead' : ''); }, { kind: 'pap', disabled: !ok });
-    text(c, fit(L(s.n), 90), x + 12, yy + 3, { color: ok ? PAL.ink : PAL.sten2 });
+    text(c, fit(L(s.n) + rankTxt(u, id), 90), x + 12, yy + 3, { color: ok ? PAL.ink : PAL.sten2 });
     text(c, `${s.mp} ${L(['MP', 'MP'])}`, x + w - 12, yy + 3, { align: 'r', color: ok ? PAL.bla2 : PAL.sten2 });
     text(c, fit(L(s.d), w - 150), x + 104, yy + 3, { color: ok ? PAL.tra3 : PAL.sten2 });
     G.rects['skill' + i] = { x: x + 7, y: yy, w: w - 14, h: 20 };

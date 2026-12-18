@@ -18,6 +18,7 @@ import { priceText, buy, restore, canBuy, hasProduct } from './shop.js';
 import { achCount, achUnseen } from './mal.js';
 import { vanner } from './vanner.js';
 import { play } from './sound.js';
+import { trainOpen } from './traning.js';
 
 export const SCR = {};
 export const TOP = 28, TABS = 34;
@@ -115,7 +116,7 @@ export function drawTabs(c) {
 // ======================================================================= GILLESALEN
 const walkers = new Map();
 function hallHeroes(c, L0, dt) {
-  const hs = S.heroes.filter((h) => heroState(h) !== 'out');
+  const hs = S.heroes.filter((h) => heroState(h) !== 'out' && heroState(h) !== 'train');
   const w = L0.w, x0 = L0.x0, yFloor = L0.y + 100;
   hs.forEach((h, i) => {
     let wk = walkers.get(h.id);
@@ -189,6 +190,7 @@ SCR.guild = (c, dt) => {
   R('hammer', V.cx + 4, y0 + 12, 20, 20);
   iconButton(c, V.cx + 4, y0 + 12, 'hammer', () => G.show('upgrades'), { size: 20, kind: 'pap', dot: S.stats.quests > 0 && UP_ORDER.some((k) => upCost(k) != null && S.gold >= upCost(k)) });
   iconButton(c, V.cx + 4, y0 + 36, 'book', () => G.show('log'), { size: 20, kind: 'pap', dot: S.log.length && S.log[0].t > (S.seen.log || 0) });
+  if (trainOpen()) G.trainBtn?.(c, V.cx + 4, y0 + 60);   // träningsplatserna (js/traningsvy.js)
   if (giftReady() && S.stats.quests > 0) iconButton(c, V.cx + V.cw - 26, y0 + 12, 'gift', () => G.show('gift'), { size: 22, on: true, dot: true });
   // 1.1: raden med dagens uppgifter, kuriosa, utseende, prestationer och festen
   drawHallBar(c, y0 + A.HALL_H);
@@ -229,6 +231,8 @@ function drawList(c, a, ly) {
   if (!out.length && !S.battle) rows.push({ t: 'empty' });
   out.forEach((p) => rows.push({ t: 'party', p }));
   if ((out.length || S.battle) && !S.battle && !homeHeroes().length) rows.push({ t: 'wait' });
+  const tr = S.heroes.filter((h) => heroState(h) === 'train');   // tränande hjältar får en egen rad med bild (js/traningsvy.js)
+  if (tr.length) { rows.push({ t: 'head', label: L(['Training  {0}', 'Tränar  {0}'], tr.length) }); tr.forEach((h) => rows.push({ t: 'train', h })); }
   rows.push({ t: 'head', label: L(['Quest board', 'Uppdragstavlan']) });
   notes.forEach((q) => rows.push({ t: 'note', q }));
   if (S.board.refill.length) rows.push({ t: 'refill' });
@@ -240,6 +244,7 @@ function drawList(c, a, ly) {
   for (const r of rows) {
     const h = hOf(r);
     if (y + h > ly - 30 && y < ly + lh + 30) {
+      if (r.t === 'train') G.trainRow?.(c, r.h, x, y, w); else
       if (r.t === 'head') text(c, r.label, x + 2, y + 3, { color: PAL.tra0 });
       else if (r.t === 'empty') text(c, L(['All heroes are home. Pick a quest below!', 'Alla hjältar är hemma. Välj ett uppdrag nedanför!']), x + 2, y + 3, { color: PAL.tra1 });
       else if (r.t === 'battle') { panel(c, x, y, w, 27, 'gold'); A.icon(c, 'sword', x + 4, y + 5); text(c, fit(qTitle(S.battle.q), w - 110), x + 22, y + 4, { color: PAL.ink }); text(c, L(['The battle is waiting!', 'Striden väntar!']), x + 22, y + 15, { color: PAL.rod2 }); button(c, x + w - 78, y + 4, 74, 19, L(['Continue', 'Fortsätt']), () => G.go('battle'), { kind: 'go' }); }
@@ -332,8 +337,8 @@ SCR.heroes = (c) => {
     const gx = x + w - 104;
     ['w', 'a', 't'].forEach((s, k) => { rect(c, gx + k * 18, yy + 4, 17, 17, PAL.pap2); if (h.gear[s]) A.icon(c, A.SLOT_ICON[s], gx + k * 18, yy + 4); else A.icon(c, A.SLOT_ICON[s], gx + k * 18, yy + 4, { alpha: 0.25 }); });
     A.icon(c, 'sword', x + w - 48, yy + 4); text(c, String(power(h)), x + w - 31, yy + 7, { color: PAL.ink });
-    const stTxt = st === 'fight' ? L(['In battle', 'I strid']) : st === 'out' ? L(['On the way home', 'På väg hem']) : st === 'hurt' ? L(['Resting {0}', 'Vilar {0}'], fmtTime(h.hurt - now())) : (S.lend === h.id ? L(['Lent to friends', 'Utlånad']) : L(['At home', 'Hemma']));
-    text(c, fit(stTxt, 100), x + w - 4, yy + 22, { align: 'r', color: st === 'hurt' ? PAL.rod2 : st === 'out' ? PAL.kri3 : PAL.gras4 });
+    const stTxt = st === 'train' ? L(['Training {0}', 'Tränar {0}'], fmtTime(h.train.t1 - now())) : st === 'fight' ? L(['In battle', 'I strid']) : st === 'out' ? L(['On the way home', 'På väg hem']) : st === 'hurt' ? L(['Resting {0}', 'Vilar {0}'], fmtTime(h.hurt - now())) : (S.lend === h.id ? L(['Lent to friends', 'Utlånad']) : L(['At home', 'Hemma']));
+    text(c, fit(stTxt, 100), x + w - 4, yy + 22, { align: 'r', color: st === 'hurt' ? PAL.rod2 : st === 'out' ? PAL.kri3 : st === 'train' ? PAL.lila2 : PAL.gras4 });
     hit(x, yy, w, rowH - 4, () => G.show('hero', { id: h.id }));
     R('hero_' + h.id, x, yy, w, rowH - 4);
   });

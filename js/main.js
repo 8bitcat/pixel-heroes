@@ -15,6 +15,8 @@ import { drawScreen, drawCoins, productName } from './screens.js';
 import * as ST from './state.js';
 import { drawModal, drawTips, tipStep } from './modals.js';
 import './strid.js';
+import './traningsvy.js';
+import { tickTraining } from './traning.js';
 import { unlock, music, play, miljo } from './sound.js';
 import { startShop } from './shop.js';
 import { startNotify, canAsk, tellServer } from './notify.js';
@@ -199,6 +201,7 @@ function frame(t) {
   if (G.t - miljoT > 1) { miljoT = G.t; miljoTick(); }
   ctx.imageSmoothingEnabled = false;
   begin();
+  tickTraining();
   drainNews();
   drawScreen(ctx, G.modal ? 0 : dt);
   if (G.modal) drawModal(ctx);

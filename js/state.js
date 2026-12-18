@@ -104,6 +104,7 @@ export function heroState(h) {
   if (S.battle && S.battle.units.some((u) => u.hid === h.id)) return 'fight';
   if (S.parties.some((p) => p.heroes.includes(h.id) && p.t1 > now())) return 'out';
   if (h.hurt > now()) return 'hurt';
+  if (h.train && h.train.t1 > now()) return 'train';   // tränar hemma (js/traning.js)
   return 'home';
 }
 export const homeHeroes = () => S.heroes.filter((h) => heroState(h) === 'home');
