@@ -26,7 +26,7 @@ import { soundOn, musicOn, ambOn, setSfx, setMusic, setAmb, play } from './sound
 import { vanner } from './vanner.js';
 import { APP_STORE_ID, VERSION, WEB } from './config.js';
 import { moreGames, loadMore, moreIcon, openStore } from './flerspel.js';
-import { rankTxt, trainOpen } from './traning.js';
+import { trainOpen, MAX_RANK, skillRank, placeLevel, placeOf, PLACES, CLASS_PLACE } from './traning.js';
 import { upList } from './traning.js';
 import { scrollTo } from './ui.js';
 
@@ -274,8 +274,10 @@ M.hero = (c) => {
   if (!h) { G.close(); return; }
   if (h.lvl > (h.seenLvl || 1)) { h.seenLvl = h.lvl; persist(); }
   const mw = Math.min(228, V.cw - 8) - 16;
-  const skH = CLASSES[h.cls].sk.reduce((a, [id, lv]) => a + 10 + (h.lvl >= lv ? wrap(L(SKILLS[id].d), mw - 4).length * LINE + 2 : 2), 0);
-  const r = modal(c, 228, Math.max(376, 18 + 110 + skH + 4 + 78 + 24 + 26), fit(h.name, 160), close);
+  const tro = trainOpen(), dw = tro ? 54 : 4;   // med träningen öppen står en «Träna» till höger om varje färdighet (u105)
+  const skRow = (id, lv) => (h.lvl >= lv ? Math.max(tro ? 27 : 0, 10 + wrap(L(SKILLS[id].d), mw - dw).length * LINE + 2) : 12);
+  const skH = CLASSES[h.cls].sk.reduce((a, [id, lv]) => a + skRow(id, lv), 0);
+  const r = modal(c, 228, Math.max(376, 18 + 110 + skH + 4 + 99 + 24 + 26), fit(h.name, 160), close);
   let y = r.y + 2;
   well(c, r.x, y, 44, 50, { gold: true });
   shadow(c, r.x + 22, y + 44, 8, 1);
@@ -299,30 +301,39 @@ M.hero = (c) => {
   hit(r.x, y - 1, r.w, 11, () => say1(L(lim.d)), { quiet: true });
   y += 12;
   // varje färdighet med namn och kostnad på första raden och hela texten under (rapporten u5)
+  const hst = heroState(h), plv = placeLevel(placeOf(h));
+  delete G.rects.train_btn;
   for (const [id, lv] of CLASSES[h.cls].sk) {
-    const sk = SKILLS[id], has = h.lvl >= lv;
-    text(c, fit(L(sk.n) + rankTxt(h, id), r.w - 70), r.x, y, { color: has ? PAL.ink : PAL.sten2 });
-    text(c, has ? `${sk.mp} ${L(['MP', 'MP'])}` : L(['At level {0}', 'På nivå {0}'], lv), r.x + r.w, y, { align: 'r', color: has ? PAL.bla2 : PAL.sten2 });
-    y += 10;
-    if (has) { const n = para(c, L(sk.d), r.x + 4, y, r.w - 4, { color: PAL.tra3 }); y += n * LINE + 2; } else y += 2;
+    const sk = SKILLS[id], has = h.lvl >= lv, rh = skRow(id, lv), rk = skillRank(h, id);
+    if (!has) { text(c, fit(L(sk.n), r.w - 80), r.x, y, { color: PAL.sten2 }); text(c, L(['At level {0}', 'På nivå {0}'], lv), r.x + r.w, y, { align: 'r', color: PAL.sten2 }); y += rh; continue; }
+    const nm = fit(L(sk.n), r.w - (tro ? 122 : 40)), mp = `${sk.mp} ${L(['MP', 'MP'])}`;
+    text(c, nm, r.x, y, { color: PAL.ink });
+    if (tro) { text(c, mp, r.x + textW(nm) + 5, y, { color: PAL.bla2 }); for (let j = 0; j < MAX_RANK; j++) { rect(c, r.x + r.w - 89 + j * 7, y + 1, 6, 6, '#10122a'); rect(c, r.x + r.w - 88 + j * 7, y + 2, 4, 4, j < rk ? PAL.gul1 : PAL.nat4); if (j < rk) rect(c, r.x + r.w - 88 + j * 7, y + 2, 2, 1, PAL.gul0); } }
+    else text(c, mp, r.x + r.w, y, { align: 'r', color: PAL.bla2 });
+    para(c, L(sk.d), r.x + 4, y + 10, r.w - dw, { color: PAL.tra3 });
+    if (tro && hst !== 'train') {   // egen «Träna» som öppnar valet med den här färdigheten vald; hela raden är tryckytan
+      const max = rk >= MAX_RANK, open = () => G.swap('train', { id: h.id, sel: id }), bx = r.x + r.w - 48, by = y + Math.round((rh - 24) / 2);
+      if (max) text(c, L(['Mastered', 'Fulländad']), r.x + r.w, y + 12, { align: 'r', color: PAL.gul1, raw: true });
+      else { hit(r.x, y - 1, r.w, rh, open); button(c, bx, by, 48, 22, plv ? L(['Train', 'Träna']) : L(['Build', 'Bygg']), open, { kind: hst === 'home' ? (plv ? 'teal' : 'gold') : 'wood' }); if (!G.rects.train_btn) G.rects.train_btn = { x: bx, y: by, w: 48, h: 22 }; }
+    }
+    y += rh;
   }
   y += 4;
-  // utrustning (syns på figuren och påverkar striden)
+  // utrustning (syns på figuren och påverkar striden). «Byt» är 44 pt hög (u105)
   ['w', 'a', 't'].forEach((s2, i) => {
-    const yy = y + i * 25, it = h.gear[s2] && ITEM[h.gear[s2]], cnt = S.inv.filter((x) => ITEM[x].s === s2 && fitsClass(h, x)).length;
-    panel(c, r.x, yy, r.w, 22, 'note');
-    well(c, r.x + 2, yy + 2, 18, 18, it ? {} : { dim: true });
-    A.icon(c, itemIcon(h.gear[s2], s2), r.x + 3, yy + 3, it ? {} : { alpha: 0.3 });
-    text(c, it ? fit(L(it.n), r.w - 90) : (s2 === 't' ? L(SLOTS[s2]) : L(SLOTS[s2]) + ': ' + allowedFam(h, s2)), r.x + 22, yy + 7, { color: it ? PAL.ink : PAL.pap4 });
-    if (it) text(c, `+${it.p}`, r.x + r.w - 52, yy + 7, { color: PAL.kri3 });
-    if (s2 === 'w') G.rects.gear_w = { x: r.x + r.w - 42, y: yy + 2, w: 38, h: 17 };
-    button(c, r.x + r.w - 42, yy + 2, 38, 17, cnt ? L(['Change', 'Byt']) : it ? L(['Off', 'Av']) : '–', () => { if (cnt) G.swap('items', { id: h.id, s: s2 }); else if (it) { unequip(h, s2); play('equip'); } }, { kind: cnt ? 'gold' : 'wood', disabled: !cnt && !it, dot: cnt > 0 && !it });
+    const yy = y + i * 33, it = h.gear[s2] && ITEM[h.gear[s2]], cnt = S.inv.filter((x) => ITEM[x].s === s2 && fitsClass(h, x)).length;
+    panel(c, r.x, yy, r.w, 30, 'note');
+    well(c, r.x + 3, yy + 5, 20, 20, it ? {} : { dim: true });
+    A.icon(c, itemIcon(h.gear[s2], s2), r.x + 5, yy + 7, it ? {} : { alpha: 0.3 });
+    text(c, it ? fit(L(it.n), r.w - 98) : fit(s2 === 't' ? L(SLOTS[s2]) : L(SLOTS[s2]) + ': ' + allowedFam(h, s2), r.w - 76), r.x + 26, yy + 11, { color: it ? PAL.ink : PAL.pap4 });
+    if (it) text(c, `+${it.p}`, r.x + r.w - 52, yy + 11, { align: 'r', color: PAL.kri3 });
+    if (s2 === 'w') G.rects.gear_w = { x: r.x + r.w - 46, y: yy + 2, w: 43, h: 25 };
+    button(c, r.x + r.w - 46, yy + 2, 43, 25, cnt ? L(['Change', 'Byt']) : it ? L(['Off', 'Av']) : '–', () => { if (cnt) G.swap('items', { id: h.id, s: s2 }); else if (it) { unequip(h, s2); play('equip'); } }, { kind: cnt ? 'gold' : 'wood', disabled: !cnt && !it, dot: cnt > 0 && !it });
   });
-  y += 78;
-  const hst = heroState(h);
+  y += 99;
   if (hst === 'hurt') { text(c, L(['Resting: {0}', 'Vilar: {0}'], fmtTime(h.hurt - now())), r.x, y + 4, { color: PAL.rod2 }); button(c, r.x + r.w - 92, y, 92, 18, S.potions > 0 ? L(['Potion ({0})', 'Dryck ({0})'], S.potions) : `${healCost(h)}`, () => { if (heal(h)) { play('heal'); say1(L(['{0} feels much better!', '{0} mår mycket bättre!'], h.name)); } else say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); }, { kind: 'teal', icon: S.potions > 0 ? 'potion' : 'coin' }); }
   else if (hst === 'out') text(c, L(['On the way home.', 'På väg hem.']), r.x, y + 4, { color: PAL.kri3 });
-  else if (trainOpen()) G.trainBar?.(c, h, r.x, y, r.w);   // «Träna» eller «Tränar 0:45 · Titta» (js/traningsvy.js)
+  else if (tro && hst === 'train') G.trainBar?.(c, h, r.x, y, r.w);   // «Tränar 0:45 · Titta» (js/traningsvy.js)
   const lent = S.lend === h.id;
   button(c, r.x, r.y + r.h - 22, r.w - 50, 20, lent ? L(['Lent to friends', 'Utlånad till vänner']) : L(['Lend to friends', 'Låna ut till vänner']), () => G.setLend(lent ? 0 : h.id), { kind: lent ? 'on' : 'wood', icon: 'friends' });
   const can = S.heroes.length > 3 && hst !== 'out' && hst !== 'fight';
