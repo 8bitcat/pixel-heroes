@@ -370,6 +370,17 @@ SCR.heroes = (c) => {
 // ======================================================================= KARTAN
 // Två sidor (1.1): hemlandet med Lanternfall och de fyra första områdena, och Himlaruinerna ovanför himlatrappan.
 // Bilderna, molntäcket över låsta områden och det som rör sig ritas i karta.js (målad stil, 18 dec).
+// liten målad vy av ett område, klippt ur kartbilden (samma bild som kartfliken visar, så den ritas inte en gång till)
+export function regionView(c, i, x, y, w, h) {
+  x = Math.round(x); y = Math.round(y);
+  const { mw, mh } = mapGeom(area()), reg = REGIONS[i], m = A.MAP_REG[reg.id].c, iw = w - 4, ih = h - 4;
+  const im = i === FROST ? KM.frostMapBg(mw, mh) : KM.mapBg(mw, mh);
+  const sx = Math.max(0, Math.min(mw - iw, Math.round(m[0] * mw - iw / 2))), sy = Math.max(0, Math.min(mh - ih, Math.round(m[1] * mh - ih / 2 - (i === 0 ? 4 : 0))));
+  well(c, x, y, w, h, { gold: true });
+  c.drawImage(im, sx, sy, iw, ih, x + 2, y + 2, iw, ih);
+  if (!regionOpen(i)) { c.save(); c.globalAlpha = 0.8; c.drawImage(KM.fog(mw, mh, reg.id), sx, sy, iw, ih, x + 2, y + 2, iw, ih); c.restore(); }
+  rect(c, x + 2, y + 2, iw, 1, 'rgba(16,18,42,0.45)'); rect(c, x + 2, y + 2, 1, ih, 'rgba(16,18,42,0.45)');
+}
 const FOG = { fen: [0.0, 0.03, 0.39, 0.56], coast: [0.68, 0.36, 1, 1], cinder: [0.53, 0.0, 1, 0.37] };
 export const spotOf = (q) => { const reg = A.MAP_REG[REGIONS[q.r].id]; return reg.spots[(+q.id || q.qi) % reg.spots.length]; };
 // vägen en grupp går: från stadens port längs områdets väg och sista biten till platsen
@@ -476,7 +487,7 @@ SCR.map = (c) => {
       const cw2 = textW(String(n)) + 7;
       text(c, nm, x0 + 5, ly + 3, { color: PAL.pap0, shadow: PAL.nat4 });
       rect(c, x0 + tw - cw2 - 1, ly + 1, cw2, 10, PAL.kontur); rect(c, x0 + tw - cw2, ly + 1, cw2 - 1, 10, PAL.gul1); rect(c, x0 + tw - cw2, ly + 1, cw2 - 1, 1, PAL.gul0); rect(c, x0 + tw - cw2, ly + 10, cw2 - 1, 1, PAL.gul2);
-      text(c, String(n), x0 + tw - 4, ly + 3, { align: 'r', color: PAL.ink });
+      text(c, String(n), x0 + tw - 4, ly + 3, { align: 'r', color: PAL.ink, raw: true });
     } else text(c, nm, lx, ly + 3, { align: 'c', color: open ? PAL.pap0 : PAL.nat0, shadow: PAL.nat4 });
     if (!open) {
       lockMark(c, lx, ly, reg.rep);

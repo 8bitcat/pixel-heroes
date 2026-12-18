@@ -202,6 +202,32 @@ const ALIAS = { longbow: 'bow', skybow: 'bow', harpoon: 'bow', blade: 'sword', w
 // namnet på ett föremåls ikon (för art.js icon())
 export const itemName = (it) => 'it:' + (it.s === 't' ? 't' : it.look || it.f || it.s) + ':' + (it.t | 0);
 
+// kistan (22×18) när en grupp kommit hem och efter en bosstrid: järnbeslaget trä, guldlås, öppen med guldet synligt
+const kistor = [];
+export function kista(open) {
+  const i = open ? 1 : 0;
+  if (!kistor[i]) {
+    const F = Form(22, 18), DARK = r5(0x5a3a2a);
+    if (open) {
+      F.part(); F.rect(2, 1, 18, 7, DARK, { l: -0.15, bev: 0.2 });                       // lockets insida, uppfällt
+      F.part({ shadow: false }); F.rect(4, 1, 2, 7, IRON, { l: 0.1, bev: 0 }); F.rect(16, 1, 2, 7, IRON, { l: 0, bev: 0 });
+      F.part(); F.ell(10.5, 8, 7.5, 2.6, GOLD, { flat: 0.5, dl: 0.1 });                   // guldet
+      F.part({ shadow: false }); F.ell(7, 6.6, 2, 1.4, GOLD, { dl: 0.2 }); F.ell(13.5, 6.4, 2.4, 1.5, GOLD, { dl: 0.1 });
+      F.pxs(VIT, 6, 6, 12, 5, 15, 7, 9, 7); F.pxs(RED[1], 10, 6, 11, 6); F.px(10, 5, RED[0]); F.pxs(TEAL[1], 16, 6);
+    } else {
+      F.part(); F.rect(2, 2, 18, 8, WOOD, { rund: 'y', dl: 0.08 });                       // välvt lock
+      F.part({ shadow: false }); for (const x of [8, 13]) for (let y = 3; y < 9; y++) F.add(x, y, -0.35);
+    }
+    F.part(); F.rect(2, 9, 18, 8, WOOD, { l: 0.15, bev: 0.3 });                           // lådan
+    F.part({ shadow: false }); for (let x = 3; x < 19; x++) F.add(x, 13, -0.3);
+    F.rect(4, open ? 9 : 2, 2, open ? 8 : 15, STEEL, { l: 0.35, bev: 0.2 }); F.rect(16, open ? 9 : 2, 2, open ? 8 : 15, STEEL, { l: 0.15, bev: 0.2 });
+    F.pxs(STEEL[0], 4, 11, 16, 11); F.pxs(IRON[3], 5, 15, 17, 15);
+    F.part(); F.rect(9, open ? 10 : 7, 4, 5, GOLD, { l: 0.45, bev: 0.35 }); F.px(10, open ? 12 : 9, INK); F.px(11, open ? 12 : 9, INK); F.px(10, open ? 13 : 10, INK);
+    kistor[i] = F.bake().canvas();
+  }
+  return kistor[i];
+}
+
 const cache = new Map();
 // → canvas 16×16, eller null om ikonen inte finns här
 export function ikon(name) {
