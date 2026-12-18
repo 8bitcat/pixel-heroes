@@ -215,7 +215,7 @@ export function kista(open) {
       F.part({ shadow: false }); F.ell(7, 6.6, 2, 1.4, GOLD, { dl: 0.2 }); F.ell(13.5, 6.4, 2.4, 1.5, GOLD, { dl: 0.1 });
       F.pxs(VIT, 6, 6, 12, 5, 15, 7, 9, 7); F.pxs(RED[1], 10, 6, 11, 6); F.px(10, 5, RED[0]); F.pxs(TEAL[1], 16, 6);
     } else {
-      F.part(); F.rect(2, 2, 18, 8, WOOD, { rund: 'y', dl: 0.08 });                       // välvt lock
+      F.part(); F.rect(2, 2, 18, 8, WOOD, { rund: 'y', dl: -0.16 });                       // välvt lock
       F.part({ shadow: false }); for (const x of [8, 13]) for (let y = 3; y < 9; y++) F.add(x, y, -0.35);
     }
     F.part(); F.rect(2, 9, 18, 8, WOOD, { l: 0.15, bev: 0.3 });                           // lådan

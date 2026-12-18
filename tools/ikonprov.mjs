@@ -16,6 +16,7 @@ await pg.evaluate(async () => {
   cv.id = 'ark'; cv.style.cssText = 'position:fixed;left:0;top:0;z-index:99'; document.body.appendChild(cv);
   const t = Object.assign(document.createElement('canvas'), { width: per * 17, height: cv.height / Z }), g = t.getContext('2d');
   names.forEach((n, i) => { const x = (i % per) * 17, y = Math.floor(i / per) * 36; g.fillStyle = '#3c4a7a'; g.fillRect(x, y, 17, 18); g.fillStyle = '#f2e0b8'; g.fillRect(x, y + 18, 17, 18); A.icon(g, n, x, y + 1); A.icon(g, n, x, y + 19); });
+  { const n = names.length, x = (n % per) * 17, y = Math.floor(n / per) * 36; g.drawImage(A.chestSpr(false), x + 20, y); g.drawImage(A.chestSpr(true), x + 46, y); g.drawImage(A.chestSpr(false), x + 20, y + 18); g.drawImage(A.chestSpr(true), x + 46, y + 18); }   // kistan, stängd och öppen
   c.imageSmoothingEnabled = false; c.drawImage(t, 0, 0, t.width * Z, t.height * Z);
 });
 await (await pg.$('#ark')).screenshot({ path: ut });
