@@ -6,6 +6,7 @@ import { hit, button, iconButton, scroll, endScroll } from './ui.js';
 import { G, say1 } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
+import * as KM from './karta.js';
 import { CLASSES, REGIONS, QUESTS, CHAINS, ITEM, UPGRADES, UP_ORDER, FROST, CURIOS, ACHS, FEST_NOTE } from './data.js';
 import { recLevel, threat, swarms } from './battle.js';
 import {
@@ -349,88 +350,120 @@ SCR.heroes = (c) => {
 
 // ======================================================================= KARTAN
 // Två sidor (1.1): hemlandet med Lanternfall och de fyra första områdena, och Himlaruinerna ovanför himlatrappan.
+// Bilderna, molntäcket över låsta områden och det som rör sig ritas i karta.js (målad stil, 18 dec).
 const FOG = { fen: [0.0, 0.03, 0.39, 0.56], coast: [0.68, 0.36, 1, 1], cinder: [0.53, 0.0, 1, 0.37] };
 export const spotOf = (q) => { const reg = A.MAP_REG[REGIONS[q.r].id]; return reg.spots[(+q.id || q.qi) % reg.spots.length]; };
-const homeSpot = (q) => (q.r === FROST ? A.FROST_GATE : spotOf(q));
-function partyWalk(p, from, to, X, Y, c, gate) {
-  const f = Math.max(0, Math.min(1, (now() - p.t0) / (p.t1 - p.t0)));
-  // gate: på huvudkartan försvinner frostgrupperna genom passet, på frostkartan kommer de in genom det
-  let t;
-  if (gate === 'out') { if (f > 0.25 && f < 0.75) return; t = f <= 0.25 ? f / 0.25 : 1 - (f - 0.75) / 0.25; }
-  else if (gate === 'in') { if (f < 0.25 || f > 0.75) return; const g = (f - 0.25) / 0.5; t = g < 0.45 ? g / 0.45 : g < 0.55 ? 1 : 1 - (g - 0.55) / 0.45; }
-  else t = f < 0.45 ? f / 0.45 : f < 0.55 ? 1 : 1 - (f - 0.55) / 0.45;
-  if (p.t1 <= now()) { if (gate === 'in') return; t = 0; }
-  const px0 = X(from[0] + (to[0] - from[0]) * t), py0 = Y(from[1] + (to[1] - from[1]) * t);
-  const cl = p.heroes.map((id) => S.heroes.find((h) => h.id === id)?.cls).filter(Boolean).concat(p.guest ? [p.guest.klass] : []);
-  const still = t === 1;
-  cl.forEach((k, i) => { shadow(c, px0 + i * 7 + 4, py0 + 11, 3, 1); blit(c, A.mini(k, still ? 0 : Math.floor(G.t * 5 + i) % 2), px0 + i * 7 - 4, py0); });
-  if (still && Math.floor(G.t * 4) % 2) { rect(c, px0 + 2, py0 - 4, 1, 3, PAL.vit); rect(c, px0 + 1, py0 - 3, 3, 1, PAL.vit); }
-  hit(px0 - 6, py0 - 4, 28, 18, () => G.show('party', { id: p.id }));
+// vägen en grupp går: från stadens port längs områdets väg och sista biten till platsen
+const homePath = (q) => (q.r === FROST ? KM.ROADS.sky.concat([A.FROST_GATE]) : KM.ROADS[REGIONS[q.r].id].concat([spotOf(q)]));
+function mapGeom(a) {
+  const mw = V.W, mh = KM.mapH(a.h), my = a.y + Math.max(2, Math.min(8, Math.floor((a.h - mh - 60) / 2)));
+  return { mw, mh, my, X: (f) => Math.round(f * mw), Y: (f) => my + Math.round(f * mh) };
 }
+function partyWalk(p, path, X, Y, c, gate) {
+  const f = Math.max(0, Math.min(1, (now() - p.t0) / (p.t1 - p.t0)));
+  // gate: på huvudkartan försvinner frostgrupperna uppför himlatrappan, på frostkartan kommer de in genom den
+  let t, dir = 0;   // dir: 1 = på väg ut, -1 = på väg hem, 0 = framme
+  const leg = (g) => { if (g < 0.45) { t = g / 0.45; dir = 1; } else if (g < 0.55) t = 1; else { t = 1 - (g - 0.55) / 0.45; dir = -1; } };
+  if (gate === 'out') { if (f > 0.25 && f < 0.75) return; if (f <= 0.25) { t = f / 0.25; dir = 1; } else { t = 1 - (f - 0.75) / 0.25; dir = -1; } }
+  else if (gate === 'in') { if (f < 0.25 || f > 0.75) return; leg((f - 0.25) / 0.5); }
+  else leg(f);
+  if (p.t1 <= now()) { if (gate === 'in') return; t = 0; dir = 0; }
+  const [u, v, du] = KM.along(path, t), px0 = X(u), py0 = Y(v);
+  const cl = p.heroes.map((id) => S.heroes.find((h) => h.id === id)?.cls).filter(Boolean).concat(p.guest ? [p.guest.klass] : []);
+  const still = dir === 0, flip = du * dir > 0, n = cl.length, x0 = px0 - Math.round((n - 1) * 4);
+  cl.forEach((k, i) => { const x = x0 + i * 8; shadow(c, x, py0 + 2, 4, 1); blit(c, A.walker(k, still ? 0 : Math.floor(G.t * 7) + i * 2, flip), x - 6, py0 - 13); });
+  if (still && t === 1 && Math.floor(G.t * 4) % 2) { rect(c, px0, py0 - 19, 1, 3, PAL.vit); rect(c, px0 - 1, py0 - 18, 3, 1, PAL.vit); }
+  hit(x0 - 8, py0 - 15, n * 8 + 8, 20, () => G.show('party', { id: p.id }));
+}
+// en uppdragslapp på en påle (röd = svårt uppdrag)
 function noteFlag(c, q, fx, fy) {
-  rect(c, fx, fy - 8, 1, 9, PAL.tra4); rect(c, fx + 1, fy - 8, 5, 4, q.d >= 4 ? PAL.rod1 : PAL.gul1); rect(c, fx + 1, fy - 8, 5, 1, PAL.vit);
+  shadow(c, fx + 2, fy + 1, 3, 1);
+  blit(c, KM.noteSpr(q.d >= 4), fx - 5, fy - 14);
   hit(fx - 7, fy - 13, 18, 20, () => openQuest(q));
 }
 function repPanel(c, a, py) {
   const x = a.x + 4, w = a.w - 8, nu = nextUnlock();
-  panel(c, x, py, w, Math.min(52, a.y + a.h - py - 4), 'pap');
+  panel(c, x, py, w, Math.min(52, a.y + a.h - py - 4), 'wood');
   A.icon(c, 'rep', x + 5, py + 5);
-  text(c, L(['Reputation {0}', 'Rykte {0}'], S.rep), x + 24, py + 8, { color: PAL.ink });
+  text(c, L(['Reputation {0}', 'Rykte {0}'], S.rep), x + 24, py + 8, { color: PAL.pap0, shadow: PAL.nat4 });
   if (nu) {
     meter(c, x + 6, py + 24, w - 12, 7, repFrac(), 'kri');
-    text(c, fit(L(['{0} more to {1}, with the {2}', '{0} kvar till {1}, med {2}'], nu.rep - S.rep, regName(nu.r), clsName(nu.cls)), w - 12), x + 6, py + 34, { color: PAL.tra3 });
-  } else text(c, L(['Every region is open. The guild is famous!', 'Alla områden är öppna. Gillet är berömt!']), x + 6, py + 24, { color: PAL.gras4 });
+    text(c, fit(L(['{0} more to {1}, with the {2}', '{0} kvar till {1}, med {2}'], nu.rep - S.rep, regName(nu.r), clsName(nu.cls)), w - 12), x + 6, py + 34, { color: PAL.gul0 });
+  } else text(c, L(['Every region is open. The guild is famous!', 'Alla områden är öppna. Gillet är berömt!']), x + 6, py + 24, { color: PAL.gras0 });
+}
+// en skylt i stridspanelens stil: nattblå sten med guldlist (dim = låst)
+function plaque(c, x, y, w, h = 13, dim = false) {
+  x = Math.round(x); y = Math.round(y);
+  rect(c, x - 1, y, w + 2, h, PAL.kontur); rect(c, x, y - 1, w, h + 2, PAL.kontur);
+  rect(c, x, y, w, h, dim ? PAL.nat3 : PAL.nat2); rect(c, x, y, w, 1, dim ? PAL.nat2 : PAL.nat0); rect(c, x, y + 1, 1, h - 2, dim ? PAL.nat2 : PAL.nat1);
+  rect(c, x, y + h - 2, w, 2, dim ? PAL.nat4 : PAL.nat3); rect(c, x, y + h - 1, w, 1, dim ? PAL.sten3 : PAL.gul2);
+  if (!dim) { rect(c, x, y, 1, 1, PAL.gul1); rect(c, x + w - 1, y, 1, 1, PAL.gul1); }
+  rect(c, x + 1, y + h + 1, w, 1, PAL.skugga);
 }
 function mapSign(c, x, y, label, fn, o = {}) {
   const tw = textW(label) + (o.icon ? 22 : 10);
   const down = hit(x - (o.right ? tw : 0), y, tw, 16, fn);
   const bx = x - (o.right ? tw : 0) + (down ? 1 : 0);
-  rect(c, bx, y, tw, 15, PAL.kontur); rect(c, bx + 1, y + 1, tw - 2, 13, PAL.tra1); rect(c, bx + 1, y + 1, tw - 2, 1, PAL.tra0);
+  plaque(c, bx + 1, y + 1, tw - 2, 14);
   if (o.icon) A.icon(c, o.icon, bx + 2, y);
-  text(c, label, bx + (o.icon ? 19 : 5), y + 3, { color: PAL.vit, shadow: PAL.tra4 });
+  text(c, label, bx + (o.icon ? 19 : 5), y + 4, { color: PAL.gul0, shadow: PAL.nat4 });
   return tw;
+}
+// låset över ett låst område, med ryktet som krävs
+function lockMark(c, lx, ly, rep) {
+  const num = String(rep), cw = textW(num) + 22;
+  rect(c, lx - 10, ly - 21, 20, 20, PAL.kontur); rect(c, lx - 9, ly - 22, 18, 22, PAL.kontur);
+  rect(c, lx - 9, ly - 21, 18, 20, PAL.nat3); rect(c, lx - 9, ly - 21, 18, 1, PAL.nat1); rect(c, lx - 9, ly - 3, 18, 2, PAL.nat4); rect(c, lx - 8, ly - 20, 16, 1, PAL.gul2);
+  A.icon(c, 'lock', lx - 8, ly - 19);
+  plaque(c, lx - cw / 2, ly + 16, cw, 15, true);
+  A.icon(c, 'rep', Math.round(lx - cw / 2) + 1, ly + 15);
+  text(c, num, Math.round(lx - cw / 2) + 19, ly + 20, { color: PAL.gul0, shadow: PAL.nat4 });
 }
 SCR.map = (c) => {
   if (G.mapPage === 'frost') return frostPage(c);
   const a = area();
   rect(c, 0, a.y, V.W, a.h, PAL.nat3);
-  const mw = V.W, mh = A.MAP_H, my = a.y + Math.max(2, Math.min(8, Math.floor((a.h - mh - 60) / 2)));
-  blit(c, A.mapBg(mw), 0, my);
-  const X = (f) => Math.round(f * mw), Y = (f) => my + Math.round(f * mh);
-  // låsta områden: dimma, lås och ryktet som krävs
+  const { mw, mh, my, X, Y } = mapGeom(a);
+  blit(c, KM.mapBg(mw, mh), 0, my);
+  KM.mapLive(c, 0, my, mw, mh, G.t, { fen: regionOpen(1), coast: regionOpen(2), cinder: regionOpen(3) });
+  // låsta områden: ett molntäcke som följer områdets form. Hela området är en tryckyta som öppnar rutan.
   REGIONS.forEach((reg, i) => {
     if (i === 0 || i === FROST) return;
     const f = FOG[reg.id];
-    if (!regionOpen(i)) {
-      c.save(); c.globalAlpha = 0.62; rect(c, X(f[0]), Y(f[1]), X(f[2]) - X(f[0]), Y(f[3]) - Y(f[1]), PAL.pap3); c.restore();
-      for (let yy = Y(f[1]); yy < Y(f[3]); yy += 2) for (let xx = X(f[0]) + ((yy >> 1) % 2); xx < X(f[2]); xx += 4) rect(c, xx, yy, 1, 1, PAL.pap4);
-    }
-    const cxy = A.MAP_REG[reg.id].c, lx = X(cxy[0]), ly = Y(cxy[1]);
+    if (!regionOpen(i)) blit(c, KM.fog(mw, mh, reg.id), 0, my);
     hit(X(f[0]), Y(f[1]), X(f[2]) - X(f[0]), Y(f[3]) - Y(f[1]), () => G.show('region', { r: i }));
-    if (!regionOpen(i)) { A.icon(c, 'lock', lx - 8, ly - 14); }
   });
+  KM.mapClouds(c, 0, my, mw, mh, G.t);
   // namnskyltarna är tryckytor (44 pt höga) som öppnar området; de anmäls före flaggorna så att flaggorna vinner
   const signs = REGIONS.map((reg, i) => {
     if (i === FROST) return null;
     const cxy = A.MAP_REG[reg.id].c, lx = X(cxy[0]), ly = Y(cxy[1]) + (i === 0 ? 30 : 4), n = S.board.notes.filter((q) => q.r === i).length;
-    const nm = regName(i), tw = textW(nm) + (n && regionOpen(i) ? textW(String(n)) + 13 : 6);
+    const nm = regName(i), tw = textW(nm) + (n && regionOpen(i) ? textW(String(n)) + 17 : 10);
     hit(lx - tw / 2 - 4, ly - 8, tw + 8, 27, () => G.show('region', { r: i }));
     if (i === 0) R('sign0', lx - tw / 2 - 4, ly - 8, tw + 8, 27);
     return { lx, ly, nm, tw, n };
   });
+  // stadens namn
+  { const tw = textW('Lanternfall') + 10, tx = X(A.TOWN[0]), ty = Y(A.TOWN[1]) + 21; plaque(c, tx - tw / 2, ty, tw, 12); text(c, 'Lanternfall', tx, ty + 2, { align: 'c', color: PAL.gul0, shadow: PAL.nat4 }); }
   for (const q of S.board.notes) { if (q.r === FROST) continue; const s = spotOf(q); noteFlag(c, q, X(s[0]), Y(s[1])); }
   // grupperna går ut och hem längs stigarna (grupperna till Himlaruinerna försvinner uppför himlatrappan)
-  for (const p of S.parties) partyWalk(p, [A.TOWN[0], A.TOWN[1] + 0.06], homeSpot(p.q), X, Y, c, p.q.r === FROST ? 'out' : '');
-  // namnen på områdena
+  for (const p of S.parties) partyWalk(p, homePath(p.q), X, Y, c, p.q.r === FROST ? 'out' : '');
+  // namnen på områdena, med antalet uppdrag i en guldbricka
   REGIONS.forEach((reg, i) => {
     if (i === FROST) return;
-    const { lx, ly, nm, tw, n } = signs[i];
-    rect(c, lx - tw / 2, ly, tw, 11, regionOpen(i) ? PAL.pap0 : PAL.sten1); rect(c, lx - tw / 2, ly + 11, tw, 1, PAL.tra4);
-    if (n && regionOpen(i)) { const cw2 = textW(String(n)) + 6; text(c, nm, lx - tw / 2 + 3, ly + 1, { color: PAL.ink }); rect(c, lx + tw / 2 - cw2, ly, cw2, 11, PAL.gul1); text(c, String(n), lx + tw / 2 - 3, ly + 1, { align: 'r', color: PAL.ink }); }
-    else text(c, nm, lx, ly + 1, { align: 'c', color: PAL.ink });
-    if (!regionOpen(i) && i === 3 && !owns('askkarta') && !goldKey()) { A.icon(c, 'map', lx + tw / 2 + 1, ly - 3); }
+    const { lx, ly, nm, tw, n } = signs[i], open = regionOpen(i), x0 = Math.round(lx - tw / 2);
+    plaque(c, x0, ly, tw, 13, !open);
+    if (n && open) {
+      const cw2 = textW(String(n)) + 7;
+      text(c, nm, x0 + 5, ly + 3, { color: PAL.pap0, shadow: PAL.nat4 });
+      rect(c, x0 + tw - cw2 - 1, ly + 1, cw2, 10, PAL.kontur); rect(c, x0 + tw - cw2, ly + 1, cw2 - 1, 10, PAL.gul1); rect(c, x0 + tw - cw2, ly + 1, cw2 - 1, 1, PAL.gul0); rect(c, x0 + tw - cw2, ly + 10, cw2 - 1, 1, PAL.gul2);
+      text(c, String(n), x0 + tw - 4, ly + 3, { align: 'r', color: PAL.ink });
+    } else text(c, nm, lx, ly + 3, { align: 'c', color: open ? PAL.pap0 : PAL.nat0, shadow: PAL.nat4 });
+    if (!open) {
+      lockMark(c, lx, ly, reg.rep);
+      if (i === 3 && !owns('askkarta') && !goldKey()) A.icon(c, 'map', x0 + tw + 2, ly - 2);
+    }
   });
-  text(c, 'Lanternfall', X(A.TOWN[0]), Y(A.TOWN[1]) + 14, { align: 'c', color: PAL.vit, outline: PAL.tra4 });
   // skylten vid himlatrappan: till Himlaruinerna
   const gx = X(A.FROST_GATE[0]) + 6, gy = Y(A.FROST_GATE[1]) + 2;
   const sw = mapSign(c, gx - 30, gy, regName(FROST), () => { G.mapPage = 'frost'; G.onMapPage?.('frost'); }, { icon: 'star' });
@@ -441,26 +474,23 @@ SCR.map = (c) => {
 function frostPage(c) {
   const a = area();
   rect(c, 0, a.y, V.W, a.h, PAL.nat3);
-  const mw = V.W, mh = A.MAP_H, my = a.y + Math.max(2, Math.min(8, Math.floor((a.h - mh - 60) / 2)));
-  blit(c, A.frostMapBg(mw), 0, my);
-  const X = (f) => Math.round(f * mw), Y = (f) => my + Math.round(f * mh), open = regionOpen(FROST);
+  const { mw, mh, my, X, Y } = mapGeom(a), open = regionOpen(FROST);
+  blit(c, KM.frostMapBg(mw, mh), 0, my);
+  KM.frostLive(c, 0, my, mw, mh, G.t);
   if (open) hit(3, my + 3, mw - 6, mh - 6, () => G.show('region', { r: FROST }));
-  else {
-    c.save(); c.globalAlpha = 0.55; rect(c, 3, my + 3, mw - 6, mh - 6, '#d4ecfc'); c.restore();
-    for (let yy = my + 4; yy < my + mh - 4; yy += 2) for (let xx = 4 + ((yy >> 1) % 2); xx < mw - 4; xx += 4) rect(c, xx, yy, 1, 1, '#8ec2ee');
-  }
+  else blit(c, KM.fog(mw, mh, 'sky'), 0, my);
   for (const q of S.board.notes) { if (q.r !== FROST) continue; const s = spotOf(q); noteFlag(c, q, X(s[0]), Y(s[1])); }
-  for (const p of S.parties) if (p.q.r === FROST) partyWalk(p, A.FROST_ENTRY, spotOf(p.q), X, Y, c, 'in');
+  for (const p of S.parties) if (p.q.r === FROST) partyWalk(p, [A.FROST_ENTRY, [0.5, 0.8], spotOf(p.q)], X, Y, c, 'in');
   // namnet på området
-  const nm = regName(FROST), tw = textW(nm) + 8;
-  rect(c, mw / 2 - tw / 2, my + 30, tw, 12, open ? PAL.pap0 : PAL.sten1); rect(c, mw / 2 - tw / 2, my + 42, tw, 1, PAL.tra4);
-  text(c, nm, mw / 2, my + 32, { align: 'c', color: PAL.ink });
+  const nm = regName(FROST), tw = textW(nm) + 10;
+  plaque(c, mw / 2 - tw / 2, my + 9, tw, 13, !open);
+  text(c, nm, Math.round(mw / 2), my + 12, { align: 'c', color: open ? PAL.gul0 : PAL.nat0, shadow: PAL.nat4 });
   if (!open) {
-    A.icon(c, 'lock', mw / 2 - 8, my + mh / 2 - 30);
+    lockMark(c, Math.round(mw / 2), my + Math.round(mh / 2) - 36, REGIONS[FROST].rep);
     const bx = a.x + 14, bw = a.w - 28;
-    panel(c, bx, my + mh / 2 - 10, bw, 66, 'pap');
-    para(c, L(['Floating islands above the clouds. Opens at {0} reputation (now {1}), with the Sky Bard.', 'Flygande öar ovanför molnen. Öppnas vid {0} i rykte (nu {1}), med himlabarden.'], REGIONS[FROST].rep, S.rep), bx + 6, my + mh / 2 - 5, bw - 12, { color: PAL.ink, align: 'c' });
-    if (!owns('frostkarta') && hasProduct('frostkarta')) button(c, bx + 8, my + mh / 2 + 31, bw - 16, 20, `${productName('frostkarta')}  ${priceText('frostkarta')}`, async () => { G.st8('erbjudande_visat'); await doBuy('frostkarta'); }, { kind: 'go', icon: 'star' });
+    panel(c, bx, my + mh / 2, bw, 66, 'wood');
+    para(c, L(['Floating islands above the clouds. Opens at {0} reputation (now {1}), with the Sky Bard.', 'Flygande öar ovanför molnen. Öppnas vid {0} i rykte (nu {1}), med himlabarden.'], REGIONS[FROST].rep, S.rep), bx + 6, my + mh / 2 + 5, bw - 12, { color: PAL.pap0, align: 'c' });
+    if (!owns('frostkarta') && hasProduct('frostkarta')) button(c, bx + 8, my + mh / 2 + 41, bw - 16, 20, `${productName('frostkarta')}  ${priceText('frostkarta')}`, async () => { G.st8('erbjudande_visat'); await doBuy('frostkarta'); }, { kind: 'go', icon: 'star' });
   }
   // tillbaka till hemlandet
   mapSign(c, a.x + 4, my + mh - 20, L(['Home lands', 'Hemlandet']), () => { G.mapPage = 'home'; }, { icon: 'back' });
@@ -598,10 +628,19 @@ SCR.friends = (c) => {
 };
 
 // ======================================================================= ritning
+// kartbilderna ritas i förväg, en i taget med en stunds mellanrum, så att kartan öppnas utan hack
+let warmI = 0, warmT = 3;
+function warmMap() {
+  if (warmI > 3 || G.t < warmT || G.modal) return;
+  warmT = G.t + 0.8;
+  const mh = KM.mapH(area().h), k = warmI++;
+  if (k === 0) KM.mapBg(V.W, mh); else if (!regionOpen(k)) KM.fog(V.W, mh, REGIONS[k].id);
+}
 export function drawScreen(c, dt) {
   G.rects = {};
   (SCR[G.screen] || SCR.guild)(c, dt);
   if (G.screen === 'battle') return;   // striden fyller hela skärmen
+  warmMap();
   drawTop(c);
   drawTabs(c);
 }

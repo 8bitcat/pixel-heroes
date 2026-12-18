@@ -482,3 +482,41 @@ export function mini(cls, step) {
   }
   return c;
 }
+
+// kartfiguren (13×17) som går på kartans stigar: fyra gångsteg, tittar åt vänster (flip = åt höger)
+export function walker(cls, frame = 0, flip = false) {
+  const f = frame % 4, key = 'w:' + cls + ':' + f + ':' + (flip ? 1 : 0); let c = cache.get(key);
+  if (c) return c;
+  if (flip) { const s = walker(cls, f, false); c = Object.assign(document.createElement('canvas'), { width: s.width, height: s.height }); const g = c.getContext('2d'); g.translate(s.width, 0); g.scale(-1, 1); g.drawImage(s, 0, 0); cache.set(key, c); return c; }
+  const F = Form(13, 17), L = LOOK[cls] || LOOK.guardian, cl = r5(L.cloth), sk = r5(A.mix(C.hud[0][1], C.hud[0][0], 0.45), { mid: 1, cool: 350 });
+  const body = cls === 'guardian' ? STEEL : cls === 'berserker' ? LEATHER : cls === 'cleric' ? CREAM : cl, hat = cls === 'guardian' ? STEEL : cls === 'berserker' ? r5(0x5c6270) : cls === 'cleric' ? CREAM : cl;
+  const dy = f % 2, sw = [0, -1, 0, 1][f];
+  // benen: ett kliv fram, möts, ett kliv bak
+  F.part(); F.rect(4 + sw, 12 + dy, 2, 3 - dy + (sw < 0 ? 0 : 0), DARKL, { l: 0.1, bev: 0 }); F.rect(7 - sw, 12 + dy, 2, 3 - dy, DARKL, { l: -0.3, bev: 0 });
+  if (sw) { F.t(4 + sw + (sw < 0 ? -1 : 0), 15, DARKL, 2); F.t(7 - sw + (sw < 0 ? 1 : 2), 14, DARKL, 3); } else { F.t(4, 15, DARKL, 2); F.t(8, 15, DARKL, 3); F.t(5, 15, DARKL, 2); F.t(7, 15, DARKL, 3); }
+  // kroppen och armarna
+  F.part(); F.rect(3, 8 + dy, 7, 4, body, { l: 0.3, bev: 0.25 }); F.px(6, 11 + dy, GOLD[1]); F.px(5, 11 + dy, GOLD[2]);
+  if (L.fam === 'robe') { F.rect(3, 11 + dy, 7, 2, body, { l: 0.1, bev: 0.2 }); F.px(6, 9 + dy, GOLD[1]); }
+  if (cls === 'guardian') F.px(6, 9 + dy, r5(LOOK.guardian.cloth)[1]);
+  F.part({ shadow: false }); F.rect(2 - (sw > 0 ? 1 : 0), 9 + dy, 2, 3, cls === 'berserker' ? sk : body, { l: 0.45, bev: 0.2 }); F.t(2 - (sw > 0 ? 1 : 0), 11 + dy, sk, 1);
+  // huvudet
+  F.part(); F.ell(6, 5 + dy, 3.2, 3, sk, { flat: 0.4, dl: 0.1 }); F.pxs(K, 4, 6 + dy, 6, 6 + dy);
+  F.part({ shadow: false }); F.clip = (x, y) => y <= 4 + dy || (x >= 8 && y <= 6 + dy && cls !== 'berserker'); F.ell(6.4, 4.6 + dy, 3.6, 3.3, hat); F.clip = null;
+  if (cls === 'mage') { F.rect(2, 4 + dy, 9, 1, cl, { l: 0, bev: 0 }); F.rect(4, 1 + dy, 4, 3, cl, { l: 0.3 }); F.rect(6, dy, 2, 1, cl, { l: 0.1, bev: 0 }); F.px(5, 3 + dy, GOLD[1]); }
+  else if (cls === 'guardian') F.pxs(WINE[1], 6, dy, 7, dy, 8, 1 + dy, 7, 1 + dy);
+  else if (cls === 'berserker') F.pxs(BONE[1], 2, 1 + dy, 10, 1 + dy, 2, 2 + dy, 10, 2 + dy, 3, 3 + dy, 9, 3 + dy);
+  else if (cls === 'bard') F.pxs(BONE[0], 8, dy, 9, dy, 9, 1 + dy);
+  else if (cls === 'ranger') F.pxs(WINE[1], 8, 1 + dy, 9, dy);
+  else if (cls === 'rogue') F.pxs(cl[3], 9, 6 + dy, 9, 7 + dy);
+  // det hjälten bär
+  F.part({ shadow: false });
+  if (cls === 'guardian') { F.rect(0, 9 + dy, 3, 4, STEEL, { l: 0.4, bev: 0.3 }); F.px(1, 10 + dy, WINE[1]); F.pxs(BLADE[1], 11, 4 + dy, 11, 5 + dy, 11, 6 + dy, 11, 7 + dy, 11, 8 + dy); F.px(11, 9 + dy, GOLD[1]); }
+  else if (cls === 'mage') { for (let y = 4; y <= 14; y++) F.px(1, y + dy, WOOD[y % 3 ? 2 : 1]); F.px(1, 3 + dy, 0xc8a0f0); F.px(0, 3 + dy, 0x8a5cc8); F.px(1, 2 + dy, 0xe8d0ff); }
+  else if (cls === 'cleric') { for (let y = 5; y <= 14; y++) F.px(1, y + dy, WOOD[2]); F.px(1, 4 + dy, GOLD[0]); F.px(0, 4 + dy, GOLD[1]); F.px(2, 4 + dy, GOLD[2]); F.px(1, 3 + dy, GOLD[1]); }
+  else if (cls === 'ranger') { for (let y = 5; y <= 12; y++) F.px(11 - (y > 6 && y < 11 ? 0 : 1), y + dy, WOOD[1]); F.px(10, 8 + dy, BONE[1]); }
+  else if (cls === 'berserker') { F.pxs(WOOD[2], 10, 9 + dy, 11, 8 + dy, 11, 7 + dy); F.rect(10, 4 + dy, 3, 3, STEEL, { l: 0.4, bev: 0.3 }); }
+  else if (cls === 'bard') { F.pxs(WOOD[1], 10, 9 + dy, 11, 10 + dy, 10, 10 + dy, 11, 9 + dy); F.pxs(GOLD[1], 11, 8 + dy, 12, 7 + dy); }
+  else if (cls === 'rogue') F.pxs(BLADE[1], 1, 12 + dy, 0, 13 + dy);
+  c = F.bake().canvas(); cache.set(key, c);
+  return c;
+}
