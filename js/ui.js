@@ -107,12 +107,20 @@ export function iconButton(c, x, y, name, fn, o = {}) {
   if (o.badge != null) { const tw = textW(String(o.badge)); rect(c, x + s - tw - 3, y + s - 9, tw + 4, 9, PAL.kontur); text(c, String(o.badge), x + s - tw - 1, y + s - 8, { color: PAL.gul1 }); }
 }
 // mörk slöja + ett pergament i nattblå stenram med mässingshörn och rött rubrikband. → { x, y, w, h } för innehållet
+// en ruta glider upp 16 bildpunkter och studsar lätt när den öppnas (rapporten a4). Ny rubrik, eller ingen ruta förra
+// bildrutan, räknas som en ny ruta.
+const OPEN = { title: null, t0: 0, last: 0 };
+const backOut = (k) => { const c1 = 2.4, c3 = c1 + 1; return 1 + c3 * (k - 1) ** 3 + c1 * (k - 1) ** 2; };
 export function modal(c, w, h, title, onClose, kind = 'pap') {
-  rect(c, 0, 0, V.W, V.H, 'rgba(20,18,40,0.72)');
+  const now = performance.now();
+  if (title !== OPEN.title || now - OPEN.last > 120) OPEN.t0 = now;
+  OPEN.title = title; OPEN.last = now;
+  const k = Math.min(1, (now - OPEN.t0) / 180), off = Math.round((1 - backOut(k)) * 16);
+  rect(c, 0, 0, V.W, V.H, `rgba(20,18,40,${(0.72 * Math.min(1, k * 2.5)).toFixed(2)})`);
   block();
   hit(0, 0, V.W, V.H, onClose || null, { quiet: true });
   w = Math.min(w, V.cw - 8); h = Math.min(h, V.H - V.top - V.bot - 20);
-  const x = Math.round((V.W - w) / 2), y = Math.round(V.top + 6 + (V.H - V.top - V.bot - h) / 2);
+  const x = Math.round((V.W - w) / 2), y = Math.round(V.top + 6 + (V.H - V.top - V.bot - h) / 2) + off;
   hit(x, y, w, h, null, { quiet: true });
   // träram
   rect(c, x - 4, y - 4, w + 8, h + 8, PAL.kontur); rect(c, x - 3, y - 3, w + 6, h + 6, PAL.nat2); rect(c, x - 3, y - 3, w + 6, 1, PAL.nat1); rect(c, x - 3, y + h + 2, w + 6, 1, PAL.nat4);

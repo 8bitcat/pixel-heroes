@@ -24,7 +24,9 @@ export function drawToast(c) {
   const age = G.t - toast.t;
   if (age > 2.6) { toast = null; return; }
   const lines = wrap(toast.msg, V.cw - 40), w = Math.max(...lines.map((l) => textW(l))) + 16, h = lines.length * LINE + 9;
-  const y = V.top + 40 + Math.round(Math.max(0, 1 - age * 8) * -20), x = Math.round(V.W / 2 - w / 2);
+  // i butiken hamnar lappen längst ner, så att den inte täcker en vara (rapporten u6)
+  const low = G.screen === 'shop' && !G.modal;
+  const y = low ? V.H - V.bot - 34 - h - 8 + Math.round(Math.max(0, 1 - age * 8) * 20) : V.top + 40 + Math.round(Math.max(0, 1 - age * 8) * -20), x = Math.round(V.W / 2 - w / 2);
   panel(c, x, y, w, h, toast.kind === 'bad' ? 'dark' : 'pap');
   lines.forEach((l, i) => text(c, l, V.W / 2, y + 5 + i * LINE, { align: 'c', color: toast.kind === 'bad' ? PAL.rod0 : PAL.ink }));
 }

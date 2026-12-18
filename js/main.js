@@ -11,7 +11,7 @@ import {
 import { CLASSES, BARKS, ACHS, DAILY, FROST, QUESTS } from './data.js';
 import { checkAch } from './mal.js';
 import { gcStart, gcCheck } from './gamecenter.js';
-import { drawScreen, productName } from './screens.js';
+import { drawScreen, drawCoins, productName } from './screens.js';
 import * as ST from './state.js';
 import { drawModal, drawTips, tipStep } from './modals.js';
 import './strid.js';
@@ -120,13 +120,13 @@ G.onScreen = (s) => {
   if (G.lastScreen === 'shop' && s !== 'shop' && !S.seen.shop11) { S.seen.shop11 = 1; persist(); }
   G.lastScreen = s;
   if (s === 'shop') G.st8('butik_oppnad');
-  if (s === 'heroes') tipStep(7);
-  if (s === 'map') { tipStep(8); G.st8('karta_oppnad'); }
+  if (s === 'heroes') tipStep(9);
+  if (s === 'map') { tipStep(10); G.st8('karta_oppnad'); }
   if (s === 'friends') G.st8('vanner_oppnad');
 };
 // tipset om lappen följer med när rutan öppnas
 const show0 = G.show;
-G.show = (m, d) => { show0(m, d); if (m === 'quest') tipStep(1); if (m === 'more') loadMore(); if (['daily', 'curios', 'decor', 'ach', 'fest', 'news'].includes(m)) G.st8('ruta_' + m); };
+G.show = (m, d) => { show0(m, d); if (m === 'quest') tipStep(1); if (m === 'recruit' && (S.seen.guide | 0) === 6) tipStep(7); if (m === 'upgrades' && S.seen.buildTip === 1) { S.seen.buildTip = 2; persist(); } if (m === 'more') loadMore(); if (['daily', 'curios', 'decor', 'ach', 'fest', 'news'].includes(m)) G.st8('ruta_' + m); };
 G.onMapPage = (pg) => { if (pg === 'frost') { if (!S.seen.frost) { S.seen.frost = 1; persist(); } G.st8('frost_kartsida'); music(REG_MUSIC[4]); } };
 
 // 1.1: rutor och toast för det state.js och prestationerna har att säga (dagens uppgifter, nya prestationer)
@@ -135,6 +135,7 @@ function drainNews() {
   while (pending.length) {
     const n = pending.shift();
     if (n.t === 'daily') { play('coins'); say1(L(['Daily task done: {0} (+{1} gold)', 'Dagens uppgift klar: {0} (+{1} guld)'], L(DAILY[n.k].t), n.gold)); G.st8('daglig'); }
+    if (n.t === 'home') { play('return'); say1(L(['Your first party is home! Pick the next quest on the board.', 'Första gruppen är hemma! Välj nästa lapp på tavlan.'])); G.st8('forsta_hemma'); }
     if (n.t === 'dailyAll') { play('gift'); say1(L(['All three daily tasks done! +{0} gold and a potion', 'Alla tre dagens uppgifter klara! +{0} guld och en dryck'], n.gold)); G.st8('daglig_alla'); }
   }
   if (G.t - achT > 2) {
@@ -202,6 +203,7 @@ function frame(t) {
   drawScreen(ctx, G.modal ? 0 : dt);
   if (G.modal) drawModal(ctx);
   drawTips(ctx);
+  drawCoins(ctx, dt);
   drawToast(ctx);
   end();
   requestAnimationFrame(frame);

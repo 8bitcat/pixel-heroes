@@ -7,9 +7,15 @@ import { hit, button, block } from './ui.js';
 import { G } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
-import { drawHeroAt, portrait } from './hjaltar.js';
+import { drawHeroAt, portrait, bust, tinted } from './stridshjalte.js';
+import { drawFx, auraBack, auraFront, cutIn, powerRing, TON, BUFF_TON } from './stridfx.js';
 import { monSpr, monSize, MON } from './monster.js';
-import { SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS } from './data.js';
+import { drawMeadow } from './angsmark.js';
+import { drawMarsh } from './myr.js';
+import { drawCoast } from './kust.js';
+import { drawWaste } from './sot.js';
+import { drawRuins } from './ruiner.js';
+import { SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS, MONSTERS, ITEM } from './data.js';
 import { S, persist, bumpDaily, finishBattle } from './state.js';
 import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor, flee } from './battle.js';
 import { SCR, fit, qTitle } from './screens.js';
@@ -109,44 +115,69 @@ function clouds(reg) {
     for (const [x, y, w] of [[14, 14, 26], [92, 26, 34], [160, 10, 20]]) { P.ellips(x + w / 2, y, w / 2, 5, col[1]); P.ellips(x + w / 2 - 3, y - 2, w / 3, 4, col[0]); P.rect(x, y + 3, w, 2, col[1]); }
   }, false);
 }
-function drawLand(c, x0, y0, w, reg) {
+// Målade bakgrunder: Ängsmarken (angsmark.js), Dystermyren (myr.js), Vrakkusten (kust.js), Sotödemarken (sot.js), Himlaruinerna (ruiner.js)
+const MALAD = [drawMeadow, drawMarsh, drawCoast, drawWaste, drawRuins];
+const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+function drawLand(c, x0, y0, w, reg, h = SH) {
+  if (MALAD[reg]) return MALAD[reg](c, x0, y0, w, h, SC.gy, G.t);
+  const oy = SC.gy - 92;   // de andra områdena: den gamla bilden, med marken där fältet börjar
+  rect(c, x0, y0, w, Math.max(0, oy) + 2, hex(LAND[reg].sky[0])); rect(c, x0, y0 + oy + SH - 2, w, h - oy - SH + 2, hex(LAND[reg].ground[1]));
+  y0 += oy;
   c.drawImage(sky(reg), 0, 0, 32, SH, x0, y0, w, SH);
   const lay = (im, y, drift = 0) => { const off = ((Math.floor(drift) % im.width) + im.width) % im.width; for (let x = -off; x < w; x += im.width) c.drawImage(im, Math.round(x0 + x), y0 + y); };
   lay(clouds(reg), 2, G.t * 3); lay(farLayer(reg), 0, 20); lay(midLayer(reg), 0, 40); lay(groundLayer(reg), 92);
 }
 
 // ======================================================================= LÄGET PÅ SKÄRMEN
-// fötternas läge (andel av bredden, y i scenen)
-const H_FEET = [[0.62, 128], [0.79, 140], [0.68, 166], [0.90, 166]];
-const M_FEET = [[0.32, 130], [0.14, 118], [0.17, 156], [0.36, 166]];
-const BOSS_FEET = [[0.25, 150], [0.44, 120], [0.45, 164]];
+// Scenen fyller hela höjden: SC.h = scenens höjd, SC.gy = där marken börjar. Fötterna står på ett djup t i marken
+// (0 = längst bak, 1 = längst fram), så att den extra höjden på stora telefoner blir mark och inte tom himmel.
+const SC = { h: SH, gy: 74 };
+const H_FEET = [[0.62, 0.30], [0.80, 0.52], [0.68, 0.94], [0.90, 0.88]];
+const M_FEET = [[0.38, 0.28], [0.13, 0.04], [0.13, 0.80], [0.40, 1.0]];
+const BOSS_FEET = [[0.27, 0.55], [0.15, 1.0], [0.43, 1.0]];
+const depthY = (t) => Math.round(SC.gy + 16 + t * (SC.h - 10 - SC.gy - 16));
 function feet(B, u, w) {
-  if (u.side === 'h') { const [fx, fy] = H_FEET[u.slot] || H_FEET[0]; return [Math.round(fx * w), fy]; }
+  if (u.side === 'h') { const [fx, t] = H_FEET[u.slot] || H_FEET[0]; return [Math.round(fx * w), depthY(t)]; }
   const boss = B.units.some((x) => x.side === 'm' && x.boss);
-  const [fx, fy] = (boss ? BOSS_FEET : M_FEET)[u.slot] || M_FEET[0];
-  return [Math.round(fx * w), fy];
+  const [fx, t] = (boss ? BOSS_FEET : M_FEET)[u.slot] || M_FEET[0];
+  return [Math.round(fx * w), depthY(t)];
 }
 // mitten på figuren (för effekter och siffror)
 function centre(B, u, w) {
   const [fx, fy] = feet(B, u, w);
-  if (u.side === 'h') return [fx, fy - 16];
+  if (u.side === 'h') return [fx, fy - 20];
   const s = monSize(u.type), fly = MON[u.type] && monFly(u.type) ? 12 : 0;
   return [fx, fy - s.h / 2 - fly];
 }
 const monFly = (type) => ['bee', 'wisp', 'bogwraith', 'gull', 'imp', 'drake', 'ray', 'griffin', 'sprite'].includes(type);
 
 // ======================================================================= UPPSPELNINGEN
-// V2 = det som syns: visad hp, KO som redan visats, effekter, siffror, vem som rör sig
+// V2 = det som syns: visad hp, KO som redan visats, effekter, siffror, vem som rör sig.
+// Varje figur har ox/oy (förflyttning från sin plats), hop/lift (höjd över marken), pose, run (springer), flip,
+// tw (pågående förflyttning) och bv (buffarna som syns just nu – motorns u.b ligger före uppspelningen).
 let VIS = null;
+const newVu = (u, o = {}) => ({ hp: u.hp, mp: u.mp, ko: u.ko, a: 1, pose: 0, hurt: 0, appear: 0, ox: 0, oy: 0, hop: 0, lift: 0, bv: { ...(u.b || {}) }, ...o });
 function vis(B) {
   if (!VIS || VIS.B !== B) {
-    VIS = { B, u: {}, fx: [], nums: [], q: [], t: 0, busy: 0, mode: 'cmd', pick: null, skillOpen: false, auto: !!S.seen.autoOn, banner: null, end: 0, wait: 0.6, msg: '' };
-    for (const u of B.units) VIS.u[u.id] = { hp: u.hp, mp: u.mp, ko: u.ko, a: 1, lunge: 0, pose: 0, hurt: 0, appear: 0 };
+    VIS = { B, u: {}, fx: [], nums: [], q: [], t: 0, busy: 0, stop: 0, mode: 'cmd', pick: null, skillOpen: false, auto: !!S.seen.autoOn, banner: null, end: 0, wait: 0.6, msg: '', old: null };
+    for (const u of B.units) VIS.u[u.id] = newVu(u);
     VIS.banner = { s: B.waves.length > 1 ? L(['Wave {0}/{1}', 'Våg {0}/{1}'], 1, B.waves.length) : L(['Battle!', 'Strid!']), t: 0 };
   }
-  for (const u of B.units) if (!VIS.u[u.id]) VIS.u[u.id] = { hp: u.hp, mp: u.mp, ko: false, a: 0, lunge: 0, pose: 0, hurt: 0, appear: 1 };
+  // en ny våg syns inte förrän bannern har kommit (händelsen 'wave' nedan låter den gå in)
+  for (const u of B.units) if (!VIS.u[u.id]) VIS.u[u.id] = newVu(u, { ko: false, a: 0, appear: u.side === 'm' ? 0 : 1, wait: u.side === 'm', bv: {} });
   return VIS;
 }
+// siffror och etiketter över figurerna: ligger det redan en nära (Sköld på tre hjältar samtidigt) hamnar den nya en rad
+// högre och lite senare, i stället för ovanpå (rapporten a2)
+function addNum(Vs, n) {
+  const near = Vs.nums.filter((m) => m.t < 0.25 && Math.abs(m.x - n.x) < 34 && Math.abs((m.y0 ?? m.y) - n.y) < 10).length;
+  n.y0 = n.y; n.y -= near * 10; n.t -= near * 0.08;
+  Vs.nums.push(n);
+}
+const PI = Math.PI;
+const POST = new Set(['tick', 'unbuff', 'skip', 'wave', 'win', 'lose', 'flee']);   // det som händer efter själva handlingen
+const WTON = { sword: 'steel', cutlass: 'steel', greatsword: 'ice', axe: 'steel', hammer: 'fire', staff: 'heal', wand: 'heal', coral: 'water', orb: 'fire', star: 'gold' };
+const STARS = ['#ffffff', '#fff8a0', '#f0c8ff', '#a874d0', '#52307c', '#2a1848'], SHADE = ['#f4e8ff', '#d0b0f8', '#9a6cd8', '#6040a8', '#3a2470', '#1e1238'], MAGMA = ['#fff8d0', '#ffd870', '#ff9838', '#e0502c', '#6c2c20', '#2a1614'];
 // en handlings händelser blir en tidslinje
 // snap = enheterna före handlingen: när sista fienden i en våg dör byter motorn ut B.units (spawn)
 // innan händelserna spelas upp, så de döda fienderna måste slås upp här och inte i B.units.
@@ -155,63 +186,413 @@ function playEvents(B, evs, w, snap = B.units) {
   const SM = new Map(snap.map((u) => [u.id, u])), PB = { units: snap };
   const U = (id) => SM.get(id) || unit(B, id);
   const C = (tg) => centre(SM.has(tg.id) ? PB : B, tg, w);
-  let t = 0, actor = null, dur = 0.55;
+  const F = (tg) => feet(SM.has(tg.id) ? PB : B, tg, w);
+  // fienderna från vågen som just tog slut ritas tills de har fallit
+  const gone = snap.filter((u) => u.side === 'm' && !B.units.includes(u) && !Vs.u[u.id]?.ko);
+  if (gone.length) Vs.old = { B: PB, list: gone };
   const at = (dt, fn) => Vs.q.push({ t: Vs.t + dt, fn });
-  for (const e of evs) {
+  const FX = (dl, o) => Vs.fx.push({ ...o, t: -dl });
+  const mv = (vu, dl, d, x, y, o = {}) => at(dl, () => { vu.tw = { x0: vu.ox, y0: vu.oy, l0: vu.lift || 0, x1: x, y1: y, l1: o.lift ?? (vu.lift || 0), t: 0, d, hop: o.hop || 0, e: o.e ?? 1 }; });
+  const ps = (vu, dl, p, o = {}) => at(dl, () => { vu.pose = p; vu.run = !!o.run; vu.flip = !!o.flip; vu.lt = 0; });
+  const T = new Map();   // när varje händelse landar (sätts av koreografin)
+  const mhalf = (m) => monSize(m.type).w / 2;
+  let t = 0, actor = null, end = 0, plan = null, post = false;
+
+  // ---------- var saker sitter ----------
+  const tip = (u) => { const [x, y] = F(u), g = u.cls === 'guardian', armed = !!ITEM[u.gear?.w]; return g ? [x + 9, y - (armed ? 43 : 29)] : [x - (armed ? 10 : 8), y - (armed ? 41 : 27)]; };
+  const mouth = (m) => { const [cx, cy] = C(m), s = monSize(m.type); return [cx + Math.round(s.w * 0.3), cy - Math.round(s.h * 0.1)]; };
+
+  // ---------- hjälten springer fram och svingar vapnet (ett slag per träff, eller ett brett hugg mot alla) ----------
+  const swing = (vu, ts, sx, sy, look, wide, i, ton) => {
+    ps(vu, ts, 12); ps(vu, ts + 0.05, 13);
+    at(ts, () => play('arrow', 0.25, 1.3 + (i % 3) * 0.15));
+    if (!look) { FX(ts + 0.02, { k: 'punch', x: sx - 14, y: sy - 19, d: 0.14, ton: 'steel' }); return; }
+    const big = look === 'greatsword' || look === 'hammer' || look === 'axe', a = [-PI / 2 + 0.8, -PI - 0.8];
+    FX(ts, { k: 'arc', x: sx - 5, y: sy - 21, r: wide ? 33 : big ? 27 : 23, a0: a[i % 2], a1: a[1 - (i % 2)], th: wide ? 9 : big ? 8 : 6, sy: wide ? 0.72 : 1, ton: ton || WTON[look] || 'steel', d: 0.24 });
+  };
+  const melee = (hits, wide) => {
+    const vu = Vs.u[actor.id], [ax, ay] = F(actor), tgs = [...new Set(hits.map((h) => h.u))].map(U), look = ITEM[actor.gear?.w]?.look, RUN = 0.26;
+    let sx, sy;
+    if (wide) { sx = Math.max(...tgs.map((m) => F(m)[0] + mhalf(m))) + 14; sy = Math.round(tgs.reduce((a, m) => a + F(m)[1], 0) / tgs.length) + 1; }
+    else { const f = F(tgs[0]); sx = f[0] + mhalf(tgs[0]) + 12; sy = f[1] + 1; }
+    sx = Math.round(Math.min(sx, ax - 4));
+    ps(vu, 0, 9, { run: true }); mv(vu, 0, RUN, sx - ax, sy - ay); FX(0, { k: 'dust', x: ax + 5, y: ay, ton: 'dust', d: 0.3 });
+    ps(vu, RUN, 11);
+    const n = wide ? 1 : hits.length; let ts = RUN + 0.12;
+    for (let i = 0; i < n; i++) {
+      swing(vu, ts, sx, sy, look, wide, i);
+      if (wide) hits.forEach((h, j) => T.set(h, ts + 0.05 + j * 0.03)); else T.set(hits[i], ts + 0.05);
+      if (i < n - 1) ps(vu, ts + 0.15, 11);
+      ts += 0.25;
+    }
+    const back = ts - 0.25 + 0.05 + 0.2;
+    ps(vu, back, 9, { run: true, flip: true }); mv(vu, back, 0.24, 0, 0); ps(vu, back + 0.24, 0);
+    plan = { stop: 0.055, hitFx: (e, tg, cx, cy) => [{ k: 'hit', x: cx + 3, y: cy, ton: 'gold', big: e.crit || e.weak, seed: e.n, d: 0.36 }] };
+    return back + 0.27;
+  };
+  // ---------- bågen: stå kvar, spänn, släpp – pilen (eller harpunen) syns flyga ----------
+  const shot = (hits, wide) => {
+    const vu = Vs.u[actor.id], [ax, ay] = F(actor), harp = ITEM[actor.gear?.w]?.look === 'harpoon', ox = ax - 13, oy = ay - 20;
+    ps(vu, 0, 3); FX(0.06, { k: 'charge', x: ox - 5, y: oy, ton: 'gold', d: 0.22, r: 9, n: 5, g: 1 });
+    let last = 0.3;
+    hits.forEach((h, i) => {
+      const tg = U(h.u), [cx, cy] = C(tg), rel = wide ? 0.3 + i * 0.05 : 0.3 + i * 0.24, fl = wide ? 0.26 : 0.13;
+      if (!wide && i > 0) ps(vu, rel - 0.13, 3);
+      if (!wide || i === 0) { ps(vu, rel, 14); at(rel, () => play('arrow', 0.5, 1 + i * 0.1)); }
+      FX(rel, { k: 'arrow', x: ox, y: oy, x1: cx + 4, y1: cy, d: fl, harp, arc: wide ? 30 : 0 });
+      T.set(h, rel + fl); last = Math.max(last, rel + fl);
+    });
+    ps(vu, last + 0.16, 0);
+    plan = { stop: 0.04, hitFx: (e, tg, cx, cy) => [{ k: 'hit', x: cx + 2, y: cy, ton: 'gold', big: e.crit || e.weak, seed: e.n, d: 0.36 }] };
+    return last + 0.26;
+  };
+  // ---------- elementens effekt på ett mål: returnerar när den landar ----------
+  const elem = (el, from, tg, ts, h, i) => {
+    const [cx, cy] = C(tg), fy = F(tg)[1]; let land = ts + 0.2;
+    if (el === 'ice') { land = ts + 0.26; FX(ts, { k: 'iceform', x: cx, y: cy, ton: 'ice', d: 0.26 }); FX(land, { k: 'iceshatter', x: cx, y: cy, ton: 'ice', d: 0.5 }); }
+    else if (el === 'bolt') { land = ts + 0.06; FX(ts + 0.04, { k: 'bolt', x: cx, y: cy, ton: 'bolt', d: 0.36, seed: i * 7 + 1 }); at(ts + 0.04, () => { Vs.flash = Math.max(Vs.flash || 0, 0.1); }); }
+    else if (el === 'holy') { land = ts + 0.14; FX(ts, { k: 'pillar', x: cx, y: fy + 2, ton: 'holy', d: 0.6 }); FX(land, { k: 'hit', x: cx, y: cy, ton: 'holy', big: 1, d: 0.36 }); }
+    else { const ton = el === 'fire' ? 'fire' : 'dark'; FX(ts, { k: 'ball', x: from[0], y: from[1], x1: cx, y1: cy, d: 0.2, ton, arc: 8, r: el ? 4 : 3 }); FX(land, { k: 'explode', x: cx, y: cy, ton, d: el ? 0.55 : 0.4 }); }
+    T.set(h, land);
+    return land;
+  };
+  // ---------- hjälten trollar: cirkel under fötterna, kraften samlas i vapnet, sedan elementet på varje mål ----------
+  const casting = (vu, ton, CAST, r) => {
+    const [ax, ay] = F(actor), [tx, ty] = tip(actor);
+    ps(vu, 0, 4); FX(0, { k: 'circle', x: ax, y: ay + 1, ton, d: CAST + 0.3, under: 1, r }); FX(0.04, { k: 'charge', x: tx, y: ty, ton, d: CAST - 0.04 }); FX(CAST, { k: 'castflash', x: tx, y: ty, ton, d: 0.16 });
+    at(0.05, () => play('zap', 0.4, 1.2));
+    return [tx, ty];
+  };
+  const spell = (el, hits) => {
+    const vu = Vs.u[actor.id], CAST = 0.45, from = casting(vu, el || 'dark', CAST);
+    let last = CAST;
+    hits.forEach((h, i) => { last = Math.max(last, elem(el, from, U(h.u), CAST + i * 0.09, h, i)); });
+    ps(vu, CAST, 3); ps(vu, CAST + 0.3, 0);
+    plan = { quiet: true, snd: 'zap' };
+    return last + 0.32;
+  };
+  // ---------- läkning, buffar, väckning och förbannelser ----------
+  const support = (s, id, rest) => {
+    const vu = Vs.u[actor.id], [ax, ay] = F(actor), CAST = 0.4, bard = actor.cls === 'bard';
+    const ton = s.k === 'heal' || s.k === 'revive' ? 'heal' : s.k === 'debuff' ? 'dark' : BUFF_TON[s.buff] || 'gold';
+    let from = tip(actor);
+    if (id === 'roar' || id === 'taunt') { ps(vu, 0, id === 'roar' ? 8 : 7); FX(0.06, { k: 'shout', x: ax - 4, y: ay - 26, ton, d: 0.55, full: id === 'roar', r: 30 }); at(0.06, () => { play('hit', 0.5, 0.6); if (id === 'roar') Vs.shake = 0.18; }); }
+    else from = casting(vu, ton, CAST);
+    const seen = new Map(); let last = CAST;
+    for (const x of rest) {
+      if (POST.has(x.e)) break;
+      if (!['heal', 'revive', 'buff', 'miss'].includes(x.e)) continue;
+      const tg = U(x.u), [cx, cy] = C(tg), f = F(tg); let k = seen.get(x.u); if (!k) seen.set(x.u, k = { i: seen.size, n: 0 });
+      const ts = CAST + k.i * 0.08 + k.n * 0.25; k.n++;
+      if (bard && k.n === 1 && tg.id !== actor.id) FX(CAST - 0.32 + k.i * 0.04, { k: 'notes', x: from[0], y: from[1], x1: cx, y1: cy - 12, ton, d: 0.42 });
+      if (x.e === 'heal') { FX(ts, { k: 'healglow', x: cx, y: cy, ton: 'heal', d: 0.8 }); T.set(x, ts + 0.12); }
+      else if (x.e === 'revive') { FX(ts, { k: 'revbeam', x: f[0] - 12, y: f[1] + 2, ton: 'holy', d: 1.0 }); T.set(x, ts + 0.45); }
+      else if (s.k === 'debuff') { if (id === 'lull') FX(ts + 0.05, { k: 'sleepz', x: cx, y: cy, ton: 'ice', d: 0.7 }); else FX(ts, { k: 'sigil', x: cx, y: cy, ton: 'dark', d: x.e === 'miss' ? 0.4 : 0.8 }); T.set(x, ts + (x.e === 'miss' ? 0.3 : 0.42)); }
+      else T.set(x, ts + 0.05);
+      last = Math.max(last, T.get(x));
+    }
+    ps(vu, CAST + 0.35, 0);
+    return last + 0.4;
+  };
+  // ---------- monstren: språng över planen och ett rivande slag ----------
+  const mlunge = (hits, o = {}) => {
+    const vu = Vs.u[actor.id], [ax, ay] = F(actor), h = hits[0]; if (!h) return 0.3;
+    const tg = U(h.u), [hx, hy] = F(tg), [cx, cy] = C(tg), far = actor.boss ? 0.45 : 1, dx = Math.round((hx - 14 - mhalf(actor) - ax) * far), dy = Math.round((hy + 1 - ay) * far);
+    const W = o.wind ?? 0.12, D = o.dash ?? 0.15, hop = monFly(actor.type) ? 0 : 4;
+    mv(vu, 0, W, -6, 0, { hop: 3 }); mv(vu, W, D, dx, dy, { e: 2, hop });
+    if (o.rush) { FX(0, { k: 'dust', x: ax - 4, y: ay, ton: 'dust', d: W, dir: -1 }); FX(W * 0.5, { k: 'dust', x: ax - 8, y: ay, ton: 'dust', d: W, dir: -1 }); at(W, () => { vu.ghost = true; play('arrow', 0.5, 0.7); }); at(W + D + 0.05, () => { vu.ghost = false; }); FX(W, { k: 'streak', x: ax, y: ay - 10, x1: ax + dx, y1: ay + dy, d: D + 0.12, ton: 'dust', len: 46 }); }
+    T.set(h, W + D);
+    const back = W + D + (o.hold ?? 0.14); mv(vu, back, 0.26, 0, 0, { hop: 6 });
+    if (actor.boss && !o.fx) FX(W + D - 0.02, { k: 'shock', x: ax + dx + mhalf(actor), y: ay + dy, ton: 'dust', d: 0.4, r: 40 });
+    plan = { stop: o.big ? 0.08 : 0.05, shake: o.big ? 0.3 : 0, hitFx: () => [{ k: o.fx || 'claw', x: cx - 2, y: cy, ton: o.ton || 'blood', d: o.fx === 'bigimpact' ? 0.5 : 0.32 }] };
+    return back + 0.28;
+  };
+  // monster som trollar: en kula i elementets färg (mörk utan element)
+  const mcast = (hits, el) => {
+    const vu = Vs.u[actor.id], [mx, my] = mouth(actor), ton = el || 'dark';
+    mv(vu, 0, 0.3, 0, 0, { hop: 5 }); FX(0, { k: 'charge', x: mx, y: my, ton, d: 0.3, r: 12, g: 2 }); at(0.02, () => play('zap', 0.4, 0.8));
+    let last = 0.3; hits.forEach((h, i) => { last = Math.max(last, elem(el, [mx, my], U(h.u), 0.3 + i * 0.08, h, i)); });
+    plan = { quiet: true, snd: 'zap' };
+    return last + 0.3;
+  };
+  // ---------- monstrens specialare: var och en med sin egen effekt ----------
+  const special = (id, rest, hits) => {
+    const vu = Vs.u[actor.id], [ax, ay] = F(actor), [mx, my] = mouth(actor), [acx, acy] = C(actor), tgs = hits.map((h) => U(h.u));
+    const lean = (t0, t1) => { mv(vu, t0, 0.12, -4, 0); mv(vu, t0 + 0.14, 0.08, 4, 0, { e: 2 }); mv(vu, t1, 0.2, 0, 0); };
+    const landed = () => rest.filter((x) => !POST.has(x.e) && (x.e === 'buff' || x.e === 'miss' || x.e === 'steal'));
+    switch (id) {
+      case 'charge': return mlunge(hits, { wind: 0.32, dash: 0.1, rush: true, fx: 'bigimpact', ton: 'gold', big: true });
+      case 'steal': {
+        const e = mlunge(hits, { ton: 'gold' }), h = hits[0]; if (!h) return e;
+        const [cx, cy] = C(U(h.u)); FX(T.get(h) + 0.04, { k: 'coins', x: cx, y: cy, x1: acx, y1: acy, d: 0.75 });
+        for (const x of landed()) if (x.e === 'steal') T.set(x, T.get(h) + 0.55);
+        return Math.max(e, T.get(h) + 0.8);
+      }
+      case 'sting': return mlunge(hits, { fx: 'sting', ton: 'venom', dash: 0.11 });
+      case 'dive': {
+        const h = hits[0]; if (!h) return 0.3; const tg = tgs[0], [hx, hy] = F(tg), [cx, cy] = C(tg), dx = hx - 14 - mhalf(actor) - ax, dy = hy + 1 - ay;
+        mv(vu, 0, 0.26, -10, -(ay + 60), { e: 2 }); at(0.3, () => { vu.tw = null; vu.ox = dx - 34; vu.oy = dy - (hy + 50); vu.ghost = true; play('arrow', 0.6, 0.6); });
+        mv(vu, 0.3, 0.14, dx, dy, { e: 2 }); at(0.48, () => { vu.ghost = false; });
+        T.set(h, 0.44); mv(vu, 0.6, 0.32, 0, 0, { hop: 22 });
+        FX(0.44, { k: 'dust', x: hx - 16, y: hy, ton: 'dust', d: 0.3 });
+        plan = { stop: 0.08, shake: 0.3, hitFx: () => [{ k: 'bigimpact', x: cx - 2, y: cy, ton: 'gold', d: 0.5 }] };
+        return 0.95;
+      }
+      case 'tongue': {
+        const h = hits[0]; if (!h) return 0.3; const [cx, cy] = C(tgs[0]);
+        lean(0.02, 0.55); FX(0.16, { k: 'tongue', x: mx, y: my, x1: cx - 2, y1: cy, ton: 'rose', d: 0.42 }); at(0.16, () => play('arrow', 0.5, 0.8));
+        T.set(h, 0.28); plan = { stop: 0.05, hitFx: () => [{ k: 'hit', x: cx - 2, y: cy, ton: 'rose', d: 0.36 }] };
+        return 0.8;
+      }
+      case 'flame': return mcast(hits, 'fire');
+      case 'chill': {
+        const h = hits[0]; if (!h) return 0.3; const [cx, cy] = C(tgs[0]);
+        mv(vu, 0, 0.3, 0, 0, { hop: 4 }); FX(0, { k: 'charge', x: mx, y: my, ton: 'ice', d: 0.26, r: 12, g: 2 }); at(0.02, () => play('zap', 0.4, 1.4));
+        FX(0.22, { k: 'frostwind', x: mx, y: my, x1: cx, y1: cy, ton: 'ice', d: 0.5 });
+        FX(0.46, { k: 'iceform', x: cx, y: cy, ton: 'ice', d: 0.22 }); FX(0.68, { k: 'iceshatter', x: cx, y: cy, ton: 'ice', d: 0.5 });
+        T.set(h, 0.68); plan = { quiet: true, snd: 'zap' };
+        return 1.0;
+      }
+      case 'zap': {
+        const h = hits[0]; if (!h) return 0.3; const [cx, cy] = C(tgs[0]);
+        mv(vu, 0, 0.3, 0, 0, { hop: 4 }); FX(0, { k: 'crackle', x: acx, y: acy, ton: 'bolt', d: 0.32, r: mhalf(actor) }); at(0.02, () => play('zap', 0.4, 1.5));
+        FX(0.32, { k: 'zapline', x: mx, y: my, x1: cx, y1: cy, ton: 'bolt', d: 0.3, seed: 3 }); FX(0.34, { k: 'crackle', x: cx, y: cy, ton: 'bolt', d: 0.4, r: 12 });
+        at(0.32, () => { Vs.flash = 0.1; });
+        T.set(h, 0.35); plan = { snd: 'zap', hitFx: () => [{ k: 'hit', x: cx, y: cy, ton: 'bolt', big: 1, d: 0.36 }] };
+        return 0.8;
+      }
+      case 'roots': {
+        mv(vu, 0, 0.26, 0, 0, { hop: 8 }); FX(0.26, { k: 'shock', x: ax, y: ay, ton: 'earth', d: 0.45, r: 46 }); at(0.26, () => { Vs.shake = 0.2; play('hit', 0.6, 0.6); });
+        hits.forEach((h, i) => { const f = F(tgs[i]), ts = 0.36 + i * 0.07; FX(ts, { k: 'roots', x: f[0], y: f[1] + 1, ton: 'earth', d: 0.75 }); T.set(h, ts + 0.12); });
+        plan = { quiet: true, snd: 'hit' };
+        return 0.36 + hits.length * 0.07 + 0.7;
+      }
+      case 'spores': {
+        const ls = landed(), hs2 = ls.map((x) => C(U(x.u))), n = hs2.length || 1, gx = hs2.reduce((a, p) => a + p[0], 0) / n || w * 0.75, gy = hs2.reduce((a, p) => a + p[1], 0) / n || acy;
+        mv(vu, 0, 0.2, 0, 0, { hop: 6 }); FX(0.12, { k: 'spores', x: acx, y: acy - 6, x1: gx, y1: gy, ton: 'spore', d: 1.1, sw: 80, sh: 70 }); at(0.12, () => play('arrow', 0.4, 0.5));
+        ls.forEach((x, i) => { T.set(x, 0.7 + i * 0.06); if (x.e === 'buff') { const [cx, cy] = C(U(x.u)); FX(0.7 + i * 0.06, { k: 'sleepz', x: cx, y: cy, ton: 'ice', d: 0.7 }); } });
+        return 1.3;
+      }
+      case 'venom': case 'ink': {
+        const ink = id === 'ink', ton = ink ? 'ink' : 'venom';
+        lean(0.02, 0.6); at(0.2, () => play('arrow', 0.5, 0.7));
+        hits.forEach((h, i) => { const [cx, cy] = C(tgs[i]), ts = 0.22 + i * 0.07; FX(ts, { k: 'lob', x: mx, y: my, x1: cx, y1: cy, ton, d: 0.34, arc: 36, r: ink ? 4 : 3 }); FX(ts + 0.34, ink ? { k: 'inkcloud', x: cx, y: cy, ton, d: 0.85 } : { k: 'splat', x: cx, y: cy, ton, d: 0.55 }); T.set(h, ts + 0.34); });
+        plan = { quiet: true, snd: 'hit' };
+        return 0.22 + hits.length * 0.07 + 0.34 + 0.55;
+      }
+      case 'breath': {
+        const cs = tgs.map(C), n = cs.length || 1, fx1 = Math.max(...cs.map((p) => p[0]), w * 0.7) + 14, fy1 = cs.reduce((a, p) => a + p[1], 0) / n || my;
+        lean(0.02, 0.95); at(0.2, () => play('zap', 0.6, 0.6));
+        FX(0.2, { k: 'breath', x: mx, y: my, x1: fx1, y1: fy1, ton: 'fire', d: 0.95 });
+        hits.map((h, i) => [h, cs[i]]).sort((a, b) => a[1][0] - b[1][0]).forEach(([h, p], i) => { const ts = 0.46 + i * 0.09; T.set(h, ts); FX(ts, { k: 'burn', x: p[0], y: p[1], ton: 'fire', d: 0.55 }); });
+        plan = { quiet: true, snd: 'zap' };
+        return 1.3;
+      }
+      case 'beam': {
+        const cs = tgs.map(C), n = cs.length || 1, fy1 = cs.reduce((a, p) => a + p[1], 0) / n || my;
+        FX(0, { k: 'charge', x: mx, y: my, ton: 'holy', d: 0.42, r: 20, n: 12, g: 5 }); at(0.02, () => play('zap', 0.5, 0.5));
+        mv(vu, 0.42, 0.08, -4, 0); mv(vu, 1.0, 0.2, 0, 0);
+        FX(0.42, { k: 'beam', x: mx, y: my, x1: w + 10, y1: fy1, ton: 'holy', d: 0.6, w: 16 }); at(0.42, () => { Vs.flash = 0.18; Vs.shake = 0.25; play('zap', 0.8, 0.7); });
+        hits.forEach((h, i) => T.set(h, 0.5 + i * 0.06));
+        plan = { snd: 'zap', hitFx: (e, tg, cx, cy) => [{ k: 'hit', x: cx, y: cy, ton: 'holy', big: 1, d: 0.36 }] };
+        return 1.25;
+      }
+    }
+    return mlunge(hits);
+  };
+  // ---------- genombrotten: scenen mörknar, hjältens bild glider in, sedan klassens stora nummer ----------
+  const limit = (id, rest, hits) => {
+    const vu = Vs.u[actor.id], [ax, ay] = F(actor), CUT = 0.86, look = ITEM[actor.gear?.w]?.look;
+    const tgs = [...new Set(hits.map((h) => h.u))].map(U);
+    const sup = rest.filter((x) => !POST.has(x.e) && ['heal', 'revive', 'buff'].includes(x.e));
+    const start = (d) => { Vs.lim = { id, u: actor.id, t: 0, d }; Vs.flash = 0.22; play('levelup', 0.6, 1.3); return d; };
+    const bang = (dl, sh = 0.35, fl = 0.2) => at(dl, () => { Vs.shake = sh; Vs.flash = fl; play('hit', 0.9, 0.7); });
+    FX(0.1, { k: 'charge', x: ax, y: ay - 22, ton: LIM_TON[id], d: 0.7, r: 24, n: 14, g: 0 });
+    switch (id) {
+      case 'aegis': {   // rusar fram, hugger, hoppar högt och slår ner med full kraft; gruppen får sköld
+        const h = hits[0], tg = tgs[0]; if (!h) break;
+        const f = F(tg), [cx, cy] = C(tg), sx = Math.round(Math.min(f[0] + mhalf(tg) + 12, ax - 4)), sy = f[1] + 1;
+        ps(vu, 0, 7); ps(vu, CUT, 9, { run: true }); at(CUT, () => { vu.ghost = true; }); mv(vu, CUT, 0.14, sx - ax, sy - ay, { e: 2 });
+        swing(vu, CUT + 0.14, sx, sy, look, false, 0, 'gold');
+        ps(vu, CUT + 0.3, 11); mv(vu, CUT + 0.3, 0.36, sx - ax, sy - ay, { hop: 48, e: 0 }); FX(CUT + 0.3, { k: 'dust', x: sx, y: sy, ton: 'dust', d: 0.3 });
+        const S1 = CUT + 0.66; ps(vu, S1, 13); at(S1, () => { vu.ghost = false; }); bang(S1, 0.45, 0.25);
+        FX(S1, { k: 'bigimpact', x: cx, y: cy, ton: 'gold', d: 0.5 }); FX(S1, { k: 'shock', x: f[0], y: f[1] + 1, ton: 'gold', d: 0.6, r: 80 }); FX(S1 + 0.08, { k: 'shock', x: f[0], y: f[1] + 1, ton: 'holy', d: 0.6, r: 56 });
+        T.set(h, S1); sup.forEach((x, i) => T.set(x, S1 + 0.25 + i * 0.07));
+        ps(vu, S1 + 0.3, 9, { run: true, flip: true }); mv(vu, S1 + 0.3, 0.25, 0, 0); ps(vu, S1 + 0.55, 0);
+        plan = { stop: 0.09, split: [[-0.47, 0.3], [0, 0.7]], hitFx: (e, t2, x, y) => [{ k: 'hit', x: x + 3, y, ton: 'gold', big: 1, seed: e.n, d: 0.36 }] };
+        return start(S1 + 0.65);
+      }
+      case 'starfall': {   // svävar, stjärnor regnar över fienderna, en stor stjärna på varje till sist
+        if (!hits.length) break;
+        ps(vu, 0, 4); mv(vu, 0.2, 0.4, 0, 0, { lift: 8 }); FX(0.1, { k: 'circle', x: ax, y: ay + 1, ton: 'dark', d: CUT + 1.2, under: 1, r: 22 });
+        const ms = tgs.map((m) => [C(m), F(m)]);
+        for (let i = 0; i < 16; i++) { const m = ms[i % ms.length]; FX(CUT + i * 0.055, { k: 'fallstar', x: m[1][0] + ((i * 37) % 44) - 22, y: m[1][1] - ((i * 23) % 30), T: STARS, d: 0.5, fall: 0.2, dx: 46, seed: i }); }
+        const P1 = 0.3, P2 = 0.58, END = CUT + 1.0;
+        hits.forEach((h, j) => { const [cx, cy] = C(U(h.u)), tl = END + j * 0.07; T.set(h, tl); FX(tl - P2 - 0.2, { k: 'fallstar', x: cx, y: cy, T: STARS, d: 0.5, fall: 0.2, seed: j }); FX(tl - P1 - 0.2, { k: 'fallstar', x: cx + 4, y: cy + 3, T: STARS, d: 0.5, fall: 0.2, seed: j + 9 }); FX(tl - 0.24, { k: 'fallstar', x: cx, y: cy, T: STARS, d: 0.7, fall: 0.24, big: 1, seed: j + 5 }); });
+        bang(END, 0.35, 0.3);
+        mv(vu, END + 0.15, 0.25, 0, 0, { lift: 0 }); ps(vu, END + 0.3, 0);
+        plan = { quiet: true, snd: 'zap', split: [[-P2, 0.25], [-P1, 0.25], [0, 0.5]] };
+        return start(END + 0.45 + hits.length * 0.07);
+      }
+      case 'sanctuary': {   // ljuspelare och gloria över varje hjälte, fjädrar som dalar
+        ps(vu, 0, 4); mv(vu, 0.2, 0.4, 0, 0, { lift: 6 }); FX(0.1, { k: 'circle', x: ax, y: ay + 1, ton: 'holy', d: CUT + 1.2, under: 1, r: 22 });
+        const ids = [...new Set(sup.map((x) => x.u))];
+        ids.forEach((uid, i) => { const u = U(uid), f = F(u), ts = CUT + i * 0.14, dead = Vs.u[uid]?.ko; FX(ts, { k: 'pillar', x: f[0] - (dead ? 12 : 0), y: f[1] + 2, ton: 'holy', d: 1.1, w: 20 }); FX(ts + 0.1, { k: 'halo', x: f[0], y: f[1] - 46, ton: 'holy', d: 1.0 }); for (let k = 0; k < 3; k++) FX(ts + 0.15 + k * 0.18, { k: 'feather', x: f[0] - 12 + k * 12, y: f[1] - 60, ton: 'holy', d: 0.9, seed: i * 3 + k }); FX(ts + 0.3, { k: 'healglow', x: f[0], y: f[1] - 20, ton: 'heal', d: 0.8 }); });
+        sup.forEach((x) => { const i = ids.indexOf(x.u), ts = CUT + i * 0.14; T.set(x, ts + (x.e === 'heal' ? 0.42 : x.e === 'revive' ? 0.5 : 0.8)); });
+        at(CUT, () => { Vs.flash = 0.2; play('heal', 0.8, 0.8); });
+        const END = CUT + ids.length * 0.14 + 1.0; mv(vu, END - 0.25, 0.25, 0, 0, { lift: 0 }); ps(vu, END, 0);
+        return start(END + 0.15);
+      }
+      case 'flurry': {   // försvinner och dyker upp vid fienderna: sex hugg i kors med efterbilder
+        if (!hits.length) break;
+        ps(vu, 0, 7); let last = CUT, px = ax, py = ay;
+        FX(CUT, { k: 'ghost', u: actor, pose: 7, x: ax, y: ay, col: SHADE[2], d: 0.3 });
+        hits.forEach((h, i) => {
+          const tg = U(h.u), f = F(tg), [cx, cy] = C(tg), left = i % 2 === 1, ts = CUT + 0.12 + i * 0.17, qx = Math.round(left ? f[0] - mhalf(tg) - 10 : f[0] + mhalf(tg) + 10), qy = f[1] + 1;
+          at(ts - 0.06, () => { vu.tw = null; vu.ox = qx - ax; vu.oy = qy - ay; vu.pose = 12; vu.run = false; vu.flip = left; play('arrow', 0.4, 1.5 + i * 0.1); });
+          ps(vu, ts, 13, { flip: left });
+          FX(ts - 0.06, { k: 'streak', x: px, y: py - 8, x1: qx, y1: qy, d: 0.16, T: SHADE, len: 30 });
+          FX(ts - 0.02, { k: 'xslash', x: cx, y: cy, T: SHADE, d: 0.32, flip: left, len: 30 }); FX(ts + 0.07, { k: 'ghost', u: actor, pose: 13, flip: left, x: qx, y: qy, col: SHADE[2], d: 0.3 });
+          T.set(h, ts); last = ts; px = qx; py = qy;
+        });
+        const R0 = last + 0.2; at(R0, () => { vu.ox = 0; vu.oy = 0; vu.pose = 7; vu.flip = false; }); FX(R0, { k: 'dust', x: ax + 4, y: ay, ton: 'dust', d: 0.3 });
+        tgs.forEach((m) => { const [cx, cy] = C(m); FX(R0 + 0.18, { k: 'hit', x: cx, y: cy, T: SHADE, big: 1, d: 0.36 }); });
+        bang(R0 + 0.18, 0.3, 0.2); ps(vu, R0 + 0.4, 0);
+        plan = { stop: 0.03, hitFx: () => [] };
+        return start(R0 + 0.55);
+      }
+      case 'storm': {   // skjuter en skur rakt upp, och pilarna regnar ner över fienderna
+        if (!hits.length) break;
+        ps(vu, 0, 3); const ox = ax - 13, oy = ay - 22;
+        mv(vu, CUT, 0.4, 0, 0, { hop: 14 });
+        for (let i = 0; i < 4; i++) { ps(vu, CUT + i * 0.09, 14); if (i < 3) ps(vu, CUT + i * 0.09 + 0.05, 3); at(CUT + i * 0.09, () => play('arrow', 0.5, 1 + i * 0.12)); for (let k = 0; k < 3; k++) FX(CUT + i * 0.09 + k * 0.02, { k: 'arrow', x: ox, y: oy, x1: ox - 30 - i * 14 - k * 9, y1: -30, d: 0.17 }); }
+        const ms = tgs.map((m) => [C(m), F(m)]), R0 = CUT + 0.5;
+        for (let i = 0; i < 26; i++) { const m = ms[i % ms.length]; FX(R0 + i * 0.034, { k: 'rainarrow', x: m[1][0] + ((i * 41) % 56) - 28, y: m[1][1] - 2 + ((i * 17) % 14) - 6, ton: 'heal', d: 0.6, fall: 0.15 }); }
+        const P1 = 0.28, P2 = 0.55, END = R0 + 0.8;
+        hits.forEach((h, j) => { const [cx, cy] = C(U(h.u)), tl = END + j * 0.05; T.set(h, tl); for (const p of [P2, P1, 0]) FX(tl - p - 0.15, { k: 'rainarrow', x: cx + (p ? 4 : 0), y: cy + (p ? 4 : 0), ton: 'heal', d: 0.3, fall: 0.15 }); });
+        bang(END, 0.3, 0.18); ps(vu, CUT + 0.45, 0);
+        plan = { stop: 0, split: [[-P2, 0.3], [-P1, 0.3], [0, 0.4]], hitFx: (e, t2, x, y) => [{ k: 'hit', x, y, ton: 'heal', seed: e.n, d: 0.36 }] };
+        return start(END + 0.45);
+      }
+      case 'quake': {   // hoppar högt och klyver marken: sprickor rusar mot fienderna och klippor skjuter upp
+        if (!hits.length) break;
+        ps(vu, 0, 8); ps(vu, CUT, 11); mv(vu, CUT, 0.36, -12, 0, { hop: 42, e: 0 });
+        const S1 = CUT + 0.36, gx = ax - 26, gy = ay + 1; ps(vu, S1, 13); bang(S1, 0.5, 0.22);
+        FX(S1, { k: 'bigimpact', x: gx, y: gy - 4, T: MAGMA, d: 0.5 }); FX(S1, { k: 'shock', x: gx, y: gy, T: MAGMA, d: 0.6, r: 60 });
+        tgs.forEach((m, j) => { const f = F(m); FX(S1 + 0.02, { k: 'crack', x: gx, y: gy, x1: f[0], y1: f[1] + 1, T: MAGMA, d: 1.05, under: 1, seed: j + 2 }); FX(S1 + 0.3 + j * 0.05, { k: 'rocks', x: f[0], y: f[1], ton: 'earth', d: 0.7 }); FX(S1 + 0.3 + j * 0.05, { k: 'explode', x: f[0], y: f[1] - 6, T: MAGMA, d: 0.45 }); });
+        hits.forEach((h) => { const j = tgs.findIndex((m) => m.id === h.u); T.set(h, S1 + 0.34 + j * 0.05); });
+        at(S1 + 0.3, () => { Vs.shake = 0.4; play('hit', 0.8, 0.5); });
+        mv(vu, S1 + 0.7, 0.25, 0, 0, { hop: 8 }); ps(vu, S1 + 0.7, 0);
+        plan = { stop: 0, split: [[-0.3, 0.3], [0, 0.7]], hitFx: (e, t2, x, y, last) => last ? [{ k: 'hit', x, y, T: MAGMA, big: 1, seed: e.n, d: 0.36 }] : [] };
+        return start(S1 + 1.05);
+      }
+      case 'anthem': {   // noter virvlar ut, ringar av ljud går över scenen: läker och stärker alla
+        ps(vu, 0, 4); mv(vu, 0.2, 0.4, 0, 0, { lift: 5 }); const bx = ax - 4, by = ay - 24;
+        for (let i = 0; i < 14; i++) FX(CUT - 0.3 + i * 0.09, { k: 'bignote', x: bx, y: by, a: i * 2.4, i, ton: i % 2 ? 'water' : 'gold', d: 1.0 });
+        ['water', 'gold', 'blood', 'water'].forEach((ton, i) => { FX(CUT + i * 0.28, { k: 'ringwave', x: bx, y: by, ton, d: 0.75, r: 150 }); at(CUT + i * 0.28, () => play('heal', 0.5, 0.9 + i * 0.15)); });
+        const ids = [...new Set(sup.map((x) => x.u))], nb = {};
+        sup.forEach((x) => { const i = ids.indexOf(x.u); if (x.e === 'buff') { nb[x.u] = (nb[x.u] || 0) + 1; T.set(x, CUT + 0.35 + nb[x.u] * 0.27 + i * 0.04); } else { const [cx, cy] = C(U(x.u)); FX(CUT + 0.15 + i * 0.06, { k: 'healglow', x: cx, y: cy, ton: 'heal', d: 0.8 }); T.set(x, CUT + 0.28 + i * 0.06); } });
+        const END = CUT + 1.4; mv(vu, END - 0.2, 0.2, 0, 0, { lift: 0 }); ps(vu, END, 0);
+        return start(END + 0.15);
+      }
+    }
+    // okänt genombrott (eller inget att träffa): som en vanlig besvärjelse
+    return start(Math.max(1.2, spell(LIMITS[id]?.el || '', hits)));
+  };
+  // ---------- vem gör vad ----------
+  const choreo = (e, rest, hits) => {
+    const vu = Vs.u[actor.id], [ax, ay] = F(actor);
+    if (actor.side === 'm') return e.k === 'special' ? special(e.id, rest, hits) : MONSTERS[actor.type]?.magic ? mcast(hits, '') : mlunge(hits);
+    const bow = ITEM[actor.gear?.w]?.f === 'bow';
+    if (e.k === 'attack') return !hits.length ? 0.3 : bow ? shot(hits) : melee(hits);
+    if (e.k === 'defend') { ps(vu, 0, 7); FX(0.02, { k: 'guardup', x: ax - 15, y: ay - 20, ton: 'steel', d: 0.5 }); at(0.02, () => play('equip', 0.5, 1.2)); rest.forEach((x, i) => { if (!POST.has(x.e)) T.set(x, 0.1 + i * 0.12); }); ps(vu, 0.5, 0); return 0.55; }
+    if (e.k === 'item') {
+      const tg = U(e.tgt) || actor, [cx, cy] = C(tg), f = F(tg), self = tg.id === actor.id;
+      ps(vu, 0, 4); FX(0.1, { k: 'potion', x: ax - 8, y: ay - 34, x1: cx, y1: cy - (self ? 26 : 8), d: 0.3, arc: self ? 10 : 22 }); ps(vu, 0.4, 0);
+      for (const x of rest) { if (POST.has(x.e)) break; if (x.e === 'heal') { FX(0.4, { k: 'healglow', x: cx, y: cy, ton: 'heal', d: 0.8 }); T.set(x, 0.5); } else if (x.e === 'revive') { FX(0.4, { k: 'revbeam', x: f[0] - 12, y: f[1] + 2, ton: 'holy', d: 1.0 }); T.set(x, 0.85); } }
+      return 0.95;
+    }
+    if (e.k === 'limit') return limit(e.id, rest, hits);
+    const s = SKILLS[e.id];
+    if (s.k === 'phys') return !hits.length ? 0.3 : bow || actor.cls === 'ranger' ? shot(hits, s.t === 'foes') : melee(hits, s.t === 'foes');
+    if (s.k === 'mag') return spell(s.el || '', hits);
+    return support(s, e.id, rest);
+  };
+
+  evs.forEach((e, i) => {
     if (e.e === 'act') {
       actor = U(e.u);
-      const vu = Vs.u[e.u];
-      const name = e.k === 'skill' ? L(SKILLS[e.id].n) : e.k === 'limit' ? L(LIMITS[e.id].n) : e.k === 'special' ? specialName(e.id) : e.k === 'item' ? L(['Potion', 'Dryck']) : e.k === 'defend' ? L(['Guard', 'Försvar']) : '';
-      if (name) Vs.label = { s: name, t: 0, side: actor.side, lim: e.k === 'limit' };
-      const magic = e.k === 'skill' && ['mag', 'heal', 'buff', 'revive', 'debuff'].includes(SKILLS[e.id].k) || e.k === 'limit' && ['mag', 'heal'].includes(LIMITS[e.id].k) || (e.k === 'special' && actor.side === 'm');
-      if (e.k === 'limit') { dur = 1.1; t = 0.45; Vs.flash = 0.5; play('levelup', 0.6, 1.3); }
-      at(0, () => { vu.pose = magic ? 4 : e.k === 'defend' ? 7 : e.k === 'item' ? 4 : 3; vu.lunge = magic || e.k === 'defend' || e.k === 'item' ? 0 : 1; vu.lt = 0; });
-      at(dur, () => { vu.pose = 0; vu.lunge = 0; });
-      if (e.k !== 'limit') t = 0.22;
-      if (magic && e.k !== 'limit') { t = 0.32; at(0.05, () => play('zap', 0.5, actor.side === 'm' ? 0.8 : 1.1)); }
-      continue;
+      const name = e.k === 'skill' ? L(SKILLS[e.id].n) : e.k === 'special' ? specialName(e.id) : e.k === 'item' ? L(['Potion', 'Dryck']) : e.k === 'defend' ? L(['Guard', 'Försvar']) : '';
+      if (name) Vs.label = { s: name, t: 0, side: actor.side };
+      const rest = evs.slice(i + 1);
+      plan = null; end = choreo(e, rest, rest.filter((x) => x.e === 'dmg' && !x.recoil));
+      t = 0.2;
+      return;
     }
-    const tt = t; t += 0.07;
+    if (POST.has(e.e) && !post) { post = true; t = Math.max(t, end); }
+    const tt = T.get(e) ?? t; t = Math.max(t, tt) + 0.07;
     if (e.e === 'dmg') {
-      const tg = U(e.u);
-      at(tt, () => {
-        const vu = Vs.u[e.u]; vu.hp = Math.max(0, vu.hp - e.n); vu.hurt = 0.3;
-        const [cx, cy] = C(tg);
-        Vs.nums.push({ x: cx + (Math.random() * 8 - 4), y: cy - 6, s: String(e.n), col: tg.side === 'h' ? PAL.rod0 : e.crit ? PAL.gul0 : PAL.vit, big: e.crit || e.weak, t: 0, sub: e.weak ? L(['Weak!', 'Svag punkt!']) : e.res ? L(['Resist', 'Tål']) : e.crit ? L(['Critical!', 'Fullträff!']) : '' });
-        Vs.fx.push({ k: e.el || (e.recoil ? 'none' : 'slash'), x: cx, y: cy, t: 0 });
-        if (!e.recoil) { play(e.el ? 'zap' : 'hit', e.crit ? 0.9 : 0.6, e.crit ? 0.85 : 1 + Math.random() * 0.2); if (e.crit || e.weak) Vs.shake = 0.2; }
+      const tg = U(e.u), P = plan || {};
+      const parts = !e.recoil && P.split && e.n >= P.split.length * 2 ? P.split : [[0, 1]]; let left = e.n;
+      parts.forEach(([dl, fr], pi) => {
+        const last = pi === parts.length - 1, n = last ? left : Math.max(1, Math.round(e.n * fr)); left -= n;
+        at(Math.max(0, tt + dl), () => {
+          const vu = Vs.u[e.u]; vu.hp = Math.max(0, vu.hp - n); vu.hurt = 0.3;
+          const [cx, cy] = C(tg);
+          addNum(Vs, { x: cx + (Math.random() * 8 - 4), y: cy - 6, s: String(n), col: tg.side === 'h' ? PAL.rod0 : e.crit ? PAL.gul0 : PAL.vit, big: last && (e.crit || e.weak), t: 0, sub: !last ? '' : e.weak ? L(['Weak!', 'Svag punkt!']) : e.res ? L(['Resist', 'Tål']) : e.crit ? L(['Critical!', 'Fullträff!']) : '' });
+          if (e.recoil) return;
+          const fxs = P.hitFx ? P.hitFx(e, tg, cx, cy, last) : P.quiet ? [] : [{ k: 'hit', x: cx, y: cy, ton: 'gold', big: e.crit, seed: e.n, d: 0.36 }];
+          for (const f of fxs) Vs.fx.push({ ...f, t: 0 });
+          if (P.stop) Vs.stop = e.crit ? P.stop * 1.7 : P.stop;
+          play(P.snd || (e.el ? 'zap' : 'hit'), e.crit ? 0.9 : 0.6, e.crit ? 0.85 : 1 + Math.random() * 0.2);
+          if (last && (e.crit || e.weak || P.shake)) Vs.shake = Math.max(Vs.shake || 0, P.shake || 0.22);
+        });
       });
     } else if (e.e === 'heal' || (e.e === 'tick' && e.b === 'regen')) {
-      at(tt, () => { const tg = U(e.u), vu = Vs.u[e.u]; vu.hp = Math.min(tg.mhp, vu.hp + e.n); const [cx, cy] = C(tg); Vs.nums.push({ x: cx, y: cy - 6, s: '+' + e.n, col: PAL.gras0, t: 0 }); Vs.fx.push({ k: 'heal', x: cx, y: cy + 10, t: 0 }); play('heal', 0.5); });
+      at(tt, () => { const tg = U(e.u), vu = Vs.u[e.u]; vu.hp = Math.min(tg.mhp, vu.hp + e.n); const [cx, cy] = C(tg); addNum(Vs, { x: cx, y: cy - 6, s: '+' + e.n, col: PAL.gras0, t: 0 }); if (e.e === 'tick') Vs.fx.push({ k: 'healglow', x: cx, y: cy, ton: 'heal', t: 0, d: 0.55 }); play('heal', 0.5); });
     } else if (e.e === 'tick') {
-      at(tt, () => { const tg = U(e.u), vu = Vs.u[e.u]; vu.hp = Math.max(0, vu.hp - e.n); const [cx, cy] = C(tg); Vs.nums.push({ x: cx, y: cy - 6, s: String(e.n), col: PAL.lila0, t: 0 }); });
+      at(tt, () => { const tg = U(e.u), vu = Vs.u[e.u]; vu.hp = Math.max(0, vu.hp - e.n); vu.hurt = 0.2; const [cx, cy] = C(tg); addNum(Vs, { x: cx, y: cy - 6, s: String(e.n), col: PAL.lila0, t: 0 }); Vs.fx.push({ k: 'splat', x: cx, y: cy, ton: 'venom', t: 0, d: 0.45 }); });
     } else if (e.e === 'mp') {
-      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); Vs.nums.push({ x: cx, y: cy + 2, s: '+' + e.n + ' ' + L(['MP', 'MP']), col: PAL.bla0, t: 0 }); });
+      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); addNum(Vs, { x: cx, y: cy + 2, s: '+' + e.n + ' ' + L(['MP', 'MP']), col: PAL.bla0, t: 0 }); });
     } else if (e.e === 'buff') {
-      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); Vs.fx.push({ k: 'buff', b: e.b, x: cx, y: cy, t: 0 }); if (['protect', 'brave', 'haste', 'regen', 'taunt'].includes(e.b)) Vs.nums.push({ x: cx, y: cy - 14, s: L(BUFFS[e.b]), col: PAL.kri0, t: 0, small: true }); else Vs.nums.push({ x: cx, y: cy - 14, s: L(BUFFS[e.b]), col: PAL.lila0, t: 0, small: true }); });
+      at(tt, () => {
+        const tg = U(e.u), vu = Vs.u[e.u], [cx, cy] = C(tg), good = ['protect', 'brave', 'haste', 'regen', 'taunt', 'guard'].includes(e.b);
+        vu.bv[e.b] = 1; if (e.b === 'slow') delete vu.bv.haste; if (e.b === 'haste') delete vu.bv.slow;
+        if (e.b !== 'guard') { Vs.fx.push({ k: 'buffburst', b: e.b, x: cx, y: cy, ton: BUFF_TON[e.b] || 'gold', t: 0, d: 0.6 }); play(good ? 'heal' : 'zap', 0.35, good ? 1.4 : 0.6); }
+        addNum(Vs, { x: cx, y: cy - 14, s: L(BUFFS[e.b]), col: good ? PAL.kri0 : PAL.lila0, t: 0, small: true });
+      });
+    } else if (e.e === 'unbuff') {
+      at(tt, () => { const tg = U(e.u), vu = Vs.u[e.u]; if (!vu || !vu.bv[e.b]) return; delete vu.bv[e.b]; const [cx, cy] = C(tg); Vs.fx.push({ k: 'buffend', b: e.b, x: cx, y: cy, ton: BUFF_TON[e.b] || 'steel', t: 0, d: 0.45 }); });
     } else if (e.e === 'miss') {
-      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); Vs.nums.push({ x: cx, y: cy - 8, s: L(['Miss', 'Miss']), col: PAL.sten0, t: 0, small: true }); });
+      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); addNum(Vs, { x: cx, y: cy - 8, s: L(['Miss', 'Miss']), col: PAL.sten0, t: 0, small: true }); });
     } else if (e.e === 'ko') {
-      at(tt + 0.15, () => { Vs.u[e.u].ko = true; Vs.u[e.u].hp = 0; play(U(e.u).side === 'm' ? 'hit' : 'fail', 0.5, 0.7); });
-      t += 0.1;
+      at(tt + 0.12, () => {
+        const vu = Vs.u[e.u], tg = U(e.u); vu.ko = true; vu.hp = 0; vu.bv = {}; vu.pose = 0; vu.run = false;
+        if (tg.side === 'm') {   // monstret faller sönder i bitar
+          const s = monSize(tg.type), f = F(tg), im = monSpr(tg.type, 0);
+          Vs.fx.push({ k: 'shatter', im, white: tinted(im), x: f[0] - s.w / 2 + Math.round(vu.ox || 0), y: f[1] - s.h + 2 - (monFly(tg.type) ? 12 : 0) + Math.round(vu.oy || 0), ton: 'gold', t: 0, d: tg.boss ? 1.1 : 0.8 });
+          if (tg.boss) { Vs.shake = 0.4; Vs.flash = 0.2; }
+        } else { const f = F(tg); Vs.fx.push({ k: 'dust', x: f[0] - 8, y: f[1], ton: 'dust', t: 0, d: 0.35 }); }
+        play(tg.side === 'm' ? 'hit' : 'fail', 0.5, 0.7);
+      });
+      t += 0.2;
     } else if (e.e === 'revive') {
-      at(tt, () => { const vu = Vs.u[e.u]; vu.ko = false; vu.hp = e.n; const tg = U(e.u); const [cx, cy] = C(tg); Vs.fx.push({ k: 'heal', x: cx, y: cy + 10, t: 0 }); Vs.nums.push({ x: cx, y: cy - 8, s: L(['Back up!', 'Uppe igen!']), col: PAL.gras0, t: 0, small: true }); play('heal', 0.7, 1.2); });
+      at(tt, () => { const vu = Vs.u[e.u]; vu.ko = false; vu.hp = e.n; vu.glow = 0.35; const tg = U(e.u); const [cx, cy] = C(tg); Vs.fx.push({ k: 'healglow', x: cx, y: cy, ton: 'heal', t: 0, d: 0.7 }); addNum(Vs, { x: cx, y: cy - 8, s: L(['Back up!', 'Uppe igen!']), col: PAL.gras0, t: 0, small: true }); play('heal', 0.7, 1.2); });
     } else if (e.e === 'skip') {
-      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); Vs.nums.push({ x: cx, y: cy - 10, s: e.b === 'sleep' ? 'Zzz' : L(['Stunned', 'Bedövad']), col: PAL.sten0, t: 0, small: true }); });
+      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); addNum(Vs, { x: cx, y: cy - 10, s: e.b === 'sleep' ? 'Zzz' : L(['Stunned', 'Bedövad']), col: PAL.sten0, t: 0, small: true }); });
       t += 0.35;
     } else if (e.e === 'steal') {
-      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); Vs.nums.push({ x: cx, y: cy - 18, s: (e.n > 0 ? '+' : '') + e.n + ' ' + L(['gold', 'guld']), col: PAL.gul0, t: 0, small: true }); play('coins', 0.4); });
+      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); addNum(Vs, { x: cx, y: cy - 18, s: (e.n > 0 ? '+' : '') + e.n + ' ' + L(['gold', 'guld']), col: PAL.gul0, t: 0, small: true }); if (e.n > 0) Vs.fx.push({ k: 'coins', x: cx - 34, y: cy + 4, x1: cx, y1: cy, t: 0, d: 0.6 }); play('coins', 0.4); });
     } else if (e.e === 'wave') {
-      t += 0.4;
-      at(t, () => { Vs.banner = { s: e.boss ? L(['A boss appears!', 'En boss dyker upp!']) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], e.n, B.waves.length), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6); for (const u of B.units) if (u.side === 'm') { Vs.u[u.id] = { hp: u.hp, mp: 0, ko: false, a: 0, lunge: 0, pose: 0, hurt: 0, appear: 1 }; } });
-      t += 0.8;
+      t += 0.5;
+      at(t, () => { Vs.old = null; Vs.banner = { s: e.boss ? L(['A boss appears!', 'En boss dyker upp!']) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], e.n, B.waves.length), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6); for (const u of B.units) if (u.side === 'm') { Vs.u[u.id] = newVu(u, { ko: false, enter: 1, delay: 0.45 + u.slot * 0.08, bv: {} }); } });
+      t += 1.3;   // bannern först, sedan går monstren in från vänster (rapporten a1)
     } else if (e.e === 'win' || e.e === 'lose' || e.e === 'flee') {
-      t += 0.3;
+      t += 0.45;
       at(t, () => { Vs.end = e.e; Vs.endT = 0; play(e.e === 'win' ? 'success' : 'fail', 0.8); });
     }
-  }
-  const total = Math.max(t + 0.25, dur + 0.1);
-  Vs.busy = Math.max(Vs.busy, total);
+  });
+  Vs.busy = Math.max(Vs.busy, t + 0.2, end + 0.05);
   // statistik och dagens uppgifter från det som hände
   if (actor?.side === 'h') {
     const a = evs.find((e) => e.e === 'act');
@@ -233,6 +614,14 @@ function buffPips(c, u, x, y) {
   const ks = Object.keys(u.b || {}); let i = 0;
   for (const k of ks) { if (!BUFF_COL[k]) continue; rect(c, x + i * 5, y, 4, 4, PAL.kontur); rect(c, x + i * 5 + 1, y + 1, 2, 2, BUFF_COL[k]); i++; }
 }
+// ---------- genombrotten: scenen mörknar, hjältens bild glider in i klassens färg, sedan det stora numret ----------
+// Ingen zoom: pixelstilen tillåter bara heltalsförstoring. Själva numret koreograferas i playEvents (limit).
+const LIM_TON = { aegis: 'gold', starfall: 'dark', sanctuary: 'holy', flurry: 'dark', storm: 'heal', quake: 'blood', anthem: 'water' };
+const LIM_RGB = { aegis: '255,214,90', starfall: '196,160,255', sanctuary: '255,248,236', flurry: '150,110,200', storm: '160,230,120', quake: '255,120,90', anthem: '140,200,255' };
+const limEnv = (L0) => Math.min(1, L0.t / 0.15) * Math.min(1, Math.max(0, (L0.d - L0.t) / 0.3));
+const limFlash = (id, f) => `rgba(${LIM_RGB[id] || '255,248,236'},${Math.min(0.7, f * 2.4).toFixed(2)})`;
+const HS = { w: 22, h: 40 };   // hjältens storlek, för auror
+
 // pekande pil över ett mål
 function arrow(c, x, y) {
   const b = Math.round(Math.sin(G.t * 8) * 2);
@@ -247,104 +636,161 @@ export function drawBattle(c, dt) {
   const x = V.cx, w = V.cw, Vs = vis(B);
   rect(c, 0, 0, V.W, V.H, '#1e1a2e');
   // ---------- tiden: spela upp kön, låt monster agera, auto ----------
+  if (Vs.stop > 0) { Vs.stop -= dt; dt = 0; }   // träffpausen: allt står still ett ögonblick när ett slag tar
   Vs.t += dt;
-  while (Vs.q.length && Vs.q[0].t <= Vs.t) Vs.q.shift().fn();
   Vs.q.sort((a, b) => a.t - b.t);
+  while (Vs.q.length && Vs.q[0].t <= Vs.t) Vs.q.shift().fn();
   Vs.busy = Math.max(0, Vs.busy - dt);
-  for (const k in Vs.u) { const vu = Vs.u[k]; if (vu.hurt > 0) vu.hurt -= dt; if (vu.appear > 0) { vu.appear = Math.max(0, vu.appear - dt * 2); vu.a = 1 - vu.appear; } vu.lt = (vu.lt || 0) + dt; }
-  Vs.fx = Vs.fx.filter((f) => (f.t += dt) < 0.6);
+  for (const k in Vs.u) {
+    const vu = Vs.u[k]; if (vu.hurt > 0) vu.hurt -= dt; if (vu.glow > 0) vu.glow -= dt; if (vu.appear > 0) { vu.appear = Math.max(0, vu.appear - dt * 2); vu.a = 1 - vu.appear; } if (vu.delay > 0) vu.delay -= dt; else if (vu.enter > 0) vu.enter = Math.max(0, vu.enter - dt / 0.6); vu.lt = (vu.lt || 0) + dt;
+    if (vu.tw) {   // förflyttning: e 0 jämn, 1 bromsar in, 2 tar fart; hop = båge i luften
+      const m = vu.tw; m.t += dt; const q = Math.min(1, m.t / m.d), e = m.e === 0 ? q : m.e === 2 ? q * q : 1 - (1 - q) * (1 - q);
+      vu.ox = m.x0 + (m.x1 - m.x0) * e; vu.oy = m.y0 + (m.y1 - m.y0) * e; vu.lift = m.l0 + (m.l1 - m.l0) * e; vu.hop = m.hop ? Math.sin(q * PI) * m.hop : 0; if (q >= 1) vu.tw = null;
+    }
+    if (vu.ghost || vu.trail) {   // efterbilder när någon rusar
+      vu.gt = (vu.gt || 0) + dt;
+      if (vu.gt >= 0.03) { vu.gt = 0; const tr = vu.trail || (vu.trail = []); if (vu.ghost) tr.push([Math.round(vu.ox), Math.round(vu.oy), Math.round((vu.hop || 0) + (vu.lift || 0))]); if (!vu.ghost || tr.length > 4) tr.shift(); if (!tr.length) vu.trail = null; }
+    }
+  }
+  Vs.fx = Vs.fx.filter((f) => (f.t += dt) < (f.d || 0.6));
   Vs.nums = Vs.nums.filter((n) => (n.t += dt) < 1.1);
   if (Vs.banner) { Vs.banner.t += dt; if (Vs.banner.t > 1.4) Vs.banner = null; }
   if (Vs.label) { Vs.label.t += dt; if (Vs.label.t > 1.0) Vs.label = null; }
   if (Vs.shake > 0) Vs.shake -= dt;
   if (Vs.flash > 0) Vs.flash -= dt;
+  if (Vs.lim && (Vs.lim.t += dt) > Vs.lim.d) Vs.lim = null;
   if (Vs.wait > 0) Vs.wait -= dt;
   const cur = current(B);
   const idle = !Vs.busy && !Vs.q.length && Vs.wait <= 0 && !B.over;
+  // mellan handlingarna stäms de synliga buffarna av mot motorn (försvar som släpper, sömn som bryts av ett slag)
+  if (!Vs.busy && !Vs.q.length) for (const u of B.units) { const vu = Vs.u[u.id]; if (!vu || vu.ko) continue; for (const b in vu.bv) if (!u.b[b]) delete vu.bv[b]; for (const b in u.b) vu.bv[b] = 1; }
   if (idle && cur?.side === 'm') { const snap = B.units.slice(); playEvents(B, monsterAct(B), w, snap); Vs.wait = 0.25; persist(); }
   else if (idle && cur?.side === 'h' && Vs.auto && !Vs.pick && !Vs.skillOpen) { doCmd(B, autoCmd(B), w); }
   if (Vs.end) Vs.endT = (Vs.endT || 0) + dt;
 
   // ---------- rubrik ----------
   let y = V.top + 2;
-  text(c, fit(qTitle(B.q), w - 92), x + 6, y + 2, { color: PAL.pap0 });
+  text(c, fit(qTitle(B.q), w - 100), x + 6, y + 2, { color: PAL.pap0 });
   text(c, L(REGIONS[B.q.r].name) + ' · ' + L(['Wave {0}/{1}', 'Våg {0}/{1}'], B.wave + 1, B.waves.length), x + 6, y + 12, { color: PAL.kri1 });
   if (!B.over) {
-    button(c, x + w - 84, y + 2, 40, 18, L(['Auto', 'Auto']), () => { Vs.auto = !Vs.auto; S.seen.autoOn = Vs.auto ? 1 : 0; Vs.pick = null; Vs.skillOpen = false; persist(); G.st8(Vs.auto ? 'auto_pa' : 'auto_av'); }, { kind: Vs.auto ? 'go' : 'dark' });
-    button(c, x + w - 42, y + 2, 38, 18, L(['Run', 'Fly']), () => G.show('flee'), { kind: 'wood' });
-    G.rects.auto = { x: x + w - 84, y: y + 2, w: 40, h: 18 };
+    button(c, x + w - 60, y + 1, 56, 22, L(['Auto', 'Auto']), () => { Vs.auto = !Vs.auto; S.seen.autoOn = Vs.auto ? 1 : 0; Vs.pick = null; Vs.skillOpen = false; persist(); G.st8(Vs.auto ? 'auto_pa' : 'auto_av'); }, { kind: Vs.auto ? 'go' : 'dark', icon: 'sword' });
+    button(c, x + w - 90, y + 1, 24, 22, '…', () => G.show('flee'), { kind: 'dark' });
+    G.rects.auto = { x: x + w - 60, y: y + 1, w: 56, h: 22 };
+    G.rects.more = { x: x + w - 90, y: y + 1, w: 24, h: 22 };
   }
-  y += 24;
+  y += 26;
   // ---------- turordningen ----------
   const nxt = L(['Next', 'Tur']), lw = Math.min(64, Math.max(34, textW(nxt) + 10));   // etiketten får plats på alla språk
   const ord = B.over ? [] : order(B, Math.floor((w - lw - 6) / 22));
   text(c, nxt, x + 6, y + 5, { color: PAL.sten1 });
-  ord.forEach((id, i) => {
-    const u = unit(B, id), bx = x + lw + i * 22;
-    rect(c, bx - 1, y - 1, 22, 22, i === 0 ? PAL.gul1 : PAL.kontur);
+  // raden glider ett steg åt vänster när turen går vidare, och den som föll tonas bort (rapporten a5)
+  const O = Vs.ord || (Vs.ord = { list: ord, off: 0, gone: [] });
+  if (O.list.join() !== ord.join()) {
+    const n = Math.min(O.list.length, ord.length);
+    if (n > 1 && O.list.slice(1, n).join() === ord.slice(0, n - 1).join()) { O.off = 22; O.gone.push({ id: O.list[0], i: 0, t: 0, slide: true }); }
+    else O.list.forEach((id, i) => { if (!ord.includes(id) && unit(B, id)) O.gone.push({ id, i, t: 0 }); });
+    O.list = ord;
+  }
+  O.off = Math.max(0, O.off - dt * 22 / 0.22);
+  O.gone = O.gone.filter((g) => (g.t += dt) < 0.3);
+  const cell = (u, bx, hi, a = 1) => {
+    c.save(); c.globalAlpha = a;
+    rect(c, bx - 1, y - 1, 22, 22, hi ? PAL.gul1 : PAL.kontur);
     rect(c, bx, y, 20, 20, u.side === 'h' ? PAL.kri3 : PAL.rod3);
     if (u.side === 'h') portrait(c, u, bx, y + 1);
-    else { const im = monSpr(u.type, 0), s = monSize(u.type); c.save(); c.beginPath(); c.rect(bx, y, 20, 20); c.clip(); c.drawImage(im, Math.round(bx + 10 - s.w / 2), Math.round(y + 1 - Math.max(0, (s.h - 22) * 0.15))); c.restore(); }
-  });
+    else {   // de stora monstren visar ansiktet (MON.face), de små hela figuren
+      const im = monSpr(u.type, 0), s = monSize(u.type), fc = MON[u.type]?.face; c.beginPath(); c.rect(bx, y, 20, 20); c.clip();
+      if (fc) c.drawImage(im, Math.round(bx + 10 - fc[0] - 2), Math.round(y + 10 - fc[1] - 2));
+      else c.drawImage(im, Math.round(bx + 10 - s.w / 2), Math.round(y + 1 - Math.max(0, (s.h - 22) * 0.15)));
+    }
+    c.restore();
+  };
+  c.save(); c.beginPath(); c.rect(x + lw - 1, y - 1, w - lw - 2, 22); c.clip();
+  ord.forEach((id, i) => cell(unit(B, id), x + lw + i * 22 + Math.round(O.off), i === 0 && O.off < 4));
+  for (const g of O.gone) { const u = unit(B, g.id); if (u) cell(u, x + lw + g.i * 22 - (g.slide ? Math.round(22 - O.off) : 0), g.slide, Math.max(0, 1 - g.t / 0.3)); }
+  c.restore();
   y += 26;
   // ---------- scenen ----------
+  // stridspanelen ligger längst ner och scenen fyller allt ovanför den, så att ingen tom yta blir kvar (Carl 17 dec)
   const nH = B.units.filter((u) => u.side === 'h').length;
-  const extra = Math.max(0, Math.min(80, (V.H - V.bot - 70) - (y + SH + 6 + nH * 26)));
-  const up = Math.round(extra * 0.4), top0 = y, sy = y + up, sh = Vs.shake > 0 ? Math.round(Math.sin(G.t * 70) * 2) : 0;
+  const PH = panelH(nH), pTop = Math.max(y + SH + 2, V.H - V.bot - PH - 2);
+  const extra = pTop - 2 - y - SH;
+  const top0 = y, sy = y, sh = Vs.shake > 0 ? Math.round(Math.sin(G.t * 70) * 2) : 0;
+  SC.h = SH + extra; SC.gy = Math.round(Math.min(SC.h * 0.42, 112));
   c.save(); c.beginPath(); c.rect(x, top0, w, SH + extra); c.clip();
-  const hx = (n) => '#' + n.toString(16).padStart(6, '0');
-  rect(c, x, top0, w, up + 2, hx(LAND[B.q.r].sky[0]));
-  rect(c, x, sy + SH - 2, w, extra - up + 2, hx(LAND[B.q.r].ground[1]));
-  drawLand(c, x + sh, sy, w, B.q.r);
-  // allt sorteras efter fötterna så att de främre ritas över de bakre
-  const list = B.units.filter((u) => { const vu = Vs.u[u.id]; return vu && !(u.side === 'm' && vu.ko && (vu.koT = (vu.koT || 0) + dt) > 0.6); }).map((u) => ({ u, f: feet(B, u, w) })).sort((a, b) => a.f[1] - b.f[1]);
+  drawLand(c, x + sh, sy, w, B.q.r, SC.h);
+  if (Vs.lim) rect(c, x, top0, w, SH + extra, `rgba(26,16,34,${(0.6 * limEnv(Vs.lim)).toFixed(2)})`);   // scenen mörknar, figurerna lyser
+  const ENV = { top: top0, w, h: SC.h };
+  for (const e of Vs.fx) if (e.under) drawFx(c, e, x + sh, sy, ENV);   // cirklar och sprickor ligger på marken, under figurerna
+  // allt sorteras efter fötterna (där figuren står just nu) så att de främre ritas över de bakre
+  const ents = B.units.filter((u) => Vs.u[u.id] && !(u.side === 'm' && Vs.u[u.id].ko)).map((u) => ({ u, f: feet(B, u, w) }));
+  if (Vs.old) for (const u of Vs.old.list) if (Vs.u[u.id] && !Vs.u[u.id].ko) ents.push({ u, f: feet(Vs.old.B, u, w) });
+  const list = ents.map((e) => ({ ...e, z: e.f[1] + (Vs.u[e.u.id].oy || 0) })).sort((a, b) => a.z - b.z);
   const pickList = Vs.pick ? Vs.pick.list : [];
+  const limT = Vs.lim ? TON[LIM_TON[Vs.lim.id]] || TON.gold : null;
+  if (Vs.lim && Vs.lim.t < 0.9) { const me = list.find((e) => e.u.id === Vs.lim.u); if (me) powerRing(c, me.f[0] + x + sh, me.f[1] + sy, Vs.lim.t, limT); }
   for (const { u, f } of list) {
-    const vu = Vs.u[u.id];
+    const vu = Vs.u[u.id], bt = G.t + u.slot * 0.7;
     let [fx, fy] = f; fx += x + sh; fy += sy;
+    const dx = Math.round(vu.ox || 0), dy = Math.round(vu.oy || 0), up = Math.round((vu.hop || 0) + (vu.lift || 0));
+    const white = vu.hurt > 0.24 || vu.glow > 0, flick = vu.hurt > 0 && !white && Math.floor(G.t * 20) % 2 === 1;
     if (u.side === 'h') {
-      const lunge = vu.lunge ? Math.round(Math.sin(Math.min(1, (vu.lt || 0) / 0.45) * Math.PI) * 12) : 0;
       const won = Vs.end === 'win';
-      shadow(c, fx, fy, 7, 1);
-      const pose = won ? 8 : vu.ko ? 0 : vu.hurt > 0 ? 5 : vu.pose || (u.b.guard ? 7 : u.id === B.cur && !B.over ? 0 : 0);
-      const step = !vu.ko && !won && !vu.pose && u.id === B.cur && !B.over ? Math.round(Math.sin(G.t * 6) * 1) : 0;
+      const mine = u.id === B.cur && !B.over && !Vs.busy && !vu.ko;
+      if (mine) { const g = Math.floor(G.t * 4) % 2 ? PAL.gul0 : PAL.gul1; rect(c, fx - 10, fy - 3, 20, 1, PAL.kontur); rect(c, fx - 10, fy - 2, 20, 1, g); rect(c, fx - 13, fy - 1, 26, 3, g); rect(c, fx - 10, fy + 2, 20, 1, g); rect(c, fx - 10, fy + 3, 20, 1, PAL.kontur); }
+      const hx = fx + dx, hy = fy + dy;
+      shadow(c, hx, hy, up > 10 ? 6 : 9, 2);
       if (vu.ko) drawHeroAt(c, u, fx, fy, { ko: true, alpha: 0.85 });
-      else drawHeroAt(c, u, fx - lunge + (vu.hurt > 0 ? 2 : 0), fy - (won ? Math.abs(Math.round(Math.sin(G.t * 8 + u.slot) * 3)) : 0) + step, { pose, blink: Math.floor(G.t * 0.7 + u.slot) % 7 === 0, alpha: vu.hurt > 0 && Math.floor(G.t * 20) % 2 ? 0.55 : undefined });
-      if (!vu.ko) buffPips(c, u, fx - 10, fy - 40);
-      if (u.id === B.cur && !B.over && !Vs.busy) { rect(c, fx - 1, fy - 46 + Math.round(Math.sin(G.t * 6) * 1.5), 3, 3, PAL.gul1); }
-      if (pickList.includes(u.id)) { arrow(c, fx, fy - 42); hit(fx - 14, fy - 40, 28, 42, () => pickTarget(B, u.id, w)); G.rects['tgt' + pickList.indexOf(u.id)] = { x: fx - 14, y: fy - 40, w: 28, h: 42 }; }
+      else {
+        for (const b in vu.bv) auraBack(c, b, hx, hy - up, HS, bt);
+        const pose = won ? 8 : vu.run ? (Math.floor((vu.lt || 0) * 13) % 2 ? 10 : 9) : vu.hurt > 0 ? 5 : vu.pose || (vu.bv.guard ? 7 : 0);
+        const step = pose === 0 && u.id === B.cur && !B.over ? Math.round(Math.sin(G.t * 6)) : 0;
+        const jump = won ? Math.abs(Math.round(Math.sin(G.t * 8 + u.slot) * 3)) : 0, kb = vu.hurt > 0 && !vu.run ? Math.round(4 * vu.hurt / 0.3) : 0;
+        if (vu.trail) vu.trail.forEach(([tx, ty, tu], i) => drawHeroAt(c, u, fx + tx, fy + ty - tu, { pose, flip: vu.flip, tint: limT ? limT[2] : true, alpha: 0.2 + i * 0.1 }));
+        if (vu.bv.haste && !vu.run && !won) { drawHeroAt(c, u, hx + 9, hy - up, { pose, flip: vu.flip, alpha: 0.16 }); drawHeroAt(c, u, hx + 5, hy - up, { pose, flip: vu.flip, alpha: 0.3 }); }
+        drawHeroAt(c, u, hx + kb, hy - up - jump + step, { pose, flip: vu.flip, blink: Math.floor(G.t * 0.7 + u.slot) % 7 === 0, tint: white ? true : undefined });
+        if (flick) drawHeroAt(c, u, hx + kb, hy - up - jump + step, { pose, flip: vu.flip, tint: true, alpha: 0.4 });
+        for (const b in vu.bv) auraFront(c, b, hx, hy - up, HS, bt);
+        buffPips(c, u, hx - 10, hy - up - 52);
+        if (won) drawFx(c, { k: 'twinkle', x: hx, y: hy - 22, t: (Vs.endT || 0) + u.slot * 0.37, d: 99, ton: 'gold' }, 0, 0, ENV);
+      }
+      if (mine) { const ny = fy - 57 + Math.round(Math.sin(G.t * 6) * 1.5); for (let k = 0; k < 4; k++) { rect(c, fx - 4 + k, ny + k, 9 - k * 2, 1, PAL.gul0); rect(c, fx - 5 + k, ny + k, 1, 1, PAL.kontur); rect(c, fx + 4 - k, ny + k, 1, 1, PAL.kontur); } rect(c, fx - 5, ny - 1, 11, 1, PAL.kontur); }
+      if (pickList.includes(u.id)) { arrow(c, fx, fy - 52); hit(fx - 14, fy - 50, 28, 52, () => pickTarget(B, u.id, w)); G.rects['tgt' + pickList.indexOf(u.id)] = { x: fx - 14, y: fy - 50, w: 28, h: 52 }; }
     } else {
+      if (vu.wait || vu.delay > 0) continue;
+      fx -= Math.round((vu.enter || 0) ** 2 * 90);   // går in från vänster
       const s = monSize(u.type), fly = monFly(u.type) ? 12 + Math.round(Math.sin(G.t * 4 + u.slot) * 2) : 0;
-      const lunge = vu.lunge ? Math.round(Math.sin(Math.min(1, (vu.lt || 0) / 0.45) * Math.PI) * 12) : 0;
-      shadow(c, fx, fy, Math.max(5, s.w / 3), u.boss ? 3 : 1);
-      const im = monSpr(u.type, Math.floor(G.t * 2.5 + u.slot) % 2);
+      const bx0 = fx + dx, by0 = fy + dy, kb = vu.hurt > 0 ? Math.round(5 * vu.hurt / 0.3) : 0;
+      shadow(c, bx0, by0, Math.max(5, s.w / 3), Math.max(1, Math.round(s.w / 16)));
+      const im = monSpr(u.type, Math.floor(G.t * (vu.enter > 0 || vu.tw ? 9 : 2.5) + u.slot) % 2);
+      const mx = Math.round(bx0 - s.w / 2 - kb), my = Math.round(by0 - s.h + 2 - fly - up);
+      for (const b in vu.bv) auraBack(c, b, bx0, by0 - fly - up, s, bt);
       c.save();
+      if (vu.trail) vu.trail.forEach(([tx, ty, tu], i) => { c.globalAlpha = 0.15 + i * 0.1; c.drawImage(im, Math.round(fx + tx - s.w / 2), Math.round(fy + ty - s.h + 2 - fly - tu)); });
       let a = vu.a ?? 1;
-      if (vu.ko) a *= Math.max(0, 1 - (vu.koT || 0) / 0.6);
-      else if (vu.hurt > 0 && Math.floor(G.t * 20) % 2) a *= 0.45;
       if (u.type === 'wisp' || u.type === 'bogwraith') a *= 0.9;
       c.globalAlpha = a;
-      const mx = Math.round(fx - s.w / 2 + lunge - (vu.hurt > 0 ? 2 : 0)), my = Math.round(fy - s.h + 2 - fly + (vu.ko ? (vu.koT || 0) * 12 : 0));
-      if (vu.ko) { c.globalCompositeOperation = 'source-over'; }
-      c.drawImage(im, mx, my);
+      c.drawImage(white ? tinted(im) : im, mx, my);
+      if (flick) { c.globalAlpha = a * 0.45; c.drawImage(tinted(im), mx, my); }   // blinkar ljust efter träffen
       c.restore();
-      if (!vu.ko) {
-        const bw = Math.max(14, Math.min(40, s.w - 4)), bx = Math.round(fx - bw / 2), by = my - 5;
-        rect(c, bx - 1, by, bw + 2, 4, PAL.kontur); rect(c, bx, by + 1, Math.round(bw * Math.max(0, vu.hp) / u.mhp), 2, vu.hp / u.mhp > 0.35 ? PAL.rod1 : PAL.glod1);
-        buffPips(c, u, bx, by - 6);
-        if (u.id === B.cur && !B.over) rect(c, fx - 1, by - 10, 3, 3, PAL.rod1);
-      }
+      for (const b in vu.bv) auraFront(c, b, bx0, by0 - fly - up, s, bt);
+      const bw = Math.max(14, Math.min(u.boss ? 60 : 40, s.w - 4)), bx = Math.round(bx0 - bw / 2), by = my - 5;
+      rect(c, bx - 1, by, bw + 2, 4, PAL.kontur); rect(c, bx, by + 1, Math.round(bw * Math.max(0, vu.hp) / u.mhp), 2, vu.hp / u.mhp > 0.35 ? PAL.rod1 : PAL.glod1);
+      buffPips(c, u, bx, by - 6);
+      if (u.id === B.cur && !B.over) rect(c, bx0 - 1, by - 10, 3, 3, PAL.rod1);
       if (pickList.includes(u.id)) { arrow(c, fx, my - 6); hit(fx - s.w / 2 - 4, my - 6, s.w + 8, s.h + 10, () => pickTarget(B, u.id, w)); G.rects['tgt' + pickList.indexOf(u.id)] = { x: fx - s.w / 2 - 4, y: my - 6, w: s.w + 8, h: s.h + 10 }; }
     }
   }
   // effekter
-  for (const e of Vs.fx) drawFx(c, e, x + sh, sy);
+  for (const e of Vs.fx) if (!e.under) drawFx(c, e, x + sh, sy, ENV);
   for (const n of Vs.nums) {
+    if (n.t < 0) continue;
     const yy = sy + n.y - Math.min(1, n.t * 3) * 10 - n.t * 4;
     text(c, n.s, x + sh + n.x, yy, { align: 'c', color: n.col, outline: PAL.kontur, scale: n.big ? 2 : 1 });
     if (n.sub) text(c, n.sub, x + sh + n.x, yy - 10, { align: 'c', color: PAL.gul0, outline: PAL.kontur });
   }
-  if (Vs.flash > 0) rect(c, x, top0, w, SH + extra, `rgba(255,248,236,${Math.min(0.8, Vs.flash * 1.2).toFixed(2)})`);
+  if (Vs.flash > 0) rect(c, x, top0, w, SH + extra, Vs.lim ? limFlash(Vs.lim.id, Vs.flash) : `rgba(255,248,236,${Math.min(0.8, Vs.flash * 1.2).toFixed(2)})`);
+  if (Vs.lim) { const me = list.find((e) => e.u.id === Vs.lim.u); if (me) cutIn(c, x, top0 + 22, w, Vs.lim.t, limT, me.u, L(LIMITS[Vs.lim.id].n)); }
   // namnet på det som görs
   if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14, ly = Math.max(top0 + 3, sy + 6 - Math.min(extra, 30)); panel(c, x + w / 2 - bw / 2, ly, bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, ly + 3, { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); }
   if (Vs.banner) { const s = Vs.banner.s, bw = textW(s, 2) + 20; panel(c, x + w / 2 - bw / 2, sy + 30, bw, 24, Vs.banner.boss ? 'dark' : 'pap'); text(c, s, x + w / 2, sy + 34, { align: 'c', color: Vs.banner.boss ? PAL.rod0 : PAL.ink, scale: 2 }); }
@@ -353,68 +799,91 @@ export function drawBattle(c, dt) {
     const bw = textW(s, 2) + 24; panel(c, x + w / 2 - bw / 2, sy + 40, bw, 26, Vs.end === 'win' ? 'gold' : 'dark'); text(c, s, x + w / 2, sy + 45, { align: 'c', color: Vs.end === 'win' ? PAL.ink : PAL.rod0, scale: 2 });
   }
   c.restore();
-  rect(c, x, top0 + SH + extra, w, 1, PAL.kontur);
-  y = top0 + SH + extra + 4;
-  // ---------- hjältarna ----------
-  const hs = B.units.filter((u) => u.side === 'h');
-  for (const u of hs) {
-    const vu = Vs.u[u.id], me = u.id === B.cur && !B.over, rh = 24;
-    panel(c, x + 3, y, w - 6, rh, me ? 'gold' : vu.ko ? 'dark' : 'pap');
-    portrait(c, u, x + 5, y + 3);
-    const ink = vu.ko ? PAL.sten2 : PAL.ink;
-    text(c, fit(u.name, 62), x + 27, y + 3, { color: ink });
-    text(c, vu.ko ? L(['Fallen', 'Fallen']) : L(['Lv {0}', 'Nv {0}'], u.lvl), x + 27, y + 13, { color: vu.ko ? PAL.rod0 : PAL.tra3 });
-    // liv (grönt), magi (blått) och genombrottet (guld, blinkar när det är fullt)
-    const mx = x + 92, mw = w - 98 - 30, half = Math.floor((mw - 26) / 2);
-    meter(c, mx, y + 3, mw, 6, vu.hp / u.mhp, vu.hp / u.mhp > 0.35 ? 'gras' : 'rod');
-    text(c, `${Math.max(0, Math.round(vu.hp))}`, mx + mw + 3, y + 2, { color: ink });
-    meter(c, mx, y + 13, half, 4, u.mmp ? u.mp / u.mmp : 0, 'vat');
-    text(c, `${u.mp}`, mx + half + 2, y + 11, { color: PAL.bla2 });
-    const full = u.lim >= 100, lx = mx + half + 24, lw = mx + mw + 26 - lx;
-    meter(c, lx, y + 13, lw, 4, u.lim / 100, full ? 'rod' : 'gul');
-    if (full && Math.floor(G.t * 4) % 2) rect(c, lx - 1, y + 12, lw + 2, 6, PAL.gul0), meter(c, lx, y + 13, lw, 4, 1, 'rod');
-    if (!vu.ko) buffPips(c, u, x + 27, y + rh - 4);
-    if (pickList.includes(u.id)) { arrow(c, x + 15, y + 3); hit(x + 3, y, w - 6, rh, () => pickTarget(B, u.id, w)); }
-    y += rh + 2;
-  }
-  // ---------- kommandona ----------
-  const by = Math.max(y + 4, V.H - V.bot - 62);
-  if (B.over) { if (Vs.end && Vs.endT > 1.2 && !Vs.busy) { button(c, x + 30, by + 14, w - 60, 26, L(['Continue', 'Fortsätt']), () => endBattle(B), { kind: 'go' }); G.rects.cont = { x: x + 30, y: by + 14, w: w - 60, h: 26 }; } }
-  else if (cur?.side === 'h' && !Vs.busy && !Vs.q.length && !Vs.auto) drawCommands(c, B, cur, x, by, w);
-  else if (Vs.auto) text(c, L(['Auto battle is on. Tap Auto to take over.', 'Automatisk strid. Tryck Auto för att ta över.']), x + w / 2, by + 24, { align: 'c', color: PAL.sten1 });
+  // förklaringen till genombrottet syns ovanför panelen
+  if (Vs.msg && G.t - Vs.msgT < 2.5) { const ls = wrap(Vs.msg, w - 16); ls.forEach((s, i) => text(c, s, x + w / 2, pTop - 4 - (ls.length - i) * LINE, { align: 'c', color: PAL.gul0, outline: PAL.kontur })); }
+  drawPanel(c, B, Vs, cur, x, pTop, w, PH, pickList);
 }
 
-function drawCommands(c, B, u, x, y, w) {
-  const Vs = vis(B);
-  if (Vs.pick) {
-    const s = Vs.pick.hint;
-    text(c, s, x + w / 2, y + 6, { align: 'c', color: PAL.gul0 });
-    button(c, x + w / 2 - 40, y + 26, 80, 22, L(['Back', 'Tillbaka']), () => { Vs.pick = null; }, { kind: 'wood' });
+// ======================================================================= STRIDSPANELEN
+// En ram längst ner: överst alla hjältar med liv, magi och genombrott, under det den som har turen (byst) och kommandona.
+const ROW = 20, CMD_H = 92;
+const panelH = (n) => 10 + n * ROW + 4 + CMD_H;
+function drawPanel(c, B, Vs, cur, x, y, w, ph, pickList) {
+  panel(c, x + 2, y, w - 4, ph, 'wood');
+  const x0 = x + 7, iw = w - 14;
+  // ---------- hjältarna ----------
+  const hs = B.units.filter((u) => u.side === 'h');
+  hs.forEach((u, i) => {
+    const vu = Vs.u[u.id], me = u.id === B.cur && !B.over, ry = y + 5 + i * ROW;
+    if (me) { rect(c, x0 - 2, ry - 1, iw + 4, ROW, PAL.gul2); rect(c, x0 - 1, ry, iw + 2, ROW - 2, PAL.nat1); }
+    rect(c, x0, ry, 20, 18, vu.ko ? PAL.plum1 : PAL.nat3);
+    if (vu.ko) { c.save(); c.globalAlpha = 0.45; portrait(c, u, x0, ry); c.restore(); } else portrait(c, u, x0, ry);
+    text(c, fit(u.name, 58), x0 + 24, ry + 1, { color: vu.ko ? PAL.sten2 : me ? PAL.gul0 : PAL.vit });
+    text(c, vu.ko ? L(['Fallen', 'Fallen']) : L(['Lv {0}', 'Nv {0}'], u.lvl), x0 + 24, ry + 10, { color: vu.ko ? PAL.rod0 : PAL.vit2 });
+    if (!vu.ko) buffPips(c, u, x0 + 58, ry + 12);
+    // liv (grönt), magi (blått) och genombrottet (guld, blinkar när det är fullt)
+    const bx = x0 + 86, bw = iw - 86 - 20, half = Math.floor((bw - 18) / 2);
+    meter(c, bx, ry + 2, bw, 6, vu.hp / u.mhp, vu.hp / u.mhp > 0.35 ? 'gras' : 'rod');
+    text(c, `${Math.max(0, Math.round(vu.hp))}`, bx + bw + 3, ry + 1, { color: vu.ko ? PAL.sten2 : PAL.vit });
+    meter(c, bx, ry + 11, half, 5, u.mmp ? u.mp / u.mmp : 0, 'vat');
+    text(c, `${u.mp}`, bx + half + 2, ry + 9, { color: PAL.bla0 });
+    const full = u.lim >= 100, lx = bx + half + 18, lw = bx + bw - lx;
+    meter(c, lx, ry + 11, lw, 5, u.lim / 100, full ? 'rod' : 'gul');
+    if (full && Math.floor(G.t * 4) % 2) rect(c, lx - 1, ry + 10, lw + 2, 7, PAL.gul0), meter(c, lx, ry + 11, lw, 5, 1, 'rod');
+    if (pickList.includes(u.id)) { arrow(c, x0 + 10, ry + 2); hit(x0 - 2, ry - 1, iw + 4, ROW, () => pickTarget(B, u.id, w)); }
+  });
+  const cy = y + 5 + hs.length * ROW + 4;
+  rect(c, x0, cy - 3, iw, 1, PAL.nat4); rect(c, x0, cy - 2, iw, 1, PAL.gul3);
+  // ---------- den som har turen: byst i guldram ----------
+  const who = cur && !B.over ? cur : null;
+  if (who) { rect(c, x0, cy, 52, 52, PAL.kontur); rect(c, x0 + 1, cy + 1, 50, 50, PAL.gul2); rect(c, x0 + 2, cy + 2, 48, 48, PAL.nat3); }
+  if (who?.side === 'h') {
+    bust(c, who, x0 + 2, cy + 2, 48);
+    text(c, fit(who.name, 54), x0 + 26, cy + 56, { align: 'c', color: PAL.gul0 });
+    text(c, L(['Lv {0}', 'Nv {0}'], who.lvl), x0 + 26, cy + 67, { align: 'c', color: PAL.vit2 });
+  } else if (who?.side === 'm') {   // monstrets ansikte
+    const im = monSpr(who.type, Math.floor(G.t * 2.5) % 2), s = monSize(who.type), fc = MON[who.type]?.face || [s.w / 2 - 2, s.h / 2 - 2];
+    c.save(); c.beginPath(); c.rect(x0 + 2, cy + 2, 48, 48); c.clip(); c.drawImage(im, Math.round(x0 + 26 - fc[0] - 2), Math.round(cy + 26 - fc[1] - 2)); c.restore();
+  }
+  // ---------- kommandona ----------
+  const rx = x0 + 57, rw = x0 + iw - rx;
+  if (B.over) {
+    if (Vs.end && Vs.endT > 1.2 && !Vs.busy) { button(c, rx, cy + 40, rw, 26, L(['Continue', 'Fortsätt']), () => endBattle(B), { kind: 'go' }); G.rects.cont = { x: rx, y: cy + 40, w: rw, h: 26 }; }
     return;
   }
-  if (Vs.skillOpen) { drawSkills(c, B, u, x, y, w); return; }
-  const bw = Math.floor((w - 16) / 3), bh = 24, gx = x + 5;
-  text(c, L(['{0}’s turn', '{0}s tur'], u.name), x + 6, y - 9, { color: PAL.gul1 });
-  const potLeft = B.pot - B.potUsed, full = u.lim >= 100;
+  if (Vs.auto) { wrap(L(['Auto battle is on. Tap Auto to take over.', 'Automatisk strid. Tryck Auto för att ta över.']), rw).forEach((s, i) => text(c, s, rx, cy + 14 + i * LINE, { color: PAL.nat0 })); return; }
+  const ready = cur?.side === 'h' && !Vs.busy && !Vs.q.length;
+  if (ready && Vs.pick) {
+    wrap(Vs.pick.hint, rw).forEach((s, i) => text(c, s, rx, cy + 14 + i * LINE, { color: PAL.gul0 }));
+    button(c, rx, cy + 13 + 2 * 27, rw, 24, L(['Back', 'Tillbaka']), () => { Vs.pick = null; }, { kind: 'wood' });
+    return;
+  }
+  if (ready && Vs.skillOpen) { drawSkills(c, B, cur, x, cy, w); return; }
+  drawCommands(c, B, cur, rx, cy, rw, ready, w);
+}
+function drawCommands(c, B, u, x, y, w, ready, sw) {
+  const Vs = vis(B), hero = u?.side === 'h';
+  if (hero) text(c, fit(L(['{0}’s turn', '{0}s tur'], u.name), w), x, y + 1, { color: ready ? PAL.gul1 : PAL.nat0 });
+  const potLeft = B.pot - B.potUsed, full = hero && u.lim >= 100, bw = Math.floor((w - 3) / 2), bh = 24;
   const cmds = [
     [L(['Attack', 'Anfall']), 'sword', () => choose(B, { k: 'attack' }, 'foe'), 'go', false],
-    [L(['Skills', 'Färdigheter']), 'book', () => { Vs.skillOpen = true; }, 'teal', !u.sk.length],
-    [L(['Guard', 'Försvar']), 'armor', () => doCmd(B, { k: 'defend' }, w), 'wood', false],
+    [L(['Skills', 'Färdigheter']), 'book', () => { Vs.skillOpen = true; }, 'teal', !hero || !u.sk.length],
+    [L(['Guard', 'Försvar']), 'armor', () => doCmd(B, { k: 'defend' }, sw), 'wood', false],
     [L(['Potion ({0})', 'Dryck ({0})'], potLeft), 'potion', () => choose(B, { k: 'item' }, 'any'), 'pap', potLeft <= 0],
-    [L(['Limit', 'Genombrott']), 'star', () => { const Lm = LIMITS[CLASSES[u.cls].lim]; choose(B, { k: 'limit' }, Lm.t === 'foe' ? 'foe' : ''); }, full ? 'red' : 'dark', !full],
+    [full ? L(['Limit', 'Genombrott']) : L(['Limit {0}%', 'Genombrott {0} %'], Math.floor(hero ? u.lim : 0)), 'star', () => { const Lm = LIMITS[CLASSES[u.cls].lim]; choose(B, { k: 'limit' }, Lm.t === 'foe' ? 'foe' : ''); }, full ? 'red' : 'dark', !full],
   ];
   cmds.forEach(([lab, ic, fn, kind, dis], i) => {
-    const r = i < 3 ? 0 : 1, col = i < 3 ? i : i - 3, bx = r === 0 ? gx + col * (bw + 3) : gx + col * Math.floor((w - 13) / 2 + 3), bww = r === 0 ? bw : Math.floor((w - 13) / 2);
-    button(c, bx, y + r * (bh + 4), bww, bh, fit(lab, bww - 22), fn, { kind, icon: ic, disabled: dis, onDisabled: i === 4 ? () => { Vs.msg = L(['The limit bar fills when heroes deal and take damage.', 'Genombrottet laddas när hjältarna slår och blir träffade.']); Vs.msgT = G.t; } : null });
-    G.rects['cmd' + i] = { x: bx, y: y + r * (bh + 4), w: bww, h: bh };
+    const r = Math.floor(i / 2), col = i % 2, bx = x + (i === 4 ? 0 : col * (bw + 3)), bww = i === 4 ? w : bw, by = y + 13 + r * (bh + 3);
+    if (!ready) { button(c, bx, by, bww, bh, fit(lab, bww - 22), null, { kind, icon: ic, disabled: true }); return; }
+    button(c, bx, by, bww, bh, fit(lab, bww - 22), fn, { kind, icon: ic, disabled: dis, onDisabled: i === 4 ? () => { Vs.msg = L(['The limit bar fills when heroes deal and take damage.', 'Genombrottet laddas när hjältarna slår och blir träffade.']); Vs.msgT = G.t; } : null });
+    G.rects['cmd' + i] = { x: bx, y: by, w: bww, h: bh };
   });
-  if (Vs.msg && G.t - Vs.msgT < 2.5) text(c, Vs.msg, x + w / 2, y + 58, { align: 'c', color: PAL.gul0 });
 }
 function drawSkills(c, B, u, x, y, w) {
   const Vs = vis(B);
-  const top = Math.min(y, V.H - V.bot - 30 - u.sk.length * 22 - 6);
-  panel(c, x + 3, top - 4, w - 6, u.sk.length * 22 + 34, 'dark');
-  block(); hit(x + 3, top - 4, w - 6, u.sk.length * 22 + 34, null, { quiet: true });
+  const top = Math.min(y, V.H - V.bot - 30 - u.sk.length * 22 - 6), ph = Math.max(u.sk.length * 22 + 34, CMD_H + 2);   // täcker hela kommandodelen
+  panel(c, x + 3, top - 4, w - 6, ph, 'dark');
+  block(); hit(x + 3, top - 4, w - 6, ph, null, { quiet: true });
   u.sk.forEach((id, i) => {
     const s = SKILLS[id], ok = canUse(B, u, { k: 'skill', id }), yy = top + i * 22;
     button(c, x + 7, yy, w - 14, 20, '', () => { Vs.skillOpen = false; choose(B, { k: 'skill', id }, s.t === 'foe' ? 'foe' : s.t === 'ally' ? 'ally' : s.t === 'dead' ? 'dead' : ''); }, { kind: 'pap', disabled: !ok });
@@ -456,15 +925,4 @@ function endBattle(B) {
   if (e) G.onBattleDone?.(e, B);
 }
 
-// effekter vid målet
-function drawFx(c, e, x0, y0) {
-  const x = x0 + e.x, y = y0 + e.y, t = e.t;
-  if (e.k === 'slash') { const n = Math.min(5, Math.floor(t / 0.04)); for (let i = 0; i < n; i++) rect(c, x - 6 + i * 3, y - 6 + i * 3, 3, 2, i % 2 ? PAL.vit : PAL.sten0); }
-  else if (e.k === 'fire') { for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, r = 3 + t * 22; rect(c, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.7 - t * 8, 3, 3, k % 2 ? PAL.glod1 : PAL.gul1); } }
-  else if (e.k === 'ice') { for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; for (let j = 0; j < 4; j++) rect(c, x + Math.cos(a) * j * 3 * Math.min(1, t * 5), y + Math.sin(a) * j * 3 * Math.min(1, t * 5), 2, 2, j % 2 ? PAL.vat0 : PAL.vit); } }
-  else if (e.k === 'bolt') { if (t < 0.35) { let bx = x; for (let yy = y - 40; yy < y; yy += 4) { const nx = x + (Math.sin(yy * 7 + G.t * 40) * 4); rect(c, Math.min(bx, nx), yy, Math.abs(nx - bx) + 2, 4, PAL.gul0); bx = nx; } rect(c, x - 4, y - 2, 9, 5, PAL.vit); } }
-  else if (e.k === 'holy') { const r = t * 30; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + t * 3; rect(c, x + Math.cos(a) * r, y + Math.sin(a) * r, 2, 2, PAL.gul0); } rect(c, x - 1, y - 20 + t * 10, 3, 24, `rgba(255,240,160,${Math.max(0, 0.7 - t)})`); }
-  else if (e.k === 'heal') { for (let k = 0; k < 4; k++) { const yy = y - t * 30 - k * 5; rect(c, x - 5 + k * 3, yy, 3, 1, PAL.gras0); rect(c, x - 4 + k * 3, yy - 1, 1, 3, PAL.gras0); } }
-  else if (e.k === 'buff') { const col = BUFF_COL[e.b] || PAL.kri0, r = 14 - t * 16; if (r > 0) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + t * 4; rect(c, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, 2, 2, col); } }
-}
 void ELEMENTS; void wrap; void LINE; void blit; void A;

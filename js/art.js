@@ -19,15 +19,17 @@ const R = (a, b) => A.rng(a * 7919 + b)();
 // rutor, porträttet och kartfiguren.
 import * as HJ from './hjaltar.js';
 const HAIR = HJ.HAIR;
-export const HERO_W = 28, HERO_H = 36;
+import * as SJ from './stridshjalte.js';
+// Figuren i listor och rutor: samma som i striden, utskuren 32×48 med fötterna på rad 47 och mitten på x = 16.
+export const HERO_W = 32, HERO_H = 48;
 export function hero(h, step = 0, blink = false) {
   const key = `hc:${h.cls}:${h.skin}:${h.hair}:${h.gear?.w || ''}:${h.gear?.a || ''}:${step}:${blink ? 1 : 0}`;
   let c = cache.get(key);
-  if (!c) { const im = HJ.hero(h, step, blink); c = Object.assign(document.createElement('canvas'), { width: HERO_W, height: HERO_H }); c.getContext('2d').drawImage(im, 6, 4, HERO_W, HERO_H, 0, 0, HERO_W, HERO_H); cache.set(key, c); }
+  if (!c) { const im = SJ.hero({ cls: h.cls, skin: h.skin || 0, hair: h.hair || 0, gear: { w: h.gear?.w, a: h.gear?.a } }, step, blink); c = Object.assign(document.createElement('canvas'), { width: HERO_W, height: HERO_H }); c.getContext('2d').drawImage(im, 12, 10, HERO_W, HERO_H, 0, 0, HERO_W, HERO_H); cache.set(key, c); }
   return c;
 }
-export const portrait = HJ.portrait;
-export const mini = HJ.mini;
+export const portrait = SJ.portrait;   // samma ansikten som i striden
+export const mini = SJ.mini;
 
 // ======================================================================= IKONER (16×16, ritas 1:1)
 const ICON = {

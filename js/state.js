@@ -214,7 +214,7 @@ export function startBattle(q, ids, guest) {
   if (S.battle || freeTables() <= 0 || (!ids.length && !guest)) return null;
   if (ids.some((id) => heroState(heroById(id)) !== 'home')) return null;
   const hs = ids.slice(0, 3).map(heroById);
-  S.battle = newBattle(q, hs, guest || null, S.potions);
+  S.battle = newBattle(q, hs, guest || null, S.potions, undefined, !S.stats.quests && (S.seen.guide | 0) < 99);
   S.battle.ids = hs.map((h) => h.id); S.battle.t0 = now();
   if (!(q.chain || q.fest)) { const i = S.board.notes.findIndex((n) => n.id === q.id); if (i >= 0) { S.board.notes.splice(i, 1); S.board.refill.push(now() + 15 * MIN); } }
   if (guest) { if (S.guests.day !== today()) S.guests = { day: today(), used: [] }; S.guests.used.push(guest.kod); }
@@ -228,8 +228,9 @@ export function finishBattle() {
   S.potions = Math.max(0, S.potions - B.potUsed);
   const hu = B.units.filter((u) => u.side === 'h');
   const res = B.over === 'win' ? (hu.every((u) => !u.ko) ? 'great' : 'ok') : 'fail';
-  const t0 = now(), q = B.q;
-  const p = { id: `${t0}`, q, heroes: B.ids.slice(), guest: B.units.some((u) => u.guest) ? { ...guestOf(B) } : null, t0, t1: t0 + travelMin(q) * MIN, res, seed: Math.floor(Math.random() * 1e6), paid: true };
+  const t0 = now(), q = B.q, first = !S.stats.quests;
+  // första hemvägen tar 20 s, så att nya spelare hinner se gruppen komma hem (rapporten 17 dec, m6)
+  const p = { id: `${t0}`, q, heroes: B.ids.slice(), guest: B.units.some((u) => u.guest) ? { ...guestOf(B) } : null, t0, t1: t0 + (first ? 20000 : travelMin(q) * MIN), res, seed: Math.floor(Math.random() * 1e6), paid: true, first };
   S.parties.push(p);
   const e = rewards(p, { loot: B.loot - B.stolen, fled: B.over === 'fled', kos: hu.filter((u) => u.ko && u.hid).map((u) => u.hid), boss: B.waves.some((w) => w.some((m) => ['oak', 'mire', 'kraken', 'dragon', 'colossus'].includes(m))) });
   if (res !== 'fail') bumpDaily('send3');
@@ -237,7 +238,11 @@ export function finishBattle() {
 }
 function guestOf(B) { const g = B.units.find((u) => u.guest); return { namn: g.name, klass: g.cls, niva: g.lvl, kod: B.guestKod || '' }; }
 // grupper som har kommit hem plockas bort (belöningen kom redan vid striden)
-export function tidyParties() { const n = now(), before = S.parties.length; S.parties = S.parties.filter((p) => !(p.paid && p.t1 <= n)); if (S.parties.length !== before) persist(); }
+export function tidyParties() {
+  const n = now(), before = S.parties.length;
+  S.parties = S.parties.filter((p) => { const back = p.paid && p.t1 <= n; if (back && p.first) pending.push({ t: 'home' }); return !back; });
+  if (S.parties.length !== before) persist();
+}
 export const guestUsed = (kod) => S.guests.day === today() && S.guests.used.includes(kod);
 // snabba hästar: alla grupper som är ute kommer hem direkt
 export function useHorse() {
@@ -252,6 +257,7 @@ function rewards(p, x = {}) {
   const rep = ok ? q.rep + (great ? 1 : 0) : 0;
   const xp = Math.round(q.xp * (ok ? 1 : x.fled ? 0.2 : 0.5) * (1 + 0.25 * S.up.yard));
   S.gold += gold; S.rep += rep;
+  if (!S.seen.buildTip && S.gold >= 150) S.seen.buildTip = 1;   // första gången guldet räcker till Bygg: tipset om hammaren (m12)
   const ups = [];
   for (const h of hs) {
     h.xp += xp; h.done++;
@@ -261,6 +267,13 @@ function rewards(p, x = {}) {
   // byte: utrustning från uppdragets område
   let item = null;
   if (ok && r() < 0.25 + q.d * 0.1 + (great ? 0.25 : 0)) { const pool = ITEMS.filter((x) => x.t === q.r); item = pick(r, pool).id; S.inv.push(item); }
+  // första vinsten ger alltid ett vapen till en hjälte i gruppen som saknar vapen, och guiden visar hur det tas på (rapporten 17 dec, m8)
+  if (ok && !S.stats.quests && (S.seen.guide | 0) < 99) {
+    // helst ett vapen som inte redan ligger i kistan (startsvärdet), så att det känns nytt
+    const opts = hs.filter((x) => !x.gear.w && !x.guest).flatMap((x) => ITEMS.filter((it) => it.s === 'w' && it.t === q.r && fitsClass(x, it.id)).map((it) => [x, it]));
+    const [h, w] = opts.find(([, it]) => !S.inv.includes(it.id)) || opts[0] || [];
+    if (w) { if (item) S.inv.splice(S.inv.lastIndexOf(item), 1); item = w.id; S.inv.push(item); S.seen.gearItem = item; S.seen.gearHero = h.id; }
+  }
   let potion = 0;
   if (ok && !item && r() < 0.3) { potion = 1; S.potions++; }
   // trofé: stort lyckat uppdrag
@@ -331,7 +344,13 @@ export function sellItem(id) { const i = S.inv.indexOf(id); if (i < 0) return fa
 
 // ---------- uppgraderingar ----------
 export const upCost = (k) => UPGRADES[k].cost[S.up[k]] ?? null;
-export function upgrade(k) { const c = upCost(k); if (c == null || S.gold < c) return false; S.gold -= c; S.up[k]++; persist(); if (k === 'board') refreshBoard(); return true; }
+export function upgrade(k) {
+  const c = upCost(k); if (c == null || S.gold < c) return false;
+  S.gold -= c; S.up[k]++;
+  // en bättre sjukstuga hjälper också dem som vilar nu: vilan som är kvar halveras
+  if (k === 'infirmary') { const n = now(); for (const h of S.heroes) if (h.hurt > n) h.hurt = n + Math.round((h.hurt - n) / 2); }
+  persist(); if (k === 'board') refreshBoard(); return true;
+}
 
 // ---------- sviten (dagar i rad med minst en hemkomst). Förlåtande: ett frysskydd i veckan ----------
 export function streakNow() {

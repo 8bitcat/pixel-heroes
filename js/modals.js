@@ -7,7 +7,7 @@ import { G, say1 } from './app.js';
 import { L, LANG, LANGS, langName, setLang } from './i18n.js';
 import * as A from './art.js';
 import { gcAvailable, gcShow } from './gamecenter.js';
-import { drawHeroAt } from './hjaltar.js';
+import { drawHeroAt } from './stridshjalte.js';
 import { monSpr, monSize } from './monster.js';
 import { plan, threat, recLevel, monStats, heroStats } from './battle.js';
 import { MONSTERS, BOSS, ELEMENTS, SKILLS, LIMITS, FAMILY } from './data.js';
@@ -19,7 +19,7 @@ import {
   dailyList, festActive, festDaysLeft, festNote, festGiftReady, takeFestGift, bannerOwned, petOwned, banner, pet, setBanner, setPet, curioCount, topRegion,
 } from './state.js';
 import { achDone, achCount, seeAch } from './mal.js';
-import { fmtTime, fmtMin, fmtN, fit, qTitle, clsName, regName, stars, heroFrame, productName, productDesc, doBuy, friends, openQuest, newBadge } from './screens.js';
+import { fmtTime, fmtMin, fmtN, fit, qTitle, clsName, regName, stars, diffStars, heroFrame, productName, productDesc, doBuy, friends, openQuest, newBadge } from './screens.js';
 import { priceText, restore, hasProduct } from './shop.js';
 import { notisOn, setNotis, askOnce, declineAsk } from './notify.js';
 import { soundOn, musicOn, ambOn, setSfx, setMusic, setAmb, play } from './sound.js';
@@ -40,7 +40,7 @@ M.quest = (c) => {
   const cl = L(CLIENTS[q.client] || CLIENTS.farmer);
   text(c, fit(L(['Pinned by {0} · {1}', 'Uppsatt av {0} · {1}'], cl, regName(q.r)), r.w), r.x, y, { color: PAL.tra3 });
   y += 12;
-  stars(c, r.x, y + 2, q.d); text(c, L(['Lv {0}', 'Nv {0}'], recLevel(q)), r.x + 33, y, { color: PAL.ink2 });
+  stars(c, r.x, y + 2, diffStars(q)); text(c, L(['Lv {0}', 'Nv {0}'], recLevel(q)), r.x + 33, y, { color: PAL.ink2 });
   A.icon(c, 'coin', r.x + r.w - 92, y - 4); text(c, fmtN(q.gold * (goldKey() ? 2 : 1)), r.x + r.w - 75, y, { color: PAL.tra3 });
   A.icon(c, 'rep', r.x + r.w - 40, y - 4); text(c, `+${q.rep}`, r.x + r.w, y, { align: 'r', color: PAL.ink });
   y += 14;
@@ -70,7 +70,7 @@ M.quest = (c) => {
   for (let i = 0; i < 3; i++) {
     const sx = r.x + i * (sw + 4), id = d.ids[i], h = id && heroById(id), isGuest = !h && d.guest && i === d.ids.length;
     panel(c, sx, y, sw, 40, h || isGuest ? 'teal' : 'note');
-    if (h) { c.save(); c.beginPath(); c.rect(sx + 1, y + 1, 26, 38); c.clip(); blit(c, A.hero(h, 0, false), sx - 1, y + 3); c.restore(); text(c, fit(h.name, sw - 28), sx + 26, y + 6, { color: PAL.ink }); text(c, L(['Lv {0}', 'Nv {0}'], h.lvl), sx + 26, y + 18, { color: PAL.ink2 }); A.icon(c, 'close', sx + sw - 14, y + 24, { alpha: 0.6 }); hit(sx, y, sw, 40, () => { d.ids.splice(i, 1); }); }
+    if (h) { c.save(); c.beginPath(); c.rect(sx + 1, y + 1, 26, 38); c.clip(); blit(c, A.hero(h, 0, false), sx - 3, y - 3); c.restore(); text(c, fit(h.name, sw - 28), sx + 26, y + 6, { color: PAL.ink }); text(c, L(['Lv {0}', 'Nv {0}'], h.lvl), sx + 26, y + 18, { color: PAL.ink2 }); A.icon(c, 'close', sx + sw - 14, y + 24, { alpha: 0.6 }); hit(sx, y, sw, 40, () => { d.ids.splice(i, 1); }); }
     else if (isGuest) { blit(c, A.mini(d.guest.klass, 0), sx + 6, y + 14); text(c, fit(d.guest.namn, sw - 22), sx + 20, y + 6, { color: PAL.ink }); text(c, L(['Guest', 'Gäst']), sx + 20, y + 18, { color: PAL.kri3 }); hit(sx, y, sw, 40, () => { d.guest = null; }); }
     else text(c, '+', sx + sw / 2, y + 14, { align: 'c', color: PAL.pap4, scale: 2 });
   }
@@ -92,7 +92,7 @@ M.quest = (c) => {
   avail.forEach((h, i) => {
     const cx = r.x + (i % perRow) * cw, cy = y + Math.floor(i / perRow) * 46 - off, st = heroState(h);
     rect(c, cx, cy, cw - 3, 43, st === 'home' ? PAL.pap1 : PAL.sten1);
-    c.save(); c.beginPath(); c.rect(cx, cy, cw - 3, 43); c.clip(); blit(c, A.hero(h, 0, st !== 'home'), cx + 6, cy - 1); c.restore();
+    c.save(); c.beginPath(); c.rect(cx, cy, cw - 3, 43); c.clip(); blit(c, A.hero(h, 0, st !== 'home'), cx - 2, cy - 5); c.restore();
     rect(c, cx + cw - 17, cy + 1, 13, 9, PAL.kontur); text(c, String(h.lvl), cx + cw - 11, cy + 1, { align: 'c', color: PAL.gul1 });
     A.icon(c, A.CLS_ICON[h.cls], cx + cw - 19, cy + 11);
     text(c, fit(h.name, cw - 5), cx + 1, cy + 33, { color: st === 'home' ? PAL.ink : PAL.sten3, outline: PAL.pap1 });
@@ -152,7 +152,12 @@ M.foe = (c) => {
   const r = modal(c, 210, 196, fit(L(m.n), 160), close);
   let y = r.y + 4;
   const im = monSpr(d.type, Math.floor(G.t * 2) % 2), sz = monSize(d.type);
-  rect(c, r.x, y, 66, 66, PAL.plum1); c.save(); c.beginPath(); c.rect(r.x, y, 66, 66); c.clip(); c.drawImage(im, Math.round(r.x + 33 - sz.w / 2), Math.round(y + 64 - sz.h)); c.restore();
+  // rutan är lika stor som figuren (förut en liten figur i en stor ruta). Figuren ritas i spelets egen
+  // bildpunktsstorlek, aldrig förstorad (pixelstilen: samma bildpunkt överallt), rapporten u8
+  const bw0 = Math.max(40, Math.min(66, sz.w + 12)), bh0 = Math.max(40, Math.min(66, sz.h + 10)), by0 = y + Math.round((66 - bh0) / 2), bx0 = r.x + Math.round((66 - bw0) / 2);
+  rect(c, bx0 - 1, by0 - 1, bw0 + 2, bh0 + 2, PAL.kontur); rect(c, bx0, by0, bw0, bh0, PAL.plum1); rect(c, bx0, by0 + bh0 - 8, bw0, 8, PAL.plum2);
+  shadow(c, bx0 + bw0 / 2, by0 + bh0 - 4, Math.max(5, sz.w / 3), 1);
+  c.save(); c.beginPath(); c.rect(bx0, by0, bw0, bh0); c.clip(); c.drawImage(im, Math.round(bx0 + bw0 / 2 - sz.w / 2), Math.round(by0 + bh0 - 3 - sz.h)); c.restore();
   const rows = [[L(['Level', 'Nivå']), d.lv], [L(['Life', 'Liv']), st.hp], [L(['Strength', 'Styrka']), st.atk], [L(['Magic', 'Magi']), st.mag], [L(['Defence', 'Försvar']), st.def], [L(['Speed', 'Fart']), st.spd]];
   rows.forEach(([k, v], i) => { text(c, k, r.x + 72, y + i * 11, { color: PAL.ink2 }); text(c, String(v), r.x + r.w, y + i * 11, { align: 'r', color: PAL.ink }); });
   y += 72;
@@ -169,7 +174,7 @@ M.party = (c) => {
   const r = modal(c, 220, 176, fit(qTitle(p.q), 170), close);
   const left = p.t1 - now();
   let y = r.y + 4;
-  p.heroes.map(heroById).filter(Boolean).forEach((h, i) => { blit(c, A.hero(h, Math.floor(G.t * 5 + i) % 2 + 1, false), r.x + i * 28, y - 2); });
+  p.heroes.map(heroById).filter(Boolean).forEach((h, i) => { blit(c, A.hero(h, Math.floor(G.t * 5 + i) % 2 + 1, false), r.x + i * 28 - 2, y - 15); });
   if (p.guest) blit(c, A.mini(p.guest.klass, Math.floor(G.t * 5) % 2), r.x + 6 + p.heroes.length * 28, y + 16);
   text(c, regName(p.q.r), r.x + r.w, y + 4, { align: 'r', color: PAL.kri3 });
   y += 38;
@@ -187,7 +192,14 @@ M.result = (c) => {
   const e = G.mdata.e, age = G.t - (G.mdata.t0 ?? (G.mdata.t0 = G.t));
   const great = e.res === 'great', fail = e.res === 'fail';
   const title = e.chain ? L(CHAINS[e.chain.c].parts[e.chain.p]) : L(QUESTS[e.qi][0]);
-  const r = modal(c, 230, 264 + (e.curio ? 16 : 0) + (e.festN ? 14 : 0), fit(title, 180), null, fail ? 'note' : 'pap');
+  // höjden följer innehållet (förut stod halva rutan tom)
+  const story = (e.fled ? L(['{a} shouted "Run!" and nobody argued. The monsters kept the field, but everyone made it home.', '{a} ropade "Spring!" och ingen protesterade. Monstren fick behålla fältet, men alla kom hem.']) : L(STORIES[e.res][e.si])).replace('{a}', e.names[0]).replace('{b}', e.names[1]).replace('{c}', e.names[2]);
+  // efter förlust: hur länge de vilar, Sjukstugan och ett lättare uppdrag (rapporten 17 dec, m11)
+  const rest = fail && !e.fled ? Math.max(0, ...e.heroes.map((id) => (heroById(id)?.hurt || 0) - now())) : 0;
+  const infCost = rest > 0 ? upCost('infirmary') : null;
+  const mw = Math.min(230, V.cw - 8) - 16, failTxt = fail ? (e.fled ? L(['Nobody got hurt. Try an easier quest, or level up and come back.', 'Ingen blev skadad. Ta ett lättare uppdrag, eller gå upp i nivå och kom tillbaka.']) : rest > 0 ? L(['The heroes rest for {0}. Better gear, higher levels and magic the monsters are weak to help next time.', 'Hjältarna vilar i {0}. Bättre utrustning, högre nivå och magi som monstren är svaga mot hjälper nästa gång.'], fmtTime(rest)) : L(['The heroes have rested and are ready again.', 'Hjältarna har vilat och är redo igen.'])) : '';
+  const estH = 18 + 34 + Math.max(4, wrap(story, mw).length) * LINE + 6 + 32 + (e.item ? 18 : 0) + (e.trophy ? 16 : 0) + e.ups.length * 14 + (e.chainDone ? 14 : 0) + (e.curio ? 16 : 0) + (e.festN ? 14 : 0) + (fail ? wrap(failTxt, mw).length * LINE : 0) + (infCost != null ? 30 : 0) + 36;
+  const r = modal(c, 230, Math.max(190, estH), fit(title, 180), null, fail ? 'note' : 'pap');
   let y = r.y + 2;
   blit(c, A.chestSpr(age > 0.5), r.x + r.w / 2 - 11, y);
   if (age > 0.5 && !fail) for (let i = 0; i < 5; i++) { const a = G.t * 2 + i * 1.3, rr = 14 + (age * 10 % 6); rect(c, r.x + r.w / 2 + Math.cos(a) * rr, y + 8 + Math.sin(a) * rr * 0.5, 1, 1, PAL.gul0); }
@@ -196,30 +208,53 @@ M.result = (c) => {
   text(c, head, r.x + r.w / 2, y, { align: 'c', color: great ? PAL.glod2 : fail ? PAL.rod2 : PAL.gras4, scale: 1 });
   y += 14;
   // berättelsen skrivs fram
-  const story = (e.fled ? L(['{a} shouted "Run!" and nobody argued. The monsters kept the field, but everyone made it home.', '{a} ropade "Spring!" och ingen protesterade. Monstren fick behålla fältet, men alla kom hem.']) : L(STORIES[e.res][e.si])).replace('{a}', e.names[0]).replace('{b}', e.names[1]).replace('{c}', e.names[2]);
   const n = Math.floor(Math.max(0, age - 0.4) * 55);
   rect(c, r.x - 2, y - 2, r.w + 4, 1, PAL.pap3);
   const lines = para(c, story, r.x, y, r.w, { color: PAL.ink, n });
   if (n < story.length && Math.floor(G.t * 20) % 3 === 0) play('quill', 0.25);
   y += Math.max(4, lines) * LINE + 6;
   rect(c, r.x - 2, y - 4, r.w + 4, 1, PAL.pap3);
-  // bytet
-  const items = [];
-  items.push(['coin', `+${fmtN(e.gold)}`]);
-  if (e.rep) items.push(['rep', `+${e.rep}`]);
-  if (e.potion) items.push(['potion', '+1']);
-  let ix = r.x;
-  items.forEach(([ic, t]) => { A.icon(c, ic, ix, y - 2); text(c, t, ix + 17, y + 2, { color: PAL.ink }); ix += 22 + textW(t); });
-  y += 16;
-  if (e.item) { const it = ITEM[e.item]; A.icon(c, A.SLOT_ICON[it.s], r.x, y - 2); text(c, fit(`${L(it.n)}  +${it.p}`, r.w - 20), r.x + 18, y + 2, { color: PAL.kri3 }); y += 16; }
+  // bytet: guld och rykte som stora brickor som räknas upp när berättelsen är skriven (rapporten u4)
+  const told = 0.4 + story.length / 55, k = Math.max(0, Math.min(1, (age - Math.min(told, 2.5)) / 0.8));
+  const tiles = [['coin', e.gold, L(['gold', 'guld'])]];
+  if (e.rep) tiles.push(['rep', e.rep, L(['reputation', 'rykte'])]);
+  if (e.potion) tiles.push(['potion', 1, L(['potion', 'dryck'])]);
+  const tw = Math.floor((r.w - (tiles.length - 1) * 4) / tiles.length);
+  tiles.forEach(([ic, v, lab], i) => {
+    const tx = r.x + i * (tw + 4);
+    panel(c, tx, y - 2, tw, 28, 'note');
+    const s2 = `+${fmtN(Math.round(v * k))}`, sw = 18 + textW(s2, 2), sx = Math.round(tx + tw / 2 - sw / 2);
+    A.icon(c, ic, sx, y + 1);
+    text(c, s2, sx + 18, y + 1, { color: PAL.ink, scale: 2 });
+    text(c, lab, tx + tw / 2, y + 16, { align: 'c', color: PAL.tra3 });
+  });
+  if (k > 0 && k < 1 && Math.floor(G.t * 12) % 2 === 0) play('blip', 0.12, 1.2 + k * 0.6);
+  if (e.gold > 0) { G.goldHold = true; G.coinFrom = { x: r.x + tw / 2, y: y + 6 }; }   // guldet uppe räknas upp först när mynten flugit dit
+  y += 32;
+  if (e.item) { const it = ITEM[e.item]; panel(c, r.x, y - 4, r.w, 16, 'teal'); A.icon(c, A.SLOT_ICON[it.s], r.x + 2, y - 4); text(c, fit(L(['New: {0} +{1}', 'Ny: {0} +{1}'], L(it.n), it.p), r.w - 24), r.x + 20, y, { color: PAL.ink }); y += 18; }
   if (e.trophy) { blit(c, A.trophySpr(e.trophy), r.x + 2, y - 2); text(c, L(['A new trophy for the shelf!', 'En ny trofé till hyllan!']), r.x + 18, y + 1, { color: PAL.glod2 }); y += 16; }
   for (const id of e.ups) { const h = heroById(id); if (h) { A.icon(c, 'up', r.x, y - 3); text(c, fit(L(['{0} reached level {1}!', '{0} nådde nivå {1}!'], h.name, h.lvl), r.w - 20), r.x + 18, y + 1, { color: PAL.gras4 }); y += 14; } }
   if (e.chainDone) { text(c, L(['The week quest is complete!', 'Veckouppdraget är klart!']), r.x, y + 1, { color: PAL.glod2 }); y += 14; }
   if (e.curio) { const cu = CURIOS.find((x) => x.id === e.curio); blit(c, A.curioSpr(e.curio), r.x + 1, y - 3); text(c, fit(L(['A curio for the shelf: {0}', 'Kuriosa till hyllan: {0}'], L(cu.n)), r.w - 20), r.x + 18, y + 1, { color: PAL.lila2 }); y += 16; }
   if (e.festN) { A.icon(c, 'lantern', r.x, y - 3); text(c, fit(e.festN >= FEST.notes ? L(['Festival notes {0}/{1}: the Lantern banner is yours!', 'Festlappar {0}/{1}: Lyktfanan är din!'], Math.min(e.festN, FEST.notes), FEST.notes) : L(['Festival notes {0}/{1}', 'Festlappar {0}/{1}'], Math.min(e.festN, FEST.notes), FEST.notes), r.w - 20), r.x + 18, y + 1, { color: PAL.glod2 }); y += 14; }
-  if (fail) para(c, e.fled ? L(['Nobody got hurt. Try an easier quest, or level up and come back.', 'Ingen blev skadad. Ta ett lättare uppdrag, eller gå upp i nivå och kom tillbaka.']) : L(['The heroes need rest. Better gear, higher levels and magic the monsters are weak to help next time.', 'Hjältarna behöver vila. Bättre utrustning, högre nivå och magi som monstren är svaga mot hjälper nästa gång.']), r.x, y, r.w, { color: PAL.ink2 });
-  button(c, r.x + 20, r.y + r.h - 24, r.w - 40, 22, great ? L(['Wonderful!', 'Underbart!']) : fail ? L(['We will try again', 'Vi försöker igen']) : L(['Well done!', 'Bra jobbat!']), () => { G.close(); G.afterResult?.(e); }, { kind: 'go' });
-  G.rects.result_ok = { x: r.x + 20, y: r.y + r.h - 24, w: r.w - 40, h: 22 };
+  if (fail) y += para(c, failTxt, r.x, y, r.w, { color: PAL.ink2 }) * LINE + 4;
+  if (infCost != null) {
+    panel(c, r.x, y, r.w, 26, 'pap');
+    A.icon(c, 'potion', r.x + 3, y + 5);
+    para(c, L(['Infirmary: rest goes twice as fast', 'Sjukstuga: vilan går dubbelt så fort']), r.x + 22, y + 3, r.w - 92, { color: PAL.ink });
+    button(c, r.x + r.w - 64, y + 4, 60, 18, fmtN(infCost), () => { if (upgrade('infirmary')) { play('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES.infirmary.name))); G.st8('sjukstuga_efter_forlust'); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < infCost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+  }
+  // «Nästa uppdrag» när en grupp kan skickas direkt (inte under guiden, som pekar på knappen till vänster)
+  const okLab = great ? L(['Wonderful!', 'Underbart!']) : fail ? L(['We will try again', 'Vi försöker igen']) : L(['Well done!', 'Bra jobbat!']);
+  const easier = fail && S.board.notes.filter((q) => q.d < e.d || (q.d === e.d && q.r < e.r)).sort((a, b) => a.d - b.d || a.r - b.r)[0];
+  const nextQ = (S.seen.guide | 0) >= 99 && freeTables() > 0 && homeHeroes().length > 0 && (fail ? easier : S.board.notes[0]);
+  const bw2 = nextQ ? Math.floor((r.w - 6) / 2) : r.w - 40, bx2 = nextQ ? r.x : r.x + 20, by2 = r.y + r.h - 26;
+  button(c, bx2, by2, bw2, 24, fit(okLab, bw2 - 8), () => { G.close(); G.afterResult?.(e); }, { kind: nextQ ? 'pap' : 'go' });
+  G.rects.result_ok = { x: bx2, y: by2, w: bw2, h: 24 };
+  if (nextQ) {
+    button(c, r.x + bw2 + 6, by2, bw2, 24, fit(fail ? L(['Easier quest', 'Lättare uppdrag']) : L(['Next quest', 'Nästa uppdrag']), bw2 - 8), () => { G.close(); G.afterResult?.(e); if (!G.modal) { openQuest(nextQ); G.st8('nasta_uppdrag'); } }, { kind: 'go' });
+    G.rects.result_next = { x: r.x + bw2 + 6, y: by2, w: bw2, h: 24 };
+  }
 };
 
 // ---------- hjälten: nivå, värden, färdigheter, utrustning, låna ut, vila ----------
@@ -227,7 +262,9 @@ M.hero = (c) => {
   const h = heroById(G.mdata.id);
   if (!h) { G.close(); return; }
   if (h.lvl > (h.seenLvl || 1)) { h.seenLvl = h.lvl; persist(); }
-  const r = modal(c, 228, 372, fit(h.name, 160), close);
+  const mw = Math.min(228, V.cw - 8) - 16;
+  const skH = CLASSES[h.cls].sk.reduce((a, [id, lv]) => a + 10 + (h.lvl >= lv ? wrap(L(SKILLS[id].d), mw - 4).length * LINE + 2 : 2), 0);
+  const r = modal(c, 228, Math.max(372, 18 + 106 + skH + 4 + 78 + 24 + 26), fit(h.name, 160), close);
   let y = r.y + 2;
   rect(c, r.x, y, 44, 50, PAL.tra3); rect(c, r.x + 1, y + 1, 42, 48, PAL.pap2);
   shadow(c, r.x + 22, y + 44, 8, 1);
@@ -249,12 +286,13 @@ M.hero = (c) => {
   text(c, L(['Limit: {0}', 'Genombrott: {0}'], L(lim.n)), r.x, y + 1, { color: PAL.rod2 });
   hit(r.x, y - 1, r.w, 11, () => say1(L(lim.d)), { quiet: true });
   y += 12;
+  // varje färdighet med namn och kostnad på första raden och hela texten under (rapporten u5)
   for (const [id, lv] of CLASSES[h.cls].sk) {
     const sk = SKILLS[id], has = h.lvl >= lv;
-    text(c, fit(L(sk.n), 96), r.x, y, { color: has ? PAL.ink : PAL.sten2 });
-    text(c, has ? fit(L(sk.d), r.w - 100) : L(['At level {0}', 'På nivå {0}'], lv), r.x + 98, y, { color: has ? PAL.tra3 : PAL.sten2 });
-    hit(r.x, y - 1, r.w, 11, () => say1(L(sk.d)), { quiet: true });
-    y += 11;
+    text(c, fit(L(sk.n), r.w - 70), r.x, y, { color: has ? PAL.ink : PAL.sten2 });
+    text(c, has ? `${sk.mp} ${L(['MP', 'MP'])}` : L(['At level {0}', 'På nivå {0}'], lv), r.x + r.w, y, { align: 'r', color: has ? PAL.bla2 : PAL.sten2 });
+    y += 10;
+    if (has) { const n = para(c, L(sk.d), r.x + 4, y, r.w - 4, { color: PAL.tra3 }); y += n * LINE + 2; } else y += 2;
   }
   y += 4;
   // utrustning (syns på figuren och påverkar striden)
@@ -264,7 +302,8 @@ M.hero = (c) => {
     A.icon(c, A.SLOT_ICON[s2], r.x + 3, yy + 3, it ? {} : { alpha: 0.3 });
     text(c, it ? fit(L(it.n), r.w - 90) : (s2 === 't' ? L(SLOTS[s2]) : L(SLOTS[s2]) + ': ' + allowedFam(h, s2)), r.x + 22, yy + 7, { color: it ? PAL.ink : PAL.pap4 });
     if (it) text(c, `+${it.p}`, r.x + r.w - 52, yy + 7, { color: PAL.kri3 });
-    button(c, r.x + r.w - 42, yy + 2, 38, 17, cnt ? L(['Pick', 'Välj']) : it ? L(['Off', 'Av']) : '–', () => { if (cnt) G.swap('items', { id: h.id, s: s2 }); else if (it) { unequip(h, s2); play('equip'); } }, { kind: cnt ? 'gold' : 'pap', disabled: !cnt && !it, dot: cnt > 0 && !it });
+    if (s2 === 'w') G.rects.gear_w = { x: r.x + r.w - 42, y: yy + 2, w: 38, h: 17 };
+    button(c, r.x + r.w - 42, yy + 2, 38, 17, cnt ? L(['Change', 'Byt']) : it ? L(['Off', 'Av']) : '–', () => { if (cnt) G.swap('items', { id: h.id, s: s2 }); else if (it) { unequip(h, s2); play('equip'); } }, { kind: cnt ? 'gold' : 'pap', disabled: !cnt && !it, dot: cnt > 0 && !it });
   });
   y += 78;
   const hst = heroState(h);
@@ -291,8 +330,9 @@ M.items = (c) => {
     A.icon(c, A.SLOT_ICON[s2], r.x + 3, yy + 3, ok ? {} : { alpha: 0.4 });
     text(c, fit(L(it.n) + (n > 1 ? ` ×${n}` : ''), r.w - 110), r.x + 22, yy + 4, { color: ok ? PAL.ink : PAL.sten1 });
     text(c, ok ? `+${it.p}` + (it.f ? ' · ' + L(FAMILY[it.f]) : '') : L(['Not for a {0}', 'Inte för {0}'], clsName(h.cls)), r.x + 22, yy + 13, { color: !ok ? PAL.rod0 : !cur || it.p > cur.p ? PAL.gras4 : PAL.ink2 });
-    if (ok) button(c, r.x + r.w - 92, yy + 3, 44, 17, L(['Equip', 'Ta på']), () => { if (equip(h, id)) { play('equip'); G.st8('utrustning'); G.close(); } }, { kind: 'go' });
-    button(c, r.x + r.w - 44, yy + 3, 40, 17, `${sellPrice(id)}`, () => { sellItem(id); play('coins'); }, { kind: 'pap', icon: 'coin' });
+    if (ok && id === S.seen.gearItem) G.rects.equip_sel = { x: r.x + r.w - 92, y: yy + 3, w: 44, h: 17 };
+    if (ok) button(c, r.x + r.w - 92, yy + 3, 44, 17, L(['Equip', 'Ta på']), () => { if (equip(h, id)) { play('equip'); G.st8('utrustning'); if (id === S.seen.gearItem && (S.seen.guide | 0) < 99) { G.queue = G.queue.filter(([m]) => m !== 'hero'); say1(L(['{0} now carries the {1}.', '{0} bär nu {1}.'], h.name, L(it.n))); } G.close(); } }, { kind: 'go' });
+    button(c, r.x + r.w - 44, yy + 3, 40, 17, fit(L(['Sell {0}', 'Sälj {0}'], sellPrice(id)), 38), () => { sellItem(id); play('coins'); }, { kind: 'pap' });
   });
   endScroll(c);
 };
@@ -306,11 +346,12 @@ M.recruit = (c) => {
   if (!list.length) text(c, L(['Come back tomorrow for new faces.', 'Kom tillbaka i morgon för nya ansikten.']), r.x + r.w / 2, y + 30, { align: 'c', color: PAL.tra3 });
   list.forEach((cand, i) => {
     panel(c, r.x, y, r.w, 64, 'note');
-    blit(c, A.hero(cand, 0, false), r.x + 6, y + 6);
+    blit(c, A.hero(cand, 0, false), r.x - 3, y + 6);
     text(c, cand.name, r.x + 30, y + 6, { color: PAL.ink });
     text(c, `${clsName(cand.cls)} · ${L(['Lv {0}', 'Nv {0}'], cand.lvl)}`, r.x + 30, y + 17, { color: PAL.tra3 });
     para(c, L(CLASSES[cand.cls].trait), r.x + 30, y + 28, r.w - 34, { color: PAL.ink2 });
-    button(c, r.x + r.w - 64, y + 4, 60, 18, fmtN(cost), () => { const h = hire(i); if (h) { play('door'); say1(L(['{0} joined the guild!', '{0} gick med i gillet!'], h.name)); G.st8('rekryt'); } else say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); }, { kind: 'go', icon: 'coin', disabled: full || S.gold < cost, onDisabled: () => say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+    if (i === 0) G.rects.hire0 = { x: r.x + r.w - 64, y: y + 2, w: 60, h: 20 };
+    button(c, r.x + r.w - 64, y + 4, 60, 18, fmtN(cost), () => { const h = hire(i); if (h) { tipStep(8); play('door'); say1(L(['{0} joined the guild!', '{0} gick med i gillet!'], h.name)); G.st8('rekryt'); } else say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); }, { kind: 'go', icon: 'coin', disabled: full || S.gold < cost, onDisabled: () => say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
     y += 70;
   });
 };
@@ -325,8 +366,9 @@ M.upgrades = (c) => {
     text(c, fit(L(u.name), r.w - 90), r.x + 24, y + 4, { color: PAL.ink });
     for (let j = 0; j < u.cost.length; j++) rect(c, r.x + 24 + j * 8, y + 15, 6, 4, j < lvl ? PAL.gul1 : PAL.pap3);
     para(c, L(u.desc), r.x + 6, y + 24, r.w - 76, { color: PAL.ink2 });
+    if (cost != null) G.rects['up_' + k] = { x: r.x + r.w - 66, y: y + 14, w: 62, h: 19 };
     if (cost == null) text(c, L(['Done', 'Klar']), r.x + r.w - 8, y + 16, { align: 'r', color: PAL.gras4 });
-    else button(c, r.x + r.w - 66, y + 14, 62, 19, fmtN(cost), () => { if (upgrade(k)) { play('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(u.name))); G.st8('uppgradering'); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+    else button(c, r.x + r.w - 66, y + 14, 62, 19, fmtN(cost), () => { if (upgrade(k)) { if (S.seen.buildTip === 2) S.seen.buildTip = 3; play('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(u.name))); G.st8('uppgradering'); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
   });
 };
 
@@ -364,14 +406,14 @@ M.gift = (c) => {
     const cur = d.res ? (S.gift.i - 1) % 7 : day, x = r.x + i * (cw + 2), y = r.y + 10, taken = i < cur;
     panel(c, x, y, cw, 46, i === cur ? 'gold' : taken ? 'note' : 'pap');
     text(c, String(i + 1), x + cw / 2, y + 4, { align: 'c', color: PAL.ink2 });
-    A.icon(c, g.chest ? 'chest' : g.potion ? 'potion' : g.horse ? 'horse' : 'coin', x + cw / 2 - 8, y + 15);
+    A.icon(c, g.chest ? 'chest' : g.potion ? 'potion' : g.horse ? 'scroll' : 'coin', x + cw / 2 - 8, y + 15);
     text(c, g.gold ? String(g.gold) : `×${g.potion || g.horse || 1}`, x + cw / 2, y + 34, { align: 'c', color: PAL.ink });
   });
   const sn = streakNow();
   para(c, sn >= 3 ? L(['{0} days in a row: +20% gold on gifts!', '{0} dagar i rad: +20 % guld på gåvorna!'], sn) : L(['Come back tomorrow for the next card. Day 7 is a treasure chest.', 'Kom tillbaka i morgon för nästa kort. Dag 7 är en skattkista.']), r.x, r.y + 64, r.w, { color: PAL.ink2, align: 'c' });
   if (d.res) {
     const g = d.res;
-    const t = [g.gold ? `+${g.gold + g.bonus}` : '', g.potion ? L(['+{0} potions', '+{0} drycker'], g.potion) : '', g.horse ? L(['+1 Swift Horses', '+1 snabba hästar']) : '', g.item ? L(ITEM[g.item].n) : ''].filter(Boolean).join(' · ');
+    const t = [g.gold ? `+${g.gold + g.bonus}` : '', g.potion ? L(['+{0} potions', '+{0} drycker'], g.potion) : '', g.horse ? L(['+1 Homeward Scroll', '+1 Hemfärdsrulle']) : '', g.item ? L(ITEM[g.item].n) : ''].filter(Boolean).join(' · ');
     text(c, t, r.x + r.w / 2, r.y + 100, { align: 'c', color: PAL.gras4 });
     button(c, r.x + 30, r.y + r.h - 24, r.w - 60, 22, L(['Thank you!', 'Tack!']), close, { kind: 'go' });
   } else button(c, r.x + 30, r.y + r.h - 24, r.w - 60, 22, giftReady() ? L(['Open the gift', 'Öppna gåvan']) : L(['Come back tomorrow', 'Kom tillbaka i morgon']), () => { const res = takeGift(); if (res) { play('gift'); d.res = res; G.mdata = d; G.st8('gava'); } else G.close(); }, { kind: 'go', icon: 'gift', disabled: !giftReady() && !d.res, onDisabled: close });
@@ -395,10 +437,24 @@ function offerBox(c, k, title, body, onNo) {
   button(c, r.x + 40, r.y + r.h - 24, r.w - 80, 20, L(['Not now', 'Inte nu']), () => { close(); onNo?.(); }, { kind: 'pap' });
   return r;
 }
-const SHOP_ICON = { guldnyckel: 'crown', askkarta: 'map', bord3: 'friends', startgille: 'bow', hastar: 'horse', frostkarta: 'star', lyktpaket: 'lantern' };
+const SHOP_ICON = { guldnyckel: 'crown', askkarta: 'map', bord3: 'friends', startgille: 'gift', hastar: 'scroll', frostkarta: 'map', lyktpaket: 'lantern' };
+// startpaketet: fyra brickor som visar vad man får, och nedräkningen (rapporten u8)
+const OFFER_ROGUE = { cls: 'rogue', name: '', skin: 2, hair: 1, lvl: 1 };
 M.offer = (c) => {
-  const r = offerBox(c, 'startgille', productName('startgille'), L(['A great start! Get a Rogue, one more party slot forever, 3 potions and 500 gold. Only for the next {0}.', 'En fin start! Få en skälm, en gruppplats till för alltid, 3 drycker och 500 guld. Bara de närmaste {0}.'], fmtTime(offerLeft())));
-  void r;
+  const r = modal(c, 214, 212, productName('startgille'), close);
+  const tw = Math.floor((r.w - 4) / 2), th = 52;
+  const tiles = [['rogue', L(['A Rogue', 'En skälm'])], ['banner', L(['One more party', 'En grupp till'])], ['potion', L(['3 potions', '3 drycker'])], ['coin', L(['500 gold', '500 guld'])]];
+  tiles.forEach(([ic, lab], i) => {
+    const tx = r.x + (i % 2) * (tw + 4), ty = r.y + 2 + Math.floor(i / 2) * (th + 4);
+    panel(c, tx, ty, tw, th, 'note');
+    if (ic === 'rogue') { shadow(c, tx + tw / 2, ty + 34, 7, 1); blit(c, A.hero(OFFER_ROGUE, Math.floor(G.t * 2) % 2 ? 0 : 0, Math.floor(G.t * 0.8) % 6 === 0), tx + tw / 2 - 16, ty - 11); }
+    else { const bob = Math.round(Math.sin(G.t * 3 + i) * 1); shadow(c, tx + tw / 2, ty + 32, 7, 1); A.icon(c, ic, tx + tw / 2 - 8, ty + 12 + bob); }
+    text(c, fit(lab, tw - 6), tx + tw / 2, ty + th - 12, { align: 'c', color: PAL.ink });
+  });
+  let y = r.y + 2 + 2 * (th + 4) + 2;
+  para(c, L(['Only for new guilds. Ends in {0}.', 'Bara för nya gillen. Slutar om {0}.'], fmtTime(offerLeft())), r.x, y, r.w, { color: PAL.rod2, align: 'c' });
+  button(c, r.x + 10, r.y + r.h - 52, r.w - 20, 24, `${L(['Get it', 'Hämta'])}  ${priceText('startgille')}`, async () => { const res = await doBuy('startgille'); if (res === 'ok') G.close(); }, { kind: 'go' });
+  button(c, r.x + 40, r.y + r.h - 24, r.w - 80, 22, L(['Not now', 'Inte nu']), close, { kind: 'pap' });
 };
 M.busy = (c) => {
   const first = partiesOut().sort((a, b) => a.t1 - b.t1)[0];
@@ -426,7 +482,7 @@ M.region = (c) => {
   const done = S.log.filter((e) => e.r === i && e.res !== 'fail').length;
   if (open) para(c, L(['Open. {0} quests done here. New notes from {1} appear on the quest board.', 'Öppet. {0} uppdrag klara här. Nya lappar från {1} kommer upp på tavlan.'], done, regName(i)), r.x, r.y + 4, r.w, { color: PAL.ink, align: 'c' });
   else para(c, L(['Opens when the guild has {0} reputation (now {1}).', 'Öppnas när gillet har {0} i rykte (nu {1}).'], reg.rep, S.rep), r.x, r.y + 4, r.w, { color: PAL.ink, align: 'c' });
-  if (cls) { blit(c, A.hero({ cls, skin: 2, hair: 3 }, 0, false), r.x + r.w / 2 - 9, r.y + 40); text(c, L(['New class: {0}', 'Ny klass: {0}'], clsName(cls)), r.x + r.w / 2, r.y + 72, { align: 'c', color: PAL.kri3 }); }
+  if (cls) { blit(c, A.hero({ cls, skin: 2, hair: 3 }, 0, false), r.x + r.w / 2 - 11, r.y + 27); text(c, L(['New class: {0}', 'Ny klass: {0}'], clsName(cls)), r.x + r.w / 2, r.y + 72, { align: 'c', color: PAL.kri3 }); }
   if (!open && i === 3) button(c, r.x + 10, r.y + r.h - 26, r.w - 20, 22, `${productName('askkarta')}  ${priceText('askkarta')}`, async () => { G.st8('erbjudande_visat'); const res = await doBuy('askkarta'); if (res === 'ok') G.close(); }, { kind: 'go', icon: 'map' });
   else if (!open && i === FROST && hasProduct('frostkarta')) button(c, r.x + 10, r.y + r.h - 26, r.w - 20, 22, `${productName('frostkarta')}  ${priceText('frostkarta')}`, async () => { G.st8('erbjudande_visat'); const res = await doBuy('frostkarta'); if (res === 'ok') G.close(); }, { kind: 'go', icon: 'snow' });
   else button(c, r.x + 30, r.y + r.h - 24, r.w - 60, 22, 'OK', close, { kind: 'pap' });
@@ -633,7 +689,8 @@ M.fest = (c) => {
 // Varje steg pekar på en riktig knapp. Resten av skärmen tonas ner och tar inte emot tryck; guiden går vidare först när
 // spelaren trycker på just den knappen. Steget där gruppen reser är bara en förklaring (ingen spärr) tills kistan står
 // vid dörren. «Hoppa över» finns alltid, och Mer → Så spelar du visar allt igen.
-//   0 lappen → 1 Till strid → 2 Anfall (och välj fiende) → 3 Färdigheter (och välj) → 4 Fortsätt efter segern → 5 berättelsen → 6 HJÄLTAR → 7 KARTA → klar
+//   0 lappen → 1 Till strid → 2 Anfall (och välj fiende) → 3 Färdigheter (och välj) → 4 Fortsätt efter segern → 5 berättelsen
+//   → 6 Värva en hjälte (när alla är ute, annars hoppas 6–7 över) → 7 välj hjälten → 8 HJÄLTAR → 9 KARTA → klar
 const TIPS = [
   { step: 0, where: 'note0', screen: 'guild', text: ['Tap a quest on the board to see the monsters.', 'Tryck på ett uppdrag på tavlan för att se monstren.'] },
   { step: 1, where: 'send', modal: 'quest', text: ['The best party is picked for you. Tap Fight!', 'Bästa gruppen är vald åt dig. Tryck på Till strid!'] },
@@ -641,15 +698,22 @@ const TIPS = [
   { step: 3, where: 'cmd1', alt: 'skill0', alt2: 'tgt0', screen: 'battle', text: ['Skills use magic points. Tap Skills!', 'Färdigheter kostar magipoäng. Tryck på Färdigheter!'], altText: ['Pick a skill.', 'Välj en färdighet.'], alt2Text: ['Tap who it is for.', 'Tryck på vem den är till.'] },
   { step: 4, where: 'cont', screen: 'battle', text: ['You won! Tap Continue.', 'Ni vann! Tryck på Fortsätt.'], hint: ['Keep fighting until the monsters are gone. Tip: Auto lets the party fight on its own.', 'Slåss tills monstren är borta. Tips: Auto låter gruppen slåss själv.'] },
   { step: 5, where: 'result_ok', modal: 'result', text: ['The reward is yours. Now the party walks home for a while.', 'Belöningen är din. Nu går gruppen hem en stund.'] },
-  { step: 6, where: 'tab_heroes', screen: 'guild', text: ['Tap HEROES to give them new gear and see their skills.', 'Tryck på HJÄLTAR för att ge dem ny utrustning och se deras färdigheter.'] },
-  { step: 7, where: 'tab_map', screen: 'heroes', text: ['Tap MAP: reputation opens new regions.', 'Tryck på KARTA: rykte öppnar nya områden.'] },
+  { step: 6, where: 'recruit', screen: 'guild', skip: 2, text: ['All your heroes are out. Tap Recruit a hero, and you can take the next quest right away.', 'Alla hjältar är ute. Tryck på Värva en hjälte, så kan du ta nästa uppdrag direkt.'] },
+  { step: 7, where: 'hire0', modal: 'recruit', text: ['Pick a hero. They join the guild at once.', 'Välj en hjälte. Den går med i gillet direkt.'] },
+  { step: 8, where: 'tab_heroes', screen: 'guild', text: ['Tap HEROES to give them new gear and see their skills.', 'Tryck på HJÄLTAR för att ge dem ny utrustning och se deras färdigheter.'] },
+  { step: 9, where: 'tab_map', screen: 'heroes', text: ['Tap MAP: reputation opens new regions.', 'Tryck på KARTA: rykte öppnar nya områden.'] },
 ];
-export const GUIDE_DONE = 8;
+export const GUIDE_DONE = 10;
 export function drawTips(c) {
   const g = S.seen.guide | 0;
-  if (g >= 99) return;
+  if (g >= 99) { buildTip(c); return; }
+  // steg 7: rutan stängdes utan att någon värvades → tillbaka till steg 6 (som hoppar vidare om Värva inte syns)
+  if (g === 7 && !G.modal && G.screen === 'guild') { S.seen.guide = 6; persist(); return; }
+  if (g === 9 && gearTip(c)) return;
   const tip = TIPS.find((t) => t.step === g);
   if (!tip) return;
+  // steg 6: ingen Värva-knapp (någon är hemma, eller guldet räcker inte) → hoppa till HJÄLTAR
+  if (tip.skip && !G.modal && G.screen === tip.screen && !G.rects[tip.where]) { tipStep(g + tip.skip); return; }
   if (tip.modal ? G.modal !== tip.modal : (G.modal || G.screen !== tip.screen)) return;
   // steg 1: guiden bjuder på gruppen så att Skicka ut alltid går
   if (tip.step === 1 && G.mdata && !G.mdata.ids.length && !G.mdata.autoT) { G.mdata.autoT = 1; autoParty(G.mdata); }
@@ -672,6 +736,33 @@ export function drawTips(c) {
     return;
   }
   if (!R2) return;
+  pointAt(c, R2, msg);
+}
+// första vinstens vapen (rapporten 17 dec, m8): HJÄLTAR → hjälten → Byt vid vapnet → Ta på, innan guiden går vidare till KARTA
+function gearTip(c) {
+  const id = S.seen.gearItem, h = id && heroById(S.seen.gearHero);
+  if (!h || h.gear.w || !S.inv.includes(id)) return false;
+  const it = L(ITEM[id].n), m = G.mdata && G.mdata.id === h.id;
+  if (!G.modal && G.screen === 'heroes' && G.rects['hero_' + h.id]) pointAt(c, G.rects['hero_' + h.id], L(['You found a {0}! Tap {1} to give it to them.', 'Ni hittade {0}! Tryck på {1} för att ge vapnet till hjälten.'], it, h.name));
+  else if (G.modal === 'hero' && m && G.rects.gear_w) pointAt(c, G.rects.gear_w, L(['Tap Change next to the weapon.', 'Tryck på Byt vid vapnet.']));
+  else if (G.modal === 'items' && m && G.rects.equip_sel) pointAt(c, G.rects.equip_sel, L(['Tap Equip on the {0}.', 'Tryck på Ta på vid {0}.'], it));
+  else return G.modal === 'hero' || G.modal === 'items';   // en annan hjältes ruta: ingen pil, men inte heller KARTA-steget
+  return true;
+}
+// första gången guldet räcker till en uppgradering (rapporten 17 dec, m12): hammaren, sedan den billigaste uppgraderingen.
+// Visas en gång; köp, stäng eller Hoppa över gör det klart.
+function buildTip(c) {
+  const b = S.seen.buildTip | 0, done = () => { S.seen.buildTip = 3; persist(); };
+  if (b !== 1 && b !== 2) return;
+  const k = UP_ORDER.filter((x) => upCost(x) != null && S.gold >= upCost(x)).sort((x, y) => upCost(x) - upCost(y))[0];
+  if (b === 1 && k && !G.modal && G.screen === 'guild' && G.rects.hammer) pointAt(c, G.rects.hammer, L(['You can afford to build! Tap the hammer to upgrade the guild.', 'Nu har ni råd att bygga! Tryck på hammaren för att bygga ut gillet.']), done);
+  if (b === 2) {
+    if (G.modal !== 'upgrades') { done(); return; }
+    if (k && G.rects['up_' + k]) pointAt(c, G.rects['up_' + k], L(['Tap the price to build: {0}.', 'Tryck på priset för att bygga: {0}.'], L(UPGRADES[k].name)), done);
+  }
+}
+// pilen och nertoningen runt det spelaren ska trycka på (msg är text eller ett par [engelska, svenska]); onSkip = Hoppa över
+function pointAt(c, R2, msg, onSkip) {
   // allt utom målet tonas ner och tar inte emot tryck
   const tx = Math.round(R2.x) - 2, ty = Math.round(R2.y) - 2, tw = Math.round(R2.w) + 4, th = Math.round(R2.h) + 4;
   c.save(); c.fillStyle = 'rgba(30,20,24,0.62)';
@@ -690,7 +781,7 @@ export function drawTips(c) {
   lines.forEach((l, i) => text(c, l, x + 7, y + 5 + i * LINE, { color: PAL.ink }));
   const sk = L(['Skip guide', 'Hoppa över']), sx = x + w - textW(sk) - 12, sy = y + h - 16;
   text(c, sk, x + w - 6, y + h - 12, { align: 'r', color: PAL.gul3 });
-  hit(sx, sy, textW(sk) + 12, 16, () => { S.seen.guide = 99; persist(); G.st8('guide_hoppad'); });
+  hit(sx, sy, textW(sk) + 12, 16, onSkip || (() => { S.seen.guide = 99; persist(); G.st8('guide_hoppad'); }));
   focusOnly([{ x: tx, y: ty, w: tw, h: th }, { x: sx, y: sy, w: textW(sk) + 12, h: 16 }]);
 }
 export function tipStep(to) { if ((S.seen.guide | 0) < to && (S.seen.guide | 0) < 99) { S.seen.guide = to; persist(); if (to >= GUIDE_DONE) { S.seen.guide = 99; persist(); G.st8('guide_klar'); } } }

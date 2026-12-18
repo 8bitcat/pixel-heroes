@@ -2,66 +2,65 @@
 // höger, mot hjältarna. Två bilder per monster (andas/flaxar). Små ~18 punkter, mellan ~28, bossar ~52.
 // Ljus uppifrån vänster, 3–5 toner per material, sel-out-kontur, varmt (grafikstilar/dromgarden).
 import { MONSTERS } from './data.js';
+import { Form } from './form.js';
+import { ANG } from './angsmonster.js';
+import { MYR } from './myrmonster.js';
+import { KUST } from './kustmonster.js';
+import { SOT } from './sotmonster.js';
+import { HIMMEL } from './himmelsmonster.js';
 
 const A = window.ARK, C = A.PAL, K = C.kontur;
 const TRA = C.tra, STEN = C.sten, GUL = C.gul, ROD = C.rod, GRAS = C.gras, VAT = C.vatten, LILA = C.lila, BLA = C.bla, VIT = C.vitt, JORD = C.jord, SAND = C.sand;
 const GLOD = [0xffb070, 0xf0843c, 0xd9532b, 0x9a3420], KRI = [0x9ad4cc, 0x6cb8b0, 0x4f9d9a, 0x36706e];
 const eye = (P, x, y, big) => { if (big) { P.rect(x, y, 2, 2, VIT[0]); P.px(x + 1, y + 1, K); } else { P.px(x, y, K); } };
 const mouthFangs = (P, x, y, w) => { P.rect(x, y, w, 1, K); for (let i = 0; i < w; i += 2) P.px(x + i, y + 1, VIT[0]); };
+// Skuggning för de stora figurerna: ljuset uppifrån vänster delar formen i rampens toner (platta band, ingen gradient).
+const LX = -0.5, LY = -0.62, LZ = 0.6, BAND = [0.7, 0.3, -0.1, -0.45];
+const band = (R, l) => { let i = 0; while (i < BAND.length && l < BAND[i]) i++; return R[Math.min(i, R.length - 1)]; };
+// klot/ellips; R = ramp ljus→mörk, eller (x, y) => ramp
+function boll(P, cx, cy, rx, ry, R) {
+  for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
+    if ((x * x) / (rx * rx + .5) + (y * y) / (ry * ry + .5) > 1) continue;
+    const nx = x / (rx + .5), ny = y / (ry + .5), nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+    P.px(cx + x, cy + y, band(typeof R === 'function' ? R(cx + x, cy + y) : R, LX * nx + LY * ny + LZ * nz));
+  }
+}
+// stående cylinder (ben, skaft)
+function stav(P, x, y, w, h, R) { for (let i = 0; i < w; i++) { const nx = (i + .5) / w * 2 - 1; P.rect(x + i, y, 1, h, band(R, LX * nx + LZ * Math.sqrt(1 - nx * nx))); } }
+// tjock gren/rot längs punkterna, från tjocklek r0 till r1
+function gren(P, pts, r0, r1, R) {
+  const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), tot = seg.reduce((a, b) => a + b, 0) || 1;
+  let done = 0;
+  seg.forEach((len, i) => {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.max(1, Math.ceil(len * 2));
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, cx = x0 + (x1 - x0) * t, cy = y0 + (y1 - y0) * t, rr = r0 + (r1 - r0) * (done + len * t) / tot, ri = Math.ceil(rr);
+      for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
+        if (dx * dx + dy * dy > rr * rr + .3) continue;
+        const nx = dx / (rr + .5), ny = dy / (rr + .5);
+        P.px(Math.round(cx + dx), Math.round(cy + dy), band(R, LX * nx + LY * ny + LZ * Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny))));
+      }
+    }
+    done += len;
+  });
+}
+// lutande ellips (vingar), vinkel a i radianer
+function vinge(P, cx, cy, rx, ry, a, R) {
+  const c = Math.cos(a), s = Math.sin(a), m = Math.max(rx, ry);
+  for (let y = -m; y <= m; y++) for (let x = -m; x <= m; x++) {
+    const u = x * c + y * s, v = -x * s + y * c; if ((u * u) / (rx * rx + .5) + (v * v) / (ry * ry + .5) > 1) continue;
+    const nu = u / (rx + .5), nv = v / (ry + .5);
+    P.px(Math.round(cx + x), Math.round(cy + y), band(R, LX * x / m + LY * y / m + LZ * Math.sqrt(Math.max(0, 1 - nu * nu - nv * nv))));
+  }
+}
+// samma rityta förskjuten (dx, dy), för figurer som behöver plats ovanför
+const flytta = (P, dx, dy) => ({ ...P, px: (x, y, c, a) => P.px(x + dx, y + dy, c, a), rect: (x, y, w, h, c, a) => P.rect(x + dx, y + dy, w, h, c, a), ellips: (x, y, rx, ry, c, a) => P.ellips(x + dx, y + dy, rx, ry, c, a), linje: (x0, y0, x1, y1, c) => P.linje(x0 + dx, y0 + dy, x1 + dx, y1 + dy, c), get: (x, y) => P.get(x + dx, y + dy) });
+// öga som tittar åt höger: vitt 3×3, pupill 2×2 med glimt
+const oga = (P, x, y) => { P.rect(x, y, 3, 3, VIT[0]); P.rect(x + 1, y + 1, 2, 2, K); P.px(x + 1, y + 1, VIT[0]); };
 
 // w, h = ritytan. draw(P, f)
 export const MON = {
-  // ---------------------------------------------------------------- Ängsmarken
-  jelly: { w: 18, h: 15, draw(P, f) {
-    const s = f ? 1 : 0, g = [0xc8f0a0, 0x9ad86a, 0x6cb84a, 0x4c8a36];
-    P.ellips(9, 9 + s, 8, 6 - s, g[1]); P.rect(1, 11, 16, 3, g[1]); P.rect(2, 13, 14, 1, g[2]); P.ellips(11, 10, 5, 3, g[2]);
-    P.rect(4, 5 + s, 4, 2, g[0]); P.px(3, 7 + s, VIT[0]); P.px(5, 5 + s, VIT[0]);
-    eye(P, 10, 8 + s, true); eye(P, 14, 8 + s, true); P.rect(11, 12, 3, 1, g[3]); P.px(7, 3 + s * 2, g[0]);
-  } },
-  boar: { w: 30, h: 22, draw(P, f) {
-    const b = [JORD[1], JORD[2], JORD[3], JORD[4]], s = f ? 1 : 0;
-    P.ellips(13, 12, 11, 7, b[1]); P.ellips(11, 10, 8, 4, b[0]); P.rect(4, 15, 18, 3, b[2]);
-    for (let x = 4; x < 22; x += 2) P.rect(x, 4 - (x % 4 ? 0 : 1), 1, 3, b[3]);                       // taggar
-    P.ellips(24, 12, 5, 5, b[1]); P.rect(27, 12, 3, 4, ROD[0]); P.px(29, 13, K); P.px(29, 15, K);        // tryne
-    P.rect(26, 16, 1, 3, VIT[0]); P.px(25, 18, VIT[0]); P.px(24, 9, K); P.px(23, 9, GLOD[2]); P.rect(21, 6, 2, 3, b[2]);
-    P.rect(6, 18, 3, 4 - s, b[3]); P.rect(11, 18, 3, 3 + s, b[3]); P.rect(17, 18, 3, 4 - s, b[3]); P.rect(21, 18, 3, 3 + s, b[3]); P.px(1, 10, b[2]); P.px(0, 9, b[2]);
-  } },
-  goblin: { w: 20, h: 24, draw(P, f) {
-    const g = [0xb8d88a, 0x8ab85a, 0x648e3e, 0x46682e], s = f ? 1 : 0;
-    P.rect(5, 2, 10, 2, GRAS[2]); P.rect(7, 0, 6, 2, GRAS[1]); P.px(10, -1, GRAS[0]);                   // rovblast
-    P.ellips(10, 8, 6, 5, ROD[0]); P.ellips(10, 9, 5, 4, 0xe8a8c0); P.rect(6, 6, 3, 2, 0xffd8e8);         // rovhuvud
-    eye(P, 11, 7, true); eye(P, 14, 7, true); mouthFangs(P, 10, 11, 5);
-    P.rect(2, 7, 3, 2, g[1]); P.rect(16, 7, 3, 2, g[2]);                                                  // öron
-    P.rect(6, 13, 8, 6, TRA[2]); P.rect(6, 13, 8, 1, TRA[1]); P.rect(7, 16, 6, 1, TRA[3]);
-    P.rect(14, 14 - s, 2, 4, g[1]); P.rect(15, 10 - s, 1, 5, TRA[3]); P.rect(14, 8 - s, 3, 3, STEN[2]);    // klubba
-    P.rect(4, 14, 2, 4, g[1]); P.rect(7, 19, 2, 4, g[2]); P.rect(11, 19, 2, 4, g[2]); P.rect(6, 23, 4, 1, TRA[4]); P.rect(11, 23, 4, 1, TRA[4]);
-  } },
-  bee: { w: 22, h: 18, draw(P, f) {
-    const y = [GUL[0], GUL[1], GUL[2], GUL[3]];
-    if (f) { P.ellips(8, 3, 5, 3, VIT[0]); P.ellips(13, 2, 4, 2, 0xe8f4ff); } else { P.ellips(8, 5, 5, 2, VIT[0]); P.ellips(13, 4, 4, 2, 0xe8f4ff); }
-    P.ellips(9, 10, 8, 6, y[1]); P.ellips(8, 9, 6, 4, y[0]); for (const x of [5, 9, 13]) P.rect(x, 5, 2, 11, 0x3a2622);
-    P.ellips(17, 10, 4, 4, 0x3a2622); eye(P, 18, 9, true); P.rect(20, 7, 1, 2, 0x3a2622); P.px(21, 6, 0x3a2622);
-    P.rect(0, 10, 2, 1, STEN[1]); P.px(0, 11, 0x3a2622); P.rect(8, 16, 1, 2, 0x3a2622); P.rect(12, 16, 1, 2, 0x3a2622);
-  } },
-  haygolem: { w: 28, h: 30, draw(P, f) {
-    const h = [0xfff0a0, 0xf0cc60, 0xc8a040, 0x9a7428], s = f ? 1 : 0;
-    P.ellips(14, 18, 11, 10, h[1]); P.ellips(12, 16, 8, 7, h[0]); P.ellips(14, 7, 7, 6, h[1]);
-    for (let i = 0; i < 18; i++) { const x = 4 + (i * 7) % 20, yy = 10 + (i * 5) % 18; P.rect(x, yy, 3, 1, h[2]); }
-    P.rect(7, 2, 14, 2, TRA[2]); P.rect(10, 0, 8, 2, TRA[2]); P.rect(9, 0, 3, 1, TRA[1]);                 // hatt
-    P.rect(15, 6, 2, 2, K); P.rect(19, 6, 2, 2, K); P.px(15, 6, GLOD[0]); P.px(19, 6, GLOD[0]); P.rect(15, 10, 6, 1, h[3]);
-    P.rect(1, 14 - s, 4, 9, h[2]); P.rect(23, 14 + s, 4, 9, h[2]); P.rect(8, 27, 4, 3, h[3]); P.rect(16, 27, 4, 3, h[3]); P.rect(6, 20, 16, 1, ROD[1]);
-  } },
-  oak: { w: 56, h: 58, boss: true, draw(P, f) {
-    const b = [0xb98450, 0x96643c, 0x74482c, 0x52301e], l = [GRAS[0], GRAS[1], GRAS[2], GRAS[3], GRAS[4]], s = f ? 1 : 0;
-    P.ellips(28, 14, 24, 13, l[3]); P.ellips(24, 11, 19, 10, l[2]); P.ellips(20, 8, 12, 6, l[1]); P.px(14, 4, l[0]); P.px(30, 6, l[0]);
-    for (const [x, y] of [[10, 14], [38, 10], [44, 18], [6, 20], [30, 22]]) P.ellips(x, y, 4, 3, l[2 + (x % 2)]);
-    P.rect(17, 20, 22, 30, b[1]); P.rect(17, 20, 4, 30, b[0]); P.rect(35, 22, 4, 28, b[2]);
-    for (let y = 24; y < 48; y += 5) P.rect(22, y, 3, 1, b[2]);
-    P.rect(24, 28, 5, 4, K); P.rect(32, 28, 5, 4, K); P.px(25, 29, GUL[1]); P.px(33, 29, GUL[1]); P.rect(26, 38, 9, 3, K); P.rect(27, 38, 2, 1, VIT[1]); P.rect(32, 38, 2, 1, VIT[1]);
-    P.rect(25, 26, 5, 1, b[3]); P.rect(32, 26, 5, 1, b[3]);                                                // ögonbryn
-    P.rect(5, 26 - s, 13, 4, b[1]); P.rect(2, 22 - s, 4, 6, b[1]); P.px(1, 21 - s, l[2]); P.rect(39, 28 + s, 14, 4, b[2]); P.rect(51, 25 + s, 4, 6, b[2]); P.px(54, 24 + s, l[1]);
-    for (let x = 10; x < 48; x += 6) P.rect(x, 50, 5, 3 + (x % 4 ? 1 : 0), b[2]); P.rect(8, 52, 42, 2, b[3]);
-  } },
+  // Ängsmarkens monster ritas i angsmonster.js (skulpterade med form.js) och läggs in nedan
   // ---------------------------------------------------------------- Dystermyren
   toad: { w: 28, h: 22, draw(P, f) {
     const g = [0xa8c870, 0x7aa050, 0x587a3a, 0x3c5a2a], s = f ? 1 : 0;
@@ -229,12 +228,16 @@ export const MON = {
     for (const [x, y] of [[4, 50], [50, 8], [44, 52]]) { P.ellips(x, y, 4, 2, VIT[0]); }
   } },
 };
+for (const T of [ANG, MYR, KUST, SOT, HIMMEL]) for (const k in T) MON[k] = { ...T[k], form: true };   // de skulpterade ersätter de gamla
 const cache = new Map();
 export function monSpr(type, f = 0) {
   const m = MON[type] || MON.jelly, key = type + ':' + f;
   let c = cache.get(key);
+  if (!c && m.form) { const F = Form(m.w + 4, m.h + 4); F.ox = 2; F.oy = 2; m.draw(F, f); c = F.bake().canvas(); cache.set(key, c); }
   if (!c) { const P = A.Pix(m.w + 4, m.h + 4); const W = { ...P, px: (x, y, col, al) => P.px(x + 2, y + 2, col, al), rect: (x, y, w, h, col, al) => P.rect(x + 2, y + 2, w, h, col, al), ellips: (cx, cy, rx, ry, col, al) => P.ellips(cx + 2, cy + 2, rx, ry, col, al), linje: (x0, y0, x1, y1, col) => P.linje(x0 + 2, y0 + 2, x1 + 2, y1 + 2, col) }; m.draw(W, f); P.kontur(); c = P.canvas(); cache.set(key, c); }
   return c;
 }
 export const monSize = (type) => { const m = MON[type] || MON.jelly; return { w: m.w + 4, h: m.h + 4 }; };
 void MONSTERS; void SAND; void TRA; void LILA;
+
+export { boll, stav, gren, band };
