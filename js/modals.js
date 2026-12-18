@@ -109,7 +109,7 @@ M.quest = (c) => {
     if (st === 'out' || st === 'fight') A.icon(c, 'clock', cx + 14, cy + 12);
     if (st === 'train') A.icon(c, 'book', cx + 14, cy + 12);
     hit(cx, cy, cw - 3, 43, () => {
-      if (st === 'out' || st === 'fight') { say1(L(['{0} is on the way home.', '{0} är på väg hem.'], h.name), 'bad'); return; }
+      if (st === 'out' || st === 'fight') { say1(st === 'fight' ? L(['{0} is in battle.', '{0} är i strid.'], h.name) : L(['{0} is resting by the fire.', '{0} vilar vid brasan.'], h.name), 'bad'); return; }
       if (st === 'hurt') { G.swap('hero', { id: h.id }); return; }
       if (st === 'train') { say1(L(['{0} is training.', '{0} tränar.'], h.name), 'bad'); return; }
       if (d.ids.length + (d.guest ? 1 : 0) >= 3) { say1(L(['A party has three heroes at most.', 'En grupp har högst tre hjältar.']), 'bad'); return; }
@@ -185,17 +185,17 @@ M.party = (c) => {
   const r = modal(c, 220, 176, fit(qTitle(p.q), 170), close);
   const left = p.t1 - now();
   let y = r.y + 4;
-  p.heroes.map(heroById).filter(Boolean).forEach((h, i) => { blit(c, A.hero(h, Math.floor(G.t * 5 + i) % 2 + 1, false), r.x + i * 28 - 2, y - 15); });
-  if (p.guest) blit(c, A.mini(p.guest.klass, Math.floor(G.t * 5) % 2), r.x + 6 + p.heroes.length * 28, y + 16);
+  p.heroes.map(heroById).filter(Boolean).forEach((h, i) => { blit(c, A.hero(h, 0, Math.floor(G.t * 1.1 + i * 2) % 5 === 0 && G.t % 1 < 0.15), r.x + i * 28 - 2, y - 15); });
+  if (p.guest) blit(c, A.mini(p.guest.klass, 0), r.x + 6 + p.heroes.length * 28, y + 16);
   text(c, regName(p.q.r), r.x + r.w, y + 4, { align: 'r', color: PAL.kri3 });
   y += 38;
   meter(c, r.x, y, r.w, 9, 1 - Math.max(0, left) / (p.t1 - p.t0), 'kri');
   y += 14;
-  text(c, left > 0 ? L(['Home in {0}', 'Hemma om {0}'], fmtTime(left)) : L(['They are home!', 'De är hemma!']), r.x + r.w / 2, y, { align: 'c', color: PAL.ink });
+  text(c, left > 0 ? L(['Resting {0}', 'Vilar {0}'], fmtTime(left)) : L(['They are rested!', 'De är utvilade!']), r.x + r.w / 2, y, { align: 'c', color: PAL.ink });
   y += 14;
-  para(c, L(['After the battle the party walks home in real time, even when the app is closed. You will get a note when they are back.', 'Efter striden går gruppen hem i riktig tid, även när appen är stängd. Du får en notis när de är tillbaka.']), r.x, y, r.w, { color: PAL.ink2 });
+  para(c, L(['After the battle the party rests by the fire, even when the app is closed. You will get a note when they are ready.', 'Efter striden vilar gruppen vid brasan, även när appen är stängd. Du får en notis när de är redo.']), r.x, y, r.w, { color: PAL.ink2 });
   const by = r.y + r.h - 24;
-  if (left > 0) button(c, r.x, by, r.w, 22, S.horses > 0 ? L(['Homeward Scroll ({0})', 'Hemfärdsrulle ({0})'], S.horses) : L(['Homeward Scroll {0}', 'Hemfärdsrulle {0}'], priceText('hastar')), () => G.hurry(), { kind: 'gold', icon: 'scroll' });
+  if (left > 0) button(c, r.x, by, r.w, 22, S.horses > 0 ? L(['Done now ({0})', 'Klar nu ({0})'], S.horses) : L(['Done now {0}', 'Klar nu {0}'], priceText('hastar')), () => G.hurry(), { kind: 'gold', icon: 'scroll' });
 };
 
 // ---------- hemkomsten: kistan, berättelsen och bytet ----------
@@ -332,7 +332,7 @@ M.hero = (c) => {
   });
   y += 99;
   if (hst === 'hurt') { text(c, L(['Resting: {0}', 'Vilar: {0}'], fmtTime(h.hurt - now())), r.x, y + 4, { color: PAL.rod2 }); button(c, r.x + r.w - 92, y, 92, 18, S.potions > 0 ? L(['Potion ({0})', 'Dryck ({0})'], S.potions) : `${healCost(h)}`, () => { if (heal(h)) { play('heal'); say1(L(['{0} feels much better!', '{0} mår mycket bättre!'], h.name)); } else say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); }, { kind: 'teal', icon: S.potions > 0 ? 'potion' : 'coin' }); }
-  else if (hst === 'out') text(c, L(['On the way home.', 'På väg hem.']), r.x, y + 4, { color: PAL.kri3 });
+  else if (hst === 'out') { A.icon(c, 'lantern', r.x - 1, y); text(c, L(['Resting by the fire.', 'Vilar vid brasan.']), r.x + 17, y + 4, { color: PAL.kri3 }); }
   else if (tro && hst === 'train') G.trainBar?.(c, h, r.x, y, r.w);   // «Tränar 0:45 · Titta» (js/traningsvy.js)
   const lent = S.lend === h.id;
   button(c, r.x, r.y + r.h - 22, r.w - 50, 20, lent ? L(['Lent to friends', 'Utlånad till vänner']) : L(['Lend to friends', 'Låna ut till vänner']), () => G.setLend(lent ? 0 : h.id), { kind: lent ? 'on' : 'wood', icon: 'friends' });
@@ -499,7 +499,7 @@ M.busy = (c) => {
   if (!owns('bord3')) offerBox(c, 'bord3', L(['Every banner is out', 'Alla fanor är ute']), L(['All {0} parties are on the road. With the Third Banner one more party can be out at the same time, forever.', 'Alla {0} grupper är ute. Med tredje fanan kan en grupp till vara ute samtidigt, för alltid.'], tables()));
   else {
     const r = modal(c, 210, 140, L(['Every banner is out', 'Alla fanor är ute']), close);
-    para(c, first ? L(['The next party is home in {0}.', 'Nästa grupp är hemma om {0}.'], fmtTime(first.t1 - now())) : L(['Finish the battle that is waiting first.', 'Gör klart striden som väntar först.']), r.x, r.y + 6, r.w, { color: PAL.ink, align: 'c' });
+    para(c, first ? L(['The next party is rested in {0}.', 'Nästa grupp har vilat klart om {0}.'], fmtTime(first.t1 - now())) : L(['Finish the battle that is waiting first.', 'Gör klart striden som väntar först.']), r.x, r.y + 6, r.w, { color: PAL.ink, align: 'c' });
     button(c, r.x + 20, r.y + r.h - 24, r.w - 40, 22, 'OK', close, { kind: 'go' });
   }
 };
