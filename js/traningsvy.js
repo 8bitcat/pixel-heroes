@@ -68,6 +68,7 @@ function shelf(P, x0, y0, w, h, seed) {
   }
   P.rect(x0, y0, 2, h, WD[2]); P.rect(x0, y0, 1, h, WD[1]); P.rect(x0 + w - 2, y0, 2, h, WD[3]); P.rect(x0 + w - 2, y0, 1, h, WD[2]);
   P.rect(x0 - 1, y0 - 3, w + 2, 3, WD[1]); P.rect(x0 - 1, y0 - 3, w + 2, 1, WD[0]); P.rect(x0 - 1, y0, w + 2, 1, WD[4]);
+  for (let y = y0 - 3; y < y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++) lighten(P, x, y, 0x1c2044, 0.42);   // hyllorna står i dunkel så att hjälten syns
 }
 function bgLibrary() {
   return A.spr('trn:lib', SW, SH, (P) => {
@@ -293,7 +294,7 @@ const SKX = {
   pilfer: { type: 'melee', ton: 'gold' }, twin: { type: 'melee', ton: 'steel' }, venom: { type: 'melee', ton: 'venom' },
   aim: { type: 'shot', ton: 'gold' }, volley: { type: 'shot', ton: 'steel' }, mark: { type: 'shot', ton: 'dark' },
 };
-const SPOT = { cast: 98, song: 98, melee: 66, guard: 62, shout: 70, shot: 134 };
+const SPOT = { cast: 98, song: 98, melee: 72, guard: 64, shout: 74, shot: 142 };
 const SEQ = 'study go try react back think idea rush try react back'.split(' ');
 const DUR = { study: 3.4, go: 1.4, try: 2.7, react: 2.2, back: 1.4, think: 1.7, idea: 1.3, rush: 0.75 };
 // hur bra försöket går: före idén och efter idén
@@ -593,7 +594,8 @@ function drawMark(c, kind, x, y, t) {
     const dy = Math.round(((t * 1.2) % 1) * 8); R(c, x + 10, y + 6 + dy, 1, 2, '#6cc4e4'); R(c, x + 10, y + 8 + dy, 1, 1, '#a8e4f0');   // en svettdroppe
   } else if (kind === 'dots') {
     const n = 1 + (Math.floor(t * 2.5) % 3);
-    for (let i = 0; i < n; i++) { R(c, x - 7 + i * 5, y - 6, 4, 4, '#2a1c1e'); R(c, x - 6 + i * 5, y - 5, 2, 2, '#fff8ec'); }
+    R(c, x - 10, y - 10, 21, 11, '#2a1c1e'); R(c, x - 11, y - 9, 23, 9, '#2a1c1e'); R(c, x - 9, y - 9, 19, 9, '#fff8ec'); R(c, x - 10, y - 8, 21, 7, '#fff8ec'); R(c, x - 3, y + 1, 4, 2, '#2a1c1e'); R(c, x - 2, y, 2, 2, '#fff8ec'); R(c, x - 2, y + 3, 2, 1, '#2a1c1e');
+    for (let i = 0; i < n; i++) R(c, x - 6 + i * 5, y - 6, 3, 3, '#2a1c1e');
   } else if (kind === 'hm') {
     if (t > 0.15) text(c, '!', x - 1, y - 9 - Math.round(Math.abs(Math.sin(t * 6)) * 2), { color: '#fff0a0', outline: '#2a1c1e' });
     for (let i = 0; i < 2; i++) { const ph = (t * 1.4 + i * 0.5) % 1; R(c, x - 8 + i * 15, y - 2 - ph * 8, 1, 1, '#f6d050'); }
@@ -658,7 +660,7 @@ function drawScene(c, x0, y0, h, id, st, o = {}) {
   shadow(c, X, Y + 1, hop > 3 ? 6 : 9, 2);
   const blink = Math.floor(t * 0.9 + h.id) % 6 === 0 && t % 1 < 0.14;
   drawHeroAt(c, h, X, Y - hop + bob, { pose, flip, blink });
-  if (st && st.soot) { drawHeroAt(c, h, X, Y - hop + bob, { pose, flip, tint: '#2a1c1e', alpha: 0.6 }); for (let i = 0; i < 3; i++) { const p2 = (t * 0.8 + i * 0.33) % 1; c.globalAlpha = p2 < 0.6 ? 0.65 : 0.4; R(c, X - 5 + i * 5 + Math.round(Math.sin(p2 * 6 + i) * 2), Y - 40 - p2 * 16, 2, 2, '#5c5040'); } c.globalAlpha = 1; }
+  if (st && st.soot) { drawHeroAt(c, h, X, Y - hop + bob, { pose, flip, tint: '#2a1c1e', alpha: 0.45 }); for (let i = 0; i < 3; i++) { const p2 = (t * 0.8 + i * 0.33) % 1; c.globalAlpha = p2 < 0.6 ? 0.65 : 0.4; R(c, X - 5 + i * 5 + Math.round(Math.sin(p2 * 6 + i) * 2), Y - 40 - p2 * 16, 2, 2, '#5c5040'); } c.globalAlpha = 1; }
   if (st && st.stun && st.ph === 'react') auraFront(c, 'stun', X, Y, { w: 28, h: 42 }, t);
   if (st && st.ha) auraFront(c, st.ha, X, Y, { w: 28, h: 40 }, t);
   if (ph === 'study' && pl === 'range' && pose === 0) { const ax = X + 12, ay = Y - 20; R(c, ax, ay - 1, 9, 3, '#2a1c1e'); R(c, ax, ay, 8, 1, '#c98e52'); R(c, ax + 7, ay, 2, 1, '#e4ecf8'); R(c, ax, ay - 1, 2, 3, '#e8604c'); }   // synar en pil
@@ -686,7 +688,7 @@ M.trainscene = (c) => {
   const tr = h.train && heroState(h) === 'train' ? h.train : null;
   if (tr) d.sk = tr.id; else if (!d.sk || !justDone.has(h.id)) { G.close(); return; }
   const id = d.sk, pl = placeOf(h), done = !tr, f = trainFrac(h);
-  const r = modal(c, 228, 226, L(PLACES[pl].name), close, 'wood');
+  const r = modal(c, 228, 214, L(PLACES[pl].name), close, 'wood');
   const sx = Math.round(r.x - 8 + (r.w + 16 - SW) / 2), sy = r.y - 3;
   rect(c, sx - 1, sy - 1, SW + 2, SH + 2, PAL.kontur);
   if (!d.st) d.st = newScene();
@@ -720,7 +722,7 @@ M.train = (c) => {
   if (!h) { G.close(); return; }
   const sks = CLASSES[h.cls].sk, pl = placeOf(h), home = heroState(h) === 'home';
   if (!d.sel || !canTrain(h, d.sel)) d.sel = (sks.find(([id]) => canTrain(h, id)) || [''])[0];
-  const r = modal(c, 228, 66 + sks.length * 43 + 28, fit(L(['Train: {0}', 'Träna: {0}'], h.name), 170), close);
+  const r = modal(c, 228, 60 + sks.length * 43 + 28, fit(L(['Train: {0}', 'Träna: {0}'], h.name), 170), close);
   // platsen som en remsa överst
   const w = Math.min(r.w, SW), bx = Math.round(r.x + (r.w - w) / 2);
   rect(c, bx - 1, r.y - 1, w + 2, 36, PAL.kontur);
@@ -735,7 +737,7 @@ M.train = (c) => {
     if (!has) text(c, L(['At level {0}', 'På nivå {0}'], lv), r.x + 5, y + 16, { color: PAL.sten1 });
     else if (max) text(c, L(['Mastered: {0}', 'Fulländad: {0}'], rankEffect(id, rk)), r.x + 5, y + 16, { color: PAL.gul1 });
     else {
-      A.icon(c, 'clock', r.x + 3, y + 12); text(c, fmtTime(trainMs(h, id)), r.x + 20, y + 16, { color: PAL.ink2 });
+      A.icon(c, 'clock', r.x + 3, y + 12); text(c, fmtTime(trainMs(h, id)), r.x + 23, y + 16, { color: PAL.ink2 });
       const g = nextGainRank(id, rk);
       text(c, fit(g === rk + 1 ? L(['Next rank: {0}', 'Nästa rang: {0}'], rankEffect(id, rk + 1)) : L(['Closer to rank {1}: {0}', 'Närmare rang {1}: {0}'], rankEffect(id, g), g), r.w - 10), r.x + 5, y + 27, { color: PAL.tra3 });
       hit(r.x, y, r.w, 40, () => { d.sel = id; });
@@ -825,8 +827,7 @@ G.trainRow = (c, h, x, y, w) => {
   if (pr) drawFx(c, { k: 'twinkle', x: DESK - 8, y: FY - 26, ton: sk.ton, t: G.t % 50, d: 999 }, ox, oy);
   c.restore();
   const tx = x + bw + 8;
-  text(c, fit(`${h.name} · ${L(SKILLS[id].n)} ${roman(skillRank(h, id) + 1)}`, w - (tx - x) - 24), tx, y + 4, { color: PAL.ink });
-  A.icon(c, PLACES[pl].icon, x + w - 20, y, { alpha: 0.9 });
+  text(c, fit(`${h.name} · ${L(SKILLS[id].n)} ${roman(skillRank(h, id) + 1)}`, w - (tx - x) - 6), tx, y + 4, { color: PAL.ink });
   const rx = x + w - 4, tw = textW(fmtTime(left));
   meter(c, tx, y + 16, Math.max(20, rx - tx - tw - 6), 6, trainFrac(h), 'gul');
   text(c, fmtTime(left), rx, y + 15, { align: 'r', color: PAL.ink2 });
