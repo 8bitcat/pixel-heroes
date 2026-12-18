@@ -332,13 +332,13 @@ function partyWalk(p, path, X, Y, c, gate) {
   const still = dir === 0, flip = du * dir > 0, n = cl.length, x0 = px0 - Math.round((n - 1) * 4);
   cl.forEach((k, i) => { const x = x0 + i * 8; shadow(c, x, py0 + 2, 4, 1); blit(c, A.walker(k, still ? 0 : Math.floor(G.t * 7) + i * 2, flip), x - 6, py0 - 13); });
   if (still && t === 1 && Math.floor(G.t * 4) % 2) { rect(c, px0, py0 - 19, 1, 3, PAL.vit); rect(c, px0 - 1, py0 - 18, 3, 1, PAL.vit); }
-  hit(x0 - 8, py0 - 15, n * 8 + 8, 20, () => G.show('party', { id: p.id }));
+  hit(x0 - 10, py0 - 24, Math.max(30, n * 8 + 12), 30, () => G.show('party', { id: p.id }));
 }
 // en uppdragslapp på en påle (röd = svårt uppdrag)
 function noteFlag(c, q, fx, fy) {
   shadow(c, fx + 2, fy + 1, 3, 1);
   blit(c, KM.noteSpr(q.d >= 4), fx - 5, fy - 14);
-  hit(fx - 7, fy - 13, 18, 20, () => openQuest(q));
+  hit(fx - 13, fy - 23, 30, 30, () => openQuest(q));   // 44 pt (u108)
 }
 function repPanel(c, a, py) {
   const x = a.x + 4, w = a.w - 8, nu = nextUnlock();
@@ -398,8 +398,8 @@ SCR.map = (c) => {
     if (i === FROST) return null;
     const cxy = A.MAP_REG[reg.id].c, lx = X(cxy[0]), ly = Y(cxy[1]) + (i === 0 ? 30 : 4), n = S.board.notes.filter((q) => q.r === i).length;
     const nm = regName(i), tw = textW(nm) + (n && regionOpen(i) ? textW(String(n)) + 17 : 10);
-    hit(lx - tw / 2 - 4, ly - 8, tw + 8, 27, () => G.show('region', { r: i }));
-    if (i === 0) R('sign0', lx - tw / 2 - 4, ly - 8, tw + 8, 27);
+    hit(lx - tw / 2 - 5, ly - 9, tw + 10, 31, () => G.show('region', { r: i }));
+    if (i === 0) R('sign0', lx - tw / 2 - 5, ly - 9, tw + 10, 31);
     return { lx, ly, nm, tw, n };
   });
   // stadens namn

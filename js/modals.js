@@ -821,7 +821,7 @@ function pointAt(c, R2, msg, onSkip) {
   c.save(); c.fillStyle = 'rgba(30,20,24,0.62)';
   c.fillRect(0, 0, V.W, ty); c.fillRect(0, ty + th, V.W, V.H - ty - th); c.fillRect(0, ty, tx, th); c.fillRect(tx + tw, ty, V.W - tx - tw, th);
   c.restore();
-  const lines = wrap(L(msg), Math.min(190, V.cw - 30)), w = Math.max(...lines.map((l) => textW(l))) + 14, h = lines.length * LINE + 22;
+  const lines = wrap(L(msg), Math.min(190, V.cw - 30)), sk = L(['Skip guide', 'Hoppa över']), sw = textW(sk) + 16, w = Math.max(sw + 10, ...lines.map((l) => textW(l) + 14)), h = lines.length * LINE + 37;
   const above = R2.y > V.H / 2;
   const x = Math.round(Math.max(V.cx + 4, Math.min(V.cx + V.cw - w - 4, R2.x + R2.w / 2 - w / 2))), y = Math.round(above ? R2.y - h - 14 : R2.y + R2.h + 14);
   // målet lyser och pulserar, med en hand som pekar
@@ -832,10 +832,12 @@ function pointAt(c, R2, msg, onSkip) {
   rect(c, hx - 1, above ? hy - 9 : hy + 6, 3, 4, PAL.gul1);
   panel(c, x, y, w, h, 'gold');
   lines.forEach((l, i) => text(c, l, x + 7, y + 5 + i * LINE, { color: PAL.ink }));
-  const sk = L(['Skip guide', 'Hoppa över']), sx = x + w - textW(sk) - 12, sy = y + h - 16;
-  text(c, sk, x + w - 6, y + h - 12, { align: 'r', color: PAL.gul3 });
-  hit(sx, sy, textW(sk) + 12, 16, onSkip || (() => { S.seen.guide = 99; persist(); G.st8('guide_hoppad'); }));
-  focusOnly([{ x: tx, y: ty, w: tw, h: th }, { x: sx, y: sy, w: textW(sk) + 12, h: 16 }]);
+  // «Hoppa över» är en egen knapp på en egen rad, 44 pt hög med sin tryckyta (u108)
+  const sx = x + w - sw - 5, sy = y + h - 31, skip = onSkip || (() => { S.seen.guide = 99; persist(); G.st8('guide_hoppad'); });
+  hit(sx - 3, sy, sw + 6, 30, skip);
+  button(c, sx, sy + 4, sw, 23, sk, skip, { kind: 'wood' });
+  G.rects.guide_skip = { x: sx - 3, y: sy, w: sw + 6, h: 30 };
+  focusOnly([{ x: tx, y: ty, w: tw, h: th }, { x: sx - 3, y: sy, w: sw + 6, h: 30 }]);
 }
 export function tipStep(to) { if ((S.seen.guide | 0) < to && (S.seen.guide | 0) < 99) { S.seen.guide = to; persist(); if (to >= GUIDE_DONE) { S.seen.guide = 99; persist(); G.st8('guide_klar'); } } }
 
