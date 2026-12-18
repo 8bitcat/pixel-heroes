@@ -586,11 +586,21 @@ function playEvents(B, evs, w, snap = B.units) {
       at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); addNum(Vs, { x: cx, y: cy - 18, s: (e.n > 0 ? '+' : '') + e.n + ' ' + L(['gold', 'guld']), col: PAL.gul0, t: 0, small: true }); if (e.n > 0) Vs.fx.push({ k: 'coins', x: cx - 34, y: cy + 4, x1: cx, y1: cy, t: 0, d: 0.6 }); play('coins', 0.4); });
     } else if (e.e === 'wave') {
       t += 0.5;
-      at(t, () => { Vs.old = null; Vs.banner = { s: e.boss ? L(['A boss appears!', 'En boss dyker upp!']) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], e.n, B.waves.length), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6); for (const u of B.units) if (u.side === 'm') { Vs.u[u.id] = newVu(u, { ko: false, enter: 1, delay: 0.45 + u.slot * 0.08, bv: {} }); } });
+      at(t, () => {
+        Vs.old = null; Vs.banner = { s: e.boss ? L(['A boss appears!', 'En boss dyker upp!']) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], e.n, B.waves.length), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6);
+        for (const u of B.units) if (u.side === 'm') { Vs.u[u.id] = newVu(u, { ko: false, enter: 1, delay: 0.45 + u.slot * 0.08, bv: {} }); }
+        // andhämtningen mellan svärmarna (battle.js check): hjältarna lyser grönt och livet fylls på
+        for (const u of B.units) { const vu = Vs.u[u.id]; if (u.side !== 'h' || u.ko || !vu || vu.hp >= u.hp) continue; const n = u.hp - vu.hp; vu.hp = u.hp; const [cx, cy] = C(u); Vs.fx.push({ k: 'healglow', x: cx, y: cy, ton: 'heal', t: 0, d: 0.6 }); addNum(Vs, { x: cx, y: cy - 6, s: '+' + n, col: PAL.gras0, t: 0, small: true }); }
+      });
       t += 1.3;   // bannern först, sedan går monstren in från vänster (rapporten a1)
     } else if (e.e === 'win' || e.e === 'lose' || e.e === 'flee') {
       t += 0.45;
-      at(t, () => { Vs.end = e.e; Vs.endT = 0; play(e.e === 'win' ? 'success' : 'fail', 0.8); });
+      at(t, () => {
+        Vs.end = e.e; Vs.endT = 0; play(e.e === 'win' ? 'success' : 'fail', 0.8);
+        // bosskistan faller ner där bossen stod (Carl 18 dec: «en boss i slutet så man får kistan»)
+        const bu = e.e === 'win' && B.units.find((u) => u.side === 'm' && u.boss);
+        if (bu) { const f = feet(B, bu, w); Vs.chest = { x: f[0], y: f[1] }; setTimeout(() => play('chest', 0.7), 900); }
+      });
     }
   });
   Vs.busy = Math.max(Vs.busy, t + 0.2, end + 0.05);
@@ -782,6 +792,7 @@ export function drawBattle(c, dt) {
       if (pickList.includes(u.id)) { arrow(c, fx, my - 6); hit(fx - s.w / 2 - 4, my - 6, s.w + 8, s.h + 10, () => pickTarget(B, u.id, w)); G.rects['tgt' + pickList.indexOf(u.id)] = { x: fx - s.w / 2 - 4, y: my - 6, w: s.w + 8, h: s.h + 10 }; }
     }
   }
+  if (Vs.chest && Vs.end === 'win') drawChest(c, Vs.chest.x + x + sh, Vs.chest.y + sy, Vs.endT || 0);
   // effekter
   for (const e of Vs.fx) if (!e.under) drawFx(c, e, x + sh, sy, ENV);
   for (const n of Vs.nums) {
@@ -803,6 +814,30 @@ export function drawBattle(c, dt) {
   // förklaringen till genombrottet syns ovanför panelen
   if (Vs.msg && G.t - Vs.msgT < 2.5) { const ls = wrap(Vs.msg, w - 16); ls.forEach((s, i) => text(c, s, x + w / 2, pTop - 4 - (ls.length - i) * LINE, { align: 'c', color: PAL.gul0, outline: PAL.kontur })); }
   drawPanel(c, B, Vs, cur, x, pTop, w, PH, pickList);
+}
+
+// bosskistan: faller, studsar, skakar till och öppnas med ett guldsken och mynt som sprätter upp
+function drawChest(c, fx, fy, t) {
+  const fall = Math.min(1, t / 0.35), bounce = t > 0.35 && t < 0.6 ? Math.round(Math.sin((t - 0.35) / 0.25 * Math.PI) * 5) : 0;
+  const open = t > 0.95, wob = t > 0.7 && !open ? Math.round(Math.sin(t * 60)) : 0;
+  const cx = Math.round(fx - 11 + wob), cy = Math.round(fy - 17 - (1 - fall) * (1 - fall) * 70 - bounce);
+  shadow(c, fx, fy, Math.round(4 + 6 * fall), 2);
+  if (open) {   // ljusstrålar bakom kistan
+    const k = Math.min(1, (t - 0.95) / 0.3);
+    c.save(); c.globalAlpha = 0.35 * k;
+    for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.32 + Math.sin(G.t * 1.5) * 0.05, L0 = 22 + (i % 2) * 8; for (let s = 6; s < L0; s += 2) rect(c, Math.round(fx + Math.cos(a) * s), Math.round(cy + 4 + Math.sin(a) * s), 2, 2, i % 2 ? PAL.gul1 : PAL.gul0); }
+    c.restore();
+  }
+  blit(c, A.chestSpr(open), cx, cy);
+  if (open) {
+    const k = t - 0.95;
+    for (let i = 0; i < 9; i++) {   // mynten flyger upp och faller
+      const tt = k * 1.6 - i * 0.05; if (tt < 0 || tt > 1.2) continue;
+      const vx = (i - 4) * 9, px = Math.round(fx + vx * tt), py = Math.round(cy + 4 - 46 * tt + 50 * tt * tt);
+      rect(c, px - 1, py - 1, 3, 3, PAL.kontur); rect(c, px, py, 1, 1, PAL.gul0); rect(c, px - 1, py, 1, 1, PAL.gul1);
+    }
+    if (Math.floor(G.t * 6) % 2) { rect(c, cx + 2, cy - 3, 1, 1, PAL.gul0); rect(c, cx + 19, cy, 1, 1, PAL.gul0); rect(c, cx + 11, cy - 6, 1, 1, PAL.vit); }
+  }
 }
 
 // ======================================================================= STRIDSPANELEN

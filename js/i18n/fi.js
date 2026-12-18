@@ -1,4 +1,6 @@
 export default {
+  "Sign in to Game Center in Settings.": "Kirjaudu Game Centeriin Asetuksissa.",
+  "s": "s",
   "frost": "frost",
   "Guardian": "Vartija",
   "Stands in front. Always. Even in queues.": "Seisoo edessä. Aina. Jopa jonossa.",
@@ -664,7 +666,6 @@ export default {
   "Wave {0}/{1}": "Aalto {0}/{1}",
   "Battle!": "Taistelu!",
   "Potion": "Juoma",
-  "mag": "mag",
   "Weak!": "Heikko!",
   "Resist": "Kestää",
   "Critical!": "Täysosuma!",

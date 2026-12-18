@@ -7,7 +7,7 @@ import { G, say1 } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
 import { CLASSES, REGIONS, QUESTS, CHAINS, ITEM, UPGRADES, UP_ORDER, FROST, CURIOS, ACHS, FEST_NOTE } from './data.js';
-import { recLevel, threat } from './battle.js';
+import { recLevel, threat, swarms } from './battle.js';
 import {
   S, now, persist, today, regionOpen, nextUnlock, repFrac, tables, maxHeroes, heroState, power, xpNeed, homeHeroes,
   refreshBoard, chainNote, nextRefill, partiesOut, partiesHome, freeTables, travelMin, recruitCost, upCost,
@@ -31,7 +31,7 @@ export function fmtTime(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`;
 }
-export const fmtMin = (min) => (min >= 60 ? (min % 60 ? `${Math.floor(min / 60)}${L(['h', 'h'])} ${Math.round(min % 60)}${L(['m', 'm'])}` : `${min / 60}${L(['h', 'h'])}`) : `${Math.round(min)} ${L(['min', 'min'])}`);
+export const fmtMin = (min) => (min < 1 ? `${Math.round(min * 60)} ${L(['s', 's'])}` : min >= 60 ? (min % 60 ? `${Math.floor(min / 60)}${L(['h', 'h'])} ${Math.round(min % 60)}${L(['m', 'm'])}` : `${min / 60}${L(['h', 'h'])}`) : `${Math.round(min)} ${L(['min', 'min'])}`);
 export const fmtN = (n) => { const s = String(Math.round(n)); return s.length > 4 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : s; };
 export function fit(s, w) { s = String(s); if (textW(s) <= w) return s; while (s.length > 1 && textW(s + '…') > w) s = s.slice(0, -1); return s + '…'; }
 export const qTitle = (q) => (q.chain ? L(CHAINS[q.chain.c].parts[q.chain.p]) : q.fest ? L(FEST_NOTE, L(QUESTS[q.qi][0])) : L(QUESTS[q.qi][0]));
@@ -293,11 +293,13 @@ function drawNote(c, q, x, y, w, first) {
   const title = q.chain ? L(['Week quest {0}/3', 'Veckouppdrag {0}/3'], q.chain.p + 1) + ': ' + qTitle(q) : qTitle(q);
   text(c, fit(title, w - 26 - 46), tx, y + 4, { color: PAL.ink });
   stars(c, tx, y + 17, diffStars(q));
-  A.icon(c, 'clock', tx + 32, y + 12);
-  text(c, fmtMin(travelMin(q)), tx + 49, y + 15, { color: PAL.ink2 });
-  const nx = tx + 54 + textW(fmtMin(travelMin(q)));
+  // antal svärmar (och alltid en boss sist) i stället för tiden: uppdragen är längre strider sedan 18 dec
+  A.icon(c, 'sword', tx + 32, y + 12);
+  const wv = L(['{0} waves', '{0} vågor'], swarms(q));
+  text(c, wv, tx + 49, y + 15, { color: PAL.ink2 });
+  const nx = tx + 54 + textW(wv);
   text(c, L(['Lv {0}', 'Nv {0}'], recLevel(q)), nx, y + 15, { color: PAL.tra3 });
-  if (q.d >= 4 || (q.chain && q.chain.p === 2)) text(c, L(['Boss', 'Boss']), nx + 30, y + 15, { color: PAL.rod2 });
+  text(c, L(['Boss', 'Boss']), nx + 30, y + 15, { color: PAL.rod2 });
   A.icon(c, 'coin', x + w - 40, y + 5);
   text(c, fmtN(q.gold * (goldKey() ? 2 : 1)), x + w - 4, y + 8, { align: 'r', color: PAL.tra3 });
   // området som en färgad flik i kanten (namnet står i lappen och på kartan)

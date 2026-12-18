@@ -1,4 +1,6 @@
 export default {
+  "Sign in to Game Center in Settings.": "Ayarlar'dan Game Center'a giriş yap.",
+  "s": "sn",
   "frost": "frost",
   "Guardian": "Muhafız",
   "Stands in front. Always. Even in queues.": "Hep önde durur. Her zaman. Kuyrukta bile.",
@@ -664,7 +666,6 @@ export default {
   "Wave {0}/{1}": "Dalga {0}/{1}",
   "Battle!": "Savaş!",
   "Potion": "İksir",
-  "mag": "mag",
   "Weak!": "Zayıf!",
   "Resist": "Direnç",
   "Critical!": "Kritik!",

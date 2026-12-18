@@ -31,21 +31,25 @@ export function monStats(type, lv) {
   const T = globalThis.__MT || [12, 4.2, 14, 4.8, 2, 0.9];
   return { hp: Math.round((T[0] + lv * T[1]) * st.hp), mp: 0, atk: Math.round((T[2] + lv * T[3]) * st.atk), mag: Math.round((T[2] + lv * T[3]) * st.mag), def: Math.round((T[4] + lv * T[5]) * st.def), spd: Math.round((6 + lv * 0.25) * st.spd * 10) / 10 };
 }
-// vilka vågor ett uppdrag har (samma varje gång för samma lapp)
-export function plan(q) {
+// vilka vågor ett uppdrag har (samma varje gång för samma lapp).
+// Carl 18 dec: «varje uppdrag mycket längre … 5–10 svärmar med fiender och en boss i slutet, så man får kistan».
+// Svårighet 1 ger 5 svärmar, svårighet 5 ger 9–10, och sist kommer alltid områdets boss. Guidens första strid är kortare.
+export const swarms = (q, tut) => (tut ? 2 : Math.min(10, 4 + q.d + (q.d >= 4 && seedOf(q) % 2 ? 1 : 0)));
+const seedOf = (q) => { let s = 0; for (const ch of String(q.id)) s = (s * 31 + ch.charCodeAt(0)) | 0; return Math.abs(s); };
+export function plan(q, tut) {
   const pool = (FOES[q.kind] || FOES.slime)[q.r].split(' ');
-  let seed = 0; for (const ch of String(q.id)) seed = (seed * 31 + ch.charCodeAt(0)) | 0;
-  const B = { rs: seed ^ 0x2f1 };
-  const nW = q.d <= 1 ? 1 : q.d <= 3 ? 2 : 3;
-  const boss = q.d >= 4 || (q.chain && q.chain.p === 2);
-  const waves = [];
+  const B = { rs: seedOf(q) ^ 0x2f1 };
+  const nW = swarms(q, tut), waves = [];
   for (let w = 0; w < nW; w++) {
-    const last = w === nW - 1;
-    if (last && boss) { const extra = q.d >= 5 ? 2 : 1; const list = [BOSS[q.r]]; for (let i = 0; i < extra; i++) list.push(pickR(B, pool)); waves.push(list); continue; }
-    const n = Math.min(4, 2 + (q.d >= 3 ? 1 : 0) + (rnd(B) < 0.15 * q.d ? 1 : 0) + (q.d <= 1 && w === 0 && q.r === 0 && rnd(B) < 0.5 ? -1 : 0));
-    const list = []; for (let i = 0; i < Math.max(1, n); i++) list.push(pickR(B, pool));
+    // svärmarna: 1–3 monster, fler ju svårare uppdraget och ju längre in man kommer
+    const n = Math.min(4, 1 + (rnd(B) < 0.45 + q.d * 0.05 ? 1 : 0) + (w >= 2 && q.d >= 2 && rnd(B) < 0.12 * q.d ? 1 : 0) + (w >= 4 && q.d >= 4 && rnd(B) < 0.3 ? 1 : 0));
+    const list = []; for (let i = 0; i < (w === 0 ? Math.min(2, n) : n); i++) list.push(pickR(B, pool));
     waves.push(list);
   }
+  // bossen med sina följeslagare
+  const extra = q.d >= 5 ? 2 : q.d >= 3 ? 1 : 0, last = [BOSS[q.r]];
+  for (let i = 0; i < extra; i++) last.push(pickR(B, pool));
+  waves.push(last);
   return waves;
 }
 // alla olika monster i uppdraget (för lappen)
@@ -64,7 +68,7 @@ const gearLv = (h) => ['w', 'a', 't'].reduce((a, s) => a + (h.gear?.[s] ? ITEM[h
 // ---------- en ny strid ----------
 // heroes: hjältarna som går (objekt ur S.heroes), guest: vänns hjälte {klass, niva, namn, kod} eller null
 export function newBattle(q, heroes, guest, potions = 0, seed, tut = false) {
-  const B = { v: 1, tut: !!tut, q, rs: seed ?? Math.floor(Math.random() * 2 ** 31), waves: plan(q), wave: 0, units: [], pot: potions, potUsed: 0, loot: 0, stolen: 0, round: 0, turns: 0, over: '', ev: [], cur: '' };
+  const B = { v: 1, tut: !!tut, q, rs: seed ?? Math.floor(Math.random() * 2 ** 31), waves: plan(q, tut), wave: 0, units: [], pot: potions, potUsed: 0, loot: 0, stolen: 0, round: 0, turns: 0, over: '', ev: [], cur: '' };
   heroes.forEach((h, i) => { const u = heroUnit(h, i); u.skr = { ...(h.skr || {}) }; B.units.push(u); });   // skr = färdigheternas rang (träningen)
   if (guest && B.units.length < 4) { const g = { id: 'g', name: guest.namn, cls: guest.klass, lvl: guest.niva || 1, gear: guest.gear || {}, skin: guest.skin ?? 2, hair: guest.hair ?? 3 }; B.units.push(heroUnit(g, B.units.length, true)); }
   spawn(B);
@@ -82,7 +86,8 @@ function spawn(B) {
   const rec = recLevel(B.q), list = B.waves[B.wave];
   list.forEach((type, i) => {
     const m = MONSTERS[type], boss = BOSS.includes(type), lv = rec + (boss ? 1 : 0) + (B.wave > 0 && !boss ? 0 : 0);
-    const s = monStats(type, lv); if (boss) { s.spd = Math.round(s.spd * 1.3 * 10) / 10; s.hp = Math.round(s.hp * (globalThis.__BH || 0.6)); }
+    // bossen kommer nu i alla uppdrag: på lätta lappar är den svagare (d1 ungefär hälften av en svår boss)
+    const s = monStats(type, lv); if (boss) { s.spd = Math.round(s.spd * 1.3 * 10) / 10; s.hp = Math.round(s.hp * (globalThis.__BH || 0.6) * (B.tut ? 0.45 : 0.55 + 0.1 * B.q.d)); if (B.q.d <= 2) { s.atk = Math.round(s.atk * 0.85); s.mag = Math.round(s.mag * 0.85); } }
     B.units.push({ id: 'm' + B.wave + i, side: 'm', slot: i, type, name: m.n, lvl: lv, boss, hp: s.hp, mhp: s.hp, mp: 0, mmp: 0, atk: s.atk, mag: s.mag, def: s.def, spd: s.spd, crit: 0.05, b: {}, ko: false, t: 0, weak: m.weak, res: m.res });
   });
   const tNow = Math.min(...B.units.filter((u) => u.side === 'h').map((u) => u.t || 0));
@@ -281,7 +286,12 @@ function startTurn(B) {
 function check(B) {
   if (!alive(B, 'h').length) { B.over = 'lose'; B.ev.push({ e: 'lose' }); return; }
   if (!alive(B, 'm').length) {
-    if (B.wave < B.waves.length - 1) { B.wave++; spawn(B); B.ev.push({ e: 'wave', n: B.wave + 1, boss: B.units.some((u) => u.side === 'm' && u.boss) }); }
+    if (B.wave < B.waves.length - 1) {
+      B.wave++; spawn(B);
+      // andhämtning mellan svärmarna: de som står upp får tillbaka lite liv och magi (annars räcker de inte till tio vågor)
+      for (const u of alive(B, 'h')) { u.hp = Math.min(u.mhp, u.hp + Math.round(u.mhp * 0.2)); u.mp = Math.min(u.mmp, u.mp + Math.round(u.mmp * 0.25)); }
+      B.ev.push({ e: 'wave', n: B.wave + 1, boss: B.units.some((u) => u.side === 'm' && u.boss) });
+    }
     else { B.over = 'win'; B.ev.push({ e: 'win' }); }
   }
 }

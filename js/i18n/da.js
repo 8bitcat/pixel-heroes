@@ -1,4 +1,6 @@
 export default {
+  "Sign in to Game Center in Settings.": "Log ind i Game Center under Indstillinger.",
+  "s": "s",
   "frost": "frost",
   "Guardian": "Vogter",
   "Stands in front. Always. Even in queues.": "Står forrest. Altid. Selv i køen.",
@@ -664,7 +666,6 @@ export default {
   "Wave {0}/{1}": "Bølge {0}/{1}",
   "Battle!": "Kamp!",
   "Potion": "Eliksir",
-  "mag": "mag",
   "Weak!": "Svag!",
   "Resist": "Tåler",
   "Critical!": "Kritisk!",

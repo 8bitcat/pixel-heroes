@@ -18,7 +18,7 @@ await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.fulfill({ status: 204, 
 const pg = await ctx.newPage(); let err = '';
 pg.on('pageerror', (e) => { err = e.message + ' @ ' + (e.stack || '').split('\n')[1]?.trim(); });
 await pg.goto(`http://127.0.0.1:${PORT}/?lang=sv&notch=1`); await pg.waitForFunction(() => window.__sh?.ready);
-// [område, svårighet]: svårighet 4–5 ger tre vågor med boss sist
+// [område, svårighet]: alla uppdrag har 5–10 svärmar och en boss sist (18 dec), så varje strid får vänta upp till 400 s
 const FALL = [[0, 2], [2, 3], [0, 4], [1, 4], [2, 5], [3, 4], [3, 5], [4, 4], [4, 5]];
 const fel = [];
 for (const [rg, dd] of FALL) {
@@ -32,7 +32,7 @@ for (const [rg, dd] of FALL) {
     return B.waves.length;
   }, [rg, dd]);
   let slut = null;
-  for (let k = 0; k < 480 && !err; k++) {
+  for (let k = 0; k < 1600 && !err; k++) {
     await pg.waitForTimeout(250);
     slut = await pg.evaluate(() => { const B = window.__sh.S.battle; return B?.over ? { over: B.over, wave: B.wave } : null; });
     if (slut) break;

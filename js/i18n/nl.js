@@ -1,4 +1,6 @@
 export default {
+  "Sign in to Game Center in Settings.": "Log in bij Game Center via Instellingen.",
+  "s": "s",
   "frost": "frost",
   "Guardian": "Wachter",
   "Stands in front. Always. Even in queues.": "Staat vooraan. Altijd. Zelfs in de rij.",
@@ -664,7 +666,6 @@ export default {
   "Wave {0}/{1}": "Golf {0}/{1}",
   "Battle!": "Gevecht!",
   "Potion": "Drankje",
-  "mag": "mag",
   "Weak!": "Zwak!",
   "Resist": "Bestand",
   "Critical!": "Kritiek!",
