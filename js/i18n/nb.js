@@ -707,7 +707,6 @@ export default {
   "Critical!": "Fulltreff!",
   "Miss": "Bom",
   "Back up!": "Oppe igjen!",
-  "A boss appears!": "En boss dukker opp!",
   "Charge": "Stormløp",
   "Snatch": "Napp",
   "Sting": "Stikk",
@@ -851,4 +850,6 @@ export default {
   "Stirring the cauldron …": "Rører i kjelen …",
   "{0} waits at the end with the chest.": "{0} venter til slutt med kisten.",
   "Take over": "Ta over",
+  "The boss has the chest!": "Bossen har kisten!",
+  "Long quest: tap Auto and the party fights on its own.": "Langt oppdrag: trykk Auto, så slåss gruppa selv.",
 };

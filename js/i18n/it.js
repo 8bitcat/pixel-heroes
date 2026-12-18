@@ -707,7 +707,6 @@ export default {
   "Critical!": "Critico!",
   "Miss": "Mancato",
   "Back up!": "In piedi!",
-  "A boss appears!": "Appare un boss!",
   "Charge": "Carica",
   "Snatch": "Strappo",
   "Sting": "Puntura",
@@ -851,4 +850,6 @@ export default {
   "Stirring the cauldron …": "Si mescola il calderone …",
   "{0} waits at the end with the chest.": "{0} aspetta alla fine con il forziere.",
   "Take over": "Riprendi",
+  "The boss has the chest!": "Il boss ha il forziere!",
+  "Long quest: tap Auto and the party fights on its own.": "Missione lunga: tocca Auto e il gruppo combatte da solo.",
 };

@@ -707,7 +707,6 @@ export default {
   "Critical!": "Kritis!",
   "Miss": "Luput",
   "Back up!": "Bangkit!",
-  "A boss appears!": "Bos muncul!",
   "Charge": "Seruduk",
   "Snatch": "Rampas",
   "Sting": "Sengat",
@@ -851,4 +850,6 @@ export default {
   "Stirring the cauldron …": "Mengaduk kuali …",
   "{0} waits at the end with the chest.": "{0} menunggu di akhir dengan petinya.",
   "Take over": "Ambil alih",
+  "The boss has the chest!": "Bos memegang petinya!",
+  "Long quest: tap Auto and the party fights on its own.": "Misi panjang: ketuk Auto dan regu bertarung sendiri.",
 };

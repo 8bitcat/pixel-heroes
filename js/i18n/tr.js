@@ -707,7 +707,6 @@ export default {
   "Critical!": "Kritik!",
   "Miss": "Iska",
   "Back up!": "Ayakta!",
-  "A boss appears!": "Bir boss belirdi!",
   "Charge": "Hücum",
   "Snatch": "Kapış",
   "Sting": "İğne",
@@ -851,4 +850,6 @@ export default {
   "Stirring the cauldron …": "Kazan karıştırılıyor …",
   "{0} waits at the end with the chest.": "{0} sonda sandıkla bekliyor.",
   "Take over": "Devral",
+  "The boss has the chest!": "Sandık patronda!",
+  "Long quest: tap Auto and the party fights on its own.": "Uzun görev: Auto’ya dokun, grup kendi savaşsın.",
 };

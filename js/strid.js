@@ -162,6 +162,11 @@ function vis(B) {
   if (!VIS || VIS.B !== B) {
     VIS = { B, u: {}, fx: [], nums: [], q: [], t: 0, busy: 0, stop: 0, mode: 'cmd', pick: null, skillOpen: false, auto: !!S.seen.autoOn, banner: null, end: 0, wait: 0.6, msg: '', old: null };
     for (const u of B.units) VIS.u[u.id] = newVu(u);
+    // remsan längst ner i panelen: guidens förklaring (m102) och tipset om Auto i första långa uppdraget (m105).
+    // Den får sin plats från början, så att scenen inte hoppar när texten kommer.
+    VIS.tipAuto = !B.tut && !B.over && !S.seen.autoTip && !VIS.auto && B.waves.length > 3;
+    if (VIS.tipAuto) { S.seen.autoTip = 1; persist(); }
+    VIS.strip = B.tut || VIS.tipAuto;
     VIS.banner = { s: B.waves.length > 1 ? L(['Wave {0}/{1}', 'Våg {0}/{1}'], B.wave + 1, B.waves.length) : L(['Battle!', 'Strid!']), t: 0 };
     // striden var redan slut när appen stängdes eller sidan laddades om (Carl 18 dec: «inget händer»):
     // visa segern/förlusten och knappen Fortsätt direkt i stället för en tom skärm utan kommandon
@@ -828,7 +833,7 @@ function playEvents(B, evs, w, snap = B.units) {
     } else if (e.e === 'wave') {
       t += 0.5;
       at(t, () => {
-        Vs.old = null; Vs.banner = { s: e.boss ? L(['A boss appears!', 'En boss dyker upp!']) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], e.n, B.waves.length), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6);
+        Vs.old = null; Vs.banner = { s: e.boss ? L(['The boss has the chest!', 'Bossen har kistan!']) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], e.n, B.waves.length), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6);
         for (const u of B.units) if (u.side === 'm') { Vs.u[u.id] = newVu(u, { ko: false, enter: 1, delay: 0.45 + u.slot * 0.08, bv: {} }); }
         // andhämtningen mellan svärmarna (battle.js check): hjältarna lyser grönt och livet fylls på
         for (const u of B.units) { const vu = Vs.u[u.id]; if (u.side !== 'h' || u.ko || !vu || vu.hp >= u.hp) continue; const n = u.hp - vu.hp; vu.hp = u.hp; const [cx, cy] = C(u); Vs.fx.push({ k: 'healglow', x: cx, y: cy, ton: 'heal', t: 0, d: 0.6 }); addNum(Vs, { x: cx, y: cy - 6, s: '+' + n, col: PAL.gras0, t: 0, small: true }); }
@@ -931,6 +936,7 @@ export function drawBattle(c, dt) {
     button(c, mx, y + 1, TAP, TAP, '…', () => G.show('flee'), { kind: 'dark' });
     G.rects.auto = { x: ax, y: y + 1, w: 56, h: TAP };
     G.rects.more = { x: mx, y: y + 1, w: TAP, h: TAP };
+    if (Vs.tipAuto && !Vs.auto && Math.floor(G.t * 3) % 2) { rect(c, ax - 2, y - 1, 60, 1, PAL.gul0); rect(c, ax - 2, y + TAP + 1, 60, 1, PAL.gul0); rect(c, ax - 2, y - 1, 1, TAP + 3, PAL.gul0); rect(c, ax + 57, y - 1, 1, TAP + 3, PAL.gul0); }
   }
   y += TAP + 4;
   // ---------- turordningen ----------
@@ -967,7 +973,7 @@ export function drawBattle(c, dt) {
   // ---------- scenen ----------
   // stridspanelen ligger längst ner och scenen fyller allt ovanför den, så att ingen tom yta blir kvar (Carl 17 dec)
   const nH = B.units.filter((u) => u.side === 'h').length;
-  const PH = panelH(nH), pTop = Math.max(y + SH + 2, V.H - V.bot - PH - 2);
+  const PH = panelH(nH) + (Vs.strip ? STRIP : 0), pTop = Math.max(y + SH + 2, V.H - V.bot - PH - 2);
   const extra = pTop - 2 - y - SH;
   const top0 = y, sy = y, sh = Vs.shake > 0 ? Math.round(Math.sin(G.t * 70) * 2) : 0;
   SC.h = SH + extra; SC.gy = Math.round(Math.min(SC.h * 0.42, 112));
@@ -1049,7 +1055,7 @@ export function drawBattle(c, dt) {
   if (Vs.lim) { const me = list.find((e) => e.u.id === Vs.lim.u); if (me) cutIn(c, x, top0 + 22, w, Vs.lim.t, limT, me.u, L(LIMITS[Vs.lim.id].n)); }
   // namnet på det som görs
   if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14, ly = Math.max(top0 + 3, sy + 6 - Math.min(extra, 30)); panel(c, x + w / 2 - bw / 2, ly, bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, ly + 3, { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); }
-  if (Vs.banner) { const s = Vs.banner.s, bw = textW(s, 2) + 20; panel(c, x + w / 2 - bw / 2, sy + 30, bw, 24, Vs.banner.boss ? 'dark' : 'pap'); text(c, s, x + w / 2, sy + 34, { align: 'c', color: Vs.banner.boss ? PAL.rod0 : PAL.ink, scale: 2 }); }
+  if (Vs.banner) { const s = Vs.banner.s, sc = textW(s, 2) + 20 <= w - 8 ? 2 : 1, bw = textW(s, sc) + 20; panel(c, x + w / 2 - bw / 2, sy + 30, bw, 24, Vs.banner.boss ? 'dark' : 'pap'); text(c, s, x + w / 2, sy + (sc === 2 ? 34 : 38), { align: 'c', color: Vs.banner.boss ? PAL.rod0 : PAL.ink, scale: sc }); }
   if (Vs.end && Vs.endT > 0.2) {
     const s = Vs.end === 'win' ? L(['Victory!', 'Seger!']) : Vs.end === 'lose' ? L(['Defeated…', 'Besegrade…']) : L(['You ran away', 'Ni flydde']);
     const bw = textW(s, 2) + 24; panel(c, x + w / 2 - bw / 2, sy + 40, bw, 26, Vs.end === 'win' ? 'gold' : 'dark'); text(c, s, x + w / 2, sy + 45, { align: 'c', color: Vs.end === 'win' ? PAL.ink : PAL.rod0, scale: 2 });
@@ -1087,9 +1093,9 @@ function drawChest(c, fx, fy, t) {
 // ======================================================================= STRIDSPANELEN
 // En ram längst ner: överst alla hjältar med liv, magi och genombrott, under det den som har turen (byst) och kommandona.
 // TAP = 28 bildpunkter = 44 pt på telefonen: minsta höjden på det man trycker på i striden (rapporten u106)
-const ROW = 20, TAP = 28, CMD_H = 104;
+const ROW = 20, TAP = 28, CMD_H = 104, STRIP = 2 * LINE + 5;
 const panelH = (n) => 10 + n * ROW + 4 + CMD_H;
-function setAuto(Vs, on) { Vs.auto = !!on; S.seen.autoOn = Vs.auto ? 1 : 0; Vs.pick = null; Vs.skillOpen = false; persist(); G.st8(Vs.auto ? 'auto_pa' : 'auto_av'); }
+function setAuto(Vs, on) { Vs.auto = !!on; Vs.tipAuto = false; S.seen.autoOn = Vs.auto ? 1 : 0; Vs.pick = null; Vs.skillOpen = false; persist(); G.st8(Vs.auto ? 'auto_pa' : 'auto_av'); }
 // vågmätaren: en bricka per svärm, sedan bossens ansikte och kistan. Det som är klart är guld, där man är blinkar.
 function waveMeter(c, B, x, y, w) {
   const n = B.waves.length, bt = B.waves[n - 1][0], isBoss = BOSS.includes(bt), sw = isBoss ? n - 1 : n;
@@ -1114,9 +1120,21 @@ function waveMeter(c, B, x, y, w) {
   blit(c, A.chestSpr(false), ex, y + 2);
 }
 const bossOf = (B) => { const t = B.waves[B.waves.length - 1][0]; return BOSS.includes(t) ? t : ''; };
+// det som står på remsan längst ner i panelen just nu ('' = tom)
+function stripText(B, Vs) {
+  if (B.over) return '';
+  if (B.tut) return (S.seen.guide | 0) === 4 ? L(['Keep fighting until the monsters are gone. Tip: Auto lets the party fight on its own.', 'Slåss tills monstren är borta. Tips: Auto låter gruppen slåss själv.']) : '';
+  if (Vs.tipAuto && !Vs.auto) return L(['Long quest: tap Auto and the party fights on its own.', 'Långt uppdrag: tryck Auto så slåss gruppen själv.']);
+  return '';
+}
 function drawPanel(c, B, Vs, cur, x, y, w, ph, pickList) {
   panel(c, x + 2, y, w - 4, ph, 'wood');
   const x0 = x + 7, iw = w - 14;
+  if (Vs.strip) {
+    const sy = y + ph - STRIP - 3, ls = wrap(stripText(B, Vs), iw - 4).slice(0, 2);
+    rect(c, x0, sy, iw, 1, PAL.nat4); rect(c, x0, sy + 1, iw, 1, PAL.gul3);
+    ls.forEach((s, i) => text(c, s, x + w / 2, sy + 4 + (ls.length === 1 ? 5 : 0) + i * LINE, { align: 'c', color: PAL.gul0 }));
+  }
   // ---------- hjältarna ----------
   const hs = B.units.filter((u) => u.side === 'h');
   hs.forEach((u, i) => {

@@ -707,7 +707,6 @@ export default {
   "Critical!": "Crítico!",
   "Miss": "Errou",
   "Back up!": "De pé!",
-  "A boss appears!": "Um chefe aparece!",
   "Charge": "Investida",
   "Snatch": "Puxão",
   "Sting": "Ferroada",
@@ -851,4 +850,6 @@ export default {
   "Stirring the cauldron …": "Mexendo o caldeirão …",
   "{0} waits at the end with the chest.": "{0} espera no fim com o baú.",
   "Take over": "Assumir",
+  "The boss has the chest!": "O chefe tem o baú!",
+  "Long quest: tap Auto and the party fights on its own.": "Missão longa: toca em Auto e o grupo luta sozinho.",
 };

@@ -707,7 +707,6 @@ export default {
   "Critical!": "Krytyczne!",
   "Miss": "Pudło",
   "Back up!": "Wstaje!",
-  "A boss appears!": "Pojawia się boss!",
   "Charge": "Szarża",
   "Snatch": "Porwanie",
   "Sting": "Żądło",
@@ -851,4 +850,6 @@ export default {
   "Stirring the cauldron …": "Mieszam w kotle …",
   "{0} waits at the end with the chest.": "{0} czeka na końcu ze skrzynią.",
   "Take over": "Przejmij",
+  "The boss has the chest!": "Boss ma skrzynię!",
+  "Long quest: tap Auto and the party fights on its own.": "Długa misja: stuknij Auto, a drużyna walczy sama.",
 };

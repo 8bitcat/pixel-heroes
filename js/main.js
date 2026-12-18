@@ -206,7 +206,8 @@ function frame(t) {
   drainNews();
   drawScreen(ctx, G.modal ? 0 : dt);
   if (G.modal) drawModal(ctx);
-  drawTips(ctx);
+  // under striden står guidens förklaring i stridspanelen (strid.js) och inte över monstrens liv (rapporten m102)
+  if (!(G.screen === 'battle' && !G.modal && (S.seen.guide | 0) === 4 && !G.rects.cont)) drawTips(ctx);
   drawCoins(ctx, dt);
   drawToast(ctx);
   end();

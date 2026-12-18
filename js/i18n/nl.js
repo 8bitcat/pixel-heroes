@@ -707,7 +707,6 @@ export default {
   "Critical!": "Kritiek!",
   "Miss": "Mis",
   "Back up!": "Weer op!",
-  "A boss appears!": "Een baas verschijnt!",
   "Charge": "Stormloop",
   "Snatch": "Graai",
   "Sting": "Steek",
@@ -851,4 +850,6 @@ export default {
   "Stirring the cauldron …": "Roert in de ketel …",
   "{0} waits at the end with the chest.": "{0} wacht aan het eind met de kist.",
   "Take over": "Neem over",
+  "The boss has the chest!": "De baas heeft de kist!",
+  "Long quest: tap Auto and the party fights on its own.": "Lange opdracht: tik op Auto en de groep vecht zelf.",
 };

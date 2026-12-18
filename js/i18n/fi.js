@@ -707,7 +707,6 @@ export default {
   "Critical!": "Täysosuma!",
   "Miss": "Ohi",
   "Back up!": "Ylös taas!",
-  "A boss appears!": "Pomo ilmestyy!",
   "Charge": "Rynnäkkö",
   "Snatch": "Nappaus",
   "Sting": "Pisto",
@@ -851,4 +850,6 @@ export default {
   "Stirring the cauldron …": "Sekoitetaan patää …",
   "{0} waits at the end with the chest.": "{0} odottaa lopussa arkun kanssa.",
   "Take over": "Ota ohjat",
+  "The boss has the chest!": "Pomolla on arkku!",
+  "Long quest: tap Auto and the party fights on its own.": "Pitkä tehtävä: paina Auto, niin ryhmä taistelee itse.",
 };
