@@ -28,7 +28,7 @@ const tap = async (key) => {
   if (!p) { fel.push('ingen knapp: ' + key); console.log('✗ ingen knapp: ' + key); return false; }
   await pg.mouse.click(p[0], p[1]); await wait(250); return true;
 };
-const clear = () => ev(() => { const R = window.__sh.G.rects; for (const k of Object.keys(R)) if (/^(train|hall_|hallbuild_|up_)/.test(k)) delete R[k]; });
+const clear = () => ev(() => { const R = window.__sh.G.rects; for (const k of Object.keys(R)) if (/^(train|hall_|hallbuild_|up_|place_)/.test(k)) delete R[k]; });
 const modalNu = () => ev(() => window.__sh.G.modal || '');
 
 // 1. en ny spelare ska inte se träningen (först efter guiden och första uppdraget)
@@ -57,11 +57,15 @@ koll(await ev((ids) => ids.every((id) => !window.__sh.G.rects['hall_' + id]) && 
 await tap('hallbuild_library'); koll(await ev(() => window.__sh.S.up.library === 0), 'för lite guld: Biblioteket byggs inte');
 await clear(); await ev((id) => { const { G } = window.__sh; G.queue.length = 0; G.close(); G.show('hero', { id }); }, ids[0]); await wait(300);
 await tap('train_btn'); koll(await modalNu() === 'train', 'hjälterutans Träna öppnar valet (inget byggt)');
-koll(await ev(() => !!window.__sh.G.rects.trainbuild && !window.__sh.G.rects.trainstart), 'valet visar «Bygg Biblioteket först» i stället för Börja träna'); await shot('valj-bygg-forst');
-await tap('trainbuild'); koll(await modalNu() === 'upgrades', '«Bygg Biblioteket först» öppnar Bygg'); await wait(300);
+// valet har korten och knappen «Bygg och träna» direkt i rutan (rapporten 18 dec, u102)
+koll(await ev(() => !!window.__sh.G.rects.trainbuild && !!window.__sh.G.rects.trainstart && !!window.__sh.G.rects.trainsk0 && !!window.__sh.G.rects.trainsk1), 'valet visar färdigheterna som kort och knappen «Bygg och träna»'); await shot('valj-bygg-och-trana');
+const g0 = await ev(() => window.__sh.S.gold); await tap('trainbuild'); const g1 = await ev(() => [window.__sh.G.modal, window.__sh.S.up.library, window.__sh.S.gold]);
+koll(g0 < 200 && g1[0] === 'train' && g1[1] === 0 && g1[2] === g0, `för lite guld: «Bygg och träna» bygger inget (${g0} guld, ${g1.join(' ')})`);
+await ev(() => { window.__sh.S.gold = 5000; }); await wait(200); await tap('trainbuild');
+koll(await ev(() => window.__sh.S.up.library === 1 && window.__sh.S.gold === 4800), '«Bygg och träna» bygger Biblioteket för 200 guld');
+koll(await modalNu() === 'trainscene' && await ev((id) => window.__sh.ST.heroState(window.__sh.S.heroes.find((h) => h.id === id)) === 'train', ids[0]), '«Bygg och träna» startar träningen och öppnar scenen'); await shot('bygg-och-trana-scen');
+await ev((id) => { const { S, G } = window.__sh; delete S.heroes.find((h) => h.id === id).train; G.queue.length = 0; G.close(); G.show('upgrades'); }, ids[0]); await wait(300);
 koll(await ev(() => !!window.__sh.G.rects.up_library), 'Biblioteket finns i Bygg-rutan'); await shot('bygg-rutan');
-await ev(() => { window.__sh.S.gold = 5000; }); await tap('up_library');
-koll(await ev(() => window.__sh.S.up.library === 1 && window.__sh.S.gold === 4800), 'Biblioteket byggs för 200 guld');
 await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); }); await clear(); await wait(300);
 await tap('train'); await tap('hallbuild_yard'); koll(await ev(() => window.__sh.S.up.weaponyard === 1), 'Vapengården byggs med knappen bland träningsplatserna');
 await ev(() => { const { S, G } = window.__sh; for (const k of ['range', 'workshop']) S.up[k] = 1; G.queue.length = 0; G.close(); }); await clear(); await wait(300);
@@ -93,7 +97,11 @@ koll(L0[2].tr && L0[2].tr.kvar > 61000, `en svårare färdighet tar längre tid 
 await clear(); await ev(() => { (window.__sh.G.queue.length = 0, window.__sh.G.close()); window.__sh.G.go('guild'); }); await wait(500);
 koll(await ev((ids) => ids.every((id) => !!window.__sh.G.rects['trainrow_' + id]), ids), 'en rad per tränande hjälte i listan under salen');
 await shot('sal-rader');
-await tap('trainrow_' + ids[0]); koll(await modalNu() === 'trainscene', 'raden öppnar scenen'); await wait(2500); await shot('scen-fran-raden');
+// raden Tränar och valvet öppnar platsens kort, och «Titta» där öppnar scenen (rapporten 18 dec, u103)
+await tap('trainrow_' + ids[0]); koll(await modalNu() === 'place' && await ev(() => window.__sh.G.mdata.pl === 'library'), 'raden öppnar platsens kort'); await shot('platsens-kort');
+await tap('place_' + ids[0]); koll(await modalNu() === 'trainscene', '«Titta» i platsens kort öppnar scenen'); await wait(2500); await shot('scen-fran-raden');
+await clear(); await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); G.hallTo('place', 'range'); }); await wait(400);
+await tap('vault_range'); koll(await modalNu() === 'place' && await ev(() => window.__sh.G.mdata.pl === 'range'), 'valvet i salen öppnar platsens kort');
 await ev(() => window.__sh.G.go('heroes')); await ev(() => (window.__sh.G.queue.length = 0, window.__sh.G.close())); await shot('hjaltelistan');
 await clear(); await ev((id) => { const { G } = window.__sh; G.queue.length = 0; G.close(); G.show('hero', { id }); }, ids[0]); await shot('hjalteruta-tranar');
 await ev(() => { (window.__sh.G.queue.length = 0, window.__sh.G.close()); window.__sh.G.go('guild'); });
