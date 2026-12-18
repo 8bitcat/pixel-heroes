@@ -116,7 +116,11 @@ function raw(c, s, x, y, color, scale) {
   }
 }
 // o: { color, scale, align: 'l'|'c'|'r', shadow: färg, outline: färg }
+// hook(x, y, o) → o: gfx.js byter bläckfärger till ljusa när texten står på mörk sten
+let hook = null;
+export function setTextHook(f) { hook = f; }
 export function text(c, s, x, y, o = {}) {
+  if (hook) o = hook(x, y, o);
   const scale = o.scale || 1, color = o.color || '#e9dcc0';
   s = String(s);
   if (o.align === 'c') x -= Math.round(textW(s, scale) / 2); else if (o.align === 'r') x -= textW(s, scale);

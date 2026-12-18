@@ -1,8 +1,8 @@
 // Skärmarna i Pixel Heroes: gillesalen med uppdragstavlan och grupperna ute, hjältarna, kartan, butiken och
 // vännerna – plus överraden (rykte, guld) och flikraden. Rutorna (uppdrag, hemkomst, hjälte …) ligger i modals.js.
-import { V, PAL, rect, panel, band, meter, shadow, blit, text, textW } from './gfx.js';
+import { V, PAL, rect, panel, band, meter, shadow, blit, text, textW, well, tag, plate, surface, STEN, GULD } from './gfx.js';
 import { para, wrap, LINE } from './font.js';
-import { hit, button, iconButton, scroll, endScroll } from './ui.js';
+import { hit, button, iconButton, scroll, endScroll, dot as pearl } from './ui.js';
 import { G, say1 } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
@@ -38,10 +38,13 @@ export function fit(s, w) { s = String(s); if (textW(s) <= w) return s; while (s
 export const qTitle = (q) => (q.chain ? L(CHAINS[q.chain.c].parts[q.chain.p]) : q.fest ? L(FEST_NOTE, L(QUESTS[q.qi][0])) : L(QUESTS[q.qi][0]));
 export const specialNotes = () => [chainNote(), festNote()].filter(Boolean);
 // «NY» på det som kom i 1.1 tills spelaren har sett det
-export function newBadge(c, x, y) { const lab = L(['NEW', 'NY']), tw = textW(lab) + 6; rect(c, x, y, tw, 10, PAL.kontur); rect(c, x + 1, y + 1, tw - 2, 8, PAL.rod1); text(c, lab, x + 3, y + 1, { color: PAL.vit }); return tw; }
+export function newBadge(c, x, y) { const lab = L(['NEW', 'NY']), tw = textW(lab) + 6; rect(c, x, y, tw, 11, '#10122a'); rect(c, x + 1, y + 1, tw - 2, 9, PAL.rod1); rect(c, x + 1, y + 1, tw - 2, 1, PAL.rod0); rect(c, x + 1, y + 9, tw - 2, 1, PAL.rod3); text(c, lab, x + 3, y + 2, { color: PAL.vit, raw: true }); return tw; }
+// ett band i hörnet («Populärast», «Bäst värde»): vinrött med guldkant
+export function flag(c, xr, y, lab) { const tw = textW(lab) + 10, x = Math.round(xr - tw); rect(c, x, y, tw, 12, '#10122a'); rect(c, x + 1, y + 1, tw - 2, 10, PAL.rod2); rect(c, x + 1, y + 1, tw - 2, 1, PAL.gul1); rect(c, x + 1, y + 10, tw - 2, 1, PAL.gul3); rect(c, x + 1, y + 2, tw - 2, 1, PAL.rod1); text(c, lab, x + 5, y + 2, { color: PAL.vit, shadow: PAL.rod3, raw: true }); }
 export const clsName = (c) => L(CLASSES[c].name);
 export const regName = (r) => L(REGIONS[r].name);
-export function stars(c, x, y, n, max = 5) { for (let i = 0; i < max; i++) { const on = i < n; rect(c, x + i * 6, y + 1, 5, 4, on ? PAL.kontur : PAL.pap3); rect(c, x + i * 6 + 1, y, 3, 6, on ? PAL.kontur : PAL.pap3); if (on) { rect(c, x + i * 6 + 1, y + 1, 3, 4, PAL.glod1); rect(c, x + i * 6 + 1, y + 1, 1, 1, PAL.glod0); } } }
+// svårighetsprickar: glödande pärlor i mörka fattningar
+export function stars(c, x, y, n, max = 5) { for (let i = 0; i < max; i++) { const on = i < n, px = Math.round(x) + i * 6, py = Math.round(y); rect(c, px, py + 1, 5, 4, '#10122a'); rect(c, px + 1, py, 3, 6, '#10122a'); rect(c, px + 1, py + 1, 3, 4, on ? PAL.glod1 : PAL.nat3); if (on) { rect(c, px + 1, py + 1, 2, 1, PAL.gul0); rect(c, px + 2, py + 4, 2, 1, PAL.glod3); } else rect(c, px + 1, py + 4, 3, 1, PAL.nat2); } }
 // stjärnorna på en lapp: hur svår den är för gillets bästa grupp (samma mått som Fara i uppdragsrutan), en till för boss.
 // Förut visade de svårigheten inom området, så festlappen i det sista området stod med en stjärna och Nv 11 (rapporten m14).
 export function diffStars(q) {
@@ -64,22 +67,37 @@ export function drawCoins(c, dt) {
   }
   G.fly = G.fly.filter((m) => m.t < 0.5);
 }
-export function heroFrame(c, h, x, y, o = {}) {   // porträtt i en liten ram
-  rect(c, x, y, 20, 20, o.dim ? PAL.sten3 : PAL.tra4); rect(c, x + 1, y + 1, 18, 18, o.dim ? PAL.sten2 : PAL.pap2);
-  if (h) { if (o.dim) { c.save(); c.globalAlpha = 0.55; } A.portrait(c, h, x + 1, y + 1); if (o.dim) c.restore(); }
+// porträtt i ett nedsänkt fack med guldram (20×20). Ansiktet klipps ur stridshjälten, så nya klasser följer med.
+// ikonen för ett föremål (eller för en tom plats): vapnets sort avgör bilden
+export const itemIcon = (id, slot) => { const it = id && ITEM[id]; return it ? A.itemIcon?.(it) || A.SLOT_ICON[it.s] : A.SLOT_ICON[slot]; };
+export function heroFrame(c, h, x, y, o = {}) {
+  x = Math.round(x); y = Math.round(y);
+  well(c, x, y, 20, 20, { gold: !o.dim, dim: o.dim });
+  if (h) { const im = A.hero(h, 0, false); if (o.dim) { c.save(); c.globalAlpha = 0.6; } c.drawImage(im, 8, 9, 16, 16, x + 2, y + 2, 16, 16); if (o.dim) c.restore(); }
+}
+// större porträtt (w × hh): huvud och överkropp ur stridshjälten
+export function heroBust(c, h, x, y, w = 28, hh = 28, o = {}) {
+  x = Math.round(x); y = Math.round(y);
+  well(c, x, y, w, hh, { gold: !o.dim, dim: o.dim });
+  if (!h) return;
+  const im = A.hero(h, 0, !!o.blink), iw = w - 4, ih = hh - 4, sx = Math.max(0, Math.round(16 - iw / 2)), sy = o.sy ?? 7;
+  if (o.dim) { c.save(); c.globalAlpha = 0.6; }
+  c.drawImage(im, sx, sy, Math.min(iw, 32 - sx), Math.min(ih, 48 - sy), x + 2 + Math.max(0, Math.round(iw / 2 - 16)), y + 2, Math.min(iw, 32 - sx), Math.min(ih, 48 - sy));
+  if (o.dim) c.restore();
 }
 
 // ---------- överraden ----------
 export function drawTop(c) {
-  rect(c, 0, 0, V.W, V.top + TOP, PAL.nat4);
+  rect(c, 0, 0, V.W, V.top + TOP, '#141830');
   band(c, 0, V.top, V.W, TOP);
   const x = V.cx + 4, y = V.top + 5;
   A.icon(c, 'rep', x, y);
-  text(c, String(S.rep), x + 18, y + 2, { color: PAL.vit, shadow: PAL.tra4 });
+  text(c, String(S.rep), x + 18, y + 3, { color: PAL.vit, shadow: '#141830' });
   const nu = nextUnlock(), mx = x + 22 + textW(String(S.rep));
-  if (nu) meter(c, mx + 2, y + 5, 34, 6, repFrac(), 'kri');
+  if (nu) meter(c, mx + 2, y + 5, 34, 7, repFrac(), 'kri');
   hit(x, y - 3, mx + 40 - x, 22, () => G.go('map'));
-  const gx = V.cx + V.cw / 2 - 6;
+  const gx = Math.round(V.cx + V.cw / 2 - 6);
+  well(c, gx - 3, y - 2, 64, 20);   // guldet ligger i ett nedsänkt fack
   A.icon(c, 'coin', gx, y);
   // guldet räknas upp när mynten från belöningen har landat, och hoppar en bildpunkt medan det räknas (rapporten a6)
   const dg = Math.min(0.1, Math.max(0, G.t - (G.goldT ?? G.t))); G.goldT = G.t;
@@ -88,29 +106,30 @@ export function drawTop(c) {
   if (!G.goldHold && G.goldWait <= 0 && G.goldShow < S.gold) { G.goldShow = Math.min(S.gold, G.goldShow + Math.max(1, (S.gold - G.goldShow) * dg * 5)); G.goldBump = 0.12; }
   G.goldBump = Math.max(0, (G.goldBump || 0) - dg);
   const gtxt = fmtN(Math.floor(G.goldShow));
-  text(c, gtxt, gx + 18, y + 2 - (G.goldBump > 0 ? 1 : 0), { color: PAL.gul0, shadow: PAL.tra4 });
+  text(c, gtxt, gx + 19, y + 3 - (G.goldBump > 0 ? 1 : 0), { color: PAL.gul0, shadow: '#141830' });
   G.goldAt = { x: gx, y };
   hit(gx, y - 3, 60, 22, () => G.go('shop'));
-  if (goldKey()) A.icon(c, 'crown', gx + 22 + textW(gtxt), y);
+  if (goldKey()) A.icon(c, 'crown', gx + 64, y);
   iconButton(c, V.cx + V.cw - 24, V.top + 3, 'gear', () => G.show('more'), { size: 21 });
 }
 // ---------- flikraden ----------
 const TABLIST = [['guild', 'guild', ['Guild', 'Gille']], ['heroes', 'heroes', ['Heroes', 'Hjältar']], ['map', 'map', ['Map', 'Karta']], ['shop', 'bag', ['Shop', 'Butik']], ['friends', 'friends', ['Friends', 'Vänner']]];
 export function drawTabs(c) {
   const y = V.H - V.bot - TABS;
-  rect(c, 0, y, V.W, TABS + V.bot, PAL.nat3);
+  c.drawImage(plate('flikrad:' + V.W + ':' + (TABS + V.bot), V.W, TABS + V.bot, (P) => { for (let yy = 0; yy < TABS + V.bot; yy++) for (let xx = 0; xx < V.W; xx++) { const row = Math.floor(yy / 12), j = yy % 12 === 11 || (xx + (row % 2) * 13) % 26 === 0, n = window.ARK.hash(xx, yy, 77); P.px(xx, yy, j ? STEN[5] : yy % 12 === 0 ? 0x303a64 : n < 0.03 ? STEN[5] : n > 0.985 ? STEN[3] : STEN[4]); } }), 0, y);
+  surface(0, y, V.W, TABS + V.bot, 0);
   band(c, 0, y, V.W, 4);
   const tw = Math.floor(V.cw / TABLIST.length);
   TABLIST.forEach(([id, ic, name], i) => {
     const x = V.cx + i * tw, on = G.screen === id;
     const down = hit(x, y, tw, TABS, () => { if (G.screen !== id) G.go(id); });
-    if (on) { rect(c, x + 2, y + 3, tw - 4, TABS - 4, PAL.kontur); rect(c, x + 3, y + 4, tw - 6, TABS - 6, PAL.pap1); rect(c, x + 3, y + 4, tw - 6, 1, PAL.vit); }
+    if (on) panel(c, x + 2, y + 4, tw - 4, TABS - 5, 'teal');
     A.icon(c, ic, x + tw / 2 - 8, y + 5 + (down ? 1 : 0));
     const lab = fit(L(name), tw - 4);
-    text(c, lab, x + tw / 2, y + 22, { align: 'c', color: on ? PAL.ink : PAL.pap1 });
+    text(c, lab, x + tw / 2, y + 22, { align: 'c', color: on ? PAL.gul0 : '#c4cce8', shadow: '#141830' });
     R('tab_' + id, x, y, tw, TABS);
     const dot = (id === 'heroes' && S.heroes.some((h) => h.lvl > (h.seenLvl || 1))) || (id === 'shop' && ((offerLeft() > 0 && !owns('startgille')) || !S.seen.shop11)) || (id === 'map' && !S.seen.frost && regionOpen(4));
-    if (dot) { rect(c, x + tw - 12, y + 6, 6, 6, PAL.kontur); rect(c, x + tw - 11, y + 7, 4, 4, PAL.rod1); }
+    if (dot) pearl(c, x + tw - 12, y + 6);
   });
 }
 
@@ -258,16 +277,16 @@ SCR.heroes = (c) => {
   list.forEach((h, i) => {
     const yy = y + i * rowH - off, st = heroState(h);
     if (yy < y - rowH || yy > a.y + a.h) return;
-    panel(c, x, yy, w, rowH - 4, 'pap');
-    heroFrame(c, h, x + 5, yy + 6, { dim: st !== 'home' });
-    text(c, fit(h.name, w - 120), x + 30, yy + 4, { color: PAL.ink });
-    text(c, fit(clsName(h.cls), 70), x + 30, yy + 14, { color: PAL.tra3 });
-    text(c, L(['Lv {0}', 'Nv {0}'], h.lvl), x + 30, yy + 23, { color: PAL.ink2 });
-    meter(c, x + 52, yy + 24, 34, 5, h.xp / xpNeed(h.lvl), 'gul');
-    if (h.lvl > (h.seenLvl || 1)) A.icon(c, 'up', x + 86, yy + 17);
+    panel(c, x, yy, w, rowH - 4, 'note');
+    heroBust(c, h, x + 3, yy + 3, 28, 26, { dim: st !== 'home' && st !== 'train' });
+    text(c, fit(h.name, w - 126), x + 35, yy + 4, { color: PAL.pap0, shadow: '#141830' });
+    text(c, fit(clsName(h.cls), 70), x + 35, yy + 14, { color: PAL.tra3 });
+    text(c, L(['Lv {0}', 'Nv {0}'], h.lvl), x + 35, yy + 23, { color: PAL.ink2 });
+    meter(c, x + 57, yy + 24, 32, 5, h.xp / xpNeed(h.lvl), 'gul');
+    if (h.lvl > (h.seenLvl || 1)) A.icon(c, 'up', x + 90, yy + 15);
     const gx = x + w - 104;
-    ['w', 'a', 't'].forEach((s, k) => { rect(c, gx + k * 18, yy + 4, 17, 17, PAL.pap2); if (h.gear[s]) A.icon(c, A.SLOT_ICON[s], gx + k * 18, yy + 4); else A.icon(c, A.SLOT_ICON[s], gx + k * 18, yy + 4, { alpha: 0.25 }); });
-    A.icon(c, 'sword', x + w - 48, yy + 4); text(c, String(power(h)), x + w - 31, yy + 7, { color: PAL.ink });
+    ['w', 'a', 't'].forEach((s, k) => { well(c, gx + k * 18, yy + 3, 17, 18, { dim: !h.gear[s] }); A.icon(c, itemIcon(h.gear[s], s), gx + k * 18, yy + 4, h.gear[s] ? {} : { alpha: 0.3 }); });
+    A.icon(c, 'sword', x + w - 48, yy + 4); text(c, String(power(h)), x + w - 31, yy + 8, { color: PAL.gul0, shadow: '#141830' });
     const stTxt = st === 'train' ? L(['Training {0}', 'Tränar {0}'], fmtTime(h.train.t1 - now())) : st === 'fight' ? L(['In battle', 'I strid']) : st === 'out' ? L(['On the way home', 'På väg hem']) : st === 'hurt' ? L(['Resting {0}', 'Vilar {0}'], fmtTime(h.hurt - now())) : (S.lend === h.id ? L(['Lent to friends', 'Utlånad']) : L(['At home', 'Hemma']));
     text(c, fit(stTxt, 100), x + w - 4, yy + 22, { align: 'r', color: st === 'hurt' ? PAL.rod2 : st === 'out' ? PAL.kri3 : st === 'train' ? PAL.lila2 : PAL.gras4 });
     hit(x, yy, w, rowH - 4, () => G.show('hero', { id: h.id }));
@@ -279,6 +298,17 @@ SCR.heroes = (c) => {
 // ======================================================================= KARTAN
 // Två sidor (1.1): hemlandet med Lanternfall och de fyra första områdena, och Himlaruinerna ovanför himlatrappan.
 // Bilderna, molntäcket över låsta områden och det som rör sig ritas i karta.js (målad stil, 18 dec).
+// liten målad vy av ett område, klippt ur kartbilden (samma bild som kartfliken visar, så den ritas inte en gång till)
+export function regionView(c, i, x, y, w, h) {
+  x = Math.round(x); y = Math.round(y);
+  const { mw, mh } = mapGeom(area()), reg = REGIONS[i], m = A.MAP_REG[reg.id].c, iw = w - 4, ih = h - 4;
+  const im = i === FROST ? KM.frostMapBg(mw, mh) : KM.mapBg(mw, mh);
+  const sx = Math.max(0, Math.min(mw - iw, Math.round(m[0] * mw - iw / 2))), sy = Math.max(0, Math.min(mh - ih, Math.round(m[1] * mh - ih / 2 - (i === 0 ? 4 : 0))));
+  well(c, x, y, w, h, { gold: true });
+  c.drawImage(im, sx, sy, iw, ih, x + 2, y + 2, iw, ih);
+  if (!regionOpen(i)) { c.save(); c.globalAlpha = 0.8; c.drawImage(KM.fog(mw, mh, reg.id), sx, sy, iw, ih, x + 2, y + 2, iw, ih); c.restore(); }
+  rect(c, x + 2, y + 2, iw, 1, 'rgba(16,18,42,0.45)'); rect(c, x + 2, y + 2, 1, ih, 'rgba(16,18,42,0.45)');
+}
 const FOG = { fen: [0.0, 0.03, 0.39, 0.56], coast: [0.68, 0.36, 1, 1], cinder: [0.53, 0.0, 1, 0.37] };
 export const spotOf = (q) => { const reg = A.MAP_REG[REGIONS[q.r].id]; return reg.spots[(+q.id || q.qi) % reg.spots.length]; };
 // vägen en grupp går: från stadens port längs områdets väg och sista biten till platsen
@@ -385,7 +415,7 @@ SCR.map = (c) => {
       const cw2 = textW(String(n)) + 7;
       text(c, nm, x0 + 5, ly + 3, { color: PAL.pap0, shadow: PAL.nat4 });
       rect(c, x0 + tw - cw2 - 1, ly + 1, cw2, 10, PAL.kontur); rect(c, x0 + tw - cw2, ly + 1, cw2 - 1, 10, PAL.gul1); rect(c, x0 + tw - cw2, ly + 1, cw2 - 1, 1, PAL.gul0); rect(c, x0 + tw - cw2, ly + 10, cw2 - 1, 1, PAL.gul2);
-      text(c, String(n), x0 + tw - 4, ly + 3, { align: 'r', color: PAL.ink });
+      text(c, String(n), x0 + tw - 4, ly + 3, { align: 'r', color: PAL.ink, raw: true });
     } else text(c, nm, lx, ly + 3, { align: 'c', color: open ? PAL.pap0 : PAL.nat0, shadow: PAL.nat4 });
     if (!open) {
       lockMark(c, lx, ly, reg.rep);
@@ -456,7 +486,7 @@ SCR.shop = (c) => {
   const list = SHOP_ORDER.filter(hasProduct).sort((p, q) => own1(p) - own1(q));
   const tw2 = Math.floor((w - 4) / 2);
   [['kista', L(['Treasure chest', 'Skattkistan'])], ['marknad', L(['Market (gold)', 'Marknaden (guld)'])]].forEach(([id, lab], i) => {
-    button(c, x + i * (tw2 + 4), a.y + 5, tw2, 24, fit(lab, tw2 - 8), () => { G.shopTab = id; }, { kind: tab === id ? 'go' : 'pap' });
+    button(c, x + i * (tw2 + 4), a.y + 5, tw2, 24, fit(lab, tw2 - 8), () => { G.shopTab = id; }, { kind: tab === id ? 'on' : 'wood' });
     R('tab_shop_' + id, x + i * (tw2 + 4), a.y + 3, tw2, 26);
   });
   const top = a.y + 33;
@@ -466,14 +496,14 @@ SCR.shop = (c) => {
   let y = top + 6 - off;
   if (tab === 'kista') list.forEach((k) => {
     const rowH = hOf(k), own = PRODUCTS[k].once && owns(k), best = k === 'guldnyckel', pop = k === 'bord3';
-    panel(c, x, y, w, rowH - 5, best ? 'gold' : 'pap');
-    rect(c, x + 5, y + 8, 26, 26, PAL.tra3); rect(c, x + 6, y + 9, 24, 24, PAL.pap2); A.icon(c, PRODUCTS[k].icon, x + 10, y + 13);
-    text(c, fit(productName(k), w - 110), x + 37, y + 5, { color: PAL.ink });
+    panel(c, x, y, w, rowH - 5, best ? 'teal' : 'pap');
+    well(c, x + 5, y + 8, 26, 26, { gold: true }); A.icon(c, PRODUCTS[k].icon, x + 10, y + 13);
+    text(c, fit(productName(k), w - 110), x + 37, y + 5, { color: own ? PAL.pap0 : PAL.gul0, shadow: '#141830' });
     para(c, productDesc(k), x + 37, y + 15, w - 108, { color: PAL.ink2 });
     if (PRODUCTS[k].nytt && !own && !S.seen.shop11) newBadge(c, x + 4, y - 4);
-    if (best || pop) { const lab = best ? L(['Best value', 'Bäst värde']) : L(['Most popular', 'Populärast']), tw = textW(lab) + 8; rect(c, x + w - tw - 4, y - 4, tw, 11, PAL.rod2); text(c, lab, x + w - 8, y - 3, { align: 'r', color: PAL.vit }); }
+    if (best || pop) flag(c, x + w - 4, y - 5, best ? L(['Best value', 'Bäst värde']) : L(['Most popular', 'Populärast']));
     if (k === 'startgille' && offerLeft() > 0 && !own) text(c, L(['Offer ends in {0}', 'Erbjudandet slutar om {0}'], fmtTime(offerLeft())), x + 37, y + rowH - 16, { color: PAL.rod2 });
-    if (own) text(c, L(['Owned', 'Köpt']), x + w - 10, y + 16, { align: 'r', color: PAL.gras4 });
+    if (own) { A.icon(c, 'check', x + w - 28 - textW(L(['Owned', 'Köpt'])), y + 12); text(c, L(['Owned', 'Köpt']), x + w - 10, y + 16, { align: 'r', color: PAL.gras4 }); }
     else button(c, x + w - 66, y + 12, 60, 20, priceText(k), () => doBuy(k), { kind: best ? 'go' : 'gold' });
     y += rowH;
   });
@@ -484,15 +514,15 @@ SCR.shop = (c) => {
   mk.forEach((id) => {
     const it = ITEM[id];
     panel(c, x, y, w, 28, 'note');
-    A.icon(c, A.SLOT_ICON[it.s], x + 4, y + 5);
-    text(c, fit(L(it.n), w - 120), x + 24, y + 4, { color: PAL.ink });
-    text(c, L(['+{0} power', '+{0} styrka'], it.p), x + 24, y + 15, { color: PAL.kri3 });
+    well(c, x + 3, y + 3, 20, 21); A.icon(c, itemIcon(id), x + 5, y + 5);
+    text(c, fit(L(it.n), w - 120), x + 28, y + 4, { color: PAL.ink });
+    text(c, L(['+{0} power', '+{0} styrka'], it.p), x + 28, y + 15, { color: PAL.kri3 });
     button(c, x + w - 70, y + 4, 64, 19, fmtN(itemPrice(id)), () => { if (buyItem(id)) { play('coins'); say1(L(['Bought! Equip it on a hero.', 'Köpt! Ge den till en hjälte.'])); } else { play('fel'); say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); } }, { kind: 'wood', icon: 'coin', disabled: S.gold < itemPrice(id), onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
     y += 32;
   });
   if (!mk.length) { text(c, L(['Sold out until tomorrow.', 'Slutsålt till i morgon.']), x + 4, y + 2, { color: PAL.tra1 }); y += 16; }
   }
-  if (tab === 'kista') button(c, x + 20, y + 6, w - 40, 20, L(['Restore purchases', 'Återställ köp']), async () => { const n = await restore(); say1(n === 'web' ? L(['Purchases work in the app.', 'Köp fungerar i appen.']) : n === 'error' ? L(['Could not reach the App Store.', 'Kunde inte nå App Store.']) : L(['Purchases restored.', 'Köpen är återställda.'])); }, { kind: 'pap' });
+  if (tab === 'kista') button(c, x + 20, y + 6, w - 40, 20, L(['Restore purchases', 'Återställ köp']), async () => { const n = await restore(); say1(n === 'web' ? L(['Purchases work in the app.', 'Köp fungerar i appen.']) : n === 'error' ? L(['Could not reach the App Store.', 'Kunde inte nå App Store.']) : L(['Purchases restored.', 'Köpen är återställda.'])); }, { kind: 'wood' });
   endScroll(c);
   void canBuy;
 };
@@ -506,11 +536,11 @@ SCR.friends = (c) => {
   if (G.t - fr.t > 20 && !fr.busy) { fr.t = G.t; fr.busy = true; G.tellServer?.(); vanner.lista(today()).then((l) => { fr.list = l?.vanner || vanner.cachad?.()?.vanner || fr.list || []; }).catch(() => {}).finally(() => { fr.busy = false; }); }
   const x = a.x + 4, w = a.w - 8, kod = vanner.kod();
   let y = a.y + 6;
-  panel(c, x, y, w, 50, 'teal');
-  text(c, L(['Your guild code', 'Din gilleskod']), x + 8, y + 5, { color: PAL.ink });
-  text(c, kod ? kod.slice(0, 3) + ' ' + kod.slice(3) : '· · ·', x + 8, y + 16, { scale: 2, color: PAL.vit, shadow: PAL.kri3 });
-  text(c, nick(), x + 8, y + 37, { color: PAL.ink });
-  button(c, x + w - 66, y + 26, 60, 19, L(['Invite', 'Bjud in']), () => G.invite(), { kind: 'go', icon: 'share' });
+  panel(c, x, y, w, 50, 'pap');
+  text(c, L(['Your guild code', 'Din gilleskod']), x + 8, y + 5, { color: PAL.tra3 });
+  { const ks = kod ? kod.slice(0, 3) + ' ' + kod.slice(3) : '· · ·', kw = textW(ks, 2) + 12; well(c, x + 6, y + 15, kw, 22, { gold: true }); text(c, ks, x + 12, y + 18, { scale: 2, color: PAL.gul0, shadow: '#141830' }); }
+  text(c, nick(), x + 8, y + 39, { color: PAL.ink2 });
+  button(c, x + w - 68, y + 25, 62, 20, L(['Invite', 'Bjud in']), () => G.invite(), { kind: 'go', icon: 'share' });
   y += 56;
   if (fr.entering) {
     text(c, L(["Enter a friend's code", 'Skriv en väns kod']), x + w / 2, y + 2, { align: 'c', color: PAL.pap0 });
@@ -526,17 +556,17 @@ SCR.friends = (c) => {
           const res = await vanner.laggTill(fr.code);
           if (res?.ok) { fr.list = res.vanner || fr.list; fr.entering = false; fr.code = ''; play('gift'); say1(L(['Friend added!', 'Vän tillagd!'])); G.st8('kompis'); } else { play('fel'); say1(res?.fel === 'kod' ? L(['No guild has that code.', 'Inget gille har den koden.']) : res?.fel === 'egen' ? L(['That is your own code.', 'Det är din egen kod.']) : L(['Could not reach the server.', 'Kunde inte nå servern.']), 'bad'); }
         } else if (fr.code.length < 6) fr.code += k;
-      }, { kind: k === 'OK' ? (fr.code.length === 6 ? 'go' : 'dark') : 'pap' });
+      }, { kind: k === 'OK' ? (fr.code.length === 6 ? 'go' : 'dark') : 'wood' });
     });
     button(c, x + 40, y + 36 + 4 * (kh + 3) + 2, w - 80, 20, L(['Cancel', 'Avbryt']), () => { fr.entering = false; fr.code = ''; }, { kind: 'wood' });
     return;
   }
-  button(c, x, y, w, 21, L(['Add a friend with a code', 'Lägg till vän med kod']), () => { fr.entering = true; fr.code = ''; }, { kind: 'teal', icon: 'plus' });
+  button(c, x, y, w, 21, L(['Add a friend with a code', 'Lägg till vän med kod']), () => { fr.entering = true; fr.code = ''; }, { kind: 'wood', icon: 'plus' });
   y += 26;
   // min utlånade hjälte
   const lent = S.heroes.find((h) => h.id === S.lend);
-  panel(c, x, y, w, 30, 'pap');
-  if (lent) heroFrame(c, lent, x + 4, y + 5); else { rect(c, x + 4, y + 5, 20, 20, PAL.pap2); A.icon(c, 'heroes', x + 6, y + 7, { alpha: 0.4 }); }
+  panel(c, x, y, w, 30, 'note');
+  if (lent) heroFrame(c, lent, x + 4, y + 5); else { well(c, x + 4, y + 5, 20, 20); A.icon(c, 'heroes', x + 6, y + 7, { alpha: 0.45 }); }
   text(c, L(['Lend a hero to friends', 'Låna ut en hjälte till vänner']), x + 30, y + 5, { color: PAL.ink });
   text(c, fit(lent ? `${lent.name}, ${clsName(lent.cls)} ${L(['Lv {0}', 'Nv {0}'], lent.lvl)}` : L(['You get a share of their loot.', 'Du får en del av deras byte.']), w - 36), x + 30, y + 16, { color: PAL.tra3 });
   hit(x, y, w, 30, () => G.show('lend'));
@@ -547,7 +577,7 @@ SCR.friends = (c) => {
   list.forEach((f, i) => {
     const yy = y + i * rowH - off;
     panel(c, x, yy, w, rowH - 3, 'note');
-    rect(c, x + 6, yy + 10, 6, 6, PAL.kontur); rect(c, x + 7, yy + 11, 4, 4, f.inne ? PAL.gras1 : PAL.pap3);
+    rect(c, x + 7, yy + 10, 4, 6, '#10122a'); rect(c, x + 6, yy + 11, 6, 4, '#10122a'); rect(c, x + 7, yy + 11, 4, 4, f.inne ? PAL.gras1 : PAL.nat2); if (f.inne) rect(c, x + 7, yy + 11, 2, 1, PAL.gras0);
     text(c, fit(f.namn || '?', w - 110), x + 18, yy + 5, { color: PAL.ink });
     text(c, L(['Reputation {0}', 'Rykte {0}'], f.rang | 0) + (f.streak ? ` · ${f.streak} ` + L(['days', 'dagar']) : ''), x + 18, yy + 15, { color: PAL.tra3 });
     if (f.lanad && CLASSES[f.lanad.klass]) { A.icon(c, A.CLS_ICON[f.lanad.klass], x + w - 70, yy + 5); text(c, fit(`${f.lanad.namn} ${L(['Lv {0}', 'Nv {0}'], f.lanad.niva)}`, 50), x + w - 6, yy + 9, { align: 'r', color: PAL.kri3 }); }

@@ -1,7 +1,7 @@
 // Ritytan och grundgrafiken för Pixel Heroes. Canvas i heltalsskala, logisk bredd 216–264, stående.
-// Drömgården-stilen (grafikstilar/dromgarden): 1 bildpunkt = 1 spelpixel överallt, varma ramper, sel-out-kontur,
-// pergament i träram och knappar som plattor med en läpp. Allt ritas i koden – inga bildfiler.
-import { text, textW } from './font.js';
+// Pixel Heroes-stilen (grafikstilar/pixelheroes): 1 bildpunkt = 1 spelpixel överallt, nattblå sten med guldkant,
+// varmt ljus uppifrån vänster och mörk kontur som följer formen. Allt ritas i koden – inga bildfiler.
+import { text as text0, textW, setTextHook } from './font.js';
 
 // Drömgårdens ramper (ljus → mörk) + konceptets accenter (plommon, kricka, glöd)
 export const PAL = {
@@ -67,56 +67,212 @@ export function shadow(c, cx, cy, rx, ry = 2) {
   for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / ((ry + 0.5) * (ry + 0.5))))); if (w > 0) c.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2, 1); }
 }
 
-// ---------- paneler ----------
-// kind: 'pap' (pergament med hörnprydnad) | 'note' (lapp på tavlan) | 'wood' (träskylt) | 'dark' (kväll/låst) | 'teal' | 'gold'
-const PANEL = {
-  pap: { a: PAL.pap0, b: PAL.pap1, edge: PAL.tra4, hi: PAL.vit, lo: PAL.pap2, orn: PAL.pap3 },
-  note: { a: PAL.pap1, b: PAL.pap0, edge: PAL.tra4, hi: PAL.pap0, lo: PAL.pap2, orn: 0 },
-  wood: { a: PAL.nat2, b: PAL.nat3, edge: PAL.kontur, hi: PAL.nat1, lo: PAL.nat3, orn: PAL.gul1 },
-  dark: { a: PAL.plum1, b: PAL.plum0, edge: PAL.kontur, hi: PAL.plum2, lo: PAL.plum0, orn: PAL.plum2 },
-  teal: { a: PAL.kri1, b: PAL.kri2, edge: PAL.kri3, hi: PAL.kri0, lo: PAL.kri2, orn: PAL.kri0 },
-  gold: { a: PAL.gul1, b: PAL.gul2, edge: PAL.gul3, hi: PAL.gul0, lo: PAL.gul2, orn: PAL.gul0 },
+// ======================================================================= STEN OCH GULD (Pixel Heroes-stilen)
+// Gränssnittets material, samma språk som stridspanelen, kartan och träningen: nattblå sten med guldkant, varmt ljus
+// uppifrån vänster, mörk kontur som följer formen och 5–6 toner per material. Varje platta ritas en gång i en
+// egen canvas (per sort och storlek) och läggs sedan bara ut. Använd dem så här:
+//   panel(c, x, y, w, h, kind)   platta. kind: 'pap'/'wood' = kort med guldram och nitar, 'note' = rad i sten med
+//                                guldkant, 'teal' = vald (ljusare sten, bred guldram), 'gold' = guldplatta (mörk text),
+//                                'dark' = nedsänkt mörk sten, 'perg' = pergament (mörk text), 'sten' = slät sten
+//   frame(c, x, y, w, h)         rutornas stora ram (modal() i ui.js använder den)
+//   titleTag(c, cx, y, label)    titelbrickan överst på en ruta (ribbon() är samma sak)
+//   well(c, x, y, w, h, o)       nedsänkt fack för porträtt och ikoner. o.gold = guldram, o.dim = grått (låst)
+//   tag(c, x, y, w, h)           liten guldbricka för pris och antal (mörk text)
+//   band(c, x, y, w, h)          stenband med guldlist (toppraden, flikraden)
+//   meter(c, x, y, w, h, f, col) mätare i ett nedsänkt spår
+//   plate(key, w, h, paint)      egen cachad platta: paint(P) ritar i en ARK.Pix
+// Text som ritas med de gamla bläckfärgerna (PAL.ink, ink2, tra3 …) byts själv till ljusa färger på mörk sten och
+// lämnas som den är på guld och pergament (se inkHook). Skicka { raw: true } till text() för att stänga av det.
+const ARK = window.ARK, mixc = ARK.mix;
+export const STEN = [0xa9b4d6, 0x7a8cc0, 0x55669c, 0x3c4a7a, 0x2a3358, 0x1c2240, 0x141830];   // ljus → mörk
+export const GULD = [0xfff0a0, 0xf6d050, 0xd8a030, 0xa87020, 0x6e4418];
+export const PERG = [0xfff8ec, 0xfff4dc, 0xf2e0b8, 0xe0c890, 0xc8a468, 0x9c7a48];
+const KS = 0x10122a, KG = 0x3a2414, KP = 0x3a2418;
+const css = (n) => '#' + n.toString(16).padStart(6, '0');
+
+// form: rundad ruta (r = hur mycket hörnen är avskurna) och avståndet in från kanten för varje bildpunkt
+function shape(w, h, r = 1) {
+  const M = new Uint8Array(w * h), D = new Uint8Array(w * h).fill(255);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (Math.min(x, w - 1 - x) + Math.min(y, h - 1 - y) >= r) M[y * w + x] = 1;
+  const out = (x, y) => x < 0 || y < 0 || x >= w || y >= h || !M[y * w + x];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (M[y * w + x] && (out(x - 1, y) || out(x + 1, y) || out(x, y - 1) || out(x, y + 1))) D[y * w + x] = 0;
+  for (let d = 1; d < 7; d++) {
+    const hit = [];
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (M[i] && D[i] === 255 && (D[i - 1] === d - 1 || D[i + 1] === d - 1 || D[i - w] === d - 1 || D[i + w] === d - 1)) hit.push(i); }
+    if (!hit.length) break;
+    for (const i of hit) D[i] = d;
+  }
+  return { M, D };
+}
+// vilken sida av ringen d en bildpunkt ligger på: T uppe (ljusast), L vänster, R höger, B nere, M hörn mellan ljus och skugga
+const side = (x, y, d, w, h) => (y === d ? (x === w - 1 - d ? 'M' : 'T') : y === h - 1 - d ? (x === d ? 'M' : 'B') : x === d ? 'L' : x === w - 1 - d ? 'R' : 'F');
+// fyll en form: col(x, y, d, sida) → färg
+function fill(P, w, h, r, col, ox = 0, oy = 0) {
+  const { M, D } = shape(w, h, r);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (M[i]) P.px(x + ox, y + oy, col(x, y, D[i], side(x, y, D[i], w, h))); }
+}
+// stenytan: ljus rad överst (rastrerad), mörk nederst, fogar (cell = fogarnas mått, 0 = inga) och enstaka korn
+function stone(x, y, d0, h, base, lite, dark, seed = 0, cell = 0) {
+  const yy = y - d0, fh = h - 2 * d0;
+  if (yy === 0) return (x + y) & 1 ? lite : mixc(base, lite, 0.45);
+  if (yy === fh - 1) return dark;
+  if (yy === fh - 2 && ((x + y) & 1)) return dark;
+  if (cell) { const row = Math.floor(yy / cell), bx = (x + (row % 2) * cell + seed * 7) % (cell * 2); if (yy % cell === cell - 1 || bx === 0) return mixc(base, dark, 0.55); if (yy % cell === 0 || bx === 1) return mixc(base, lite, 0.16); }
+  const n = ARK.hash(x, y, seed + 11);
+  return n < 0.03 ? mixc(base, dark, 0.5) : n > 0.98 ? mixc(base, lite, 0.3) : base;
+}
+const rim = (s, T, L, B) => (s === 'T' ? T : s === 'L' ? L : s === 'M' ? L : B);
+const [S0, S1, S2, S3, S4, S5, S6] = STEN, [G0, G1, G2, G3, G4] = GULD;
+function nit(P, x, y) { P.px(x, y, G0); P.px(x + 1, y, G1); P.px(x, y + 1, G1); P.px(x + 1, y + 1, G3); }
+const PAINT = {
+  // kort: kontur, guldram, mörk innerlinje, sten med nitar i hörnen
+  kort(P, w, h) {
+    const big = Math.min(w, h) >= 22;
+    fill(P, w, h, 1, (x, y, d, s) => (d === 0 ? KS : d === 1 ? rim(s, G1, G2, G3) : d === 2 && big ? (s === 'T' || s === 'L' ? S5 : S4) : stone(x, y, big ? 3 : 2, h, S3, S2, S4, w + h)));
+    if (w > 30 && h > 24) for (const [x, y] of [[4, 4], [w - 6, 4], [4, h - 6], [w - 6, h - 6]]) nit(P, x, y);
+  },
+  // rad: kontur, smal guldkant, sten
+  rad(P, w, h) { fill(P, w, h, 1, (x, y, d, s) => (d === 0 ? KS : d === 1 ? rim(s, G2, G3, G3) : stone(x, y, 2, h, S3, S2, S4, w * 3 + h))); P.px(1, 1, G0); },
+  // vald: ljusare sten i bred guldram
+  vald(P, w, h) { fill(P, w, h, 1, (x, y, d, s) => (d === 0 ? KS : d === 1 ? rim(s, G0, G1, G2) : d === 2 ? rim(s, G2, G2, G3) : stone(x, y, 3, h, 0x4a5a94, S1, S3, w + h * 5))); },
+  // guldplatta
+  guld(P, w, h) { fill(P, w, h, 1, (x, y, d, s) => (d === 0 ? KG : d === 1 ? rim(s, G0, G0, G3) : stone(x, y, 2, h, G1, G0, G2, w + h * 2))); },
+  // nedsänkt mörk sten
+  mork(P, w, h) { fill(P, w, h, 1, (x, y, d, s) => (d === 0 ? KS : d === 1 ? (s === 'T' || s === 'L' ? S6 : s === 'M' ? S5 : S3) : y === 2 ? S6 : stone(x, y, 2, h, S5, S5, S6, w + h * 7))); },
+  // slät sten utan guld
+  sten(P, w, h) { fill(P, w, h, 1, (x, y, d, s) => (d === 0 ? KS : d === 1 ? rim(s, S1, S2, S5) : stone(x, y, 2, h, S3, S2, S4, w + h * 9))); },
+  // pergament med fibrer
+  perg(P, w, h) {
+    fill(P, w, h, 1, (x, y, d, s) => {
+      if (d === 0) return KP; if (d === 1) return rim(s, PERG[0], PERG[1], PERG[4]);
+      if (y === h - 3) return PERG[3];
+      const n = ARK.hash(Math.floor((x + (y * 5) % 4) / 4), y, w + h);
+      return n < 0.12 ? PERG[3] : n > 0.86 ? PERG[1] : PERG[2];
+    });
+  },
+  // rutornas ram: guld, en fasad stenlist, en tunn guldlinje och sten med stora fogar
+  ruta(P, w, h) {
+    fill(P, w, h, 2, (x, y, d, s) => {
+      if (d === 0) return KS;
+      if (d === 1) return rim(s, G0, G1, G3);
+      if (d === 2) return rim(s, S1, S2, S5);
+      if (d === 3) return s === 'T' || s === 'L' ? S3 : S4;
+      if (d === 4) return rim(s, G3, G3, G2);
+      if (d === 5) return KS;
+      return stone(x, y, 6, h, S4, S3, S5, 5, 13);
+    });
+    for (const [x, y] of [[2, 2], [w - 5, 2], [2, h - 5], [w - 5, h - 5]]) { P.rect(x, y, 3, 3, G2); P.px(x, y, G0); P.px(x + 1, y, G1); P.px(x, y + 1, G1); P.px(x + 2, y + 2, G4); P.px(x + 1, y + 1, G1); }
+  },
+  // titelbricka: mörk sten i guldram med avfasade ändar och en guldruta i var ände
+  titel(P, w, h) {
+    fill(P, w, h, 3, (x, y, d, s) => (d === 0 ? KS : d === 1 ? rim(s, G0, G1, G3) : d === 2 ? (s === 'T' || s === 'L' ? S6 : S5) : stone(x, y, 3, h, 0x232a50, S4, S6, 3)));
+    const m = h >> 1;
+    for (const x of [6, w - 7]) { P.px(x, m - 1, G1); P.px(x - 1, m, G1); P.px(x, m, G0); P.px(x + 1, m, G2); P.px(x, m + 1, G3); }
+  },
+  // nedsänkt fack: skymningsblått, mörkt uppe där kanten skuggar
+  fack(P, w, h) { fill(P, w, h, 1, (x, y, d, s) => (d === 0 ? KS : d === 1 ? (s === 'T' || s === 'L' ? S6 : s === 'M' ? S5 : S2) : y === 2 || x === 2 ? S5 : (y > h * 0.62 && ((x + y) & 1)) || y > h * 0.8 ? 0x34406e : S4)); },
+  fackGuld(P, w, h) { fill(P, w, h, 1, (x, y, d, s) => (d === 0 ? KS : d === 1 ? rim(s, G1, G2, G3) : d === 2 ? S6 : y === 3 || x === 3 ? S5 : (y > h * 0.62 && ((x + y) & 1)) || y > h * 0.8 ? 0x3a477c : 0x2e3964)); },
+  fackGra(P, w, h) { fill(P, w, h, 1, (x, y, d, s) => (d === 0 ? KS : d === 1 ? (s === 'T' || s === 'L' ? S6 : S4) : y === 2 || x === 2 ? S6 : S5)); },
+  // guldbricka (pris, antal)
+  bricka(P, w, h) { fill(P, w, h, 1, (x, y, d, s) => (d === 0 ? KG : d === 1 ? rim(s, G0, G0, G3) : y >= h - 3 ? G2 : y === 2 && (x & 1) ? G0 : G1)); },
 };
+const plates = new Map();
+// en cachad platta: paint(P) ritar i en ARK.Pix (w × h) första gången nyckeln används
+export function plate(key, w, h, paint) {
+  let im = plates.get(key);
+  if (!im) { if (plates.size > 700) plates.clear(); const P = ARK.Pix(w, h); paint(P, w, h); im = P.canvas(); plates.set(key, im); }
+  return im;
+}
+const std = (kind, w, h) => plate(kind + ':' + w + ':' + h, w, h, PAINT[kind]);
+
+// ---------- ytor: var texten står på ljust (guld, pergament) eller mörkt (sten) ----------
+const SURF = [];
+export const CLIP = [];          // ui.js lägger rullytornas klipprutor här
+export function frameStart() { SURF.length = 0; CLIP.length = 0; }
+// k: 0 = mörk sten (bläckfärger byts till ljusa), 1 = ljus yta, 2 = knapp (färgen lämnas som den är)
+export function surface(x, y, w, h, k = 0) {
+  const cl = CLIP[CLIP.length - 1];
+  if (cl) { const x1 = Math.min(x + w, cl.x + cl.w), y1 = Math.min(y + h, cl.y + cl.h); x = Math.max(x, cl.x); y = Math.max(y, cl.y); w = x1 - x; h = y1 - y; if (w <= 0 || h <= 0) return; }
+  SURF.push(x, y, w, h, k);
+}
+const LJUS = {
+  [PAL.ink]: '#fff4dc', [PAL.ink2]: '#b9c3e2', [PAL.kontur]: '#fff4dc', [PAL.tra3]: '#e6c888', [PAL.tra4]: '#d0b070', [PAL.tra2]: '#e6c888',
+  [PAL.pap4]: '#8e9cc8', [PAL.pap3]: '#7a8cc0', [PAL.gras4]: '#a8d65a', [PAL.gras3]: '#a8d65a', [PAL.rod2]: '#ff9a84', [PAL.rod3]: '#ff9a84',
+  [PAL.kri3]: '#9ad4cc', [PAL.kri2]: '#9ad4cc', [PAL.lila2]: '#e0b8f0', [PAL.lila3]: '#e0b8f0', [PAL.bla2]: '#b8d8ff', [PAL.bla3]: '#b8d8ff',
+  [PAL.glod2]: '#ffb070', [PAL.glod3]: '#ffb070', [PAL.gul3]: '#f6d050', [PAL.sten2]: '#8088ac', [PAL.sten3]: '#8088ac', [PAL.sten1]: '#a8b0d0',
+};
+const LJUSKANT = new Set([PAL.pap0, PAL.pap1, PAL.pap2, PAL.vit, PAL.vit1, PAL.gul0]);
+function inkHook(x, y, o) {
+  if (o.raw || !o.color) return o;
+  const to = LJUS[o.color];
+  if (!to) return o;
+  const px = x + (o.align === 'r' ? -3 : o.align === 'c' ? 0 : 3), py = y + 4;
+  for (let i = SURF.length - 5; i >= 0; i -= 5) {
+    if (px >= SURF[i] && px < SURF[i] + SURF[i + 2] && py >= SURF[i + 1] && py < SURF[i + 1] + SURF[i + 3]) { if (SURF[i + 4]) return o; break; }
+  }
+  const n = { ...o, color: to };
+  if (n.outline && LJUSKANT.has(n.outline)) n.outline = css(S6);
+  if (n.shadow && LJUSKANT.has(n.shadow)) n.shadow = css(S6);
+  return n;
+}
+setTextHook(inkHook);
+
+// ---------- paneler ----------
+const KIND = { pap: 'kort', wood: 'kort', note: 'rad', teal: 'vald', gold: 'guld', dark: 'mork', perg: 'perg', sten: 'sten' };
 export function panel(c, x, y, w, h, kind = 'pap') {
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
-  const K = PANEL[kind] || PANEL.pap;
-  rect(c, x + 1, y + h, w - 1, 1, PAL.skugga);
-  rect(c, x + 1, y, w - 2, h, K.edge); rect(c, x, y + 1, w, h - 2, K.edge);
-  rect(c, x + 1, y + 1, w - 2, h - 2, K.a);
-  rect(c, x + 1, y + 1, w - 2, 1, K.hi); rect(c, x + 1, y + 2, 1, h - 4, K.hi);
-  rect(c, x + 1, y + h - 3, w - 2, 2, K.lo);
-  if (K.orn && w > 30 && h > 24) {   // små hörnprydnader
-    for (const [ox, oy, dx, dy] of [[x + 3, y + 3, 1, 1], [x + w - 4, y + 3, -1, 1], [x + 3, y + h - 5, 1, -1], [x + w - 4, y + h - 5, -1, -1]]) {
-      px(c, ox, oy, K.orn); px(c, ox + dx, oy, K.orn); px(c, ox, oy + dy, K.orn);
-    }
-  }
-  if (kind === 'wood') for (let py = y + 8; py < y + h - 3; py += 8) for (let px2 = x + 2 + ((py >> 3) % 2) * 6; px2 < x + w - 3; px2 += 12) rect(c, px2, py, 1, 1, K.b);   // stenfogar
+  if (w < 4 || h < 4) return;
+  const k = KIND[kind] || 'kort';
+  rect(c, x + 1, y + h, w - 2, 1, 'rgba(8,8,26,0.4)');
+  c.drawImage(std(k, w, h), x, y);
+  surface(x, y, w, h, k === 'guld' || k === 'perg' ? 1 : 0);
 }
-// stenband (rubrik, flikrad): nattblå sten med en mässingslist och nitar
+// rutornas stora ram (ligger 4 bildpunkter utanför innehållets ruta)
+export function frame(c, x, y, w, h) {
+  x = Math.round(x); y = Math.round(y);
+  rect(c, x - 2, y + h + 4, w + 4, 2, 'rgba(8,8,26,0.45)');
+  c.drawImage(std('ruta', w + 8, h + 8), x - 4, y - 4);
+  surface(x - 4, y - 4, w + 8, h + 8, 0);
+}
+// nedsänkt fack för porträtt och ikoner
+export function well(c, x, y, w, h, o = {}) { c.drawImage(std(o.dim ? 'fackGra' : o.gold ? 'fackGuld' : 'fack', Math.round(w), Math.round(h)), Math.round(x), Math.round(y)); }
+// liten guldbricka (mörk text på den)
+export function tag(c, x, y, w, h = 11) { x = Math.round(x); y = Math.round(y); w = Math.round(w); c.drawImage(std('bricka', w, h), x, y); surface(x, y, w, h, 1); }
+// stenband med guldlist: toppraden (hög) och listen över flikraden (låg)
 export function band(c, x, y, w, h) {
-  x = Math.round(x); y = Math.round(y);
-  rect(c, x, y, w, h, PAL.kontur);
-  rect(c, x, y + 1, w, h - 2, PAL.nat2);
-  rect(c, x, y + 1, w, 1, PAL.nat1); rect(c, x, y + h - 3, w, 2, PAL.nat3);
-  if (h >= 8) { rect(c, x, y + h - 4, w, 1, PAL.gul2); for (let i = 20; i < w - 4; i += 40) rect(c, x + i, y + 3, 1, h - 7, PAL.nat3); }
-  for (let i = 6; i < w; i += 40) { px(c, x + i, y + 3, PAL.gul1); if (h >= 8) px(c, x + i, y + h - 6, PAL.gul2); }
+  x = Math.round(x); y = Math.round(y); w = Math.round(w);
+  c.drawImage(plate('band:' + w + ':' + h, w, h, (P) => {
+    if (h < 8) { P.rect(0, 0, w, h, KS); P.rect(0, 1, w, 1, G1); P.rect(0, 2, w, Math.max(1, h - 3), G3); for (let i = 9; i < w; i += 26) { P.px(i, 1, G0); P.px(i + 1, 1, G0); } return; }
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+      let col;
+      if (yy === 0 || yy === h - 1) col = KS;
+      else if (yy === h - 2) col = G3; else if (yy === h - 3) col = (xx % 26 === 9 || xx % 26 === 10) ? G0 : G1; else if (yy === h - 4) col = KS;
+      else if (yy === 1) col = S1;
+      else col = stone(xx, yy - 2, 0, h - 6, S3, S2, S4, 2, 11);
+      P.px(xx, yy, col);
+    }
+  }), x, y);
+  surface(x, y, w, h, 0);
 }
-// rubrikband som ett rött bokmärke med text (modaler)
-export function ribbon(c, cx, y, label) {
-  const tw = textW(label) + 16, x = Math.round(cx - tw / 2);
-  rect(c, x - 3, y + 3, 4, 9, PAL.rod3); rect(c, x + tw - 1, y + 3, 4, 9, PAL.rod3);
-  px(c, x - 3, y + 3, PAL.kontur); px(c, x + tw + 2, y + 3, PAL.kontur);
-  rect(c, x, y, tw, 13, PAL.kontur); rect(c, x + 1, y + 1, tw - 2, 11, PAL.rod1);
-  rect(c, x + 1, y + 1, tw - 2, 1, PAL.rod0); rect(c, x + 1, y + 10, tw - 2, 2, PAL.rod2);
-  text(c, label, cx, y + 2, { align: 'c', color: PAL.vit });
+// titelbrickan överst på en ruta
+export function titleTag(c, cx, y, label) {
+  const tw = textW(label) + 26, x = Math.round(cx - tw / 2); y = Math.round(y);
+  rect(c, x + 2, y + 15, tw - 4, 1, 'rgba(8,8,26,0.45)');
+  c.drawImage(std('titel', tw, 15), x, y);
+  text0(c, label, Math.round(cx), y + 3, { align: 'c', color: PAL.gul0, shadow: css(S6), raw: true });
 }
-// framstegsmätare: ram, fyllnad i en ramp, ljus överkant
+export const ribbon = titleTag;
+// framstegsmätare: ett nedsänkt spår med en fyllning i tre toner och en ljus topp
+const METER = { gul: [0xfff0a0, 0xf6d050, 0xd8a030], gras: [0xc4ec7a, 0x86c04a, 0x4c8a36], rod: [0xffb09c, 0xe8604c, 0xc23e3a], kri: [0xc0ece4, 0x6cb8b0, 0x4f9d9a], vat: [0xc4f0f8, 0x6cc4e4, 0x3e9ad0] };
 export function meter(c, x, y, w, h, f, col = 'gul') {
-  const R = { gul: [PAL.gul0, PAL.gul1, PAL.gul2], gras: [PAL.gras0, PAL.gras1, PAL.gras3], rod: [PAL.rod0, PAL.rod1, PAL.rod2], kri: [PAL.kri0, PAL.kri1, PAL.kri2], vat: [PAL.vat0, PAL.vat1, PAL.vat3] }[col] || [PAL.gul0, PAL.gul1, PAL.gul2];
-  x = Math.round(x); y = Math.round(y);
-  rect(c, x, y, w, h, PAL.kontur); rect(c, x + 1, y + 1, w - 2, h - 2, PAL.tra4);
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
   const fw = Math.round((w - 2) * Math.max(0, Math.min(1, f)));
-  if (fw > 0) { rect(c, x + 1, y + 1, fw, h - 2, R[1]); rect(c, x + 1, y + 1, fw, 1, R[0]); if (h > 4) rect(c, x + 1, y + h - 2, fw, 1, R[2]); }
+  c.drawImage(plate('m:' + col + ':' + w + ':' + h + ':' + fw, w, h, (P) => {
+    const R = METER[col] || METER.gul;
+    P.rect(0, 0, w, h, KS); P.rect(1, 1, w - 2, h - 2, S6); P.rect(1, 1, w - 2, 1, 0x0c0e22); if (h > 5) P.rect(1, h - 2, w - 2, 1, S5);
+    if (fw > 0) { P.rect(1, 1, fw, h - 2, R[1]); P.rect(1, 1, fw, 1, R[0]); if (h > 4) P.rect(1, h - 2, fw, 1, R[2]); if (fw > 2) { P.px(fw, 1, 0xfff8ec); if (h > 5) P.px(fw, h - 2, R[2]); } }
+  }), x, y);
 }
 
-export { text, textW };
+export { textW };
+export function text(c, s, x, y, o) { text0(c, s, x, y, o); }

@@ -20,6 +20,7 @@ const R = (a, b) => A.rng(a * 7919 + b)();
 import * as HJ from './hjaltar.js';
 const HAIR = HJ.HAIR;
 import * as SJ from './stridshjalte.js';
+import { ikon, itemName, kista } from './ikoner.js';
 // Figuren i listor och rutor: samma som i striden, utskuren 32×48 med fötterna på rad 47 och mitten på x = 16.
 export const HERO_W = 32, HERO_H = 48;
 export function hero(h, step = 0, blink = false) {
@@ -99,10 +100,13 @@ const ICON = {
 };
 export const CLS_ICON = { guardian: 'helm', mage: 'hat', cleric: 'lantern', rogue: 'hood', ranger: 'bow', berserker: 'axe', bard: 'harp' };
 export const SLOT_ICON = { w: 'sword', a: 'armor', t: 'charm' };
+export const itemIcon = itemName;   // föremålets egen målade ikon (ikoner.js)
+export const itemNames = (ITEMS) => ITEMS.map(itemName);
+export const iconNames = () => Object.keys(ICON);
 export function icon(c, name, x, y, o = {}) {
-  const f = ICON[name];
-  if (!f) return;
-  const im = spr('i:' + name, 16, 16, f);
+  const f = ICON[name], ny = ikon(name);   // målade ikoner (ikoner.js) går före de gamla platta
+  if (!f && !ny) return;
+  const im = ny || spr('i:' + name, 16, 16, f);
   if (o.alpha != null) { c.save(); c.globalAlpha = o.alpha; c.drawImage(im, Math.round(x), Math.round(y)); c.restore(); }
   else c.drawImage(im, Math.round(x), Math.round(y));
 }
@@ -119,14 +123,7 @@ export function noteSpr(seed, gold) {
   });
 }
 // kistan när en grupp kommit hem (öppen = med glitter)
-export function chestSpr(open) {
-  return spr(`c:${open ? 1 : 0}`, 22, 18, (P) => {
-    P.rect(2, 8, 18, 9, TRA[2]); P.rect(2, 8, 18, 1, TRA[1]); P.rect(2, 15, 18, 2, TRA[3]);
-    P.rect(5, 8, 2, 9, STEN[2]); P.rect(15, 8, 2, 9, STEN[2]);
-    if (open) { P.rect(2, 1, 18, 5, TRA[3]); P.rect(3, 2, 16, 3, TRA[4]); P.rect(4, 6, 14, 2, GUL[1]); P.px(6, 6, GUL[0]); P.px(11, 5, GUL[0]); P.rect(9, 4, 3, 2, GUL[1]); }
-    else { P.rect(2, 3, 18, 5, TRA[1]); P.rect(3, 2, 16, 1, TRA[1]); P.rect(3, 3, 8, 1, TRA[0]); P.rect(5, 2, 2, 6, STEN[2]); P.rect(15, 2, 2, 6, STEN[2]); P.rect(9, 6, 4, 4, GUL[1]); P.px(9, 6, GUL[0]); P.px(10, 8, TRA[4]); }
-  });
-}
+export function chestSpr(open) { return kista(open); }
 // troféer på hyllan, en per uppdragstyp (10×12)
 export function trophySpr(kind) {
   return spr('t:' + kind, 12, 13, (P) => {
@@ -362,7 +359,7 @@ const CURIO_DRAW = {
 export function curioSpr(id, dim = false) {
   return spr(`cu:${id}:${dim ? 1 : 0}`, 14, 14, (P) => {
     CURIO_DRAW[id]?.(P);
-    if (dim) for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) { const c = P.get?.(x, y); if (c != null && c >= 0) P.px(x, y, 0x8a7c6c); }
+    if (dim) for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) { const c = P.get?.(x, y); if (c != null && c >= 0) P.px(x, y, 0x1a2044); }
   });
 }
 
