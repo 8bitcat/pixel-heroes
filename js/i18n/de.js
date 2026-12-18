@@ -727,7 +727,6 @@ export default {
   "Defeated…": "Besiegt …",
   "You ran away": "Ihr seid geflohen",
   "Fallen": "Gefallen",
-  "Auto battle is on. Tap Auto to take over.": "Autokampf läuft. Tippe auf Auto, um zu übernehmen.",
   "{0}’s turn": "{0} ist dran",
   "Skills": "Talente",
   "Limit": "Durchbruch",
@@ -850,4 +849,6 @@ export default {
   "Rangers, rogues, harpooners and crossbow tinkers shoot and throw at targets near and far.": "Hier schießen und werfen Waldläufer, Schurken, Harpuniere und Armbrust-Tüftler auf Ziele nah und fern.",
   "Alchemists brew by the cauldron and throw their flasks at a straw dummy. It often goes off in their face.": "Hier brauen Alchemisten am Kessel und werfen ihre Flaschen auf eine Strohpuppe. Oft knallt es ihnen ins Gesicht.",
   "Stirring the cauldron …": "Rührt im Kessel …",
+  "{0} waits at the end with the chest.": "{0} wartet am Ende mit der Truhe.",
+  "Take over": "Übernehmen",
 };

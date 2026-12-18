@@ -727,7 +727,6 @@ export default {
   "Defeated…": "Vaincus…",
   "You ran away": "Vous avez fui",
   "Fallen": "K.O.",
-  "Auto battle is on. Tap Auto to take over.": "Combat automatique. Touche Auto pour reprendre la main.",
   "{0}’s turn": "Tour de {0}",
   "Skills": "Talents",
   "Limit": "Limite",
@@ -850,4 +849,6 @@ export default {
   "Rangers, rogues, harpooners and crossbow tinkers shoot and throw at targets near and far.": "Rôdeurs, roublards, harponneurs et bricoleurs d'arbalète tirent et lancent sur des cibles proches et lointaines.",
   "Alchemists brew by the cauldron and throw their flasks at a straw dummy. It often goes off in their face.": "Les alchimistes brassent près du chaudron et lancent leurs flacons sur un mannequin de paille. Ça leur explose souvent au nez.",
   "Stirring the cauldron …": "On remue le chaudron …",
+  "{0} waits at the end with the chest.": "{0} attend à la fin avec le coffre.",
+  "Take over": "Reprendre",
 };

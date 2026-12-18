@@ -727,7 +727,6 @@ export default {
   "Defeated…": "Besejret…",
   "You ran away": "I flygtede",
   "Fallen": "Faldet",
-  "Auto battle is on. Tap Auto to take over.": "Automatisk kamp. Tryk på Auto for at tage over.",
   "{0}’s turn": "{0}s tur",
   "Skills": "Evner",
   "Limit": "Gennembrud",
@@ -850,4 +849,6 @@ export default {
   "Rangers, rogues, harpooners and crossbow tinkers shoot and throw at targets near and far.": "Her skyder og kaster jægere, skælme, harpunérer og armbrøstskytter på skiver nær og fjernt.",
   "Alchemists brew by the cauldron and throw their flasks at a straw dummy. It often goes off in their face.": "Her brygger alkymisterne ved kedlen og kaster deres flasker på en halmdukke. Ofte smælder det dem i ansigtet.",
   "Stirring the cauldron …": "Rører i kedlen …",
+  "{0} waits at the end with the chest.": "{0} venter til sidst med kisten.",
+  "Take over": "Tag over",
 };

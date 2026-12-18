@@ -727,7 +727,6 @@ export default {
   "Defeated…": "Yenildiler…",
   "You ran away": "Kaçtınız",
   "Fallen": "Düştü",
-  "Auto battle is on. Tap Auto to take over.": "Otomatik savaş açık. Kontrolü almak için Oto’ya dokun.",
   "{0}’s turn": "Sıra: {0}",
   "Skills": "Beceri",
   "Limit": "Atılım",
@@ -850,4 +849,6 @@ export default {
   "Rangers, rogues, harpooners and crossbow tinkers shoot and throw at targets near and far.": "Korucular, düzenbazlar, zıpkıncılar ve arbalet ustaları yakın ve uzak hedeflere atış yapar.",
   "Alchemists brew by the cauldron and throw their flasks at a straw dummy. It often goes off in their face.": "Simyacılar kazanda iksir kaynatır, şişelerini saman bebeğe fırlatır. Çoğu zaman suratlarında patlar.",
   "Stirring the cauldron …": "Kazan karıştırılıyor …",
+  "{0} waits at the end with the chest.": "{0} sonda sandıkla bekliyor.",
+  "Take over": "Devral",
 };

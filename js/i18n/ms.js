@@ -727,7 +727,6 @@ export default {
   "Defeated…": "Kalah…",
   "You ran away": "Kamu melarikan diri",
   "Fallen": "Tumbang",
-  "Auto battle is on. Tap Auto to take over.": "Pertempuran automatik aktif. Ketik Auto untuk ambil alih.",
   "{0}’s turn": "Giliran {0}",
   "Skills": "Jurus",
   "Limit": "Puncak",
@@ -850,4 +849,6 @@ export default {
   "Rangers, rogues, harpooners and crossbow tinkers shoot and throw at targets near and far.": "Peninjau, penyangak, pemburu ikan paus dan tukang busur silang menembak dan melontar ke sasaran dekat dan jauh.",
   "Alchemists brew by the cauldron and throw their flasks at a straw dummy. It often goes off in their face.": "Ahli alkimia merebus di dalam kawah dan melontar botol mereka ke patung jerami. Selalunya meletup di muka mereka.",
   "Stirring the cauldron …": "Mengacau kawah …",
+  "{0} waits at the end with the chest.": "{0} menunggu di hujung dengan peti.",
+  "Take over": "Ambil alih",
 };

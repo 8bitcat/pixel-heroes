@@ -727,7 +727,6 @@ export default {
   "Defeated…": "Porażka…",
   "You ran away": "Ucieczka",
   "Fallen": "Nokaut",
-  "Auto battle is on. Tap Auto to take over.": "Walka automatyczna włączona. Dotknij Auto, aby przejąć.",
   "{0}’s turn": "Tura: {0}",
   "Skills": "Zdolności",
   "Limit": "Przełom",
@@ -850,4 +849,6 @@ export default {
   "Rangers, rogues, harpooners and crossbow tinkers shoot and throw at targets near and far.": "Tropiciele, łotrzykowie, harpunnicy i majsterkowicze z kuszą strzelają i rzucają do celów z bliska i z daleka.",
   "Alchemists brew by the cauldron and throw their flasks at a straw dummy. It often goes off in their face.": "Alchemicy warzą w kotle i rzucają flaszkami w słomianą kukłę. Często wybucha im to w twarz.",
   "Stirring the cauldron …": "Mieszam w kotle …",
+  "{0} waits at the end with the chest.": "{0} czeka na końcu ze skrzynią.",
+  "Take over": "Przejmij",
 };

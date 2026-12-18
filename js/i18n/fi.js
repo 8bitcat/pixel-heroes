@@ -727,7 +727,6 @@ export default {
   "Defeated…": "Kukistettu…",
   "You ran away": "Pakenitte",
   "Fallen": "Kaatunut",
-  "Auto battle is on. Tap Auto to take over.": "Automaattitaistelu päällä. Napauta Auto ottaaksesi ohjat.",
   "{0}’s turn": "Vuorossa {0}",
   "Skills": "Taidot",
   "Limit": "Läpimurto",
@@ -850,4 +849,6 @@ export default {
   "Rangers, rogues, harpooners and crossbow tinkers shoot and throw at targets near and far.": "Samoojat, veijarit, harppuunamiehet ja varsijousi-nikkarit ampuvat ja heittävät maaleihin lähelle ja kauas.",
   "Alchemists brew by the cauldron and throw their flasks at a straw dummy. It often goes off in their face.": "Alkemistit keittävät padassa ja heittävät pullonsa olkinukkea kohti. Usein se räjähtää heidän naamallaan.",
   "Stirring the cauldron …": "Sekoitetaan patää …",
+  "{0} waits at the end with the chest.": "{0} odottaa lopussa arkun kanssa.",
+  "Take over": "Ota ohjat",
 };

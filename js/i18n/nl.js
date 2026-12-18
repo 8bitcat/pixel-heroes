@@ -727,7 +727,6 @@ export default {
   "Defeated…": "Verslagen…",
   "You ran away": "Jullie zijn gevlucht",
   "Fallen": "Gevallen",
-  "Auto battle is on. Tap Auto to take over.": "Automatisch gevecht. Tik op Auto om het over te nemen.",
   "{0}’s turn": "{0} is aan de beurt",
   "Skills": "Talenten",
   "Limit": "Doorbraak",
@@ -850,4 +849,6 @@ export default {
   "Rangers, rogues, harpooners and crossbow tinkers shoot and throw at targets near and far.": "Hier schieten en gooien woudlopers, schurken, harpoeniers en kruisboogklussers op doelen dichtbij en veraf.",
   "Alchemists brew by the cauldron and throw their flasks at a straw dummy. It often goes off in their face.": "Hier brouwen alchemisten bij de ketel en gooien hun flessen op een strobok. Vaak knalt het in hun gezicht.",
   "Stirring the cauldron …": "Roert in de ketel …",
+  "{0} waits at the end with the chest.": "{0} wacht aan het eind met de kist.",
+  "Take over": "Neem over",
 };
