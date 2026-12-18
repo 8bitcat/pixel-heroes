@@ -10,7 +10,7 @@
 // sover i våningssängarna, och de som är hemma går omkring. Allt ritas i kod med form.js, som träningsrummen.
 import { V, PAL, rect, shadow, blit, panel, text, textW } from './gfx.js';
 import { wrap, LINE } from './font.js';
-import { hit, iconButton, pointer } from './ui.js';
+import { hit, iconButton, button, pointer } from './ui.js';
 import { G, say1 } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
@@ -538,7 +538,7 @@ function stepActors(lay, dt) {
   S.heroes.forEach((h, i) => {
     ids.add(h.id);
     let a = AC.get(h.id);
-    if (!a) { a = { id: h.id, x: lay.home + ((i * 71) % 230) - 115, y: 106 + ((i * 13) % 30), st: '', mode: 'idle', wait: 0.5 + Math.random() * 3, blink: Math.random() * 4, seed: (i * 0.37) % 1, flip: i % 2 === 0, step: 0 }; AC.set(h.id, a); }
+    if (!a) { a = { id: h.id, x: lay.home + ((i * 71) % 230) - 115, y: 106 + ((i * 13) % 24), st: '', mode: 'idle', wait: 0.5 + Math.random() * 3, blink: Math.random() * 4, seed: (i * 0.37) % 1, flip: i % 2 === 0, step: 0 }; AC.set(h.id, a); }
     a.h = h; a.blink -= dt; if (a.blink < -0.15) a.blink = 2 + Math.random() * 4;
     if (a.lay !== lay) { free(a); a.lay = lay; a.st = a.st === 'home' ? 'home' : ''; if (a.mode === 'poi' || a.mode === 'walk') { a.mode = 'idle'; a.wait = 1; } }
     const st = heroState(h);
@@ -564,7 +564,7 @@ function stepActors(lay, dt) {
     if (a.poi) { a.poi.by = 0; a.poi = null; }
     const near = lay.poi.filter((p) => !p.by && Math.abs(p.x - a.x) < 300 && Math.abs(p.x - a.x) > 12);
     if (near.length && Math.random() < 0.6) { const p = near[Math.floor(Math.random() * near.length)]; p.by = a.id; a.poi = p; a.tx = p.x; a.ty = p.y; }
-    else { const mid = a.x + (lay.home - a.x) * 0.25; a.tx = cl(mid + (Math.random() - 0.5) * 240, 34, lay.w - 34); a.ty = 107 + Math.random() * 32; }
+    else { const mid = a.x + (lay.home - a.x) * 0.25; a.tx = cl(mid + (Math.random() - 0.5) * 240, 34, lay.w - 34); a.ty = 107 + Math.random() * 23; }
     a.mode = 'walk';
   });
   for (const [id, a] of AC) if (!ids.has(id)) { free(a); AC.delete(id); }
@@ -619,9 +619,13 @@ function stepScroll(y0, vw, RW, lay, dt) {
   if (SC.x == null) SC.x = cl(lay.home - vw / 2, 0, max);
   if (P.down) {
     if (P.pressN !== SC.press) { SC.press = P.pressN; SC.drag = !G.modal && P.sy >= y0 && P.sy < y0 + HH; SC.lx = P.x; if (SC.drag) SC.v = 0; }
+    if (SC.drag && P.moved) SC.to = null;
     if (SC.drag && P.moved) { const dx = P.x - SC.lx; SC.x -= dx; SC.v = -dx; if (!S.seen.hallDrag) { S.seen.hallDrag = 1; persist(); } }
     SC.lx = P.x;
-  } else if (dt > 0) { SC.x += SC.v; SC.v *= 0.92; if (Math.abs(SC.v) < 0.1) SC.v = 0; }
+  } else if (dt > 0) {
+    if (SC.to != null) { SC.x += (SC.to - SC.x) * Math.min(1, dt * 7); if (Math.abs(SC.to - SC.x) < 1) { SC.x = SC.to; SC.to = null; } }
+    else { SC.x += SC.v; SC.v *= 0.92; if (Math.abs(SC.v) < 0.1) SC.v = 0; }
+  }
   SC.x = cl(SC.x, 0, max);
   // en mjuk knuff första gången, så att man ser att rummet fortsätter åt sidorna
   let nudge = 0;
@@ -669,11 +673,13 @@ function drawRoom(c, lay, vx, y0, vw, ox, dt, live) {
     } else if (s.kind === 'board') {
       const B = s.B, notes = specialNotes().concat(S.board.notes), cols = Math.floor((B.w - 6) / 16);
       text(c, L(['QUESTS', 'UPPDRAG']), sx + 56, y0 + B.y - 11, { align: 'c', color: PAL.gul0 });
-      tap(s, B.x, B.y, B.w, B.h, () => { if (notes[0]) openQuest(notes[0]); });
-      notes.slice(0, cols * 3).forEach((q, i) => {
-        const nx = sx + B.x + 5 + (i % cols) * 16 + ((i * 7) % 3) - 1, ny = y0 + B.y + 5 + Math.floor(i / cols) * 17 + ((i * 5) % 3);
+      // lapparna sitter i två rader, och varje lapp har hela sin ruta som tryckyta (minst 44 pt hög, u104)
+      const shown = notes.slice(0, Math.max(2, cols * 2)), nc = Math.max(1, Math.ceil(shown.length / 2)), cw = Math.floor(B.w / nc), rh = B.h >> 1;
+      shown.forEach((q, i) => {
+        const col = i % nc, row = Math.floor(i / nc), cx0 = sx + B.x + col * cw, nx = cx0 + ((cw - 14) >> 1) + ((i * 7) % 3) - 1, ny = y0 + B.y + row * rh + ((rh - 14) >> 1) + ((i * 5) % 3) - 1;
         blit(c, A.noteSpr(+q.id || i, !!(q.chain || q.fest)), nx, ny);
-        if (live) hit(nx - 1, ny - 2, 16, 18, () => openQuest(q));
+        if (live) hit(cx0, y0 + B.y + row * rh - (row ? 0 : 5), cw, rh + 5, () => openQuest(q));
+        if (live && i === 0) G.rects.boardnote0 = { x: cx0, y: y0 + B.y - 5, w: cw, h: rh + 5 };
       });
     } else if (s.kind === 'door') {
       CURIOS.forEach((cu, i) => { const [x, y] = s.curio(i), has = !!S.curios[cu.id]; if (has) blit(c, A.curioSpr(cu.id), sx + x, y0 + y); else { c.save(); c.globalAlpha = 0.28; blit(c, A.curioSpr(cu.id, true), sx + x, y0 + y); c.restore(); } });
@@ -734,26 +740,46 @@ G.hall = (c, y0, dt) => {
     const a = AC.get(G.bark.id);
     if (a && a.mode !== 'gone') { const s = a.slot, bx = (s ? s.x : a.x) - ox, by = y0 + (s ? s.y : a.y) - 44; const ln = wrap(G.bark.msg, 110), bw = Math.max(...ln.map((l) => textW(l))) + 8, bh = ln.length * LINE + 4; const px = Math.max(V.cx + 2, Math.min(V.cx + V.cw - bw - 2, bx - bw / 2)); panel(c, px, Math.max(y0 + 2, by - bh), bw, bh, 'pap'); ln.forEach((l, i) => text(c, l, px + 4, Math.max(y0 + 2, by - bh) + 3 + i * LINE, { color: PAL.ink })); }
   }
-  // pilarna i kanterna och listen som visar var i rummet man står
-  if (ox > 2) { arrow(c, 9, y0 + 112, -1, G.t); hit(0, y0 + 96, 22, 32, () => { SC.v = -15; }, { quiet: true }); }
-  if (ox < max - 2) { arrow(c, vw - 10, y0 + 112, 1, G.t); hit(vw - 22, y0 + 96, 22, 32, () => { SC.v = 15; }, { quiet: true }); }
+  // pilarna i kanterna säger vad som ligger åt det hållet («◀ Sjukstugan», «Träning ▶»), och ett tryck drar salen dit (u104)
+  const marks = [[lay.inf, ['The infirmary', 'Sjukstugan']], [lay.board, ['The board', 'Tavlan']], [lay.pls[0] && { cx: (lay.pls[0].x + lay.pls[lay.pls.length - 1].x + lay.pls[0].w) / 2, x0: lay.pls[0].x, x1: lay.pls[lay.pls.length - 1].x + lay.pls[0].w }, ['Training', 'Träning']], [lay.stab, ['The stable', 'Stallet']]].filter((m) => m[0]);
+  const lm = marks.filter((m) => (m[0].x1 ?? m[0].cx + 10) < ox + 30).pop(), rm = marks.find((m) => (m[0].x0 ?? m[0].cx - 10) > ox + vw - 30);
+  const edge = (m, dir) => {
+    const nm = L(m[1]), tw = textW(nm), w = tw + 17, x = dir < 0 ? 0 : vw - w, y = y0 + 104;
+    plate(c, x + (dir < 0 ? -3 : 0), y, w + 3, 17);
+    arrow(c, dir < 0 ? x + 8 : x + w - 9, y + 8, dir, G.t);
+    text(c, nm, dir < 0 ? x + 13 : x + 4, y + 4, { color: PAL.gul0, raw: true });
+    hit(x, y - 7, w + 2, 31, () => goTo(m[0].cx, vw, max), { quiet: false });
+    G.rects[dir < 0 ? 'hall_left' : 'hall_right'] = { x, y: y - 7, w: w + 2, h: 31 };
+  };
+  delete G.rects.hall_left; delete G.rects.hall_right;
+  if (ox > 2 && lm) edge(lm, -1);
+  if (ox < max - 2 && rm) edge(rm, 1);
+  // listen: en ikon per del av rummet. Det som syns just nu står i guld, det som inte är byggt är svagt. Ett tryck drar salen dit.
   if (max > 0) {
-    const tw = Math.min(96, vw - 80), tx = Math.round((vw - tw) / 2), ty = y0 + HH - 7, th = Math.max(10, Math.round(tw * vw / lay.w)), tp = Math.round((tw - th) * ox / max);
-    R(c, tx - 2, ty - 1, tw + 4, 6, PAL.kontur); R(c, tx - 1, ty, tw + 2, 4, PAL.nat4); R(c, tx - 1, ty, tw + 2, 1, PAL.nat3);
-    for (const s of lay.st) if (s.kind !== 'edge') R(c, tx + Math.round(s.cx / lay.w * tw), ty + 1, 1, 2, s.up && !s.lvl ? PAL.nat2 : PAL.nat0);
-    R(c, tx + tp, ty, th, 4, PAL.gul2); R(c, tx + tp, ty, th, 1, PAL.gul0); R(c, tx + tp, ty + 3, th, 1, PAL.gul3);
+    const sts = lay.st.filter((s) => s.kind !== 'edge'), n = sts.length, cw = Math.min(17, Math.floor((vw - 6) / n)), tw = cw * n, tx = Math.round((vw - tw) / 2), ty = y0 + HH - 18;
+    R(c, tx - 2, ty - 1, tw + 4, 19, PAL.kontur); R(c, tx - 1, ty, tw + 2, 17, PAL.nat4); R(c, tx - 1, ty, tw + 2, 1, PAL.nat2);
+    const v0 = tx + Math.round(ox / lay.w * tw), v1 = tx + Math.round((ox + vw) / lay.w * tw);
+    R(c, v0, ty, v1 - v0, 17, PAL.nat3); R(c, v0, ty, v1 - v0, 1, PAL.gul2); R(c, v0, ty + 16, v1 - v0, 1, PAL.gul2); R(c, v0, ty, 1, 17, PAL.gul2); R(c, v1 - 1, ty, 1, 17, PAL.gul2);
+    sts.forEach((s, i) => {
+      const ix = tx + i * cw + ((cw - 16) >> 1), ic = STICON[s.kind] || PLACES[s.pl]?.icon || 'star';
+      A.icon(c, ic, ix, ty + 1, s.up && !s.lvl ? { alpha: 0.35 } : {});
+      hit(tx + i * cw, ty - 3, cw, 21, () => goTo(s.cx, vw, max), { quiet: false });
+      G.rects['hallmap_' + (s.pl || s.kind)] = { x: tx + i * cw, y: ty - 3, w: cw, h: 21 };
+    });
   }
   G.rects.hall = { x: 0, y: y0, w: vw, h: HH };
-  // knapparna: bygg, loggen, träningen och dagens gåva
-  const bx = V.cx + 4, nb = trainOpen() ? 3 : 2;
-  plate(c, bx - 3, y0 + 8, 26, nb * 24 + 4);
-  G.rects.hammer = { x: bx, y: y0 + 12, w: 20, h: 20 };
-  iconButton(c, bx, y0 + 12, 'hammer', () => G.show('upgrades'), { size: 20, kind: 'pap', dot: S.stats.quests > 0 && upList().some((k) => upCost(k) != null && S.gold >= upCost(k)) });
-  iconButton(c, bx, y0 + 36, 'book', () => G.show('log'), { size: 20, kind: 'pap', dot: S.log.length && S.log[0].t > (S.seen.log || 0) });
-  if (nb === 3) G.trainBtn?.(c, bx, y0 + 60);
+  // knapparna: Bygg och Träna med text (loggen ligger under Mer), och dagens gåva. Röd prick bara när något nytt går att bygga
+  const bx = V.cx + 3, tro = trainOpen(), labs = [L(['Build', 'Bygg']), L(['Train', 'Träna'])], bw = Math.max(textW(labs[0]), tro ? textW(labs[1]) : 0) + 26;
+  const aff = S.stats.quests > 0 ? upList().filter((k) => upCost(k) != null && S.gold >= upCost(k)) : [], seenUp = (S.seen.upSeen || '').split(',');
+  plate(c, bx - 2, y0 + 5, bw + 4, (tro ? 2 : 1) * 29 + 3);
+  button(c, bx, y0 + 8, bw, 26, labs[0], () => { S.seen.upSeen = aff.join(','); persist(); G.show('upgrades'); }, { kind: 'wood', icon: 'hammer', dot: aff.some((k) => !seenUp.includes(k)) });
+  G.rects.hammer = { x: bx, y: y0 + 8, w: bw, h: 26 };
+  if (tro) G.trainBtn?.(c, bx, y0 + 37, bw, labs[1]); else delete G.rects.train;
   if (giftReady() && S.stats.quests > 0) { plate(c, V.cx + V.cw - 29, y0 + 8, 28, 30); iconButton(c, V.cx + V.cw - 26, y0 + 12, 'gift', () => G.show('gift'), { size: 22, on: true, dot: true }); }
 };
+const STICON = { infirmary: 'potion', barracks: 'bed', fire: 'lantern', board: 'note', door: 'curio', trophy: 'trophy', yard: 'star', stable: 'horse' };
+const goTo = (cx, vw, max) => { SC.to = cl(cx - vw / 2, 0, max); SC.v = 0; if (!S.seen.hallDrag) { S.seen.hallDrag = 1; persist(); } };
 // för proven och bilderna: hela rummet som en remsa, och var en station ligger
 G.hallStrip = () => { const lay = plan(); stepActors(lay, 0); const cv = Object.assign(document.createElement('canvas'), { width: lay.w, height: HH }); const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; drawRoom(x, lay, 0, 0, lay.w, 0, 0, false); return cv; };
-G.hallTo = (kind, pl) => { const lay = plan(), s = lay.st.find((q) => q.kind === kind && (!pl || q.pl === pl)); if (s) { SC.x = cl(s.cx - V.W / 2, 0, Math.max(0, lay.w - V.W)); SC.v = 0; } return s ? { x: s.x, w: s.w, cx: s.cx, lvl: s.lvl } : null; };
+G.hallTo = (kind, pl) => { const lay = plan(), s = lay.st.find((q) => q.kind === kind && (!pl || q.pl === pl)); if (s) { SC.x = cl(s.cx - V.W / 2, 0, Math.max(0, lay.w - V.W)); SC.v = 0; SC.to = null; } return s ? { x: s.x, w: s.w, cx: s.cx, lvl: s.lvl } : null; };
 G.hallInfo = () => { const lay = plan(); return { w: lay.w, x: SC.x, st: lay.st.map((s) => ({ kind: s.kind, pl: s.pl, x: s.x, w: s.w, lvl: s.lvl })), heroes: [...AC.values()].map((a) => ({ id: a.id, mode: a.mode, st: a.st, x: Math.round(a.slot ? a.slot.x : a.x), y: Math.round(a.slot ? a.slot.y : a.y) })) }; };

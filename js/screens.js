@@ -231,7 +231,7 @@ function drawParty(c, p, x, y, w, first) {
   meter(c, tx, y + 16, Math.max(20, rx - tx - 36), 6, f, 'kri');
   text(c, fmtTime(left), rx - 4, y + 15, { align: 'r', color: PAL.ink2 });
   iconButton(c, x + w - 27, y + 3, 'scroll', () => G.hurry(), { size: 21, kind: 'gold' });
-  hit(x, y, w - 30, 27, () => G.show('party', { id: p.id }), { quiet: false });
+  hit(x, y - 1, w - 30, 30, () => G.show('party', { id: p.id }), { quiet: false });   // hela radens höjd, 44 pt (u104)
   if (first) R('party0', x, y, w, 27);
 }
 function drawNote(c, q, x, y, w, first) {

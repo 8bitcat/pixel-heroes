@@ -556,13 +556,14 @@ M.notis = (c) => {
 
 // ---------- Mer: inställningar ----------
 M.more = (c) => {
-  const r = modal(c, 214, 349, L(['More', 'Mer']), close);
+  const r = modal(c, 214, 376, L(['More', 'Mer']), close);
   const rows = [
     [musicOn() ? L(['Music: on', 'Musik: på']) : L(['Music: off', 'Musik: av']), 'music', () => setMusic(!musicOn()), musicOn()],
     [soundOn() ? L(['Sounds: on', 'Ljud: på']) : L(['Sounds: off', 'Ljud: av']), 'sound', () => setSfx(!soundOn()), soundOn()],
     [ambOn() ? L(['Ambience: on', 'Miljöljud: på']) : L(['Ambience: off', 'Miljöljud: av']), 'lantern', () => setAmb(!ambOn()), ambOn()],
     [notisOn() ? L(['Notifications: on', 'Notiser: på']) : L(['Notifications: off', 'Notiser: av']), 'bell', () => setNotis(!notisOn()), notisOn()],
     [`${L(['Language', 'Språk'])}: ${langName(LANG)}`, 'globe', () => G.swap('lang')],
+    [L(['The guild log', 'Gillets logg']), 'scroll', () => { G.close(); G.show('log'); }],
     [L(['How to play', 'Så spelar du']), 'book', () => { G.guideStep = 0; G.close(); G.show('guide'); }],
     [L(['Achievements', 'Prestationer']), 'medal', () => { G.close(); G.show('ach'); }],
     [L(['More games from 8bitcat', 'Fler spel från 8bitcat']), 'star', () => { G.close(); G.show('flerspel'); }],

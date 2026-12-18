@@ -1135,10 +1135,10 @@ M.trainhall = (c) => {
 
 // ---------- det de andra filerna ritar genom G (så att ingen fil behöver importera den här) ----------
 // knappen i gillesalen
-G.trainBtn = (c, x, y) => {
-  iconButton(c, x, y, '', () => G.show('trainhall'), { size: 20, kind: 'pap', dot: !S.seen.train });
-  c.drawImage(icoSpr(), x + 2, y + 1);
-  G.rects.train = { x, y, w: 20, h: 20 };
+G.trainBtn = (c, x, y, w = 52, lab = L(['Train', 'Träna'])) => {
+  button(c, x, y, w, 26, lab, () => G.show('trainhall'), { kind: 'wood', icon: '-', dot: !S.seen.train });   // ikonen (dockan) ritas här under
+  c.drawImage(icoSpr(), x + Math.round((w - textW(lab) - 18) / 2), y + 3);
+  G.rects.train = { x, y, w, h: 26 };
 };
 // raden i hjälterutan: «Träna en färdighet» när hjälten är hemma, «Tränar Glöd 0:45 · Titta» när den tränar
 G.trainBar = (c, h, x, y, w) => {
@@ -1176,7 +1176,7 @@ G.trainRow = (c, h, x, y, w) => {
   const rx = x + w - 4, tw = textW(fmtTime(left));
   meter(c, tx, y + 16, Math.max(20, rx - tx - tw - 6), 6, trainFrac(h), 'gul');
   text(c, fmtTime(left), rx, y + 15, { align: 'r', color: PAL.ink2 });
-  hit(x, y, w, 27, () => G.show('place', { pl }), { quiet: false });
+  hit(x, y - 1, w, 30, () => G.show('place', { pl }), { quiet: false });
   G.rects['trainrow_' + h.id] = { x, y, w, h: 27 };
   if (!G.rects.trainrow0) G.rects.trainrow0 = { x, y, w, h: 27 };
 };
