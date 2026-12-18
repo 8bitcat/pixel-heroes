@@ -16,6 +16,7 @@ import * as ST from './state.js';
 import { drawModal, drawTips, tipStep } from './modals.js';
 import './strid.js';
 import './traningsvy.js';
+import './sal.js';
 import { tickTraining } from './traning.js';
 import { unlock, music, play, miljo } from './sound.js';
 import { startShop } from './shop.js';

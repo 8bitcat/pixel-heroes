@@ -782,4 +782,10 @@ export default {
   "Train": "Harjoittele",
   "Training: {0} {1}": "Harjoittelee: {0} {1}",
   "Train a skill": "Harjoittele taitoa",
+  "Train here. Level 1: rank II, 2: IV, 3: V.": "Harjoittele täällä. Taso 1: taito II, 2: IV, 3: V.",
+  "The Alchemy Workshop": "Alkemistin paja",
+  "The trophy cabinet: {0} of {1} trophies.": "Palkintokaappi: {0}/{1} palkintoa.",
+  "Build {0} first": "Rakenna ensin: {0}",
+  "Upgrade {0} for rank {1}": "Laajenna tasoa {1} varten: {0}",
+  "Not built yet": "Ei vielä rakennettu",
 };

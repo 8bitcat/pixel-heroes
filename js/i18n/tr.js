@@ -782,4 +782,10 @@ export default {
   "Train": "Çalış",
   "Training: {0} {1}": "Antrenman: {0} {1}",
   "Train a skill": "Bir yetenek çalış",
+  "Train here. Level 1: rank II, 2: IV, 3: V.": "Burada çalış. Seviye 1: rütbe II, 2: IV, 3: V.",
+  "The Alchemy Workshop": "Simya Atölyesi",
+  "The trophy cabinet: {0} of {1} trophies.": "Kupa dolabı: {1} kupadan {0} tanesi.",
+  "Build {0} first": "Önce inşa et: {0}",
+  "Upgrade {0} for rank {1}": "{1}. rütbe için genişlet: {0}",
+  "Not built yet": "Henüz inşa edilmedi",
 };

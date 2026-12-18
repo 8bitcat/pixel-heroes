@@ -782,4 +782,10 @@ export default {
   "Train": "Trenuj",
   "Training: {0} {1}": "Trenuje: {0} {1}",
   "Train a skill": "Trenuj umiejętność",
+  "Train here. Level 1: rank II, 2: IV, 3: V.": "Trenuj tutaj. Poziom 1: ranga II, 2: IV, 3: V.",
+  "The Alchemy Workshop": "Pracownia alchemiczna",
+  "The trophy cabinet: {0} of {1} trophies.": "Gablota z trofeami: {0} z {1} trofeów.",
+  "Build {0} first": "Najpierw zbuduj: {0}",
+  "Upgrade {0} for rank {1}": "Rozbuduj dla rangi {1}: {0}",
+  "Not built yet": "Jeszcze nie zbudowano",
 };

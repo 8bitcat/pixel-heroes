@@ -5,6 +5,7 @@
 //   h.train = { id, t0, t1 }        hjälten tränar färdigheten id fram till t1 (heroState ger då 'train')
 import { S, now, persist, heroState } from './state.js';
 import { CLASSES, SKILLS } from './data.js';
+import { UPGRADES, UP_ORDER } from './data.js';
 import { heroSkills, rankSkill } from './battle.js';
 import { L } from './i18n.js';
 import { say1 } from './app.js';
@@ -19,6 +20,15 @@ export const PLACES = {
 export const PLACE_ORDER = Object.keys(PLACES);
 export const CLASS_PLACE = { mage: 'library', cleric: 'library', bard: 'library', guardian: 'yard', berserker: 'yard', rogue: 'yard', ranger: 'range' };
 export const placeOf = (h) => CLASS_PLACE[h.cls] || 'yard';
+
+// platserna byggs i gillet innan någon kan träna där. Uppgraderingen hittas via fältet place i UPGRADES (data.js), eller
+// via up på platsen. En plats utan uppgradering är alltid öppen. Nivån sätter hur högt man kan träna: 1 → II, 2 → IV, 3 → V
+export const RANK_CAP = [0, 2, 4, 5];
+export const placeUp = (pl) => PLACES[pl]?.up || Object.keys(UPGRADES).find((k) => UPGRADES[k].place === pl) || '';
+export const placeLevel = (pl) => { const k = placeUp(pl); return k ? Math.max(0, Math.min(3, S.up[k] | 0)) : 3; };
+export const rankCap = (pl) => RANK_CAP[placeLevel(pl)];
+// uppgraderingarna som visas: en träningsplats som inte finns än (PLACES) hoppas över
+export const upList = () => UP_ORDER.filter((k) => !UPGRADES[k].place || PLACES[UPGRADES[k].place]);
 
 export const MAX_RANK = 5;
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -35,7 +45,9 @@ export function trainMs(h, id) { return Math.round(BASE_MS * (1 + 0.5 * (unlockL
 
 // träningen visas först när guiden är klar och första uppdraget är gjort
 export const trainOpen = () => S.stats.quests > 0 && (S.seen.guide | 0) >= 99;
-export const canTrain = (h, id) => !!h && heroState(h) === 'home' && heroSkills(h).includes(id) && skillRank(h, id) < MAX_RANK;
+// varför det inte går att träna just nu: 'build' = platsen är inte byggd, 'cap' = platsen måste byggas ut för nästa rang
+export const trainBlock = (h, id) => { const lv = placeLevel(placeOf(h)), r = skillRank(h, id); return !lv ? 'build' : r < MAX_RANK && r >= RANK_CAP[lv] ? 'cap' : ''; };
+export const canTrain = (h, id) => !!h && heroState(h) === 'home' && heroSkills(h).includes(id) && skillRank(h, id) < MAX_RANK && !trainBlock(h, id);
 export function startTraining(h, id) {
   if (!canTrain(h, id)) return false;
   const t0 = now();

@@ -115,84 +115,12 @@ export function drawTabs(c) {
 }
 
 // ======================================================================= GILLESALEN
-const walkers = new Map();
-function hallHeroes(c, L0, dt) {
-  const hs = S.heroes.filter((h) => heroState(h) !== 'out' && heroState(h) !== 'train');
-  const w = L0.w, x0 = L0.x0, yFloor = L0.y + 100;
-  hs.forEach((h, i) => {
-    let wk = walkers.get(h.id);
-    if (!wk) { wk = { x: 20 + ((i * 53) % Math.max(40, w - 70)), tx: 0, wait: Math.random() * 3, row: i % 3, blink: Math.random() * 4 }; walkers.set(h.id, wk); }
-    wk.wait -= dt; wk.blink -= dt;
-    if (wk.blink < -0.15) wk.blink = 2 + Math.random() * 4;
-    if (wk.wait <= 0 && !wk.tx) { wk.tx = 12 + Math.random() * (w - 40); wk.wait = 0; }
-    let step = 0;
-    if (wk.tx) { const d = wk.tx - wk.x, sp = 14 * dt; if (Math.abs(d) <= sp) { wk.x = wk.tx; wk.tx = 0; wk.wait = 2 + Math.random() * 6; } else { wk.x += Math.sign(d) * sp; step = 1 + (Math.floor(G.t * 6) % 2); } }
-    wk.y = yFloor + wk.row * 8;
-    wk.h = h; wk.step = step;
-  });
-  const list = hs.map((h) => walkers.get(h.id)).sort((a, b) => a.y - b.y);
-  for (const wk of list) {
-    const x = x0 + Math.round(wk.x), y = L0.y + Math.round(wk.y - L0.y);
-    shadow(c, x + 14, y + 27, 7, 1);
-    const hurt = wk.h.hurt > now();
-    blit(c, A.hero(wk.h, wk.step, wk.blink < 0 || hurt), x - 2, y - 21);
-    if (hurt) A.icon(c, 'heart', x + 16, y - 10, { alpha: 0.9 });
-    hit(x, y - 8, 28, 36, () => G.show('hero', { id: wk.h.id }), { quiet: false });
-  }
-  // hjälte som pratar (hemkomst)
-  if (G.bark && !G.modal && G.t >= G.bark.t && G.t - G.bark.t < 3.5) {
-    const wk = walkers.get(G.bark.id);
-    if (wk) { const bx = x0 + wk.x + 14, by = wk.y - 12; const ln = wrap(G.bark.msg, 110), bw = Math.max(...ln.map((l) => textW(l))) + 8, bh = ln.length * LINE + 4; const px = Math.max(V.cx + 2, Math.min(V.cx + V.cw - bw - 2, bx - bw / 2)); panel(c, px, by - bh, bw, bh, 'pap'); ln.forEach((l, i) => text(c, l, px + 4, by - bh + 3 + i * LINE, { color: PAL.ink })); }
-  }
-}
+// Själva salen (rummet som dras i sidled, det som är byggt, hjältarna och knapparna) ritas i sal.js genom G.hall.
 SCR.guild = (c, dt) => {
   refreshBoard();
-  const a = area(), w = V.W, lay = A.hallLayout(w), y0 = a.y;
+  const a = area(), y0 = a.y;
   rect(c, 0, a.y, V.W, a.h, PAL.plum0);
-  blit(c, A.hallBg(w), 0, y0);
-  // fanan (1.1: utseende) och festlyktorna
-  const bs = banner() !== 'teal' && A.bannerSpr(banner());
-  if (bs) blit(c, bs, lay.fire.x + 12 - 1, y0 + 10 - 1);
-  if (festActive()) blit(c, A.garlandSpr(w, Math.floor(G.t * 1.5) % 4), 0, y0 + 6);
-  // eld och sken
-  const F = lay.fire;
-  blit(c, A.fireSpr(Math.floor(G.t * 7) % 3), F.x + 14, y0 + F.y + F.h - 19);
-  c.save(); c.globalAlpha = 0.08 + 0.03 * Math.sin(G.t * 9); rect(c, F.x - 4, y0 + F.y + 10, F.w + 8, 60, PAL.glod0); c.restore();
-  // lapparna på tavlan
-  const B = lay.board, notes = S.board.notes;
-  text(c, L(['QUESTS', 'UPPDRAG']), B.x + B.w / 2, y0 + B.y - 8, { align: 'c', color: PAL.pap0, shadow: PAL.tra4 });
-  const cols = Math.floor((B.w - 8) / 16), all = specialNotes().concat(notes);
-  all.slice(0, cols * 3).forEach((q, i) => {
-    const nx = B.x + 5 + (i % cols) * 16 + ((i * 7) % 3) - 1, ny = y0 + B.y + 6 + Math.floor(i / cols) * 18 + ((i * 5) % 3);
-    blit(c, A.noteSpr(+q.id || i, !!(q.chain || q.fest)), nx, ny);
-    hit(nx - 1, ny - 2, 16, 18, () => openQuest(q));
-  });
-  // troféer på spiskappan och hyllan
-  S.trophies.slice(-8).forEach((k, i) => { const onShelf = i >= 4, tx = onShelf ? lay.shelf.x + 4 + (i - 4) * 12 : lay.mantel.x + 2 + i * 13, ty = y0 + (onShelf ? lay.shelf.y - 13 : lay.mantel.y - 18); blit(c, A.trophySpr(k), tx, ty); });
-  // dörren: öppen med en kista när en grupp kommit hem
-  const D = lay.door, home = [];
-  if (goldKey()) { const gx = D.x + D.w / 2 - 8; A.icon(c, 'crown', gx, y0 + D.y - 18); }
-  if (home.length) {
-    rect(c, D.x + 4, y0 + D.y + 8, D.w - 8, D.h - 8, PAL.plum0); rect(c, D.x + 4, y0 + D.y + 8, D.w - 8, 2, PAL.tra4);
-    const bob = Math.round(Math.sin(G.t * 5) * 1.5), cx = D.x + D.w / 2 - 11, cy = y0 + D.y + D.h - 4 + bob;
-    shadow(c, cx + 11, y0 + D.y + D.h + 14, 10, 2);
-    blit(c, A.chestSpr(false), cx, cy);
-    if (Math.floor(G.t * 3) % 2) { rect(c, cx + 3, cy - 2, 1, 1, PAL.gul0); rect(c, cx + 18, cy + 1, 1, 1, PAL.gul0); }
-    text(c, home.length > 1 ? `×${home.length}` : '', cx + 23, cy + 4, { color: PAL.gul0, shadow: PAL.kontur });
-    hit(D.x - 4, y0 + D.y, D.w + 8, D.h + 20, () => G.openHome());
-    R('chest', D.x - 4, y0 + D.y, D.w + 8, D.h + 20);
-  }
-  blit(c, A.tableSpr(), w - 52 - (w > 240 ? 20 : 0), y0 + 128);
-  // husdjuret ligger vid brasan
-  const pt = pet();
-  if (pt) { const px = F.x + F.w + 2, py = y0 + lay.floor + 4, blink = Math.floor(G.t * 0.7) % 6 === 0 ? 1 : 0; shadow(c, px + 8, py + 13, 7, 1); blit(c, A.petSpr(pt, blink), px, py); hit(px - 2, py - 2, 20, 16, () => { G.petT = G.t; play('tap', 0.5, 1.6); }, { quiet: true }); if (G.petT && G.t - G.petT < 1.2) A.icon(c, 'heart', px + 4, py - 12 - (G.t - G.petT) * 8, { alpha: 1 - (G.t - G.petT) / 1.2 }); }
-  hallHeroes(c, { y: y0, w, x0: 0 }, dt);
-  // knappar i salen: uppgraderingar, loggen, dagens gåva
-  R('hammer', V.cx + 4, y0 + 12, 20, 20);
-  iconButton(c, V.cx + 4, y0 + 12, 'hammer', () => G.show('upgrades'), { size: 20, kind: 'pap', dot: S.stats.quests > 0 && UP_ORDER.some((k) => upCost(k) != null && S.gold >= upCost(k)) });
-  iconButton(c, V.cx + 4, y0 + 36, 'book', () => G.show('log'), { size: 20, kind: 'pap', dot: S.log.length && S.log[0].t > (S.seen.log || 0) });
-  if (trainOpen()) G.trainBtn?.(c, V.cx + 4, y0 + 60);   // träningsplatserna (js/traningsvy.js)
-  if (giftReady() && S.stats.quests > 0) iconButton(c, V.cx + V.cw - 26, y0 + 12, 'gift', () => G.show('gift'), { size: 22, on: true, dot: true });
+  G.hall?.(c, y0, dt);
   // 1.1: raden med dagens uppgifter, kuriosa, utseende, prestationer och festen
   drawHallBar(c, y0 + A.HALL_H);
   // listan: grupperna ute och tavlan

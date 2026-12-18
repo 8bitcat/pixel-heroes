@@ -782,4 +782,10 @@ export default {
   "Train": "Tren",
   "Training: {0} {1}": "Trener: {0} {1}",
   "Train a skill": "Tren en ferdighet",
+  "Train here. Level 1: rank II, 2: IV, 3: V.": "Tren her. Nivå 1: rang II, 2: IV, 3: V.",
+  "The Alchemy Workshop": "Alkymistverkstedet",
+  "The trophy cabinet: {0} of {1} trophies.": "Troféskapet: {0} av {1} troféer.",
+  "Build {0} first": "Bygg {0} først",
+  "Upgrade {0} for rank {1}": "Bygg ut {0} for rang {1}",
+  "Not built yet": "Ikke bygget ennå",
 };

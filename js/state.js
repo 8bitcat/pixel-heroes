@@ -8,7 +8,7 @@ const KEY = 'pixelheroes.save', KOP_KEY = 'pixelheroes.kop';
 const MIN = 60e3, H = 60 * MIN, DAY = 24 * H;
 const fresh = () => ({
   v: 1, gold: 60, rep: 0, potions: 3, horses: 0, heroes: [], nextId: 1, inv: [], board: { day: '', notes: [], refill: [] },
-  parties: [], log: [], trophies: [], up: { board: 0, stable: 0, yard: 0, infirmary: 0, barracks: 0 },
+  parties: [], log: [], trophies: [], up: { board: 0, stable: 0, yard: 0, infirmary: 0, barracks: 0, library: 0, weaponyard: 0, range: 0, workshop: 0 },
   recruits: { day: '', list: [] }, market: { day: '', list: [] }, chain: { week: '', part: 0 },
   gift: { i: 0, last: '' }, streak: { n: 0, last: '', best: 0, freeze: '' }, days: [], sessions: 0, lastSeen: 0,
   nick: '', seen: {}, offer: 0, offers: {}, hardWin: false, stats: { quests: 0, great: 0, fails: 0, frost: 0, dailyAll: 0, today: { d: '', n: 0 } },
