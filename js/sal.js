@@ -51,6 +51,7 @@ function plan() {
   let P0 = plans.get(key); if (P0) return P0;
   const st = []; let X = 0;
   const add = (kind, w, o = {}) => { const s = { kind, x: X, w, cx: X + (w >> 1), lvl: lv(o.up), ...o }; st.push(s); X += w; return s; };
+  add('edge', 26);   // en bit bar vägg längst till vänster, så att de fasta knapparna inte täcker sjukstugan
   const inf = add('infirmary', 114, { up: 'infirmary' }), bar = add('barracks', 110, { up: 'barracks' }), fire = add('fire', 78), board = add('board', 112, { up: 'board' });
   const door = add('door', 80), tro = add('trophy', 92);
   const pls = PLACE_ORDER.map((pl) => add('place', 66, { pl, up: placeUp(pl), lvl: placeLevel(pl) }));
@@ -180,6 +181,7 @@ function horse(F, x, y, coat) {   // huvud och hals över boxens halvdörr, titt
 }
 
 const STN = {
+  edge() {},
   infirmary(P, s) {
     windowAt(P, s.x + 22, 16, 9, 50, true);
     if (!s.lvl) { scaffold(P, s, 44, 100); return; }
@@ -623,8 +625,11 @@ function stepScroll(y0, vw, RW, lay, dt) {
   SC.x = cl(SC.x, 0, max);
   // en mjuk knuff första gången, så att man ser att rummet fortsätter åt sidorna
   let nudge = 0;
-  if (!G.modal && dt > 0) SC.t += dt;
-  if (!S.seen.hallDrag && !SC.nudged && (S.seen.guide | 0) >= 99 && !G.tipShown) { const k = (SC.t - 1.2) / 1.5; if (k > 1) SC.nudged = true; else if (k > 0) nudge = Math.sin(k * PI) * Math.sin(k * PI) * 26 * (SC.x + 30 > max ? -1 : 1); }
+  const tip = S.seen.buildTip === 1 || S.seen.buildTip === 2;   // tipset om hammaren pekar just nu: knuffa inte då
+  if (!S.seen.hallDrag && !SC.nudged && (S.seen.guide | 0) >= 99 && !tip && !G.modal && max > 0) {
+    if (dt > 0) SC.t += dt;
+    const k = (SC.t - 1.2) / 1.5; if (k > 1) SC.nudged = true; else if (k > 0) nudge = Math.sin(k * PI) * Math.sin(k * PI) * 26 * (SC.x + 30 > max ? -1 : 1);
+  }
   return cl(Math.round(SC.x + nudge), 0, max);
 }
 function arrow(c, x, y, dir, t) {   // pulserande pil i kanten: dir −1 = vänster
@@ -735,7 +740,7 @@ G.hall = (c, y0, dt) => {
   if (max > 0) {
     const tw = Math.min(96, vw - 80), tx = Math.round((vw - tw) / 2), ty = y0 + HH - 7, th = Math.max(10, Math.round(tw * vw / lay.w)), tp = Math.round((tw - th) * ox / max);
     R(c, tx - 2, ty - 1, tw + 4, 6, PAL.kontur); R(c, tx - 1, ty, tw + 2, 4, PAL.nat4); R(c, tx - 1, ty, tw + 2, 1, PAL.nat3);
-    for (const s of lay.st) R(c, tx + Math.round(s.cx / lay.w * tw), ty + 1, 1, 2, s.up && !s.lvl ? PAL.nat2 : PAL.nat0);
+    for (const s of lay.st) if (s.kind !== 'edge') R(c, tx + Math.round(s.cx / lay.w * tw), ty + 1, 1, 2, s.up && !s.lvl ? PAL.nat2 : PAL.nat0);
     R(c, tx + tp, ty, th, 4, PAL.gul2); R(c, tx + tp, ty, th, 1, PAL.gul0); R(c, tx + tp, ty + 3, th, 1, PAL.gul3);
   }
   G.rects.hall = { x: 0, y: y0, w: vw, h: HH };
