@@ -38,7 +38,8 @@ const hits = await ev(() => (window.__tl?.hits || []));
 await pg.waitForTimeout(100);
 // klicka mitt i scenen till vänster där monstren står
 const sc = await ev(() => { const V = window.__sh.V; return { x: V.cx + V.cw * 0.3, y: V.top + 2 + 24 + 26 + 128 - 12 }; });
-await tapR('tgt0'); await pg.waitForTimeout(400); await shot('anfall');
+if (await ev(() => !!window.__sh.G.rects.tgt0)) await tapR('tgt0');   // med ett enda monster går anfallet direkt, utan målval
+await pg.waitForTimeout(400); await shot('anfall');
 await pg.waitForTimeout(900); await shot('efter-anfall');
 // färdighetslistan
 for (let k = 0; k < 40; k++) { const r = await ev(() => { const B = window.__sh.S.battle; const u = B && B.units.find((x) => x.id === B.cur); return u?.side === 'h' && window.__sh.G.rects.cmd1; }); if (r) break; await pg.waitForTimeout(250); }

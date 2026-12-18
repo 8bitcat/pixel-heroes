@@ -170,7 +170,7 @@ function vis(B) {
 // siffror och etiketter över figurerna: ligger det redan en nära (Sköld på tre hjältar samtidigt) hamnar den nya en rad
 // högre och lite senare, i stället för ovanpå (rapporten a2)
 function addNum(Vs, n) {
-  const near = Vs.nums.filter((m) => m.t < 0.45 && Math.abs(m.x - n.x) < 34 && Math.abs((m.y0 ?? m.y) - n.y) < 10).length;
+  const near = Vs.nums.filter((m) => m.t < 0.25 && Math.abs(m.x - n.x) < 34 && Math.abs((m.y0 ?? m.y) - n.y) < 10).length;
   n.y0 = n.y; n.y -= near * 10; n.t -= near * 0.08;
   Vs.nums.push(n);
 }

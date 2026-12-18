@@ -535,14 +535,14 @@ function zed(c, x, y, big, T) {
 export function auraBack(c, b, x, y, s, t) {
   const T = TON[BUFF_TON[b]] || TON.steel, cy = y - s.h / 2;
   if (b === 'brave') {   // röd kraft som stiger bakom hjälten
-    ell(c, x, y, s.w * 0.55, 2, T[4]);
-    for (let i = 0; i < 7; i++) { const ph = (t * 1.5 + i * 0.37) % 1, px = x - s.w * 0.55 + (i / 6) * s.w * 1.1, h = Math.round(4 + Math.sin(ph * PI) * 7), py = y - ph * (s.h + 4); al(c, 1.1 - ph); R(c, px - 1, py - h, 3, h, T[4]); R(c, px, py - h + 1, 1, h - 1, i % 2 ? T[2] : T[3]); if (ph < 0.5) R(c, px, py - h + 1, 1, 2, T[1]); }
+    ell(c, x, y, s.w * 0.72, 3, T[4]); ell(c, x, y, s.w * 0.52, 2, T[3]);
+    for (let i = 0; i < 8; i++) { const ph = (t * 1.5 + i * 0.37) % 1, px = Math.round(x - s.w * 0.62 + (i / 7) * s.w * 1.24), h = Math.round(6 + Math.sin(ph * PI) * 10), py = Math.round(y - ph * (s.h + 6)); al(c, ph > 0.7 ? 0.6 : 1); R(c, px - 2, py - h + 2, 5, h - 2, T[4]); R(c, px - 1, py - h, 3, h, T[4]); R(c, px - 1, py - h + 3, 3, h - 4, T[3]); R(c, px, py - h + 1, 1, h - 2, i % 2 ? T[2] : T[1]); if (ph < 0.5) R(c, px, py - h + 1, 1, 3, T[0]); }
     c.globalAlpha = 1;
   } else if (b === 'taunt') {   // pulserande röd ring kring fötterna
     const p = (t * 1.6) % 1, r = s.w * 0.5 + p * 7;
     ring(c, x, y, r, r * 0.3, T[3], { gap: p > 0.6 ? 2 : 1, sz: p < 0.5 ? 2 : 1 }); ring(c, x, y, s.w * 0.5, s.w * 0.15, T[2]);
   } else if (b === 'haste') {   // fartstreck bakom
-    for (let i = 0; i < 4; i++) { const ph = (t * 2.4 + i * 0.27) % 1, yy = y - 6 - i * (s.h / 4.4), L = Math.round(4 + (1 - ph) * 8), px = x + s.w * 0.4 + ph * 12; R(c, px, yy, L, 1, ph < 0.4 ? T[0] : T[2]); }
+    for (let i = 0; i < 6; i++) { const ph = (t * 2.4 + i * 0.27) % 1, yy = Math.round(y - 4 - i * (s.h / 6.2)), L = Math.round(6 + (1 - ph) * 12), px = Math.round(x + s.w * 0.4 + ph * 14); R(c, px, yy, L, 1, ph < 0.4 ? T[0] : T[1]); R(c, px + 2, yy + 1, L - 2, 1, T[3]); }
   } else if (b === 'protect') {   // sköldbubblans bakre halva
     const rx = s.w * 0.62, ry = s.h * 0.56;
     al(c, 0.2); ell(c, x, cy - 1, rx, ry, T[3]); c.globalAlpha = 1;
@@ -561,7 +561,8 @@ export function auraFront(c, b, x, y, s, t) {
     for (let i = -H; i <= H; i++) { const w = i < 2 ? 5 : Math.round(5 * (1 - (i - 2) / (H - 1))); if (w <= 0) continue; if (i === -H || i === H || true) { R(c, gx - w, gy + i, 1, 1, T[1]); R(c, gx + w, gy + i, 1, 1, T[3]); } if (i === -H) R(c, gx - w, gy + i, w * 2 + 1, 1, T[1]); al(c, 0.3); R(c, gx - w + 1, gy + i, w * 2 - 1, 1, T[2]); c.globalAlpha = 1; }
     const sw = Math.round(((t * 0.9) % 1) * (H * 3) - H * 1.5); for (let i = 0; i < 2; i++) if (Math.abs(sw + i) < H - 2) R(c, gx - 3, gy + sw - i, 6, 1, T[0]);
   } else if (b === 'regen') {   // gröna plus som stiger sakta
-    for (let i = 0; i < 4; i++) { const ph = (t * 0.7 + i * 0.25) % 1, px = x + Math.round(Math.sin(i * 2.4 + 1) * s.w * 0.5), py = y - 4 - ph * (s.h - 2), r = ph > 0.2 && ph < 0.7 ? 1 : 0; if (r) { R(c, px - 2, py - 1, 5, 3, T[4]); R(c, px - 1, py - 2, 3, 5, T[4]); R(c, px - 1, py, 3, 1, T[1]); R(c, px, py - 1, 1, 3, T[1]); } else R(c, px, py, 1, 1, T[2]); }
+    ring(c, x, y, s.w * 0.55, s.w * 0.17, T[3], { gap: (Math.floor(t * 3) & 1) + 1 });
+    for (let i = 0; i < 6; i++) { const ph = (t * 0.7 + i * 0.167) % 1, px = x + Math.round(Math.sin(i * 2.4 + 1) * s.w * 0.6), py = Math.round(y - 3 - ph * (s.h + 2)), r = ph > 0.12 && ph < 0.82 ? 1 : 0; if (r) { R(c, px - 2, py - 1, 5, 3, T[4]); R(c, px - 1, py - 2, 3, 5, T[4]); R(c, px - 1, py, 3, 1, T[1]); R(c, px, py - 1, 1, 3, T[1]); } else R(c, px, py, 1, 1, T[2]); }
   } else if (b === 'taunt') {   // ilskemärke vid huvudet
     const px = Math.round(x + s.w * 0.42), py = Math.round(top + 4 + ((Math.floor(t * 4) % 2) ? 1 : 0));
     R(c, px - 4, py - 4, 9, 9, 'rgba(0,0,0,0)'); for (const [dx, dy, w, h] of [[-3, -1, 3, 1], [-1, -3, 1, 3], [1, -1, 3, 1], [1, -3, 1, 3], [-3, 1, 3, 1], [-1, 1, 1, 3], [1, 1, 3, 1], [1, 1, 1, 3]]) { R(c, px + dx - 1, py + dy - 1, w + 2, h + 2, T[5]); }

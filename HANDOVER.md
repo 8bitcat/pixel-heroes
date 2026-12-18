@@ -5,6 +5,10 @@
   räcker. Sessionen «Pixel Heroes» äger master och bygget. Rapportförslagen är pausade.
 - Carl underkände första försöket («ser ut som ett barn som pixlat»). Förebilden nu: hans referensbilder och hans egen skiss
   i scratchpad `ref\` (`ref5.png` = huvudstilen, `carl-skiss.png` = hjältarna). Fable (model fable) ritar.
+- **Stridsanimationerna (18 dec, Carl: «fixa animationerna»):** koreografin ligger i `playEvents` i `js/strid.js` (`choreo()` väljer
+  stil per handling och sätter landningstiderna), alla pixeleffekter, buffauror och genombrottets bild i `js/stridfx.js`,
+  hjältarnas nya poser 9–14 (spring, sats, hugg, efterslag, släppt pil) i `js/stridshjalte.js`. Motorn (`js/battle.js`) och
+  panelen är orörda. Filmskript och remsor: scratchpad `g6\` (`film.mjs <scen>`). stridprov, guideprov och vagprov går igenom.
 - **Ängsmarken är klar i den nya stilen** och skickad till Carl. Han har inte svarat än.
   - c5f4205: hjältarna efter Carls skiss (`js/form.js`, `js/stridshjalte.js`), 7 klasser, alla poser.
   - 7c73052: Ängsmarkens monster (`js/angsmonster.js`), den målade bakgrunden (`js/angsmark.js`) och bysterna.
