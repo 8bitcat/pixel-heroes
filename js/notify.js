@@ -42,7 +42,7 @@ export function plan(t = Date.now()) {
   const dayNo = Math.floor(t / DAY);
   // varje grupp som är ute: en notis när den är hemma (de räknas inte mot taket på två per dag)
   const home = S.parties.filter((p) => p.t1 > t + 30e3).sort((a, b) => a.t1 - b.t1).slice(0, 4);
-  home.forEach((p, i) => out.push({ id: IDS.home + i, prio: -1, free: true, t: p.t1, body: L(['Your party is home from «{0}» and ready for the next battle!', 'Gruppen är hemma från «{0}» och redo för nästa strid!'], qName(p.q)) }));
+  home.forEach((p, i) => out.push({ id: IDS.home + i, prio: -1, free: true, t: p.t1, body: L(['Your party has rested after «{0}» and is ready for the next battle!', 'Gruppen har vilat klart efter «{0}» och är redo för nästa strid!'], qName(p.q)) }));
   if (sn >= 2) out.push({ id: IDS.streak, prio: 0, t: at(solved ? 1 : 0, 20, 15), body: L(['Your guild has sent out a party {0} days in a row. Send one tonight to keep your streak.', 'Gillet har skickat ut en grupp {0} dagar i rad. Skicka en i kväll så håller sviten.'], sn) });
   out.push({ id: IDS.knock, prio: 1, t: at(1, h, 5), body: L(KNOCKS[(dayNo + 1) % KNOCKS.length]) });
   const nu = nextUnlock();

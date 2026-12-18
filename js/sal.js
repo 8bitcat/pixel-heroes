@@ -10,12 +10,12 @@
 // sover i våningssängarna, och de som är hemma går omkring. Allt ritas i kod med form.js, som träningsrummen.
 import { V, PAL, rect, shadow, blit, panel, text, textW } from './gfx.js';
 import { wrap, LINE } from './font.js';
-import { hit, iconButton, pointer } from './ui.js';
+import { hit, iconButton, button, pointer } from './ui.js';
 import { G, say1 } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
 import { Form, ramp, brus, strimma } from './form.js';
-import { drawHeroAt, hero as heroIm } from './stridshjalte.js';
+import { drawHeroAt, lying } from './stridshjalte.js';
 import { TON } from './stridfx.js';
 import { CURIOS } from './data.js';
 import { S, persist, heroState, upCost, banner, pet, goldKey, giftReady, festActive } from './state.js';
@@ -68,7 +68,8 @@ function plan() {
   const stools = [S0('stool', fire.x + 5, 117, { flip: true }), S0('stool', fire.x + 73, 117), S0('stool', fire.x + 17, 128, { flip: true, low: 1 }), S0('stool', fire.x + 62, 130, { low: 1 })];
   P0.table = { x: tro.x + 22, y: 139 };
   const seats = [S0('table', tro.x + 34, 126, { flip: true }), S0('table', tro.x + 58, 126)];
-  const pri = []; for (let i = 0; i < 6; i++) { if (stools[i] && i < 2) pri.push(stools[i]); if (seats[i]) pri.push(seats[i]); if (P0.bunks[i]) pri.push(P0.bunks[i]); }
+  // de som vilar sover i britsarna först (a112), sedan pallarna vid brasan och bordet
+  const pri = P0.bunks.slice(0, 6); for (let i = 0; i < 6; i++) { if (stools[i] && i < 2) pri.push(stools[i]); if (seats[i]) pri.push(seats[i]); }
   P0.rest = pri.concat(stools.slice(2), [[-14, 124, 1], [92, 122, 0], [30, 140, 1], [50, 141, 0], [-30, 136, 1], [104, 134, 0]].map(([x, y, f]) => S0('stool', fire.x + x, y, { flip: !!f, low: 1 })));
   // ställen där de som är hemma stannar till
   const Q = (x, y, flip, kind) => ({ x, y, flip, kind, by: 0 });
@@ -510,22 +511,7 @@ const quiltSpr = (k) => spr('tacke:' + k, 24, 12, (F) => {
   F.part({ shadow: false }); F.rect(0, 4, 3, 8, CREAM, { l: 0.55, bev: 0.2 });
 });
 const matSpr = () => spr('halm', 54, 9, (F) => { F.part(); F.rect(1, 3, 52, 5, STRAW, { l: 0.3, bev: 0.3, f: strimma(0.6, 4, 4) }); F.part({ shadow: false }); for (let i = 0; i < 12; i++) F.cap(2 + i * 4.4, 3, 1 + i * 4.6, 1 + (i % 2), 0.6, 0.3, STRAW); F.ell(10, 2.5, 7, 2, ramp(0xb09468, 5, { cool: 300 })); });
-// en hjälte som ligger: figuren speglad över diagonalen (huvudet till vänster, ansiktet uppåt), bara huvud och axlar.
-// Resten ligger under täcket. hurt = ett förband om pannan. Huvudets mitt hamnar på (22, 14) i bilden.
-const lies = new Map();
-export function lieSpr(h, hurt) {
-  const key = `${h.cls}:${h.skin}:${h.hair}:${h.gear?.a || ''}:${hurt ? 1 : 0}`;
-  let c = lies.get(key);
-  if (!c) {
-    const im = heroIm({ cls: h.cls, skin: h.skin || 0, hair: h.hair || 0, gear: { a: h.gear?.a } }, 0, true);
-    c = Object.assign(document.createElement('canvas'), { width: 42, height: 30 });
-    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    g.save(); g.beginPath(); g.rect(0, 0, 31, 30); g.rect(31, 9, 9, 21); g.clip(); g.transform(0, 1, 1, 0, -6, -13); g.drawImage(im, 0, 0); g.restore();
-    if (hurt) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff8ec'; g.fillRect(20, 5, 2, 20); g.fillStyle = '#d8c8ac'; g.fillRect(22, 5, 1, 20); }
-    lies.set(key, c);
-  }
-  return c;
-}
+// en hjälte som ligger har en egen figur (stridshjalte.js lying): huvudet på kudden och förband om pannan när hon är skadad (a112)
 const heartSpr = () => A.spr('sal:hjarta', 7, 6, (P) => { P.rect(0, 1, 3, 3, 0xe8604c); P.rect(4, 1, 3, 3, 0xe8604c); P.rect(1, 0, 1, 1, 0xe8604c); P.rect(5, 0, 1, 1, 0xe8604c); P.rect(1, 3, 5, 2, 0xe8604c); P.rect(2, 5, 3, 1, 0xc23e3a); P.px(3, 5, 0xc23e3a); P.px(1, 1, 0xff9a84); P.rect(5, 2, 1, 2, 0xc23e3a); P.px(3, 1, -1); }, true);
 function zzz(c, x, y, t, s = 0) { for (let i = 0; i < 3; i++) { const p = (t * 0.45 + i / 3 + s) % 1; if (p > 0.85) continue; text(c, i === 2 ? 'Z' : 'z', Math.round(x + p * 9 + Math.sin(p * 6) * 2), Math.round(y - p * 16), { color: p < 0.5 ? '#fff8ec' : '#b8d8ff', outline: '#2a1c1e' }); } }
 
@@ -538,14 +524,14 @@ function stepActors(lay, dt) {
   S.heroes.forEach((h, i) => {
     ids.add(h.id);
     let a = AC.get(h.id);
-    if (!a) { a = { id: h.id, x: lay.home + ((i * 71) % 230) - 115, y: 106 + ((i * 13) % 30), st: '', mode: 'idle', wait: 0.5 + Math.random() * 3, blink: Math.random() * 4, seed: (i * 0.37) % 1, flip: i % 2 === 0, step: 0 }; AC.set(h.id, a); }
+    if (!a) { a = { id: h.id, x: lay.home + ((i * 71) % 230) - 115, y: 106 + ((i * 13) % 24), st: '', mode: 'idle', wait: 0.5 + Math.random() * 3, blink: Math.random() * 4, seed: (i * 0.37) % 1, flip: i % 2 === 0, step: 0 }; AC.set(h.id, a); }
     a.h = h; a.blink -= dt; if (a.blink < -0.15) a.blink = 2 + Math.random() * 4;
     if (a.lay !== lay) { free(a); a.lay = lay; a.st = a.st === 'home' ? 'home' : ''; if (a.mode === 'poi' || a.mode === 'walk') { a.mode = 'idle'; a.wait = 1; } }
     const st = heroState(h);
     if (st !== a.st) {
       const was = a.st; free(a); a.st = st;
       if (st === 'hurt') { a.slot = take(lay.beds, a) || take(lay.mats, a, i) || lay.mats[0]; a.mode = 'bed'; }
-      else if (st === 'out') { a.slot = take(lay.rest, a, (i * 3) % Math.max(1, Math.min(lay.rest.length, 6))) || lay.rest[0]; a.mode = a.slot.kind; }
+      else if (st === 'out') { a.slot = take(lay.rest, a) || lay.rest[0]; a.mode = a.slot.kind; }
       else if (st === 'home') { if (was === 'out' || was === 'hurt') { a.mode = 'rise'; a.wait = 1.1; } else { a.mode = 'idle'; a.wait = Math.random() * 2; } }
       else a.mode = 'gone';
       if (a.slot) { a.x = a.slot.fx; a.y = a.slot.fy; a.flip = !!a.slot.flip; }
@@ -564,7 +550,7 @@ function stepActors(lay, dt) {
     if (a.poi) { a.poi.by = 0; a.poi = null; }
     const near = lay.poi.filter((p) => !p.by && Math.abs(p.x - a.x) < 300 && Math.abs(p.x - a.x) > 12);
     if (near.length && Math.random() < 0.6) { const p = near[Math.floor(Math.random() * near.length)]; p.by = a.id; a.poi = p; a.tx = p.x; a.ty = p.y; }
-    else { const mid = a.x + (lay.home - a.x) * 0.25; a.tx = cl(mid + (Math.random() - 0.5) * 240, 34, lay.w - 34); a.ty = 107 + Math.random() * 32; }
+    else { const mid = a.x + (lay.home - a.x) * 0.25; a.tx = cl(mid + (Math.random() - 0.5) * 240, 34, lay.w - 34); a.ty = 107 + Math.random() * 23; }
     a.mode = 'walk';
   });
   for (const [id, a] of AC) if (!ids.has(id)) { free(a); AC.delete(id); }
@@ -586,10 +572,11 @@ function drawSit(c, a, x, y, t) {
 function drawLie(c, a, x, y, t, kind) {   // (x, y) = sängens huvudände och där benen står
   const hurt = a.st === 'hurt';
   if (kind === 'mat') { c.drawImage(matSpr(), x - 3, y - 7); y += 6; }
-  c.drawImage(lieSpr(a.h, hurt), x - 12, y - 31);
-  c.drawImage(quiltSpr(kind === 'bed' ? -1 : a.h.id), x + 25, y - 22);
-  if (hurt) { const b = Math.round(Math.sin(t * 3 + a.seed * 6)); c.drawImage(heartSpr(), x + 33, y - 33 + b); zzz(c, x + 12, y - 27, t, a.seed); }
-  else zzz(c, x + 12, y - 25, t, a.seed);
+  const br = (t * 0.55 + a.seed) % 1 < 0.45 ? 1 : 0;   // täcket häver sig när hon andas
+  c.drawImage(lying(a.h, hurt), x, y - 27);
+  c.drawImage(quiltSpr(kind === 'bed' ? -1 : a.h.id), x + 25, y - 22 - br);
+  if (hurt) { const b = Math.round(Math.sin(t * 3 + a.seed * 6)); c.drawImage(heartSpr(), x + 33, y - 33 + b); zzz(c, x + 17, y - 31, t, a.seed); }
+  else zzz(c, x + 17, y - 31, t, a.seed);
 }
 function drawActor(c, a, X, Y, t) {
   const h = a.h, x = Math.round(X), y = Math.round(Y);
@@ -619,9 +606,13 @@ function stepScroll(y0, vw, RW, lay, dt) {
   if (SC.x == null) SC.x = cl(lay.home - vw / 2, 0, max);
   if (P.down) {
     if (P.pressN !== SC.press) { SC.press = P.pressN; SC.drag = !G.modal && P.sy >= y0 && P.sy < y0 + HH; SC.lx = P.x; if (SC.drag) SC.v = 0; }
+    if (SC.drag && P.moved) SC.to = null;
     if (SC.drag && P.moved) { const dx = P.x - SC.lx; SC.x -= dx; SC.v = -dx; if (!S.seen.hallDrag) { S.seen.hallDrag = 1; persist(); } }
     SC.lx = P.x;
-  } else if (dt > 0) { SC.x += SC.v; SC.v *= 0.92; if (Math.abs(SC.v) < 0.1) SC.v = 0; }
+  } else if (dt > 0) {
+    if (SC.to != null) { SC.x += (SC.to - SC.x) * Math.min(1, dt * 7); if (Math.abs(SC.to - SC.x) < 1) { SC.x = SC.to; SC.to = null; } }
+    else { SC.x += SC.v; SC.v *= 0.92; if (Math.abs(SC.v) < 0.1) SC.v = 0; }
+  }
   SC.x = cl(SC.x, 0, max);
   // en mjuk knuff första gången, så att man ser att rummet fortsätter åt sidorna
   let nudge = 0;
@@ -654,11 +645,12 @@ function drawRoom(c, lay, vx, y0, vw, ox, dt, live) {
   }
   c.drawImage(bg, vx - ox, y0);
   const tap = (s, x, y, w, h, fn) => { if (live) hit(X(s.x + x), y0 + y, w, h, fn); };
+  if (live) for (const s of lay.pls) { if (X(s.x + 4) >= vx && X(s.x + s.w - 4) <= vx + vw) G.rects['vault_' + s.pl] = { x: X(s.x + 4), y: y0 + 26, w: s.w - 8, h: FL - 26 }; else delete G.rects['vault_' + s.pl]; }
   const build = () => G.show('upgrades');
   for (const s of lay.st) {
     if (!vis(s.x, s.x + s.w)) continue;
     const sx = X(s.x);
-    if (s.up && !s.lvl) { tap(s, 4, 26, s.w - 8, FL - 20, build); if (s.sign) { const b = Math.floor(t * 2) % 2; if (s.kind === 'place') { sign(c, sx + s.sign.x, y0 + s.sign.y, PLACES[s.pl].icon, true); A.icon(c, 'hammer', sx + 25, y0 + 53 + b); } else A.icon(c, 'hammer', sx + s.sign.x, y0 + s.sign.y - 1 + b); } if (s.kind === 'infirmary' || s.kind === 'yard' || s.kind === 'barracks') continue; }
+    if (s.up && !s.lvl) { tap(s, 4, 26, s.w - 8, FL - 20, s.kind === 'place' ? () => G.show('place', { pl: s.pl }) : build); if (s.sign) { const b = Math.floor(t * 2) % 2; if (s.kind === 'place') { sign(c, sx + s.sign.x, y0 + s.sign.y, PLACES[s.pl].icon, true); A.icon(c, 'hammer', sx + 25, y0 + 53 + b); } else A.icon(c, 'hammer', sx + s.sign.x, y0 + s.sign.y - 1 + b); } if (s.kind === 'infirmary' || s.kind === 'yard' || s.kind === 'barracks') continue; }
     if (s.kind === 'fire') {
       const fx = sx + 39;
       c.drawImage(fireSpr(Math.floor(t * 9) % 6), fx - 17, y0 + 66);
@@ -669,11 +661,13 @@ function drawRoom(c, lay, vx, y0, vw, ox, dt, live) {
     } else if (s.kind === 'board') {
       const B = s.B, notes = specialNotes().concat(S.board.notes), cols = Math.floor((B.w - 6) / 16);
       text(c, L(['QUESTS', 'UPPDRAG']), sx + 56, y0 + B.y - 11, { align: 'c', color: PAL.gul0 });
-      tap(s, B.x, B.y, B.w, B.h, () => { if (notes[0]) openQuest(notes[0]); });
-      notes.slice(0, cols * 3).forEach((q, i) => {
-        const nx = sx + B.x + 5 + (i % cols) * 16 + ((i * 7) % 3) - 1, ny = y0 + B.y + 5 + Math.floor(i / cols) * 17 + ((i * 5) % 3);
+      // lapparna sitter i två rader, och varje lapp har hela sin ruta som tryckyta (minst 44 pt hög, u104)
+      const shown = notes.slice(0, Math.max(2, cols * 2)), nc = Math.max(1, Math.ceil(shown.length / 2)), cw = Math.floor(B.w / nc), rh = B.h >> 1;
+      shown.forEach((q, i) => {
+        const col = i % nc, row = Math.floor(i / nc), cx0 = sx + B.x + col * cw, nx = cx0 + ((cw - 14) >> 1) + ((i * 7) % 3) - 1, ny = y0 + B.y + row * rh + ((rh - 14) >> 1) + ((i * 5) % 3) - 1;
         blit(c, A.noteSpr(+q.id || i, !!(q.chain || q.fest)), nx, ny);
-        if (live) hit(nx - 1, ny - 2, 16, 18, () => openQuest(q));
+        if (live) hit(cx0, y0 + B.y + row * rh - (row ? 0 : 5), cw, rh + 5, () => openQuest(q));
+        if (live && i === 0) G.rects.boardnote0 = { x: cx0, y: y0 + B.y - 5, w: cw, h: rh + 5 };
       });
     } else if (s.kind === 'door') {
       CURIOS.forEach((cu, i) => { const [x, y] = s.curio(i), has = !!S.curios[cu.id]; if (has) blit(c, A.curioSpr(cu.id), sx + x, y0 + y); else { c.save(); c.globalAlpha = 0.28; blit(c, A.curioSpr(cu.id, true), sx + x, y0 + y); c.restore(); } });
@@ -690,10 +684,7 @@ function drawRoom(c, lay, vx, y0, vw, ox, dt, live) {
         if (n) { c.drawImage(haloSpr(), sx + s.lamp[0] - 12, y0 + s.lamp[1] - 13); R(c, sx + s.lamp[0] - 2, y0 + s.lamp[1] - 3, 5, 6, PAL.gul1); R(c, sx + s.lamp[0] - 2, y0 + s.lamp[1] - 3, 2, 3, PAL.gul0); flame(c, sx + s.lamp[0], y0 + s.lamp[1] + 2, t, s.x); }
         // skuggan innanför valvets vänstra kant ger djup
         for (let y = s.arch.y + 27; y < FL - 2; y++) { R(c, cx - 27, y0 + y, 1, 1, 'rgba(20,16,36,0.55)'); if (y % 2) R(c, cx - 26, y0 + y, 1, 1, 'rgba(20,16,36,0.4)'); }
-        tap(s, 4, 6, 58, FL - 4, () => {
-          const tr = S.heroes.filter((h) => placeOf(h) === s.pl && heroState(h) === 'train');
-          if (tr.length === 1) G.show('trainscene', { id: tr[0].id }); else G.show('trainhall');
-        });
+        tap(s, 4, 6, 58, FL - 4, () => G.show('place', { pl: s.pl }));   // valvet öppnar alltid platsens kort (u103)
       }
     } else if (s.kind === 'stable') {
       if (s.lvl) { sign(c, sx + s.sign.x, y0 + s.sign.y, 'horse'); tap(s, 6, 8, 70, FL - 8, build); }
@@ -737,26 +728,46 @@ G.hall = (c, y0, dt) => {
     const a = AC.get(G.bark.id);
     if (a && a.mode !== 'gone') { const s = a.slot, bx = (s ? s.x : a.x) - ox, by = y0 + (s ? s.y : a.y) - 44; const ln = wrap(G.bark.msg, 110), bw = Math.max(...ln.map((l) => textW(l))) + 8, bh = ln.length * LINE + 4; const px = Math.max(V.cx + 2, Math.min(V.cx + V.cw - bw - 2, bx - bw / 2)); panel(c, px, Math.max(y0 + 2, by - bh), bw, bh, 'pap'); ln.forEach((l, i) => text(c, l, px + 4, Math.max(y0 + 2, by - bh) + 3 + i * LINE, { color: PAL.ink })); }
   }
-  // pilarna i kanterna och listen som visar var i rummet man står
-  if (ox > 2) { arrow(c, 9, y0 + 112, -1, G.t); hit(0, y0 + 96, 22, 32, () => { SC.v = -15; }, { quiet: true }); }
-  if (ox < max - 2) { arrow(c, vw - 10, y0 + 112, 1, G.t); hit(vw - 22, y0 + 96, 22, 32, () => { SC.v = 15; }, { quiet: true }); }
+  // pilarna i kanterna säger vad som ligger åt det hållet («◀ Sjukstugan», «Träning ▶»), och ett tryck drar salen dit (u104)
+  const marks = [[lay.inf, ['The infirmary', 'Sjukstugan']], [lay.board, ['The board', 'Tavlan']], [lay.pls[0] && { cx: (lay.pls[0].x + lay.pls[lay.pls.length - 1].x + lay.pls[0].w) / 2, x0: lay.pls[0].x, x1: lay.pls[lay.pls.length - 1].x + lay.pls[0].w }, ['Training', 'Träning']], [lay.stab, ['The stable', 'Stallet']]].filter((m) => m[0]);
+  const lm = marks.filter((m) => (m[0].x1 ?? m[0].cx + 10) < ox + 30).pop(), rm = marks.find((m) => (m[0].x0 ?? m[0].cx - 10) > ox + vw - 30);
+  const edge = (m, dir) => {
+    const nm = L(m[1]), tw = textW(nm), w = tw + 17, x = dir < 0 ? 0 : vw - w, y = y0 + 104;
+    plate(c, x + (dir < 0 ? -3 : 0), y, w + 3, 17);
+    arrow(c, dir < 0 ? x + 8 : x + w - 9, y + 8, dir, G.t);
+    text(c, nm, dir < 0 ? x + 13 : x + 4, y + 4, { color: PAL.gul0, raw: true });
+    hit(x, y - 7, w + 2, 31, () => goTo(m[0].cx, vw, max), { quiet: false });
+    G.rects[dir < 0 ? 'hall_left' : 'hall_right'] = { x, y: y - 7, w: w + 2, h: 31 };
+  };
+  delete G.rects.hall_left; delete G.rects.hall_right;
+  if (ox > 2 && lm) edge(lm, -1);
+  if (ox < max - 2 && rm) edge(rm, 1);
+  // listen: en ikon per del av rummet. Det som syns just nu står i guld, det som inte är byggt är svagt. Ett tryck drar salen dit.
   if (max > 0) {
-    const tw = Math.min(96, vw - 80), tx = Math.round((vw - tw) / 2), ty = y0 + HH - 7, th = Math.max(10, Math.round(tw * vw / lay.w)), tp = Math.round((tw - th) * ox / max);
-    R(c, tx - 2, ty - 1, tw + 4, 6, PAL.kontur); R(c, tx - 1, ty, tw + 2, 4, PAL.nat4); R(c, tx - 1, ty, tw + 2, 1, PAL.nat3);
-    for (const s of lay.st) if (s.kind !== 'edge') R(c, tx + Math.round(s.cx / lay.w * tw), ty + 1, 1, 2, s.up && !s.lvl ? PAL.nat2 : PAL.nat0);
-    R(c, tx + tp, ty, th, 4, PAL.gul2); R(c, tx + tp, ty, th, 1, PAL.gul0); R(c, tx + tp, ty + 3, th, 1, PAL.gul3);
+    const sts = lay.st.filter((s) => s.kind !== 'edge'), n = sts.length, cw = Math.min(17, Math.floor((vw - 6) / n)), tw = cw * n, tx = Math.round((vw - tw) / 2), ty = y0 + HH - 18;
+    R(c, tx - 2, ty - 1, tw + 4, 19, PAL.kontur); R(c, tx - 1, ty, tw + 2, 17, PAL.nat4); R(c, tx - 1, ty, tw + 2, 1, PAL.nat2);
+    const v0 = tx + Math.round(ox / lay.w * tw), v1 = tx + Math.round((ox + vw) / lay.w * tw);
+    R(c, v0, ty, v1 - v0, 17, PAL.nat3); R(c, v0, ty, v1 - v0, 1, PAL.gul2); R(c, v0, ty + 16, v1 - v0, 1, PAL.gul2); R(c, v0, ty, 1, 17, PAL.gul2); R(c, v1 - 1, ty, 1, 17, PAL.gul2);
+    sts.forEach((s, i) => {
+      const ix = tx + i * cw + ((cw - 16) >> 1), ic = STICON[s.kind] || PLACES[s.pl]?.icon || 'star';
+      A.icon(c, ic, ix, ty + 1, s.up && !s.lvl ? { alpha: 0.35 } : {});
+      hit(tx + i * cw, ty - 3, cw, 21, () => goTo(s.cx, vw, max), { quiet: false });
+      G.rects['hallmap_' + (s.pl || s.kind)] = { x: tx + i * cw, y: ty - 3, w: cw, h: 21 };
+    });
   }
   G.rects.hall = { x: 0, y: y0, w: vw, h: HH };
-  // knapparna: bygg, loggen, träningen och dagens gåva
-  const bx = V.cx + 4, nb = trainOpen() ? 3 : 2;
-  plate(c, bx - 3, y0 + 8, 26, nb * 24 + 4);
-  G.rects.hammer = { x: bx, y: y0 + 12, w: 20, h: 20 };
-  iconButton(c, bx, y0 + 12, 'hammer', () => G.show('upgrades'), { size: 20, kind: 'pap', dot: S.stats.quests > 0 && upList().some((k) => upCost(k) != null && S.gold >= upCost(k)) });
-  iconButton(c, bx, y0 + 36, 'book', () => G.show('log'), { size: 20, kind: 'pap', dot: S.log.length && S.log[0].t > (S.seen.log || 0) });
-  if (nb === 3) G.trainBtn?.(c, bx, y0 + 60);
+  // knapparna: Bygg och Träna med text (loggen ligger under Mer), och dagens gåva. Röd prick bara när något nytt går att bygga
+  const bx = V.cx + 3, tro = trainOpen(), labs = [L(['Build', 'Bygg']), L(['Train', 'Träna'])], bw = Math.max(textW(labs[0]), tro ? textW(labs[1]) : 0) + 26;
+  const aff = S.stats.quests > 0 ? upList().filter((k) => upCost(k) != null && S.gold >= upCost(k)) : [], seenUp = (S.seen.upSeen || '').split(',');
+  plate(c, bx - 2, y0 + 5, bw + 4, (tro ? 2 : 1) * 29 + 3);
+  button(c, bx, y0 + 8, bw, 26, labs[0], () => { S.seen.upSeen = aff.join(','); persist(); G.show('upgrades'); }, { kind: 'wood', icon: 'hammer', dot: aff.some((k) => !seenUp.includes(k)) });
+  G.rects.hammer = { x: bx, y: y0 + 8, w: bw, h: 26 };
+  if (tro) G.trainBtn?.(c, bx, y0 + 37, bw, labs[1]); else delete G.rects.train;
   if (giftReady() && S.stats.quests > 0) { plate(c, V.cx + V.cw - 29, y0 + 8, 28, 30); iconButton(c, V.cx + V.cw - 26, y0 + 12, 'gift', () => G.show('gift'), { size: 22, on: true, dot: true }); }
 };
+const STICON = { infirmary: 'potion', barracks: 'bed', fire: 'lantern', board: 'note', door: 'curio', trophy: 'trophy', yard: 'star', stable: 'horse' };
+const goTo = (cx, vw, max) => { SC.to = cl(cx - vw / 2, 0, max); SC.v = 0; if (!S.seen.hallDrag) { S.seen.hallDrag = 1; persist(); } };
 // för proven och bilderna: hela rummet som en remsa, och var en station ligger
 G.hallStrip = () => { const lay = plan(); stepActors(lay, 0); const cv = Object.assign(document.createElement('canvas'), { width: lay.w, height: HH }); const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; drawRoom(x, lay, 0, 0, lay.w, 0, 0, false); return cv; };
-G.hallTo = (kind, pl) => { const lay = plan(), s = lay.st.find((q) => q.kind === kind && (!pl || q.pl === pl)); if (s) { SC.x = cl(s.cx - V.W / 2, 0, Math.max(0, lay.w - V.W)); SC.v = 0; } return s ? { x: s.x, w: s.w, cx: s.cx, lvl: s.lvl } : null; };
+G.hallTo = (kind, pl) => { const lay = plan(), s = lay.st.find((q) => q.kind === kind && (!pl || q.pl === pl)); if (s) { SC.x = cl(s.cx - V.W / 2, 0, Math.max(0, lay.w - V.W)); SC.v = 0; SC.to = null; } return s ? { x: s.x, w: s.w, cx: s.cx, lvl: s.lvl } : null; };
 G.hallInfo = () => { const lay = plan(); return { w: lay.w, x: SC.x, st: lay.st.map((s) => ({ kind: s.kind, pl: s.pl, x: s.x, w: s.w, lvl: s.lvl })), heroes: [...AC.values()].map((a) => ({ id: a.id, mode: a.mode, st: a.st, x: Math.round(a.slot ? a.slot.x : a.x), y: Math.round(a.slot ? a.slot.y : a.y) })) }; };

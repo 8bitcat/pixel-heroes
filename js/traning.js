@@ -3,7 +3,7 @@
 // tid en rang tar och vad rangen ger. Det som ritas (platserna, scenen, rutorna) ligger i traningsvy.js.
 //   h.skr = { ember: 2 }            färdighetens rang 0–5, sparad på hjälten
 //   h.train = { id, t0, t1 }        hjälten tränar färdigheten id fram till t1 (heroState ger då 'train')
-import { S, now, persist, heroState } from './state.js';
+import { S, now, persist, heroState, upgrade, upCost } from './state.js';
 import { CLASSES, SKILLS } from './data.js';
 import { UPGRADES, UP_ORDER } from './data.js';
 import { heroSkills, rankSkill } from './battle.js';
@@ -45,7 +45,7 @@ export const BASE_MS = 60e3;
 export function trainMs(h, id) { return Math.round(BASE_MS * (1 + 0.5 * (unlockLv(h.cls, id) - 1)) * (1 + skillRank(h, id))); }
 
 // träningen visas först när guiden är klar och första uppdraget är gjort
-export const trainOpen = () => S.stats.quests > 0 && (S.seen.guide | 0) >= 99;
+export const trainOpen = () => S.stats.quests > 0 && (S.seen.guide | 0) >= 10;   // från guidens träningssteg (m104)
 // varför det inte går att träna just nu: 'build' = platsen är inte byggd, 'cap' = platsen måste byggas ut för nästa rang
 export const trainBlock = (h, id) => { const lv = placeLevel(placeOf(h)), r = skillRank(h, id); return !lv ? 'build' : r < MAX_RANK && r >= RANK_CAP[lv] ? 'cap' : ''; };
 export const canTrain = (h, id) => !!h && heroState(h) === 'home' && heroSkills(h).includes(id) && skillRank(h, id) < MAX_RANK && !trainBlock(h, id);
@@ -57,6 +57,23 @@ export function startTraining(h, id) {
   persist();
   return true;
 }
+// bygg (eller bygg ut) platsen om det är det som hindrar, och börja sedan träna: ett tryck i valet (rapporten u102)
+export const buildCost = (h, id) => { const k = placeUp(placeOf(h)); return trainBlock(h, id) && k ? upCost(k) : null; };
+export function buildAndTrain(h, id) {
+  if (!h || heroState(h) !== 'home') return false;
+  if (trainBlock(h, id)) { const k = placeUp(placeOf(h)); if (!k || !upgrade(k)) return false; }
+  return startTraining(h, id);
+}
+// färdighetens sällsynthet. Förberett för rullsystemet: h.rar = { ember: 'rare' } på hjälten går före SKILLS[id].rar,
+// och allt annat är 'common'. Valets kort (traningsvy.js) ritar ramen och namnet ur RARITY.
+export const RARITY = {
+  common: { n: ['Common', 'Vanlig'], col: '' },
+  rare: { n: ['Rare', 'Sällsynt'], col: '#5a90dc', lite: '#b8d8ff' },
+  vrare: { n: ['Very rare', 'Mycket sällsynt'], col: '#a874d0', lite: '#e0b8f0' },
+  legendary: { n: ['Legendary', 'Legendarisk'], col: '#f0843c', lite: '#ffe070' },
+};
+export const RARITY_ORDER = Object.keys(RARITY);
+export const rarityOf = (h, id) => { const r = (h && h.rar && h.rar[id]) || SKILLS[id]?.rar || 'common'; return RARITY[r] ? r : 'common'; };
 export function cancelTraining(h) { if (!h || !h.train) return false; delete h.train; persist(); return true; }
 export const trainers = () => S.heroes.filter((h) => heroState(h) === 'train');
 export const trainLeft = (h) => (h.train ? Math.max(0, h.train.t1 - now()) : 0);

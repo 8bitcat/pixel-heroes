@@ -174,7 +174,7 @@ function drawList(c, a, ly) {
   rect(c, 0, ly, V.W, 1, PAL.kontur);
   const out = S.parties.slice().sort((p, q) => p.t1 - q.t1), notes = specialNotes().concat(S.board.notes);
   const rows = [];
-  rows.push({ t: 'head', label: L(['Parties on the way home  {0}/{1}', 'Grupper på väg hem  {0}/{1}'], out.length + (S.battle ? 1 : 0), tables()) });
+  rows.push({ t: 'head', label: L(['Resting by the fire  {0}/{1}', 'Vilar vid brasan  {0}/{1}'], out.length + (S.battle ? 1 : 0), tables()) });
   if (S.battle) rows.push({ t: 'battle' });
   if (!out.length && !S.battle) rows.push({ t: 'empty' });
   out.forEach((p) => rows.push({ t: 'party', p }));
@@ -209,8 +209,8 @@ function drawList(c, a, ly) {
 function drawWait(c, out, x, y, w) {
   const cost = recruitCost(), can = S.heroes.length < maxHeroes() && S.gold >= cost, first = out[0];
   panel(c, x, y, w, 54, 'pap');
-  const msg = can ? L(['All heroes are out. Recruit one more to take the next quest now.', 'Alla hjältar är ute. Värva en till, så kan du ta nästa uppdrag nu.'])
-    : L(['All heroes are out. The first is home in {0}.', 'Alla hjältar är ute. Den första är hemma om {0}.'], fmtTime(first ? first.t1 - now() : 0));
+  const msg = can ? L(['All heroes are resting. Recruit one more to take the next quest now.', 'Alla hjältar vilar. Värva en till, så kan du ta nästa uppdrag nu.'])
+    : L(['All heroes are resting. The first is ready in {0}.', 'Alla hjältar vilar. Den första är redo om {0}.'], fmtTime(first ? first.t1 - now() : 0));
   wrap(msg, w - 10).slice(0, can ? 2 : 3).forEach((l, i) => text(c, l, x + 5, y + 4 + i * LINE, { color: PAL.ink }));
   if (can) {
     const bx = x + 5, bw = w - 10, by = y + 26;
@@ -222,16 +222,17 @@ function drawParty(c, p, x, y, w, first) {
   const left = Math.max(0, p.t1 - now());
   panel(c, x, y, w, 27, 'pap');
   const ids = p.heroes.slice(0, 3);
-  ids.forEach((id, i) => { const h = S.heroes.find((x2) => x2.id === id); if (h) blit(c, A.mini(h.cls, Math.floor(G.t * 4 + i) % 2), x + 4 + i * 9, y + 8); });
+  ids.forEach((id, i) => { const h = S.heroes.find((x2) => x2.id === id); if (h) blit(c, A.mini(h.cls, 0), x + 4 + i * 9, y + 8); });
   if (p.guest) blit(c, A.mini(p.guest.klass, 0), x + 4 + ids.length * 9, y + 8);
   const tx = x + 8 + Math.max(3, ids.length + (p.guest ? 1 : 0)) * 9;
-  text(c, fit(qTitle(p.q), w - (tx - x) - 32), tx, y + 4, { color: PAL.ink });
-  A.icon(c, p.res === 'fail' ? 'heart' : 'check', x + w - 46, y + 1, { alpha: 0.9 });
-  const f = 1 - left / (p.t1 - p.t0), rx = x + w - 30;
-  meter(c, tx, y + 16, Math.max(20, rx - tx - 36), 6, f, 'kri');
-  text(c, fmtTime(left), rx - 4, y + 15, { align: 'r', color: PAL.ink2 });
-  iconButton(c, x + w - 27, y + 3, 'scroll', () => G.hurry(), { size: 21, kind: 'gold' });
-  hit(x, y, w - 30, 27, () => G.show('party', { id: p.id }), { quiet: false });
+  text(c, fit(qTitle(p.q), w - (tx - x) - 52), tx, y + 4, { color: PAL.ink });
+  const now1 = L(['Done now', 'Klar nu']), bw = textW(now1) + 10, rest = L(['Resting {0}', 'Vilar {0}'], fmtTime(left));
+  const f = 1 - left / (p.t1 - p.t0), rx = x + w - bw - 6;
+  meter(c, tx, y + 16, Math.max(20, rx - tx - textW(rest) - 8), 6, f, 'kri');
+  text(c, rest, rx - 2, y + 15, { align: 'r', color: PAL.ink2 });
+  button(c, x + w - bw - 3, y + 3, bw, 21, now1, () => G.hurry(), { kind: 'gold' });
+  R('party_now', x + w - bw - 3, y + 3, bw, 21);
+  hit(x, y - 1, w - bw - 6, 30, () => G.show('party', { id: p.id }), { quiet: false });   // hela radens höjd, 44 pt (u104)
   if (first) R('party0', x, y, w, 27);
 }
 function drawNote(c, q, x, y, w, first) {
@@ -287,7 +288,7 @@ SCR.heroes = (c) => {
     const gx = x + w - 104;
     ['w', 'a', 't'].forEach((s, k) => { well(c, gx + k * 18, yy + 3, 17, 18, { dim: !h.gear[s] }); A.icon(c, itemIcon(h.gear[s], s), gx + k * 18, yy + 4, h.gear[s] ? {} : { alpha: 0.3 }); });
     A.icon(c, 'sword', x + w - 48, yy + 4); text(c, String(power(h)), x + w - 31, yy + 8, { color: PAL.gul0, shadow: '#141830' });
-    const stTxt = st === 'train' ? L(['Training {0}', 'Tränar {0}'], fmtTime(h.train.t1 - now())) : st === 'fight' ? L(['In battle', 'I strid']) : st === 'out' ? L(['On the way home', 'På väg hem']) : st === 'hurt' ? L(['Resting {0}', 'Vilar {0}'], fmtTime(h.hurt - now())) : (S.lend === h.id ? L(['Lent to friends', 'Utlånad']) : L(['At home', 'Hemma']));
+    const stTxt = st === 'train' ? L(['Training {0}', 'Tränar {0}'], fmtTime(h.train.t1 - now())) : st === 'fight' ? L(['In battle', 'I strid']) : st === 'out' ? L(['Resting by the fire', 'Vilar vid brasan']) : st === 'hurt' ? L(['Resting {0}', 'Vilar {0}'], fmtTime(h.hurt - now())) : (S.lend === h.id ? L(['Lent to friends', 'Utlånad']) : L(['At home', 'Hemma']));
     text(c, fit(stTxt, 100), x + w - 4, yy + 22, { align: 'r', color: st === 'hurt' ? PAL.rod2 : st === 'out' ? PAL.kri3 : st === 'train' ? PAL.lila2 : PAL.gras4 });
     hit(x, yy, w, rowH - 4, () => G.show('hero', { id: h.id }));
     R('hero_' + h.id, x, yy, w, rowH - 4);
@@ -331,13 +332,13 @@ function partyWalk(p, path, X, Y, c, gate) {
   const still = dir === 0, flip = du * dir > 0, n = cl.length, x0 = px0 - Math.round((n - 1) * 4);
   cl.forEach((k, i) => { const x = x0 + i * 8; shadow(c, x, py0 + 2, 4, 1); blit(c, A.walker(k, still ? 0 : Math.floor(G.t * 7) + i * 2, flip), x - 6, py0 - 13); });
   if (still && t === 1 && Math.floor(G.t * 4) % 2) { rect(c, px0, py0 - 19, 1, 3, PAL.vit); rect(c, px0 - 1, py0 - 18, 3, 1, PAL.vit); }
-  hit(x0 - 8, py0 - 15, n * 8 + 8, 20, () => G.show('party', { id: p.id }));
+  hit(x0 - 10, py0 - 24, Math.max(30, n * 8 + 12), 30, () => G.show('party', { id: p.id }));
 }
 // en uppdragslapp på en påle (röd = svårt uppdrag)
 function noteFlag(c, q, fx, fy) {
   shadow(c, fx + 2, fy + 1, 3, 1);
   blit(c, KM.noteSpr(q.d >= 4), fx - 5, fy - 14);
-  hit(fx - 7, fy - 13, 18, 20, () => openQuest(q));
+  hit(fx - 13, fy - 23, 30, 30, () => openQuest(q));   // 44 pt (u108)
 }
 function repPanel(c, a, py) {
   const x = a.x + 4, w = a.w - 8, nu = nextUnlock();
@@ -397,8 +398,8 @@ SCR.map = (c) => {
     if (i === FROST) return null;
     const cxy = A.MAP_REG[reg.id].c, lx = X(cxy[0]), ly = Y(cxy[1]) + (i === 0 ? 30 : 4), n = S.board.notes.filter((q) => q.r === i).length;
     const nm = regName(i), tw = textW(nm) + (n && regionOpen(i) ? textW(String(n)) + 17 : 10);
-    hit(lx - tw / 2 - 4, ly - 8, tw + 8, 27, () => G.show('region', { r: i }));
-    if (i === 0) R('sign0', lx - tw / 2 - 4, ly - 8, tw + 8, 27);
+    hit(lx - tw / 2 - 5, ly - 9, tw + 10, 31, () => G.show('region', { r: i }));
+    if (i === 0) R('sign0', lx - tw / 2 - 5, ly - 9, tw + 10, 31);
     return { lx, ly, nm, tw, n };
   });
   // stadens namn

@@ -26,7 +26,7 @@ import { soundOn, musicOn, ambOn, setSfx, setMusic, setAmb, play } from './sound
 import { vanner } from './vanner.js';
 import { APP_STORE_ID, VERSION, WEB } from './config.js';
 import { moreGames, loadMore, moreIcon, openStore } from './flerspel.js';
-import { rankTxt, trainOpen } from './traning.js';
+import { trainOpen, MAX_RANK, skillRank, placeLevel, placeOf, PLACES, CLASS_PLACE, buildCost } from './traning.js';
 import { upList } from './traning.js';
 import { scrollTo } from './ui.js';
 
@@ -109,7 +109,7 @@ M.quest = (c) => {
     if (st === 'out' || st === 'fight') A.icon(c, 'clock', cx + 14, cy + 12);
     if (st === 'train') A.icon(c, 'book', cx + 14, cy + 12);
     hit(cx, cy, cw - 3, 43, () => {
-      if (st === 'out' || st === 'fight') { say1(L(['{0} is on the way home.', '{0} är på väg hem.'], h.name), 'bad'); return; }
+      if (st === 'out' || st === 'fight') { say1(st === 'fight' ? L(['{0} is in battle.', '{0} är i strid.'], h.name) : L(['{0} is resting by the fire.', '{0} vilar vid brasan.'], h.name), 'bad'); return; }
       if (st === 'hurt') { G.swap('hero', { id: h.id }); return; }
       if (st === 'train') { say1(L(['{0} is training.', '{0} tränar.'], h.name), 'bad'); return; }
       if (d.ids.length + (d.guest ? 1 : 0) >= 3) { say1(L(['A party has three heroes at most.', 'En grupp har högst tre hjältar.']), 'bad'); return; }
@@ -185,17 +185,17 @@ M.party = (c) => {
   const r = modal(c, 220, 176, fit(qTitle(p.q), 170), close);
   const left = p.t1 - now();
   let y = r.y + 4;
-  p.heroes.map(heroById).filter(Boolean).forEach((h, i) => { blit(c, A.hero(h, Math.floor(G.t * 5 + i) % 2 + 1, false), r.x + i * 28 - 2, y - 15); });
-  if (p.guest) blit(c, A.mini(p.guest.klass, Math.floor(G.t * 5) % 2), r.x + 6 + p.heroes.length * 28, y + 16);
+  p.heroes.map(heroById).filter(Boolean).forEach((h, i) => { blit(c, A.hero(h, 0, Math.floor(G.t * 1.1 + i * 2) % 5 === 0 && G.t % 1 < 0.15), r.x + i * 28 - 2, y - 15); });
+  if (p.guest) blit(c, A.mini(p.guest.klass, 0), r.x + 6 + p.heroes.length * 28, y + 16);
   text(c, regName(p.q.r), r.x + r.w, y + 4, { align: 'r', color: PAL.kri3 });
   y += 38;
   meter(c, r.x, y, r.w, 9, 1 - Math.max(0, left) / (p.t1 - p.t0), 'kri');
   y += 14;
-  text(c, left > 0 ? L(['Home in {0}', 'Hemma om {0}'], fmtTime(left)) : L(['They are home!', 'De är hemma!']), r.x + r.w / 2, y, { align: 'c', color: PAL.ink });
+  text(c, left > 0 ? L(['Resting {0}', 'Vilar {0}'], fmtTime(left)) : L(['They are rested!', 'De är utvilade!']), r.x + r.w / 2, y, { align: 'c', color: PAL.ink });
   y += 14;
-  para(c, L(['After the battle the party walks home in real time, even when the app is closed. You will get a note when they are back.', 'Efter striden går gruppen hem i riktig tid, även när appen är stängd. Du får en notis när de är tillbaka.']), r.x, y, r.w, { color: PAL.ink2 });
+  para(c, L(['After the battle the party rests by the fire, even when the app is closed. You will get a note when they are ready.', 'Efter striden vilar gruppen vid brasan, även när appen är stängd. Du får en notis när de är redo.']), r.x, y, r.w, { color: PAL.ink2 });
   const by = r.y + r.h - 24;
-  if (left > 0) button(c, r.x, by, r.w, 22, S.horses > 0 ? L(['Homeward Scroll ({0})', 'Hemfärdsrulle ({0})'], S.horses) : L(['Homeward Scroll {0}', 'Hemfärdsrulle {0}'], priceText('hastar')), () => G.hurry(), { kind: 'gold', icon: 'scroll' });
+  if (left > 0) button(c, r.x, by, r.w, 22, S.horses > 0 ? L(['Done now ({0})', 'Klar nu ({0})'], S.horses) : L(['Done now {0}', 'Klar nu {0}'], priceText('hastar')), () => G.hurry(), { kind: 'gold', icon: 'scroll' });
 };
 
 // ---------- hemkomsten: kistan, berättelsen och bytet ----------
@@ -274,8 +274,10 @@ M.hero = (c) => {
   if (!h) { G.close(); return; }
   if (h.lvl > (h.seenLvl || 1)) { h.seenLvl = h.lvl; persist(); }
   const mw = Math.min(228, V.cw - 8) - 16;
-  const skH = CLASSES[h.cls].sk.reduce((a, [id, lv]) => a + 10 + (h.lvl >= lv ? wrap(L(SKILLS[id].d), mw - 4).length * LINE + 2 : 2), 0);
-  const r = modal(c, 228, Math.max(376, 18 + 110 + skH + 4 + 78 + 24 + 26), fit(h.name, 160), close);
+  const tro = trainOpen(), dw = tro ? 54 : 4;   // med träningen öppen står en «Träna» till höger om varje färdighet (u105)
+  const skRow = (id, lv) => (h.lvl >= lv ? Math.max(tro ? 27 : 0, 10 + wrap(L(SKILLS[id].d), mw - dw).length * LINE + 2) : 12);
+  const skH = CLASSES[h.cls].sk.reduce((a, [id, lv]) => a + skRow(id, lv), 0);
+  const r = modal(c, 228, Math.max(376, 18 + 110 + skH + 4 + 99 + 24 + 26), fit(h.name, 160), close);
   let y = r.y + 2;
   well(c, r.x, y, 44, 50, { gold: true });
   shadow(c, r.x + 22, y + 44, 8, 1);
@@ -299,30 +301,39 @@ M.hero = (c) => {
   hit(r.x, y - 1, r.w, 11, () => say1(L(lim.d)), { quiet: true });
   y += 12;
   // varje färdighet med namn och kostnad på första raden och hela texten under (rapporten u5)
+  const hst = heroState(h), plv = placeLevel(placeOf(h));
+  delete G.rects.train_btn;
   for (const [id, lv] of CLASSES[h.cls].sk) {
-    const sk = SKILLS[id], has = h.lvl >= lv;
-    text(c, fit(L(sk.n) + rankTxt(h, id), r.w - 70), r.x, y, { color: has ? PAL.ink : PAL.sten2 });
-    text(c, has ? `${sk.mp} ${L(['MP', 'MP'])}` : L(['At level {0}', 'På nivå {0}'], lv), r.x + r.w, y, { align: 'r', color: has ? PAL.bla2 : PAL.sten2 });
-    y += 10;
-    if (has) { const n = para(c, L(sk.d), r.x + 4, y, r.w - 4, { color: PAL.tra3 }); y += n * LINE + 2; } else y += 2;
+    const sk = SKILLS[id], has = h.lvl >= lv, rh = skRow(id, lv), rk = skillRank(h, id);
+    if (!has) { text(c, fit(L(sk.n), r.w - 80), r.x, y, { color: PAL.sten2 }); text(c, L(['At level {0}', 'På nivå {0}'], lv), r.x + r.w, y, { align: 'r', color: PAL.sten2 }); y += rh; continue; }
+    const nm = fit(L(sk.n), r.w - (tro ? 122 : 40)), mp = `${sk.mp} ${L(['MP', 'MP'])}`;
+    text(c, nm, r.x, y, { color: PAL.ink });
+    if (tro) { text(c, mp, r.x + textW(nm) + 5, y, { color: PAL.bla2 }); for (let j = 0; j < MAX_RANK; j++) { rect(c, r.x + r.w - 89 + j * 7, y + 1, 6, 6, '#10122a'); rect(c, r.x + r.w - 88 + j * 7, y + 2, 4, 4, j < rk ? PAL.gul1 : PAL.nat4); if (j < rk) rect(c, r.x + r.w - 88 + j * 7, y + 2, 2, 1, PAL.gul0); } }
+    else text(c, mp, r.x + r.w, y, { align: 'r', color: PAL.bla2 });
+    para(c, L(sk.d), r.x + 4, y + 10, r.w - dw, { color: PAL.tra3 });
+    if (tro && hst !== 'train') {   // egen «Träna» som öppnar valet med den här färdigheten vald; hela raden är tryckytan
+      const max = rk >= MAX_RANK, open = () => G.swap('train', { id: h.id, sel: id }), bx = r.x + r.w - 48, by = y + Math.round((rh - 24) / 2);
+      if (max) text(c, L(['Mastered', 'Fulländad']), r.x + r.w, y + 12, { align: 'r', color: PAL.gul1, raw: true });
+      else { hit(r.x, y - 1, r.w, rh, open); button(c, bx, by, 48, 22, plv ? L(['Train', 'Träna']) : L(['Build', 'Bygg']), open, { kind: hst === 'home' ? (plv ? 'teal' : 'gold') : 'wood' }); if (!G.rects.train_btn) G.rects.train_btn = { x: bx, y: by, w: 48, h: 22 }; }
+    }
+    y += rh;
   }
   y += 4;
-  // utrustning (syns på figuren och påverkar striden)
+  // utrustning (syns på figuren och påverkar striden). «Byt» är 44 pt hög (u105)
   ['w', 'a', 't'].forEach((s2, i) => {
-    const yy = y + i * 25, it = h.gear[s2] && ITEM[h.gear[s2]], cnt = S.inv.filter((x) => ITEM[x].s === s2 && fitsClass(h, x)).length;
-    panel(c, r.x, yy, r.w, 22, 'note');
-    well(c, r.x + 2, yy + 2, 18, 18, it ? {} : { dim: true });
-    A.icon(c, itemIcon(h.gear[s2], s2), r.x + 3, yy + 3, it ? {} : { alpha: 0.3 });
-    text(c, it ? fit(L(it.n), r.w - 90) : (s2 === 't' ? L(SLOTS[s2]) : L(SLOTS[s2]) + ': ' + allowedFam(h, s2)), r.x + 22, yy + 7, { color: it ? PAL.ink : PAL.pap4 });
-    if (it) text(c, `+${it.p}`, r.x + r.w - 52, yy + 7, { color: PAL.kri3 });
-    if (s2 === 'w') G.rects.gear_w = { x: r.x + r.w - 42, y: yy + 2, w: 38, h: 17 };
-    button(c, r.x + r.w - 42, yy + 2, 38, 17, cnt ? L(['Change', 'Byt']) : it ? L(['Off', 'Av']) : '–', () => { if (cnt) G.swap('items', { id: h.id, s: s2 }); else if (it) { unequip(h, s2); play('equip'); } }, { kind: cnt ? 'gold' : 'wood', disabled: !cnt && !it, dot: cnt > 0 && !it });
+    const yy = y + i * 33, it = h.gear[s2] && ITEM[h.gear[s2]], cnt = S.inv.filter((x) => ITEM[x].s === s2 && fitsClass(h, x)).length;
+    panel(c, r.x, yy, r.w, 30, 'note');
+    well(c, r.x + 3, yy + 5, 20, 20, it ? {} : { dim: true });
+    A.icon(c, itemIcon(h.gear[s2], s2), r.x + 5, yy + 7, it ? {} : { alpha: 0.3 });
+    text(c, it ? fit(L(it.n), r.w - 98) : fit(s2 === 't' ? L(SLOTS[s2]) : L(SLOTS[s2]) + ': ' + allowedFam(h, s2), r.w - 76), r.x + 26, yy + 11, { color: it ? PAL.ink : PAL.pap4 });
+    if (it) text(c, `+${it.p}`, r.x + r.w - 52, yy + 11, { align: 'r', color: PAL.kri3 });
+    if (s2 === 'w') G.rects.gear_w = { x: r.x + r.w - 46, y: yy + 2, w: 43, h: 25 };
+    button(c, r.x + r.w - 46, yy + 2, 43, 25, cnt ? L(['Change', 'Byt']) : it ? L(['Off', 'Av']) : '–', () => { if (cnt) G.swap('items', { id: h.id, s: s2 }); else if (it) { unequip(h, s2); play('equip'); } }, { kind: cnt ? 'gold' : 'wood', disabled: !cnt && !it, dot: cnt > 0 && !it });
   });
-  y += 78;
-  const hst = heroState(h);
+  y += 99;
   if (hst === 'hurt') { text(c, L(['Resting: {0}', 'Vilar: {0}'], fmtTime(h.hurt - now())), r.x, y + 4, { color: PAL.rod2 }); button(c, r.x + r.w - 92, y, 92, 18, S.potions > 0 ? L(['Potion ({0})', 'Dryck ({0})'], S.potions) : `${healCost(h)}`, () => { if (heal(h)) { play('heal'); say1(L(['{0} feels much better!', '{0} mår mycket bättre!'], h.name)); } else say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); }, { kind: 'teal', icon: S.potions > 0 ? 'potion' : 'coin' }); }
-  else if (hst === 'out') text(c, L(['On the way home.', 'På väg hem.']), r.x, y + 4, { color: PAL.kri3 });
-  else if (trainOpen()) G.trainBar?.(c, h, r.x, y, r.w);   // «Träna» eller «Tränar 0:45 · Titta» (js/traningsvy.js)
+  else if (hst === 'out') { A.icon(c, 'lantern', r.x - 1, y); text(c, L(['Resting by the fire.', 'Vilar vid brasan.']), r.x + 17, y + 4, { color: PAL.kri3 }); }
+  else if (tro && hst === 'train') G.trainBar?.(c, h, r.x, y, r.w);   // «Tränar 0:45 · Titta» (js/traningsvy.js)
   const lent = S.lend === h.id;
   button(c, r.x, r.y + r.h - 22, r.w - 50, 20, lent ? L(['Lent to friends', 'Utlånad till vänner']) : L(['Lend to friends', 'Låna ut till vänner']), () => G.setLend(lent ? 0 : h.id), { kind: lent ? 'on' : 'wood', icon: 'friends' });
   const can = S.heroes.length > 3 && hst !== 'out' && hst !== 'fight';
@@ -355,22 +366,24 @@ M.items = (c) => {
 
 // ---------- värva hjältar vid dörren ----------
 M.recruit = (c) => {
-  const r = modal(c, 224, 230, L(['Recruit', 'Värva']), close);
+  const r = modal(c, 224, 242, L(['Recruit', 'Värva']), close);
   const list = recruits(), cost = recruitCost(), full = S.heroes.length >= maxHeroes();
   para(c, full ? L(['The bunks are full. Build Bunk Beds in the guild hall (hammer) for more heroes.', 'Sängarna är fulla. Bygg våningssängar i gillesalen (hammaren) för fler hjältar.']) : L(['Two hopefuls knock on the door each day.', 'Två hoppfulla knackar på dörren varje dag.']), r.x, r.y + 2, r.w, { color: PAL.ink2 });
   let y = r.y + 30;
   if (!list.length) text(c, L(['Come back tomorrow for new faces.', 'Kom tillbaka i morgon för nya ansikten.']), r.x + r.w / 2, y + 30, { align: 'c', color: PAL.tra3 });
   list.forEach((cand, i) => {
-    panel(c, r.x, y, r.w, 64, 'note');
-    well(c, r.x + 4, y + 5, 34, 54, { gold: true });
-    shadow(c, r.x + 21, y + 53, 8, 1);
-    c.save(); c.beginPath(); c.rect(r.x + 6, y + 7, 30, 50); c.clip(); blit(c, A.hero(cand, 0, Math.floor(G.t * 1.1 + i * 2) % 5 === 0 && G.t % 1 < 0.15), r.x + 5, y + 7); c.restore();
+    panel(c, r.x, y, r.w, 70, 'note');
+    well(c, r.x + 4, y + 8, 34, 54, { gold: true });
+    shadow(c, r.x + 21, y + 56, 8, 1);
+    c.save(); c.beginPath(); c.rect(r.x + 6, y + 10, 30, 50); c.clip(); blit(c, A.hero(cand, 0, Math.floor(G.t * 1.1 + i * 2) % 5 === 0 && G.t % 1 < 0.15), r.x + 5, y + 10); c.restore();
     text(c, cand.name, r.x + 43, y + 6, { color: PAL.ink });
     text(c, `${clsName(cand.cls)} · ${L(['Lv {0}', 'Nv {0}'], cand.lvl)}`, r.x + 43, y + 17, { color: PAL.tra3 });
-    para(c, L(CLASSES[cand.cls].trait), r.x + 43, y + 29, r.w - 48, { color: PAL.ink2 });
+    // var klassen tränar, och om platsen är byggd (rapporten 18 dec, m106)
+    { const pl = CLASS_PLACE[cand.cls] || 'yard', ok = placeLevel(pl) > 0; text(c, fit(L(['Trains at: {0}', 'Tränar i {0}'], L(PLACES[pl].name)) + (ok ? '' : ' ' + L(['(not built)', '(inte byggd)'])), r.w - 48), r.x + 43, y + 28, { color: ok ? PAL.kri0 : PAL.gul1, raw: true }); }
+    para(c, L(CLASSES[cand.cls].trait), r.x + 43, y + 40, r.w - 48, { color: PAL.ink2 });
     if (i === 0) G.rects.hire0 = { x: r.x + r.w - 64, y: y + 2, w: 60, h: 20 };
     button(c, r.x + r.w - 64, y + 4, 60, 18, fmtN(cost), () => { const h = hire(i); if (h) { tipStep(8); play('door'); say1(L(['{0} joined the guild!', '{0} gick med i gillet!'], h.name)); G.st8('rekryt'); } else say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); }, { kind: 'gold', icon: 'coin', disabled: full || S.gold < cost, onDisabled: () => say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
-    y += 70;
+    y += 76;
   });
 };
 
@@ -488,7 +501,7 @@ M.busy = (c) => {
   if (!owns('bord3')) offerBox(c, 'bord3', L(['Every banner is out', 'Alla fanor är ute']), L(['All {0} parties are on the road. With the Third Banner one more party can be out at the same time, forever.', 'Alla {0} grupper är ute. Med tredje fanan kan en grupp till vara ute samtidigt, för alltid.'], tables()));
   else {
     const r = modal(c, 210, 140, L(['Every banner is out', 'Alla fanor är ute']), close);
-    para(c, first ? L(['The next party is home in {0}.', 'Nästa grupp är hemma om {0}.'], fmtTime(first.t1 - now())) : L(['Finish the battle that is waiting first.', 'Gör klart striden som väntar först.']), r.x, r.y + 6, r.w, { color: PAL.ink, align: 'c' });
+    para(c, first ? L(['The next party is rested in {0}.', 'Nästa grupp har vilat klart om {0}.'], fmtTime(first.t1 - now())) : L(['Finish the battle that is waiting first.', 'Gör klart striden som väntar först.']), r.x, r.y + 6, r.w, { color: PAL.ink, align: 'c' });
     button(c, r.x + 20, r.y + r.h - 24, r.w - 40, 22, 'OK', close, { kind: 'go' });
   }
 };
@@ -556,13 +569,14 @@ M.notis = (c) => {
 
 // ---------- Mer: inställningar ----------
 M.more = (c) => {
-  const r = modal(c, 214, 349, L(['More', 'Mer']), close);
+  const r = modal(c, 214, 376, L(['More', 'Mer']), close);
   const rows = [
     [musicOn() ? L(['Music: on', 'Musik: på']) : L(['Music: off', 'Musik: av']), 'music', () => setMusic(!musicOn()), musicOn()],
     [soundOn() ? L(['Sounds: on', 'Ljud: på']) : L(['Sounds: off', 'Ljud: av']), 'sound', () => setSfx(!soundOn()), soundOn()],
     [ambOn() ? L(['Ambience: on', 'Miljöljud: på']) : L(['Ambience: off', 'Miljöljud: av']), 'lantern', () => setAmb(!ambOn()), ambOn()],
     [notisOn() ? L(['Notifications: on', 'Notiser: på']) : L(['Notifications: off', 'Notiser: av']), 'bell', () => setNotis(!notisOn()), notisOn()],
     [`${L(['Language', 'Språk'])}: ${langName(LANG)}`, 'globe', () => G.swap('lang')],
+    [L(['The guild log', 'Gillets logg']), 'scroll', () => { G.close(); G.show('log'); }],
     [L(['How to play', 'Så spelar du']), 'book', () => { G.guideStep = 0; G.close(); G.show('guide'); }],
     [L(['Achievements', 'Prestationer']), 'medal', () => { G.close(); G.show('ach'); }],
     [L(['More games from 8bitcat', 'Fler spel från 8bitcat']), 'star', () => { G.close(); G.show('flerspel'); }],
@@ -731,7 +745,8 @@ M.fest = (c) => {
 // spelaren trycker på just den knappen. Steget där gruppen reser är bara en förklaring (ingen spärr) tills kistan står
 // vid dörren. «Hoppa över» finns alltid, och Mer → Så spelar du visar allt igen.
 //   0 lappen → 1 Till strid → 2 Anfall (och välj fiende) → 3 Färdigheter (och välj) → 4 Fortsätt efter segern → 5 berättelsen
-//   → 6 Värva en hjälte (när alla är ute, annars hoppas 6–7 över) → 7 välj hjälten → 8 HJÄLTAR → 9 KARTA → klar
+//   → 6 Värva en hjälte (när alla är ute, annars hoppas 6–7 över) → 7 välj hjälten → 8 HJÄLTAR → 9 KARTA
+//   → 10 GILLE → 11 valvet där hjälten som är hemma tränar → 12 Välj färdighet → 13 Bygg och träna → klar (trainTip)
 const TIPS = [
   { step: 0, where: 'note0', screen: 'guild', text: ['Tap a quest on the board to see the monsters.', 'Tryck på ett uppdrag på tavlan för att se monstren.'] },
   { step: 1, where: 'send', modal: 'quest', text: ['The best party is picked for you. Tap Fight!', 'Bästa gruppen är vald åt dig. Tryck på Till strid!'] },
@@ -744,13 +759,14 @@ const TIPS = [
   { step: 8, where: 'tab_heroes', screen: 'guild', text: ['Tap HEROES to give them new gear and see their skills.', 'Tryck på HJÄLTAR för att ge dem ny utrustning och se deras färdigheter.'] },
   { step: 9, where: 'tab_map', screen: 'heroes', text: ['Tap MAP: reputation opens new regions.', 'Tryck på KARTA: rykte öppnar nya områden.'] },
 ];
-export const GUIDE_DONE = 10;
+export const GUIDE_DONE = 14;
 export function drawTips(c) {
   const g = S.seen.guide | 0;
   if (g >= 99) { buildTip(c); return; }
   // steg 7: rutan stängdes utan att någon värvades → tillbaka till steg 6 (som hoppar vidare om Värva inte syns)
   if (g === 7 && !G.modal && G.screen === 'guild') { S.seen.guide = 6; persist(); return; }
   if (g === 9 && gearTip(c)) return;
+  if (g >= 10) { trainTip(c, g); return; }
   const tip = TIPS.find((t) => t.step === g);
   if (!tip) return;
   // steg 6: ingen Värva-knapp (någon är hemma, eller guldet räcker inte) → hoppa till HJÄLTAR
@@ -790,6 +806,36 @@ function gearTip(c) {
   else return G.modal === 'hero' || G.modal === 'items';   // en annan hjältes ruta: ingen pil, men inte heller KARTA-steget
   return true;
 }
+// bygget och träningen (rapporten 18 dec, m104): tillbaka till gillet, valvet där hjälten som är hemma tränar (hammaren
+// står på det så länge det inte är byggt), Välj färdighet i platsens kort och Bygg och träna i valet. Guldet som saknas
+// till den första platsen lägger gillet till, så att steget alltid går. Guiden är klar när hjälten tränar.
+function trainTip(c, g) {
+  const set = (n) => { S.seen.guide = n; persist(); }, P = (s) => [s, s];
+  if (G.modal === 'trainscene' || S.heroes.some((h) => heroState(h) === 'train')) { tipStep(GUIDE_DONE); return; }
+  if (g === 10) {
+    if (G.screen === 'guild') { set(11); return; }
+    if (!G.modal && G.screen !== 'battle' && G.rects.tab_guild) pointAt(c, G.rects.tab_guild, P(L(['Tap GUILD: a hero at home can train while the others rest.', 'Tryck på GILLE: en hjälte som är hemma kan träna medan de andra vilar.'])));
+    return;
+  }
+  let h = heroById(S.seen.trainHero);
+  if (!h || heroState(h) !== 'home') { h = homeHeroes()[0]; if (!h) return; S.seen.trainHero = h.id; }
+  const pl = placeOf(h), built = placeLevel(pl) > 0;
+  if (G.modal === 'train' && G.mdata.id === h.id) {
+    if (g !== 13) set(13);
+    const cost = G.mdata.sel ? buildCost(h, G.mdata.sel) : null;
+    if (cost != null && S.gold < cost) { S.gold = cost; persist(); say1(L(['The guild chips in for your first training ground.', 'Gillet lägger till det som saknas för första träningsplatsen.'])); }
+    if (G.rects.trainstart) pointAt(c, G.rects.trainstart, P(cost != null ? L(['Tap Build and train: the place is built and {0} starts training.', 'Tryck på Bygg och träna: platsen byggs och {0} börjar träna.'], h.name) : L(['Tap Train: {0} starts training.', 'Tryck på Träna: {0} börjar träna.'], h.name)));
+  } else if (G.modal === 'place' && G.mdata.pl === pl) {
+    if (g !== 12) set(12);
+    if (G.rects['place_' + h.id]) pointAt(c, G.rects['place_' + h.id], P(L(['Tap Pick a skill.', 'Tryck på Välj färdighet.'])));
+  } else if (!G.modal) {
+    if (g !== 11) set(11);
+    if (G.screen !== 'guild') { if (G.screen !== 'battle' && G.rects.tab_guild) pointAt(c, G.rects.tab_guild, P(L(['Tap GUILD: a hero at home can train while the others rest.', 'Tryck på GILLE: en hjälte som är hemma kan träna medan de andra vilar.']))); return; }
+    const R2 = G.rects['vault_' + pl];
+    if (!R2) { G.hallTo?.('place', pl); return; }
+    pointAt(c, R2, P(built ? L(['{0} trains here. Tap the archway.', '{0} tränar här. Tryck på valvet.'], h.name) : L(['{0} trains here, but it is not built yet. Tap the hammer.', '{0} tränar här, men platsen är inte byggd än. Tryck på hammaren.'], h.name)));
+  }
+}
 // första gången guldet räcker till en uppgradering (rapporten 17 dec, m12): hammaren, sedan den billigaste uppgraderingen.
 // Visas en gång; köp, stäng eller Hoppa över gör det klart.
 function buildTip(c) {
@@ -804,12 +850,13 @@ function buildTip(c) {
 }
 // pilen och nertoningen runt det spelaren ska trycka på (msg är text eller ett par [engelska, svenska]); onSkip = Hoppa över
 function pointAt(c, R2, msg, onSkip) {
+  G.rects.guide_at = { x: R2.x, y: R2.y, w: R2.w, h: R2.h };   // provet trycker där guiden pekar
   // allt utom målet tonas ner och tar inte emot tryck
   const tx = Math.round(R2.x) - 2, ty = Math.round(R2.y) - 2, tw = Math.round(R2.w) + 4, th = Math.round(R2.h) + 4;
   c.save(); c.fillStyle = 'rgba(30,20,24,0.62)';
   c.fillRect(0, 0, V.W, ty); c.fillRect(0, ty + th, V.W, V.H - ty - th); c.fillRect(0, ty, tx, th); c.fillRect(tx + tw, ty, V.W - tx - tw, th);
   c.restore();
-  const lines = wrap(L(msg), Math.min(190, V.cw - 30)), w = Math.max(...lines.map((l) => textW(l))) + 14, h = lines.length * LINE + 22;
+  const lines = wrap(L(msg), Math.min(190, V.cw - 30)), sk = L(['Skip guide', 'Hoppa över']), sw = textW(sk) + 16, w = Math.max(sw + 10, ...lines.map((l) => textW(l) + 14)), h = lines.length * LINE + 37;
   const above = R2.y > V.H / 2;
   const x = Math.round(Math.max(V.cx + 4, Math.min(V.cx + V.cw - w - 4, R2.x + R2.w / 2 - w / 2))), y = Math.round(above ? R2.y - h - 14 : R2.y + R2.h + 14);
   // målet lyser och pulserar, med en hand som pekar
@@ -820,10 +867,12 @@ function pointAt(c, R2, msg, onSkip) {
   rect(c, hx - 1, above ? hy - 9 : hy + 6, 3, 4, PAL.gul1);
   panel(c, x, y, w, h, 'gold');
   lines.forEach((l, i) => text(c, l, x + 7, y + 5 + i * LINE, { color: PAL.ink }));
-  const sk = L(['Skip guide', 'Hoppa över']), sx = x + w - textW(sk) - 12, sy = y + h - 16;
-  text(c, sk, x + w - 6, y + h - 12, { align: 'r', color: PAL.gul3 });
-  hit(sx, sy, textW(sk) + 12, 16, onSkip || (() => { S.seen.guide = 99; persist(); G.st8('guide_hoppad'); }));
-  focusOnly([{ x: tx, y: ty, w: tw, h: th }, { x: sx, y: sy, w: textW(sk) + 12, h: 16 }]);
+  // «Hoppa över» är en egen knapp på en egen rad, 44 pt hög med sin tryckyta (u108)
+  const sx = x + w - sw - 5, sy = y + h - 31, skip = onSkip || (() => { S.seen.guide = 99; persist(); G.st8('guide_hoppad'); });
+  hit(sx - 3, sy, sw + 6, 30, skip);
+  button(c, sx, sy + 4, sw, 23, sk, skip, { kind: 'wood' });
+  G.rects.guide_skip = { x: sx - 3, y: sy, w: sw + 6, h: 30 };
+  focusOnly([{ x: tx, y: ty, w: tw, h: th }, { x: sx - 3, y: sy, w: sw + 6, h: 30 }]);
 }
 export function tipStep(to) { if ((S.seen.guide | 0) < to && (S.seen.guide | 0) < 99) { S.seen.guide = to; persist(); if (to >= GUIDE_DONE) { S.seen.guide = 99; persist(); G.st8('guide_klar'); } } }
 
