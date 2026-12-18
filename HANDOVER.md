@@ -9,6 +9,16 @@
   stil per handling och sätter landningstiderna), alla pixeleffekter, buffauror och genombrottets bild i `js/stridfx.js`,
   hjältarnas nya poser 9–14 (spring, sats, hugg, efterslag, släppt pil) i `js/stridshjalte.js`. Motorn (`js/battle.js`) och
   panelen är orörda. Filmskript och remsor: scratchpad `g6\` (`film.mjs <scen>`). stridprov, guideprov och vagprov går igenom.
+- **Längre uppdrag (18 dec, Carl: «5–10 svärmar och en boss i slutet så man får kistan … vila 20–30 s»), 1d32713:**
+  `plan()`/`swarms()` i `js/battle.js` (svårighet 1 = 5 svärmar … 5 = 9–10, alltid områdets boss sist, 20 % liv/25 % magi
+  tillbaka mellan svärmarna), `REST`/`restSec` i `js/state.js` (vilan i sekunder; `DUR`/`q.min` styr fortfarande guld och xp),
+  bosskistan på slagfältet (`drawChest` i `js/strid.js`, alltid ett föremål + 40 % guld). `chestSpr` i art.js är fortfarande
+  den gamla enkla kistan. Texten säger fortfarande «På väg hem». vagprov väntar nu upp till 400 s per strid.
+- **Träningen hemma (18 dec, Fable), 3f3d1e7 + 5c7e5a6:** `js/traning.js` (platserna Biblioteket/Vapengården/Skjutbanan,
+  `CLASS_PLACE`, tid `60 s × (1+0.5×(upplåsning−1)) × (1+rang)`, rang 0–5 på `h.skr`, läget `'train'`), `js/traningsvy.js`
+  (bakgrunderna, dockorna och slingan studera → prova → «?» → idé → lyckas). Rangen ger +10 % per steg i striden
+  (`rankSkill` i battle.js). Prov: `tools/traningsprov.mjs`. Remsor och klipp: scratchpad `g7\`. Barden tränar i biblioteket
+  (egen musiksal = en rad i `PLACES`). Ingen push-notis när träningen är klar med appen stängd.
 - **Ängsmarken är klar i den nya stilen** och skickad till Carl. Han har inte svarat än.
   - c5f4205: hjältarna efter Carls skiss (`js/form.js`, `js/stridshjalte.js`), 7 klasser, alla poser.
   - 7c73052: Ängsmarkens monster (`js/angsmonster.js`), den målade bakgrunden (`js/angsmark.js`) och bysterna.
