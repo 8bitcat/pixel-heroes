@@ -318,6 +318,16 @@ function playEvents(B, evs, w, snap = B.units) {
   const klass = (e, rest, hits) => {
     if (e.k !== 'attack' && e.k !== 'skill') return null;
     const cls = actor.cls, id = e.k === 'attack' ? 'attack' : e.id, K = kit(), { vu, ax, ay } = K, h0 = hits[0], tg0 = h0 && U(h0.u), need = () => !h0;
+    if ((cls === 'mage' || cls === 'cleric' || cls === 'bard') && id === 'attack') {   // stavklasserna står kvar och skjuter en kula i klassens färg (rapporten a101)
+      if (need()) return 0.3;
+      const ton = cls === 'mage' ? 'fire' : cls === 'cleric' ? 'holy' : 'water', [tx, ty] = tip(actor), [cx, cy] = C(tg0), CH = 0.24, FL = 0.17;
+      ps(vu, 0, 4); FX(0.02, { k: 'charge', x: tx, y: ty, ton, d: CH - 0.02, r: 10, n: 6, g: 2 }); at(0.02, () => play('zap', 0.3, cls === 'bard' ? 1.8 : 1.5));
+      ps(vu, CH, 3); FX(CH, { k: 'castflash', x: tx, y: ty, ton, d: 0.14 });
+      FX(CH, cls === 'bard' ? { k: 'tone', x: tx - 2, y: ty, x1: cx + 4, y1: cy, d: FL, ton } : { k: 'ball', x: tx - 2, y: ty, x1: cx + 4, y1: cy, d: FL, ton, arc: 5, r: 3 });
+      T.set(h0, CH + FL); ps(vu, CH + FL + 0.2, 0);
+      plan = { stop: 0.04, snd: 'zap', hitFx: (ev, tg, x, y) => [{ k: 'hit', x: x + 2, y, ton, big: ev.crit || ev.weak, seed: ev.n, d: 0.36 }, ...(cls === 'bard' ? [{ k: 'ringwave', x: x + 2, y, ton, d: 0.3, r: 16 }] : [])] };
+      return CH + FL + 0.32;
+    }
     if (cls === 'rogue' && (id === 'twin' || id === 'venom' || (id === 'attack' && ITEM[actor.gear?.w]?.f !== 'bow'))) {   // kastknivar som snurrar
       if (need()) return 0.3; const ven = id === 'venom'; let last = 0;
       ps(vu, 0, 11);

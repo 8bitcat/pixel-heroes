@@ -639,6 +639,12 @@ export function drawFx(c, e, x0, y0, E) {
       for (let i = 0; i < 5 + lvl * 2; i++) { const ph = (t * 1.2 + i * 0.23) % 1, a = hs(i + Math.floor(t * 1.2 + i * 0.23) * 5, 7) * TAU, r = 13 + hs(i, 2) * 12; if (ph < 0.6) spark(c, x + Math.cos(a) * r, y + Math.sin(a) * r, ph < 0.3 ? 2 : 1, i % 2 ? T[0] : T[1]); }
       break;
     }
+    case 'tone': {   // bardens ton: en not som flyger, med ljudvågor efter sig (a101)
+      const [px, py] = arcPos(e, k), dir = e.x1 < e.x ? 1 : -1;
+      for (let i = 1; i < 4; i++) { const kk = k - i * 0.1; if (kk <= 0) continue; const [qx, qy] = arcPos(e, kk); ring(c, x0 + qx + dir * 2, y0 + qy - 2, 2 + i, 3 + i * 2, T[i < 2 ? 1 : i < 3 ? 2 : 3], { a0: dir > 0 ? -0.9 : PI - 0.9, a1: dir > 0 ? 0.9 : PI + 0.9, n: 8 + i * 3 }); }
+      note(c, x0 + px - 3, y0 + py + 2 + Math.round(Math.sin(t * 34) * 1.5), T[1], true);
+      break;
+    }
     case 'sleepz': {   // Z som stiger (vaggvisa, sporer)
       for (let i = 0; i < 3; i++) { const ph = cl((t - i * 0.12) / (d - 0.3)); if (ph <= 0 || ph >= 1) continue; zed(c, x + 4 + i * 4 + Math.sin(ph * 6) * 2, y - 8 - ph * 20, i === 2 ? 2 : 1, T); }
       break;
