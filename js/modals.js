@@ -366,22 +366,24 @@ M.items = (c) => {
 
 // ---------- värva hjältar vid dörren ----------
 M.recruit = (c) => {
-  const r = modal(c, 224, 230, L(['Recruit', 'Värva']), close);
+  const r = modal(c, 224, 242, L(['Recruit', 'Värva']), close);
   const list = recruits(), cost = recruitCost(), full = S.heroes.length >= maxHeroes();
   para(c, full ? L(['The bunks are full. Build Bunk Beds in the guild hall (hammer) for more heroes.', 'Sängarna är fulla. Bygg våningssängar i gillesalen (hammaren) för fler hjältar.']) : L(['Two hopefuls knock on the door each day.', 'Två hoppfulla knackar på dörren varje dag.']), r.x, r.y + 2, r.w, { color: PAL.ink2 });
   let y = r.y + 30;
   if (!list.length) text(c, L(['Come back tomorrow for new faces.', 'Kom tillbaka i morgon för nya ansikten.']), r.x + r.w / 2, y + 30, { align: 'c', color: PAL.tra3 });
   list.forEach((cand, i) => {
-    panel(c, r.x, y, r.w, 64, 'note');
-    well(c, r.x + 4, y + 5, 34, 54, { gold: true });
-    shadow(c, r.x + 21, y + 53, 8, 1);
-    c.save(); c.beginPath(); c.rect(r.x + 6, y + 7, 30, 50); c.clip(); blit(c, A.hero(cand, 0, Math.floor(G.t * 1.1 + i * 2) % 5 === 0 && G.t % 1 < 0.15), r.x + 5, y + 7); c.restore();
+    panel(c, r.x, y, r.w, 70, 'note');
+    well(c, r.x + 4, y + 8, 34, 54, { gold: true });
+    shadow(c, r.x + 21, y + 56, 8, 1);
+    c.save(); c.beginPath(); c.rect(r.x + 6, y + 10, 30, 50); c.clip(); blit(c, A.hero(cand, 0, Math.floor(G.t * 1.1 + i * 2) % 5 === 0 && G.t % 1 < 0.15), r.x + 5, y + 10); c.restore();
     text(c, cand.name, r.x + 43, y + 6, { color: PAL.ink });
     text(c, `${clsName(cand.cls)} · ${L(['Lv {0}', 'Nv {0}'], cand.lvl)}`, r.x + 43, y + 17, { color: PAL.tra3 });
-    para(c, L(CLASSES[cand.cls].trait), r.x + 43, y + 29, r.w - 48, { color: PAL.ink2 });
+    // var klassen tränar, och om platsen är byggd (rapporten 18 dec, m106)
+    { const pl = CLASS_PLACE[cand.cls] || 'yard', ok = placeLevel(pl) > 0; text(c, fit(L(['Trains at: {0}', 'Tränar i {0}'], L(PLACES[pl].name)) + (ok ? '' : ' ' + L(['(not built)', '(inte byggd)'])), r.w - 48), r.x + 43, y + 28, { color: ok ? PAL.kri0 : PAL.gul1, raw: true }); }
+    para(c, L(CLASSES[cand.cls].trait), r.x + 43, y + 40, r.w - 48, { color: PAL.ink2 });
     if (i === 0) G.rects.hire0 = { x: r.x + r.w - 64, y: y + 2, w: 60, h: 20 };
     button(c, r.x + r.w - 64, y + 4, 60, 18, fmtN(cost), () => { const h = hire(i); if (h) { tipStep(8); play('door'); say1(L(['{0} joined the guild!', '{0} gick med i gillet!'], h.name)); G.st8('rekryt'); } else say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); }, { kind: 'gold', icon: 'coin', disabled: full || S.gold < cost, onDisabled: () => say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
-    y += 70;
+    y += 76;
   });
 };
 
