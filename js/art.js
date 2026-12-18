@@ -20,6 +20,7 @@ const R = (a, b) => A.rng(a * 7919 + b)();
 import * as HJ from './hjaltar.js';
 const HAIR = HJ.HAIR;
 import * as SJ from './stridshjalte.js';
+import { ikon, itemName } from './ikoner.js';
 // Figuren i listor och rutor: samma som i striden, utskuren 32×48 med fötterna på rad 47 och mitten på x = 16.
 export const HERO_W = 32, HERO_H = 48;
 export function hero(h, step = 0, blink = false) {
@@ -99,10 +100,13 @@ const ICON = {
 };
 export const CLS_ICON = { guardian: 'helm', mage: 'hat', cleric: 'lantern', rogue: 'hood', ranger: 'bow', berserker: 'axe', bard: 'harp' };
 export const SLOT_ICON = { w: 'sword', a: 'armor', t: 'charm' };
+export const itemIcon = itemName;   // föremålets egen målade ikon (ikoner.js)
+export const itemNames = (ITEMS) => ITEMS.map(itemName);
+export const iconNames = () => Object.keys(ICON);
 export function icon(c, name, x, y, o = {}) {
-  const f = ICON[name];
-  if (!f) return;
-  const im = spr('i:' + name, 16, 16, f);
+  const f = ICON[name], ny = ikon(name);   // målade ikoner (ikoner.js) går före de gamla platta
+  if (!f && !ny) return;
+  const im = ny || spr('i:' + name, 16, 16, f);
   if (o.alpha != null) { c.save(); c.globalAlpha = o.alpha; c.drawImage(im, Math.round(x), Math.round(y)); c.restore(); }
   else c.drawImage(im, Math.round(x), Math.round(y));
 }
