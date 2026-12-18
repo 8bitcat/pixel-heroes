@@ -26,7 +26,7 @@ import { soundOn, musicOn, ambOn, setSfx, setMusic, setAmb, play } from './sound
 import { vanner } from './vanner.js';
 import { APP_STORE_ID, VERSION, WEB } from './config.js';
 import { moreGames, loadMore, moreIcon, openStore } from './flerspel.js';
-import { trainOpen, MAX_RANK, skillRank, placeLevel, placeOf, PLACES, CLASS_PLACE } from './traning.js';
+import { trainOpen, MAX_RANK, skillRank, placeLevel, placeOf, PLACES, CLASS_PLACE, buildCost } from './traning.js';
 import { upList } from './traning.js';
 import { scrollTo } from './ui.js';
 
@@ -743,7 +743,8 @@ M.fest = (c) => {
 // spelaren trycker på just den knappen. Steget där gruppen reser är bara en förklaring (ingen spärr) tills kistan står
 // vid dörren. «Hoppa över» finns alltid, och Mer → Så spelar du visar allt igen.
 //   0 lappen → 1 Till strid → 2 Anfall (och välj fiende) → 3 Färdigheter (och välj) → 4 Fortsätt efter segern → 5 berättelsen
-//   → 6 Värva en hjälte (när alla är ute, annars hoppas 6–7 över) → 7 välj hjälten → 8 HJÄLTAR → 9 KARTA → klar
+//   → 6 Värva en hjälte (när alla är ute, annars hoppas 6–7 över) → 7 välj hjälten → 8 HJÄLTAR → 9 KARTA
+//   → 10 GILLE → 11 valvet där hjälten som är hemma tränar → 12 Välj färdighet → 13 Bygg och träna → klar (trainTip)
 const TIPS = [
   { step: 0, where: 'note0', screen: 'guild', text: ['Tap a quest on the board to see the monsters.', 'Tryck på ett uppdrag på tavlan för att se monstren.'] },
   { step: 1, where: 'send', modal: 'quest', text: ['The best party is picked for you. Tap Fight!', 'Bästa gruppen är vald åt dig. Tryck på Till strid!'] },
@@ -756,13 +757,14 @@ const TIPS = [
   { step: 8, where: 'tab_heroes', screen: 'guild', text: ['Tap HEROES to give them new gear and see their skills.', 'Tryck på HJÄLTAR för att ge dem ny utrustning och se deras färdigheter.'] },
   { step: 9, where: 'tab_map', screen: 'heroes', text: ['Tap MAP: reputation opens new regions.', 'Tryck på KARTA: rykte öppnar nya områden.'] },
 ];
-export const GUIDE_DONE = 10;
+export const GUIDE_DONE = 14;
 export function drawTips(c) {
   const g = S.seen.guide | 0;
   if (g >= 99) { buildTip(c); return; }
   // steg 7: rutan stängdes utan att någon värvades → tillbaka till steg 6 (som hoppar vidare om Värva inte syns)
   if (g === 7 && !G.modal && G.screen === 'guild') { S.seen.guide = 6; persist(); return; }
   if (g === 9 && gearTip(c)) return;
+  if (g >= 10) { trainTip(c, g); return; }
   const tip = TIPS.find((t) => t.step === g);
   if (!tip) return;
   // steg 6: ingen Värva-knapp (någon är hemma, eller guldet räcker inte) → hoppa till HJÄLTAR
@@ -802,6 +804,36 @@ function gearTip(c) {
   else return G.modal === 'hero' || G.modal === 'items';   // en annan hjältes ruta: ingen pil, men inte heller KARTA-steget
   return true;
 }
+// bygget och träningen (rapporten 18 dec, m104): tillbaka till gillet, valvet där hjälten som är hemma tränar (hammaren
+// står på det så länge det inte är byggt), Välj färdighet i platsens kort och Bygg och träna i valet. Guldet som saknas
+// till den första platsen lägger gillet till, så att steget alltid går. Guiden är klar när hjälten tränar.
+function trainTip(c, g) {
+  const set = (n) => { S.seen.guide = n; persist(); }, P = (s) => [s, s];
+  if (G.modal === 'trainscene' || S.heroes.some((h) => heroState(h) === 'train')) { tipStep(GUIDE_DONE); return; }
+  if (g === 10) {
+    if (G.screen === 'guild') { set(11); return; }
+    if (!G.modal && G.screen !== 'battle' && G.rects.tab_guild) pointAt(c, G.rects.tab_guild, P(L(['Tap GUILD: a hero at home can train while the others rest.', 'Tryck på GILLE: en hjälte som är hemma kan träna medan de andra vilar.'])));
+    return;
+  }
+  let h = heroById(S.seen.trainHero);
+  if (!h || heroState(h) !== 'home') { h = homeHeroes()[0]; if (!h) return; S.seen.trainHero = h.id; }
+  const pl = placeOf(h), built = placeLevel(pl) > 0;
+  if (G.modal === 'train' && G.mdata.id === h.id) {
+    if (g !== 13) set(13);
+    const cost = G.mdata.sel ? buildCost(h, G.mdata.sel) : null;
+    if (cost != null && S.gold < cost) { S.gold = cost; persist(); say1(L(['The guild chips in for your first training ground.', 'Gillet lägger till det som saknas för första träningsplatsen.'])); }
+    if (G.rects.trainstart) pointAt(c, G.rects.trainstart, P(cost != null ? L(['Tap Build and train: the place is built and {0} starts training.', 'Tryck på Bygg och träna: platsen byggs och {0} börjar träna.'], h.name) : L(['Tap Train: {0} starts training.', 'Tryck på Träna: {0} börjar träna.'], h.name)));
+  } else if (G.modal === 'place' && G.mdata.pl === pl) {
+    if (g !== 12) set(12);
+    if (G.rects['place_' + h.id]) pointAt(c, G.rects['place_' + h.id], P(L(['Tap Pick a skill.', 'Tryck på Välj färdighet.'])));
+  } else if (!G.modal) {
+    if (g !== 11) set(11);
+    if (G.screen !== 'guild') { if (G.screen !== 'battle' && G.rects.tab_guild) pointAt(c, G.rects.tab_guild, P(L(['Tap GUILD: a hero at home can train while the others rest.', 'Tryck på GILLE: en hjälte som är hemma kan träna medan de andra vilar.']))); return; }
+    const R2 = G.rects['vault_' + pl];
+    if (!R2) { G.hallTo?.('place', pl); return; }
+    pointAt(c, R2, P(built ? L(['{0} trains here. Tap the archway.', '{0} tränar här. Tryck på valvet.'], h.name) : L(['{0} trains here, but it is not built yet. Tap the hammer.', '{0} tränar här, men platsen är inte byggd än. Tryck på hammaren.'], h.name)));
+  }
+}
 // första gången guldet räcker till en uppgradering (rapporten 17 dec, m12): hammaren, sedan den billigaste uppgraderingen.
 // Visas en gång; köp, stäng eller Hoppa över gör det klart.
 function buildTip(c) {
@@ -816,6 +848,7 @@ function buildTip(c) {
 }
 // pilen och nertoningen runt det spelaren ska trycka på (msg är text eller ett par [engelska, svenska]); onSkip = Hoppa över
 function pointAt(c, R2, msg, onSkip) {
+  G.rects.guide_at = { x: R2.x, y: R2.y, w: R2.w, h: R2.h };   // provet trycker där guiden pekar
   // allt utom målet tonas ner och tar inte emot tryck
   const tx = Math.round(R2.x) - 2, ty = Math.round(R2.y) - 2, tw = Math.round(R2.w) + 4, th = Math.round(R2.h) + 4;
   c.save(); c.fillStyle = 'rgba(30,20,24,0.62)';

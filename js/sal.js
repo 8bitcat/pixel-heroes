@@ -658,6 +658,7 @@ function drawRoom(c, lay, vx, y0, vw, ox, dt, live) {
   }
   c.drawImage(bg, vx - ox, y0);
   const tap = (s, x, y, w, h, fn) => { if (live) hit(X(s.x + x), y0 + y, w, h, fn); };
+  if (live) for (const s of lay.pls) { if (X(s.x + 4) >= vx && X(s.x + s.w - 4) <= vx + vw) G.rects['vault_' + s.pl] = { x: X(s.x + 4), y: y0 + 26, w: s.w - 8, h: FL - 26 }; else delete G.rects['vault_' + s.pl]; }
   const build = () => G.show('upgrades');
   for (const s of lay.st) {
     if (!vis(s.x, s.x + s.w)) continue;

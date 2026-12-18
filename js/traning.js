@@ -45,7 +45,7 @@ export const BASE_MS = 60e3;
 export function trainMs(h, id) { return Math.round(BASE_MS * (1 + 0.5 * (unlockLv(h.cls, id) - 1)) * (1 + skillRank(h, id))); }
 
 // träningen visas först när guiden är klar och första uppdraget är gjort
-export const trainOpen = () => S.stats.quests > 0 && (S.seen.guide | 0) >= 99;
+export const trainOpen = () => S.stats.quests > 0 && (S.seen.guide | 0) >= 10;   // från guidens träningssteg (m104)
 // varför det inte går att träna just nu: 'build' = platsen är inte byggd, 'cap' = platsen måste byggas ut för nästa rang
 export const trainBlock = (h, id) => { const lv = placeLevel(placeOf(h)), r = skillRank(h, id); return !lv ? 'build' : r < MAX_RANK && r >= RANK_CAP[lv] ? 'cap' : ''; };
 export const canTrain = (h, id) => !!h && heroState(h) === 'home' && heroSkills(h).includes(id) && skillRank(h, id) < MAX_RANK && !trainBlock(h, id);

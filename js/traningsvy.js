@@ -1057,7 +1057,7 @@ M.place = (c) => {
   text(c, !lv ? L(['Not built yet', 'Inte byggt än']) : lv >= 3 ? L(['Level {0} · every rank', 'Nivå {0} · alla ranger'], lv) : L(['Level {0} · up to rank {1}', 'Nivå {0} · upp till rang {1}'], lv, roman(RANK_CAP[lv])), r.x + 2, y, { color: lv ? PAL.kri0 : PAL.gul1, raw: true });
   for (let j = 0; j < 3; j++) { R(c, r.x + r.w - 26 + j * 8, y + 1, 6, 6, '#10122a'); R(c, r.x + r.w - 25 + j * 8, y + 2, 4, 4, j < lv ? PAL.gul1 : PAL.nat4); }
   y += 13;
-  delete G.rects.placebuild;
+  delete G.rects.placebuild; for (const k of Object.keys(G.rects)) if (k.startsWith('place_')) delete G.rects[k];
   if (cost != null) {   // bygget görs här i kortet
     panel(c, r.x, y, r.w, 25, 'dark'); A.icon(c, 'hammer', r.x + 3, y + 4);
     text(c, fit(lv ? L(['Upgrade: rank {0}', 'Bygg ut: rang {0}'], roman(RANK_CAP[lv + 1])) : L(['Build: rank {0}', 'Bygg: rang {0}'], roman(RANK_CAP[1])), r.w - 96), r.x + 22, y + 8, { color: PAL.pap1 });
