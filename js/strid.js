@@ -173,6 +173,7 @@ function vis(B) {
     // visa segern/förlusten och knappen Fortsätt direkt i stället för en tom skärm utan kommandon
     if (B.over) {
       VIS.banner = null; VIS.end = B.over === 'fled' ? 'flee' : B.over; VIS.endT = 2;
+      if (B.over === 'fled') for (const u of B.units) if (u.side === 'h' && !u.ko) VIS.u[u.id].hide = true;   // de har redan sprungit
       const bu = B.over === 'win' && B.units.find((u) => u.side === 'm' && u.boss);
       if (bu) VIS.chest = chestAt(feet(B, bu, V.cw), V.cw);
     }
@@ -925,6 +926,15 @@ function playEvents(B, evs, w, snap = B.units) {
       });
       t += 1.3;   // bannern först, sedan går monstren in från vänster (rapporten a1)
     } else if (e.e === 'win' || e.e === 'lose' || e.e === 'flee') {
+      if (e.e === 'flee') {   // gruppen vänder och springer ut till höger med damm efter sig, sedan kommer «Ni flydde» (rapporten a106)
+        B.units.filter((u) => u.side === 'h' && !u.ko).sort((a, b) => F(b)[0] - F(a)[0]).forEach((u, i) => {
+          const vu = Vs.u[u.id], f = F(u), t0 = t + 0.1 + i * 0.09;
+          ps(vu, t, 5, { flip: true }); ps(vu, t0, 9, { run: true, flip: true }); mv(vu, t0, 0.5, w - f[0] + 36, 0, { e: 2 });
+          FX(t0, { k: 'dust', x: f[0] - 5, y: f[1], ton: 'dust', d: 0.35, dir: -1 }); FX(t0 + 0.2, { k: 'dust', x: f[0] + 16, y: f[1], ton: 'dust', d: 0.35, dir: -1 }); FX(t0 + 0.34, { k: 'dust', x: f[0] + 44, y: f[1], ton: 'dust', d: 0.35, dir: -1 });
+          at(t0, () => play('arrow', 0.35, 0.7 + i * 0.1));
+        });
+        t += 0.55;
+      }
       t += 0.45;
       at(t, () => {
         Vs.end = e.e; Vs.endT = 0; play(e.e === 'win' ? 'success' : 'fail', 0.8);
