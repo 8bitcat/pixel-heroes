@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
-  "title": "Alla ljudeffekter i flera varianter som turas om",
-  "zip": "app-paket/pixelheroes-1.0.1.zip",
-  "sha256": "9c260431616493e009960e912c5d5db3a7b2358d1adaf1badd20c87b9d32d34c"
+  "version": "1.0.2",
+  "title": "Varje monster har ett eget dödsljud",
+  "zip": "app-paket/pixelheroes-1.0.2.zip",
+  "sha256": "3b07279cca0d8fa818689d1978c806f04267347b61dcc34c5ed3bc1a41d9fc80"
 }
