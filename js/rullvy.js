@@ -3,7 +3,7 @@
 // De andra filerna ritar genom G (G.lootScroll, G.resultScroll …), så att ingen av dem behöver importera den här.
 import { V, PAL, panel, rect, text, textW, well } from './gfx.js';
 import { wrap, para, LINE } from './font.js';
-import { hit, button, modal, scroll, endScroll } from './ui.js';
+import { hit, button, modal, scroll, endScroll, resetScroll } from './ui.js';
 import * as A from './art.js';
 import { G, say1 } from './app.js';
 import { S, today, heroById, owns, goldKey } from './state.js';
@@ -194,40 +194,54 @@ G.albumNews = (n) => {
   else say1(L(['The Scroll Album is full! The Scroll Master banner is yours.', 'Rullalbumet är fullt! Fanan Rullmästaren är din.']));
   G.st8(n.t === 'album' ? 'album_klass' : 'album_fullt');
 };
-const A_ROW = 46, A_CELL = 27;
+// rutorna är 44 punkter (29 bildpunkter) med namnet under, och flikarna Alla, Saknas och Extra står överst (rapporten u204)
+const A_COLS = 4, A_BOX = 29, A_CH = A_BOX + 11, A_HEAD = 16, A_TABS = [['all', ['All', 'Alla']], ['miss', ['Missing', 'Saknas']], ['extra', ['Extra', 'Extra']]];
 M.album = (c) => {
   const d = G.mdata || (G.mdata = {});
-  if (!d.init) { d.init = 1; d.nya = newScrolls(); seenScrolls(); }
-  const cls = CLS_ORDER.filter((k) => classScrolls(k).length), total = cls.length * A_ROW, FOOT = 62;
-  const r = modal(c, 228, Math.min(18 + 28 + total + FOOT, V.H - V.top - V.bot - 30), L(['Scroll Album', 'Rullalbumet']), () => G.close());
+  if (!d.init) { d.init = 1; d.nya = newScrolls(); seenScrolls(); d.tab = d.tab || 'all'; }
+  const keep = (id) => d.tab === 'miss' ? !((S.scrolls[id] | 0) > 0) : d.tab === 'extra' ? spare(id) > 0 : true;
+  const cls = CLS_ORDER.map((k) => ({ k, ids: classScrolls(k).filter(keep), all: classScrolls(k) })).filter((x) => x.ids.length);
+  const blockH = (x) => A_HEAD + Math.ceil(x.ids.length / A_COLS) * A_CH + 6, FOOT = 62, TOP = 54;
+  const total = Math.max(30, cls.reduce((s0, x) => s0 + blockH(x), 0));
+  const r = modal(c, 228, Math.min(18 + TOP + total + FOOT, V.H - V.top - V.bot - 30), L(['Scroll Album', 'Rullalbumet']), () => G.close());
   const n = albumCount(), all = albumTotal();
   text(c, L(['{0} of {1} scrolls found', '{0} av {1} rullar funna'], n, all), r.x, r.y, { color: PAL.pap0 });
   text(c, fit(L(['A full class: a pennant and {0} gold', 'Hel klass: en vimpel och {0} guld'], ALBUM_GOLD), r.w), r.x, r.y + 11, { color: PAL.kri0, raw: true });
   rect(c, r.x + r.w - 62, r.y + 1, 62, 7, '#10122a'); rect(c, r.x + r.w - 61, r.y + 2, Math.round(60 * n / Math.max(1, all)), 5, PAL.gul1);
-  const ly = r.y + 25, lh = r.h - 25 - FOOT;
+  // flikarna
+  const tw0 = Math.floor((r.w - 6) / 3);
+  A_TABS.forEach(([k, lab], i) => {
+    const tx = r.x + i * (tw0 + 3);
+    button(c, tx, r.y + 24, tw0, 25, fit(L(lab), tw0 - 6), () => { if (d.tab !== k) { d.tab = k; d.sel = ''; resetScroll('album'); play('tap'); } }, { kind: d.tab === k ? 'on' : 'wood' });
+    G.rects['albumtab_' + k] = { x: tx, y: r.y + 24, w: tw0, h: 25 };
+  });
+  const ly = r.y + TOP, lh = r.h - TOP - FOOT;
   for (const k of Object.keys(G.rects)) if (k.startsWith('album_')) delete G.rects[k];
   const off = scroll(c, 'album', r.x - 2, ly, r.w + 4, lh, total);
   let y = ly - off;
-  for (const k of cls) {
-    const ids = classScrolls(k), found = classFound(k), done = classDone(k);
-    if (y + A_ROW > ly - 4 && y < ly + lh + 4) {
-      panel(c, r.x, y, r.w, A_ROW - 3, done ? 'teal' : 'dark');
+  if (!cls.length) text(c, fit(d.tab === 'miss' ? L(['Every scroll is found!', 'Alla rullar är funna!']) : L(['No spare scrolls yet.', 'Inga extra rullar än.']), r.w), r.x + r.w / 2, y + 10, { align: 'c', color: PAL.pap1 });
+  const cw = Math.floor(r.w / A_COLS);
+  for (const { k, ids, all: ids0 } of cls) {
+    const bh = blockH({ ids }), found = classFound(k), done = classDone(k);
+    if (y + bh > ly - 4 && y < ly + lh + 4) {
+      panel(c, r.x, y, r.w, bh - 3, done ? 'teal' : 'dark');
       A.icon(c, A.CLS_ICON[k], r.x + 3, y + 1);
       text(c, fit(clsName(k), r.w - 70), r.x + 21, y + 4, { color: PAL.pap0 });
-      text(c, `${found}/${ids.length}`, r.x + r.w - 17, y + 4, { align: 'r', color: done ? PAL.gul0 : PAL.pap1, raw: true });
+      text(c, `${found}/${ids0.length}`, r.x + r.w - 17, y + 4, { align: 'r', color: done ? PAL.gul0 : PAL.pap1, raw: true });
       pennantAt(c, r.x + r.w - 13, y + 2, pennant(k));
       ids.forEach((id, i) => {
-        const cx = r.x + 4 + i * A_CELL, cy = y + 16, have = (S.scrolls[id] | 0) > 0, sel = d.sel === id;
-        if (i * A_CELL + A_CELL > r.w) return;
-        if (sel) { rect(c, cx - 1, cy - 1, 26, 26, PAL.gul0); rect(c, cx, cy, 24, 24, '#1c2240'); }
+        const col = i % A_COLS, row = (i / A_COLS) | 0, bx = r.x + col * cw + Math.floor((cw - A_BOX) / 2), by = y + A_HEAD + row * A_CH;
+        const cx = bx + 2, cy = by + 2, have = (S.scrolls[id] | 0) > 0, sel = d.sel === id;
+        rect(c, bx, by, A_BOX, A_BOX, sel ? PAL.gul0 : '#10122a'); rect(c, bx + 1, by + 1, A_BOX - 2, A_BOX - 2, sel ? '#2a3058' : '#1c2240');
         drawScroll(c, cx, cy, skillRar(id), !have);
-        if (have && spare(id) > 0) { const s2 = '×' + (S.scrolls[id] | 0), sw = textW(s2); rect(c, cx + 23 - sw, cy + 15, sw + 2, 9, '#10122a'); text(c, s2, cx + 24 - sw, cy + 16, { color: PAL.gul0, raw: true }); }
-        if (d.nya.includes(id)) { rect(c, cx + 18, cy, 6, 6, PAL.kontur); rect(c, cx + 19, cy + 1, 4, 4, PAL.rod1); }
-        hit(cx - 1, cy - 1, A_CELL, 26, () => { d.sel = id; play('tap'); }, { quiet: true });
-        G.rects['album_' + id] = { x: cx, y: Math.max(cy, ly), w: 24, h: Math.max(0, Math.min(cy + 24, ly + lh) - Math.max(cy, ly)) };
+        if (have && spare(id) > 0) { const s2 = '×' + (S.scrolls[id] | 0), sw = textW(s2); rect(c, bx + A_BOX - 3 - sw, by + A_BOX - 10, sw + 2, 9, '#10122a'); text(c, s2, bx + A_BOX - 2 - sw, by + A_BOX - 9, { color: PAL.gul0, raw: true }); }
+        if (d.nya.includes(id)) { rect(c, bx + A_BOX - 7, by + 1, 6, 6, PAL.kontur); rect(c, bx + A_BOX - 6, by + 2, 4, 4, PAL.rod1); }
+        text(c, fit(L(SKILLS[id].n), cw - 2), r.x + col * cw + cw / 2, by + A_BOX + 2, { align: 'c', color: have ? PAL.pap0 : PAL.sten1, raw: true });
+        hit(r.x + col * cw, by - 1, cw, A_CH, () => { d.sel = id; play('tap'); }, { quiet: true });
+        G.rects['album_' + id] = { x: bx, y: Math.max(by, ly), w: A_BOX, h: Math.max(0, Math.min(by + A_BOX, ly + lh) - Math.max(by, ly)) };
       });
     }
-    y += A_ROW;
+    y += bh;
   }
   endScroll(c);
   // den valda rullen: vad den är och var den finns
