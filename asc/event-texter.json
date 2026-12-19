@@ -1,0 +1,28 @@
+{
+  "referenceName": "Lantern Festival 2026",
+  "badge": "SPECIAL_EVENT",
+  "purpose": "APPROPRIATE_FOR_ALL_USERS",
+  "priority": "NORMAL",
+  "purchaseRequirement": "NO_COST_ASSOCIATED",
+  "primaryLocale": "en-US",
+  "start": "2026-12-20T00:00:00Z",
+  "slut": "2027-01-10T23:00:00Z",
+  "bilder": { "EVENT_CARD": "app/store/event/lyktfesten-kort.png", "EVENT_DETAILS_PAGE": "app/store/event/lyktfesten-sida.png" },
+  "texter": {
+    "en-US": ["The Lantern Festival", "Lanterns light up the guild of Lanternfall!", "Take a festival note every day for extra gold, open a gift by the fire and earn the Lantern banner."],
+    "sv": ["Lyktfesten", "Lyktor lyser upp gillet i Lanternfall!", "Ta en festlapp varje dag för extra guld, öppna en gåva vid brasan och vinn Lyktfanan."],
+    "da": ["Lygtefesten", "Lygter lyser gildet op i Lanternfall!", "Tag en festseddel hver dag for ekstra guld, åbn en gave ved ilden og vind Lygtebanneret."],
+    "no": ["Lyktefesten", "Lykter lyser opp lauget i Lanternfall!", "Ta en festlapp hver dag for ekstra gull, åpne en gave ved bålet og vinn Lyktebanneret."],
+    "de-DE": ["Das Laternenfest", "Laternen erhellen die Gilde von Lanternfall!", "Jeden Tag ein Festauftrag mit extra Gold, ein Geschenk am Feuer und das Laternenbanner als Preis."],
+    "fr-FR": ["La fête des lanternes", "Des lanternes illuminent la guilde de Lanternfall", "Une note de fête par jour pour plus d'or, un cadeau près du feu et la bannière Lanterne à gagner."],
+    "es-ES": ["La fiesta de los faroles", "¡Los faroles iluminan el gremio de Lanternfall!", "Una nota festiva cada día con oro extra, un regalo junto al fuego y el estandarte Farol de premio."],
+    "it": ["La festa delle lanterne", "Le lanterne illuminano la gilda di Lanternfall!", "Una nota di festa al giorno con oro extra, un dono accanto al fuoco e lo stendardo Lanterna in palio."],
+    "pt-BR": ["A festa das lanternas", "Lanternas iluminam a guilda de Lanternfall!", "Uma nota festiva por dia com ouro extra, um presente junto à lareira e o estandarte Lanterna."],
+    "nl-NL": ["Het lantaarnfeest", "Lantaarns verlichten het gilde van Lanternfall!", "Elke dag een feestopdracht met extra goud, een cadeau bij het vuur en de Lantaarnbanier als prijs."],
+    "fi": ["Lyhtyjuhla", "Lyhdyt valaisevat Lanternfallin killan!", "Joka päivä juhlatehtävä lisäkullalla, lahja takan ääressä ja Lyhtylippu palkintona."],
+    "pl": ["Święto Lampionów", "Lampiony rozświetlają gildię w Lanternfall!", "Codziennie świąteczne zadanie z dodatkowym złotem, prezent przy ogniu i sztandar Lampionu do zdobycia."],
+    "tr": ["Fener Şenliği", "Fenerler Lanternfall loncasını aydınlatıyor!", "Her gün ekstra altınlı bir şenlik görevi, ateş başında bir hediye ve kazanılacak Fener sancağı."],
+    "id": ["Festival Lentera", "Lentera menerangi guild di Lanternfall!", "Catatan festival tiap hari untuk emas ekstra, hadiah di dekat api, dan panji Lentera sebagai hadiah."],
+    "ms": ["Pesta Tanglung", "Tanglung menerangi guild di Lanternfall!", "Nota pesta setiap hari untuk emas tambahan, hadiah di tepi unggun dan panji Tanglung sebagai ganjaran."]
+  }
+}
