@@ -158,7 +158,7 @@ const straw = (st, dl, n = 1) => { for (let i = 0; i < n; i++) FXP(st, dl + i * 
 
 function buildTry0(st, h, id, pl, sk) {
   const lvl = st.lvl, v = st.v, hx = st.x, ton = sk.ton, D = { x: DUM, y: FY - 22 }, d = st.d;
-  const tipx = hx - 10, tipy = FY - 41, snd = (t, n, vol = 0.4, rate = 1) => AT(st, t, () => play(n, vol, rate));
+  const tipx = hx - 10, tipy = FY - 41, snd = (t, n, vol = 0.4, rate = 1, ar, an) => AT(st, t, () => play(n, vol, rate, ar, an));
   const shake = (t, s) => AT(st, t, () => { d.shake = Math.max(d.shake, s); });
   const spin = (t, av) => AT(st, t, () => { if (pl === 'yard') d.av = av; else d.shake = Math.max(d.shake, Math.abs(av) / 16); });
   const dAura = (t, b, len = 1.8) => AT(st, t, () => { d.aura = b; d.auraT = len; });
@@ -291,7 +291,7 @@ function buildTry0(st, h, id, pl, sk) {
     }
   } else if (sk.type === 'song') {
     const R0 = 0.9, I = 1.5, mx = hx - 8, my = FY - 28;
-    PS(st, 0, 4); for (let i = 0; i < (lvl >= 3 ? 6 : 3); i++) FXP(st, 0.1 + i * 0.16, { k: 'bignote', x: hx + 2, y: FY - 30, ton: lvl ? ton : 'ink', d: 0.8, a: i * 2.1, i }); snd(0.1, 'bark_archer', 0.35, lvl ? 1 : 0.7); snd(0.4, 'bark_archer', 0.35, lvl ? 1.25 : 0.6);
+    PS(st, 0, 4); for (let i = 0; i < (lvl >= 3 ? 6 : 3); i++) FXP(st, 0.1 + i * 0.16, { k: 'bignote', x: hx + 2, y: FY - 30, ton: lvl ? ton : 'ink', d: 0.8, a: i * 2.1, i }); snd(0.1, 'song', 0.35, lvl ? 1 : 0.8, lvl ? 1 : 0.7, 'bark_archer'); snd(0.4, 'bark_archer', 0.35, lvl ? 1.25 : 0.6);
     if (pl === 'music') for (let i = 0; i < 3; i++) snd(0.3 + i * 0.15, 'equip', 0.2, lvl ? 1.7 + i * 0.25 : 1.2 - i * 0.15);   // klockspelet ringer med
     if (!lvl) {
       if (v === 1) { FXP(st, R0, { k: 'crackle', x: hx + 4, y: FY - 22, ton: 'bolt', d: 0.4, r: 8 }); PS(st, R0, 5); DX(st, R0, 3); snd(R0, 'fel', 0.4, 1.8); }   // en sträng går av
@@ -312,13 +312,13 @@ function buildTry0(st, h, id, pl, sk) {
     if (!lvl) {
       if (v === 0) { PS(st, 0.75, 5); DX(st, 0.75, -15); FXP(st, 0.75, { k: 'dust', x: hx - 16, y: FY, ton: 'dust', d: 0.4 }); snd(0.75, 'fel', 0.3, 1.3); PS(st, 1.6, 0); DX(st, 1.6, -6); }      // hugget missar och hjälten snubblar förbi
       else if (v === 1) {   // vapnet fastnar i halmen
-        DX(st, H, -11); AT(st, H, () => { st.tug = 1.5; d.shake = 0.3; play('hit', 0.4, 0.6); });
+        DX(st, H, -11); AT(st, H, () => { st.tug = 1.5; d.shake = 0.3; play('train', 0.4, 0.8, 0.6); });
         for (let i = 0; i < 4; i++) FXP(st, H + 0.3 + i * 0.3, { k: 'dust', x: D.x + 8, y: D.y + 4, ton: 'spore', d: 0.3 });
         PS(st, H + 1.5, 5); DX(st, H + 1.5, 2); FXP(st, H + 1.5, { k: 'dust', x: hx + 6, y: FY, ton: 'dust', d: 0.4 });
       } else { FXP(st, H, { k: 'hit', x: D.x + 9, y: D.y - 4, ton, d: 0.3, seed: 1 }); bonk(1.3); }
       return;
     }
-    const hit1 = (t, big, seed = 1) => { FXP(st, t, { k: 'hit', x: D.x + 8, y: D.y - 4, ton, d: 0.35, big, seed }); snd(t, 'hit', big ? 0.5 : 0.35, big ? 0.8 : 1.2); };
+    const hit1 = (t, big, seed = 1) => { FXP(st, t, { k: 'hit', x: D.x + 8, y: D.y - 4, ton, d: 0.35, big, seed }); snd(t, 'train', big ? 0.5 : 0.35, 1, big ? 0.8 : 1.2); };
     PS(st, 1.15, 0); DX(st, 1.15, 0);
     if (id === 'bash' || id === 'reckless') {
       if (lvl === 1) { hit1(H); spin(H, 5); if (id === 'reckless') { FXP(st, H, { k: 'dust', x: hx - 12, y: FY, ton: 'dust', d: 0.4 }); PS(st, 0.9, 5); DX(st, 0.9, 3); PS(st, 1.3, 0); DX(st, 1.3, 0); } }   // det vårdslösa hugget kostar balansen
@@ -384,12 +384,12 @@ function buildTry0(st, h, id, pl, sk) {
       if (!lvl) {
         const self = v === 2, mx = 96;
         if (self) {   // det slinter: saxen smäller vid de egna fötterna, nätet hamnar över en själv, fågeln hackar på sin herre
-          if (P === 'trap') { FXP(st, T0, { k: 'trap', x: hx - 10, y: FY + 1, ton, snap: 0.15, d: 1.2 }); PS(st, T0 + 0.15, 5); DX(st, T0 + 0.15, 6); snd(T0 + 0.15, 'equip', 0.6, 0.7); }
+          if (P === 'trap') { FXP(st, T0, { k: 'trap', x: hx - 10, y: FY + 1, ton, snap: 0.15, d: 1.2 }); PS(st, T0 + 0.15, 5); DX(st, T0 + 0.15, 6); snd(T0 + 0.15, 'trap', 0.6, 1, 0.7, 'equip'); }
           else if (P === 'net') { FXP(st, T0, { k: 'net', x: kx, y: ky - 6, x1: hx, y1: FY - 22, arc: 16, fly: 0.3, d: 1.9, ton, r: 13 }); PS(st, T0 + 0.3, 5); AT(st, T0 + 0.3, () => { st.tug = 1.4; play('fel', 0.35, 1.2); }); }
           else if (P === 'bird') { FXP(st, T0, { k: 'bird', x: kx, y: ky - 14, x1: hx - 4, y1: FY - 38, fly: 0.3, peck: 0.2, d: 1.2, ton }); PS(st, T0 + 0.35, 5); FXP(st, T0 + 0.4, { k: 'hit', x: hx - 4, y: FY - 36, ton: 'steel', d: 0.3, seed: 4 }); AT(st, T0 + 0.4, () => { st.stun = 1; play('hit', 0.4, 1.5); }); }
           else if (P === 'wave') { FXP(st, T0, { k: 'splat', x: hx, y: FY - 30, ton, d: 0.7 }); FXP(st, T0, { k: 'geyser', x: hx, y: FY + 1, ton, d: 0.6, h: 30, w: 16 }); PS(st, T0, 5); DX(st, T0, 4); snd(T0, 'fel', 0.35, 0.9); }
           else { PS(st, T0, 5); DX(st, T0, 3); if (P === 'knife') FXP(st, T0, { k: 'knife', x: kx, y: ky, x1: hx - 16, y1: FY + 2, d: 0.2, arc: 14 }); FXP(st, T0 + 0.1, { k: 'dust', x: hx - 17, y: FY + 2, ton: 'dust', d: 0.4 }); snd(T0, 'fel', 0.3, 1.5); }
-        } else if (P === 'trap') { const a = lobFx(T0, mx, FY); FXP(st, a, { k: 'trap', x: mx, y: FY + 1, ton, snap: 0.2, d: 1.5 }); snd(a + 0.2, 'equip', 0.5, 0.8); FXP(st, a, { k: 'dust', x: mx, y: FY, ton: 'dust', d: 0.4 }); snd(a + 0.3, 'fel', 0.3, 1.2); }   // saxen landar halvvägs och smäller i tomma luften
+        } else if (P === 'trap') { const a = lobFx(T0, mx, FY); FXP(st, a, { k: 'trap', x: mx, y: FY + 1, ton, snap: 0.2, d: 1.5 }); snd(a + 0.2, 'trap', 0.5, 1, 0.8, 'equip'); FXP(st, a, { k: 'dust', x: mx, y: FY, ton: 'dust', d: 0.4 }); snd(a + 0.3, 'fel', 0.3, 1.2); }   // saxen landar halvvägs och smäller i tomma luften
         else if (P === 'net') { PS(st, T0, 12); PS(st, T0 + 0.05, 14); FXP(st, T0, { k: 'net', x: kx, y: ky - 6, x1: mx, y1: FY - 2, arc: 22, fly: 0.3, d: 1.6, ton, r: 9 }); snd(T0 + 0.3, 'fel', 0.3, 1.2); }
         else if (P === 'bird') { PS(st, T0, 8); FXP(st, T0, { k: 'bird', x: kx, y: ky - 14, x1: 150, y1: 10, fly: 0.5, peck: 0.2, d: 0.9, ton }); snd(T0 + 0.3, 'fel', 0.3, 1.6); }                                                                    // fågeln flyger sin väg
         else if (P === 'wave') { PS(st, T0, 13); FXP(st, T0, { k: 'wave', x: hx - 30, y: FY + 2, x1: mx - 30, ton, d: 0.6, h: 9 }); snd(T0, 'fel', 0.3, 1.0); }                                                                                  // en skvätt som rinner ut i sanden
@@ -435,12 +435,12 @@ function buildTry0(st, h, id, pl, sk) {
         else [c0, c1, c2].forEach((p, i) => hitT(fly(T0 + i * 0.03, p[0], p[1]), i, lvl === 3));
         if (lvl === 3) FXP(st, T0 + 0.2, { k: 'shock', x: 56, y: FY, ton: 'gold', d: 0.5, r: 60 });
       } else if (id === 'trap') {   // saxen läggs framför tavlan och slår igen om stolpen
-        const tx = c0[0] + (lvl === 1 ? 14 : 4), a = lobFx(T0, tx, FY + 1); FXP(st, a, { k: 'trap', x: tx, y: FY + 2, ton, snap: 0.25, d: lvl === 1 ? 1.0 : 1.6 }); snd(a + 0.25, 'equip', 0.6, 0.7);
+        const tx = c0[0] + (lvl === 1 ? 14 : 4), a = lobFx(T0, tx, FY + 1); FXP(st, a, { k: 'trap', x: tx, y: FY + 2, ton, snap: 0.25, d: lvl === 1 ? 1.0 : 1.6 }); snd(a + 0.25, 'trap', 0.6, 1, 0.7, 'equip');
         if (lvl >= 2) { FXP(st, a + 0.25, { k: lvl === 3 ? 'bigimpact' : 'hit', x: tx, y: FY - 4, ton, d: 0.4, big: true, seed: 2 }); AT(st, a + 0.25, () => { d.shake = 0.6; d.shakeI = 0; }); }
         if (lvl === 3) { tAura(a + 0.4, 0, 'stun', 2.2); FXP(st, a + 0.25, { k: 'ringwave', x: tx, y: FY, ton, d: 0.6, r: 50 }); }
       } else {   // gizmo: urverksfågeln hackar en, två, tre gånger på mellantavlan
         const n = lvl, FL = 0.34, PK = 0.22, D2 = FL + n * PK + 0.3;
-        PS(st, T0, 8); snd(T0, 'equip', 0.5, 1.6); FXP(st, T0, { k: 'bird', x: kx, y: ky - 14, x1: c1[0] + 2, y1: c1[1], fly: FL, peck: PK, d: D2, ton });
+        PS(st, T0, 8); snd(T0, 'gears', 0.5, 1.2, 1.6, 'equip'); FXP(st, T0, { k: 'bird', x: kx, y: ky - 14, x1: c1[0] + 2, y1: c1[1], fly: FL, peck: PK, d: D2, ton });
         for (let i = 0; i < n; i++) { const t = T0 + FL + i * PK + 0.07; FXP(st, t, { k: 'hit', x: c1[0] + 2, y: c1[1], ton: lvl === 3 ? 'gold' : 'steel', d: 0.25, big: lvl === 3 && i === n - 1, seed: i + 1 }); snd(t, 'hit', 0.3, 1.5 + i * 0.1); AT(st, t, () => { d.shake = 0.25; d.shakeI = 1; }); }
         if (lvl === 3) FXP(st, T0 + D2 - 0.3, { k: 'twinkle', x: c1[0], y: c1[1], ton: 'gold', d: 0.9 });
       }
@@ -507,8 +507,8 @@ const NYX = {
     c.slice(1, lvl).forEach((q, i) => { f(I + 0.02, { k: 'gear', x: p[0], y: p[1], r: 2, vx: (q[0] - p[0]) * 5, vy: (q[1] - p[1]) * 5 - 30, g: 200, d: 0.2, ton: 'brass', sp: 20 }); f(I + 0.14 + i * 0.05, { k: 'hit', x: q[0], y: q[1], ton: 'fire', d: 0.3, seed: i }); at(I + 0.14 + i * 0.05, () => { d.shake = 0.4; d.shakeI = i + 1; }); });
   },
   // ===== Very rare
-  fortress: ({ f, lvl, hx, I, snd }) => { f(I - 0.65, { k: 'shieldwall', x: hx - 17, y: FY + 1, ton: 'steel', d: 1.3 }); snd(I - 0.6, 'equip', 0.4, 0.8); if (lvl >= 2) f(I - 0.55, { k: 'shieldwall', x: hx - 25, y: FY + 3, ton: 'gold', d: 1.2 }); if (lvl === 3) { f(I, { k: 'chain', pts: [[hx - 6, FY - 22], [DUM + 8, FY - 24]], ton: 'gold', d: 0.9, grow: 0.2, sag: 5 }); f(I, { k: 'shock', x: hx - 12, y: FY + 1, ton: 'gold', d: 0.5, r: 50 }); } },
-  blizzard: ({ f, lvl, P, I, snd }) => { f(0.85, { k: 'blizz', x: 0, y: 0, ton: 'ice', d: 1.5, n: 14 * lvl }); snd(0.9, 'zap', 0.35, 1.6); if (lvl >= 2) [-15, 15].forEach((ox, i) => { f(I + 0.12 + i * 0.1, { k: 'iceform', x: P[0] + ox, y: P[1] + 5, ton: 'ice', d: 0.4 }); if (lvl === 3) f(I + 0.5 + i * 0.1, { k: 'iceshatter', x: P[0] + ox, y: P[1] + 5, ton: 'ice', d: 0.5 }); }); },
+  fortress: ({ f, lvl, hx, I, snd }) => { f(I - 0.65, { k: 'shieldwall', x: hx - 17, y: FY + 1, ton: 'steel', d: 1.3 }); snd(I - 0.6, 'block', 0.4, 0.85, 0.8, 'equip'); if (lvl >= 2) f(I - 0.55, { k: 'shieldwall', x: hx - 25, y: FY + 3, ton: 'gold', d: 1.2 }); if (lvl === 3) { f(I, { k: 'chain', pts: [[hx - 6, FY - 22], [DUM + 8, FY - 24]], ton: 'gold', d: 0.9, grow: 0.2, sag: 5 }); f(I, { k: 'shock', x: hx - 12, y: FY + 1, ton: 'gold', d: 0.5, r: 50 }); } },
+  blizzard: ({ f, lvl, P, I, snd }) => { f(0.85, { k: 'blizz', x: 0, y: 0, ton: 'ice', d: 1.5, n: 14 * lvl }); snd(0.9, 'ice', 0.35, 1, 1.6, 'zap'); if (lvl >= 2) [-15, 15].forEach((ox, i) => { f(I + 0.12 + i * 0.1, { k: 'iceform', x: P[0] + ox, y: P[1] + 5, ton: 'ice', d: 0.4 }); if (lvl === 3) f(I + 0.5 + i * 0.1, { k: 'iceshatter', x: P[0] + ox, y: P[1] + 5, ton: 'ice', d: 0.5 }); }); },
   lightpillar: ({ f, lvl, hx, P, I, shake }) => { f(I, { k: 'pillar', x: P[0], y: FY, ton: 'holy', d: 0.8, w: 12 + lvl * 4 }); shake(I, 0.3 + lvl * 0.2); f(I + 0.3, { k: 'ball', x: P[0], y: P[1] - 10, x1: hx, y1: FY - 22, d: 0.26, ton: 'holy', arc: 22, r: 2 }); f(I + 0.56, { k: 'healglow', x: hx, y: FY - 20, ton: 'heal', d: 0.5 + lvl * 0.15 }); if (lvl === 3) f(I + 0.1, { k: 'halo', x: P[0], y: FY - 50, ton: 'holy', d: 0.9 }); },
   ambush: ({ f, lvl, hx, P, I }) => { f(0.05, { k: 'smokepuff', x: hx, y: FY - 14, ton: 'smoke', d: 0.5, r: 7 + lvl * 2, n: 6 }); if (lvl >= 2) f(I, { k: 'explode', x: P[0] + 4, y: P[1] - 4, ton: 'venom', d: 0.45 }); if (lvl === 3) { f(I, { k: 'bigimpact', x: P[0] + 4, y: P[1] - 4, ton: 'gold', d: 0.45 }); f(I, { k: 'ringwave', x: P[0], y: FY, ton: 'venom', d: 0.6, r: 60 }); } },
   ricochet: ({ f, lvl, c, I, at, d, snd }) => {
@@ -540,14 +540,14 @@ const NYX = {
   mountain: ({ f, lvl, hx, P, I, shake }) => { f(I, { k: 'shock', x: P[0], y: FY + 1, ton: 'fire', d: 0.6, r: 36 + lvl * 16 }); shake(I, 0.6 + lvl * 0.2); if (lvl >= 2) { f(I, { k: 'rocks', x: P[0], y: FY, ton: 'earth', d: 0.9 }); f(I, { k: 'explode', x: P[0], y: FY - 8, ton: 'fire', d: 0.5 }); } if (lvl === 3) { f(I, { k: 'crack', x: P[0], y: FY + 3, x1: P[0] - 34, y1: FY + 4, ton: 'fire', d: 1.0, seed: 5 }); f(I, { k: 'crack', x: P[0], y: FY + 3, x1: hx + 30, y1: FY + 4, ton: 'fire', d: 1.0, seed: 8 }); f(I + 0.1, { k: 'scar', s: 'crack', x: P[0], y: FY + 2, r: 30, ton: 'blood', d: 1.7 }); } },
   symphony: ({ f, lvl, hx, I, snd }) => { for (let i = 0; i < lvl * 4; i++) f(0.2 + i * 0.09, { k: 'bignote', x: hx + 2, y: FY - 30, a: i * 2.4, i, ton: ['gold', 'water', 'heal'][i % 3], d: 0.9 }); ['gold', 'blood', 'heal', 'water'].slice(0, lvl + 1).forEach((ton, i) => { f(I - 0.3 + i * 0.22, { k: 'ringwave', x: hx - 4, y: FY - 28, ton, d: 0.7, r: 60 + lvl * 25 }); snd(I - 0.3 + i * 0.22, 'heal', 0.3, 0.8 + i * 0.15); }); if (lvl === 3) for (let i = 0; i < 5; i++) f(0.3 + i * 0.08, { k: 'smokepuff', x: 20 + i * 40, y: 12 + (i % 2) * 6, ton: 'steel', d: 2.0, r: 11, n: 6, seed: i }); },
   sageflask: ({ f, lvl, hx, P, I, snd }) => { f(I, { k: 'explode', x: P[0], y: P[1] - 14, ton: 'gold', d: 0.5 }); f(I + 0.12, { k: 'explode', x: P[0] - 6, y: P[1] + 2, ton: 'acid', d: 0.5 }); if (lvl >= 2) { f(I + 0.2, { k: 'smokepuff', x: P[0], y: P[1] - 6, ton: 'acid', d: 1.0, r: 12, n: 8 }); f(I + 0.2, { k: 'burn', x: P[0], y: P[1], ton: 'acid', d: 0.9 }); f(I + 0.6, { k: 'healglow', x: hx, y: FY - 20, ton: 'heal', d: 0.7 }); snd(I + 0.6, 'heal', 0.35); } if (lvl === 3) { f(I + 0.4, { k: 'smokepuff', x: hx - 14, y: FY - 16, ton: 'heal', d: 0.8, r: 9, n: 6 }); f(I + 0.3, { k: 'scar', s: 'fire', x: P[0], y: FY + 2, r: 28, ton: 'acid', d: 1.5 }); } },
-  maelstrom: ({ f, lvl, c, I, snd }) => { const mx = Math.round((c[0][0] + c[2][0]) / 2); f(I - 0.2, { k: 'vortex', x: mx, y: FY + 4, ton: 'water', d: 1.3, r: 18 + lvl * 10 }); snd(I - 0.2, 'zap', 0.4, 0.5); if (lvl >= 2) f(I + 0.4, { k: 'geyser', x: mx, y: FY + 4, ton: 'water', d: 0.7, h: 30 + lvl * 14, w: 14 + lvl * 4 }); if (lvl === 3) { c.forEach((p, i) => f(I + 0.5 + i * 0.05, { k: 'iceshatter', x: p[0], y: p[1], ton: 'ice', d: 0.5 })); f(I + 0.9, { k: 'scar', s: 'ice', x: mx, y: FY + 4, r: 40, ton: 'ice', d: 1.3 }); } },
+  maelstrom: ({ f, lvl, c, I, snd }) => { const mx = Math.round((c[0][0] + c[2][0]) / 2); f(I - 0.2, { k: 'vortex', x: mx, y: FY + 4, ton: 'water', d: 1.3, r: 18 + lvl * 10 }); snd(I - 0.2, 'water', 0.4, 1, 0.5, 'zap'); if (lvl >= 2) f(I + 0.4, { k: 'geyser', x: mx, y: FY + 4, ton: 'water', d: 0.7, h: 30 + lvl * 14, w: 14 + lvl * 4 }); if (lvl === 3) { c.forEach((p, i) => f(I + 0.5 + i * 0.05, { k: 'iceshatter', x: p[0], y: p[1], ton: 'ice', d: 0.5 })); f(I + 0.9, { k: 'scar', s: 'ice', x: mx, y: FY + 4, r: 40, ton: 'ice', d: 1.3 }); } },
   midnight: ({ f, lvl, hx, P, I, snd }) => { if (lvl >= 2) { f(0.25, { k: 'eclipse', x: Math.round(SW / 2), y: 20, ton: 'shade', d: 1.9, r: 8 + lvl }); snd(0.25, 'fail', 0.3, 0.6); } f(I, { k: 'streak', x: P[0] + 30, y: P[1] - 4, x1: P[0] - 26, y1: P[1] - 4, d: 0.3, ton: 'shade', len: 40 + lvl * 10 }); if (lvl === 3) { f(I + 0.9, { k: 'xslash', x: P[0], y: P[1] - 4, ton: 'shade', d: 0.34, len: 38 }); f(I + 0.92, { k: 'hit', x: P[0], y: P[1] - 4, ton: 'shade', big: 1, d: 0.36 }); f(I + 1.0, { k: 'smokepuff', x: hx, y: FY - 16, ton: 'shade', d: 0.8, r: 13, n: 8 }); f(I + 0.3, { k: 'scar', s: 'dark', x: P[0], y: FY + 2, r: 30, ton: 'shade', d: 1.6 }); } },
   masterwork: ({ f, lvl, hx, c, I, snd }) => {
-    f(0.2, { k: 'gear', x: hx + 12, y: FY - 30, r: 5 + lvl * 2, d: 1.9, ton: 'brass', sp: 9 }); snd(0.2, 'equip', 0.5, 0.5);
+    f(0.2, { k: 'gear', x: hx + 12, y: FY - 30, r: 5 + lvl * 2, d: 1.9, ton: 'brass', sp: 9 }); snd(0.2, 'gears', 0.5, 1, 0.5, 'equip');
     if (lvl === 1) { f(I + 0.1, { k: 'burn', x: c[0][0], y: c[0][1], ton: 'fire', d: 0.6 }); return; }
-    const dx = Math.min(SW - 40, hx - 4), dy = FY - 62; f(0.3, { k: 'dragon', x: dx, y: dy, ton: 'brass', d: 1.8, open: 0.5 }); f(0.85, { k: 'breath', x: dx - 14, y: dy + 2, x1: c[2][0] - 10, y1: c[1][1], ton: 'fire', d: 0.8 }); snd(0.85, 'zap', 0.5, 0.5);
+    const dx = Math.min(SW - 40, hx - 4), dy = FY - 62; f(0.3, { k: 'dragon', x: dx, y: dy, ton: 'brass', d: 1.8, open: 0.5 }); f(0.85, { k: 'breath', x: dx - 14, y: dy + 2, x1: c[2][0] - 10, y1: c[1][1], ton: 'fire', d: 0.8 }); snd(0.85, 'fire', 0.5, 1, 0.5, 'zap');
     c.forEach((p, i) => f(1.1 + (2 - i) * 0.09, { k: 'burn', x: p[0], y: p[1], ton: 'fire', d: 0.6 }));
-    if (lvl === 3) { c.forEach((p, i) => f(1.5 + i * 0.05, { k: 'trap', x: p[0], y: FY + 3, ton: 'steel', snap: 0.2, d: 0.7 })); snd(1.7, 'equip', 0.6, 0.7); f(1.3, { k: 'scar', s: 'fire', x: 56, y: FY + 3, r: 36, ton: 'fire', d: 1.3 }); }
+    if (lvl === 3) { c.forEach((p, i) => f(1.5 + i * 0.05, { k: 'trap', x: p[0], y: FY + 3, ton: 'steel', snap: 0.2, d: 0.7 })); snd(1.7, 'trap', 0.6, 1, 0.7, 'equip'); f(1.3, { k: 'scar', s: 'fire', x: 56, y: FY + 3, r: 36, ton: 'fire', d: 1.3 }); }
   },
 };
 // när grundövningen träffar, per sorts färdighet
@@ -560,7 +560,7 @@ function buildTry(st, h, id, pl) {
   if (!lvl || !own) return;
   const I = sk.type === 'shot' && sk.proj ? (sk.proj === 'knife' ? 1.1 : sk.proj === 'bult' ? 1.0 : sk.proj === 'wave' ? 1.2 : 1.06) : sk.type === 'blink' ? (sk.as === 'vanish' ? 0.6 : sk.as === 'dance' ? 0.72 : lvl === 1 ? 0.87 : 1.13) : IMPACT[sk.type];
   const P = sk.type === 'shot' ? c[sk.as === 'mark' ? 1 : 0] : sk.type === 'guard' || sk.type === 'shout' ? [hx, FY - 22] : [DUM, FY - 22];
-  own({ st, h, lvl, hx, d, I, P, c, f: (dl, o) => FXP(st, dl, o), at: (t, fn) => AT(st, t, fn), snd: (t, n, vol = 0.4, rate = 1) => AT(st, t, () => play(n, vol, rate)),
+  own({ st, h, lvl, hx, d, I, P, c, f: (dl, o) => FXP(st, dl, o), at: (t, fn) => AT(st, t, fn), snd: (t, n, vol = 0.4, rate = 1, ar, an) => AT(st, t, () => play(n, vol, rate, ar, an)),
     shake: (t, s) => AT(st, t, () => { d.shake = Math.max(d.shake, s); }), dAura: (t, b, len = 1.8) => AT(st, t, () => { d.aura = b; d.auraT = len; }), hAura: (t, b, len = 1.8) => AT(st, t, () => { st.ha = b; st.haT = len; }),
     tAura: (t, i, b, len) => AT(st, t, () => { d.tAura = i; d.tAuraB = b; d.auraT = len; }) });
 }
@@ -1025,7 +1025,7 @@ M.train = (c) => {
     // bredvid: skicka extra rullen till en vän (rapporten m215)
     const gift = !!G.giftBtn?.(q.id), gw = gift ? 82 : 0, uw = bw - (gift ? gw + 3 : 0);
     if (gift) { button(c, bx + uw + 3, by - 27, gw, 24, fit(L(['To a friend', 'Till en vän']), gw - 24), () => G.giftOpen(q.id), { kind: 'wood', icon: 'gift' }); G.rects.traingift = { x: bx + uw + 3, y: by - 27, w: gw, h: 24 }; } else delete G.rects.traingift;
-    button(c, bx, by - 27, uw, 24, fit(gift ? L(['Spare scroll: rank {0}', 'Extra rulle: rang {0}'], roman(q.rk + 1)) : L(['Use spare scroll: rank {0} now', 'Använd extra rulle: rang {0} direkt'], roman(q.rk + 1)), uw - 26), () => { if (useSpare(h, q.id)) { play0('levelup'); say1(L(['{0}: {1} is now rank {2}!', '{0}: {1} har nu rang {2}!'], h.name, nm, roman(skillRank(h, q.id)))); G.st8('rulle_dubblett'); } }, { kind: 'teal', icon: 'scroll' });
+    button(c, bx, by - 27, uw, 24, fit(gift ? L(['Spare scroll: rank {0}', 'Extra rulle: rang {0}'], roman(q.rk + 1)) : L(['Use spare scroll: rank {0} now', 'Använd extra rulle: rang {0} direkt'], roman(q.rk + 1)), uw - 26), () => { if (useSpare(h, q.id)) { play0('skill_up'); say1(L(['{0}: {1} is now rank {2}!', '{0}: {1} har nu rang {2}!'], h.name, nm, roman(skillRank(h, q.id)))); G.st8('rulle_dubblett'); } }, { kind: 'teal', icon: 'scroll' });
     G.rects.trainspare = { x: bx, y: by - 27, w: bw, h: 24 };
   }
   if (stj) {   // stjärnrangen (s202): en extra rulle blir en guldstjärna, +4 % kraft
@@ -1035,7 +1035,7 @@ M.train = (c) => {
   if (q && (q.blk === 'build' || q.blk === 'cap')) {
     const poor = cost == null || S.gold < cost, one = placeNeed(q.id) <= lv + 1;   // är det mer än en nivå kvar bygger knappen bara
     const lab = q.blk === 'build' ? (one ? L(['Build and train {0}', 'Bygg och träna {0}'], nm) : L(['Build {0}', 'Bygg {0}'], plName)) : one ? L(['Upgrade and train {0}', 'Bygg ut och träna {0}'], nm) : L(['Upgrade {0}', 'Bygg ut {0}'], plName);
-    button(c, bx, by, bw, 24, fit(lab, bw - 26), () => { const res = buildAndTrain(h, q.id); if (res) { play0('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES[upk].name))); G.st8?.('uppgradering'); if (res === 2) go(); else G.upNews?.(upk); } }, { kind: 'gold', icon: 'hammer', disabled: poor, onDisabled: bad(cost == null ? L(['{0} is fully built.', '{0} är fullt utbyggd.'], plName) : L(['Not enough gold.', 'Inte tillräckligt med guld.'])) });
+    button(c, bx, by, bw, 24, fit(lab, bw - 26), () => { const res = buildAndTrain(h, q.id); if (res) { play0('build'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES[upk].name))); G.st8?.('uppgradering'); if (res === 2) go(); else G.upNews?.(upk); } }, { kind: 'gold', icon: 'hammer', disabled: poor, onDisabled: bad(cost == null ? L(['{0} is fully built.', '{0} är fullt utbyggd.'], plName) : L(['Not enough gold.', 'Inte tillräckligt med guld.'])) });
     G.rects.trainbuild = { x: bx, y: by, w: bw, h: 24 };
   } else if (q && q.tr) button(c, bx, by, bw, 24, fit(L(['Buy the scroll · {0}', 'Köp rullen · {0}'], fmtN(q.tr.price)), bw - 26), () => buyNow(q), { kind: 'gold', icon: 'coin', disabled: S.gold < q.tr.price, onDisabled: bad(L(['Not enough gold: {0} to go.', 'Guldet räcker inte: {0} kvar.'], fmtN(q.tr.price - S.gold))) });
   else if (q && q.blk === 'scroll') button(c, bx, by, bw, 24, fit(L(['Find the scroll: to the map', 'Hitta rullen: till kartan']), bw - 26), () => { say1(whyOf(q)); G.queue.length = 0; G.close(); G.go('map'); }, { kind: 'wood', icon: 'map' });
@@ -1070,7 +1070,7 @@ M.place = (c) => {
     const s1 = lv ? L(['Level {0}:', 'Nivå {0}:'], lv + 1) : L(['Build:', 'Bygg:']);
     text(c, s1, r.x + 22, y + 9, { color: PAL.pap1 });
     rarTag(c, r.x + 26 + textW(s1), y + 8, levelRar(lv + 1));
-    button(c, r.x + r.w - 68, y + 2, 65, 23, fmtN(cost), () => { if (upgrade(upk)) { play0('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES[upk].name))); G.st8?.('uppgradering'); G.upNews?.(upk); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+    button(c, r.x + r.w - 68, y + 2, 65, 23, fmtN(cost), () => { if (upgrade(upk)) { play0('build'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES[upk].name))); G.st8?.('uppgradering'); G.upNews?.(upk); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
     G.rects.placebuild = { x: r.x + r.w - 68, y: y + 2, w: 65, h: 23 };
     y += 30;
   }
@@ -1121,7 +1121,7 @@ M.trainhall = (c) => {
       const cost = upCost(upk);
       panel(c, r.x, y, r.w, 30, 'dark'); A.icon(c, 'hammer', r.x + 3, y + 7);
       text(c, fit(L(['Build {0} first', 'Bygg {0} först'], L(PLACES[pl].name)), r.w - 96), r.x + 22, y + 12, { color: PAL.pap1 });
-      button(c, r.x + r.w - 66, y + 2, 62, 26, fmtN(cost), () => { if (upgrade(upk)) { play0('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES[upk].name))); G.st8?.('uppgradering'); G.upNews?.(upk); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+      button(c, r.x + r.w - 66, y + 2, 62, 26, fmtN(cost), () => { if (upgrade(upk)) { play0('build'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES[upk].name))); G.st8?.('uppgradering'); G.upNews?.(upk); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
       G.rects['hallbuild_' + pl] = { x: r.x + r.w - 66, y: y + 2, w: 62, h: 26 };
       y += 33;
     }
@@ -1198,6 +1198,7 @@ G.trainRow = (c, h, x, y, w) => {
 // valvets öppning och utan ljud. Tränar någon där följer utsnittet hjälten, annars glider det sakta genom det tomma rummet.
 // Ger tillbaka hur många som tränar på platsen.
 const peeks = new Map();
+let peekSnd = -9;
 G.trainPeek = (c, x, y, w, h, pl) => {
   const list = S.heroes.filter((q) => placeOf(q) === pl && heroState(q) === 'train' && q.train);
   for (const [id, p] of peeks) if (p.pl === pl && !list.some((q) => q.id === id)) peeks.delete(id);
@@ -1213,6 +1214,9 @@ G.trainPeek = (c, x, y, w, h, pl) => {
   const st = p.st, dt = Math.min(0.1, Math.max(0, G.t - st.last)); st.last = G.t;
   const keep = st0dx; st0dx = st.dxs; quiet++;
   try { stepScene(st, who, who.train.id, trainFrac(who), dt); } finally { quiet--; st0dx = keep; }
+  // scenen är tyst i valvet, men ett nytt försök hörs svagt, högst var femte sekund för hela salen (inte varje bildruta)
+  if (st.ph === 'try' && p.ph !== 'try' && !G.modal && G.t - peekSnd > 5) { peekSnd = G.t; play0('train', 0.22, 1, 1, null); }
+  p.ph = st.ph;
   // utsnittet: hjälten och det den siktar på (dockan står till vänster)
   const aim = st.ph === 'try' || st.ph === 'react' ? (st.x + DUM) / 2 + 8 : st.x - 6;
   p.cam += (cl(aim, lo, hi) - p.cam) * Math.min(1, dt * 2.5);

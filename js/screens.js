@@ -382,7 +382,7 @@ function plaque(c, x, y, w, h = 13, dim = false) {
 }
 function mapSign(c, x, y, label, fn, o = {}) {
   const tw = textW(label) + (o.icon ? 22 : 10);
-  const down = hit(x - (o.right ? tw : 0), y - 7, tw, 30, fn);   // 44 pt hög tryckyta (rapporten u201)
+  const down = hit(x - (o.right ? tw : 0), y - 7, tw, 30, fn, o.quiet ? { quiet: true } : undefined);   // 44 pt hög tryckyta (rapporten u201)
   const bx = x - (o.right ? tw : 0) + (down ? 1 : 0);
   plaque(c, bx + 1, y + 1, tw - 2, 14);
   if (o.icon) A.icon(c, o.icon, bx + 2, y);
@@ -447,7 +447,7 @@ SCR.map = (c) => {
   });
   // skylten vid himlatrappan: till Himlaruinerna
   const gx = X(A.FROST_GATE[0]) + 6, gy = Y(A.FROST_GATE[1]) + 2;
-  const sw = mapSign(c, gx - 30, gy, regName(FROST), () => { G.mapPage = 'frost'; G.onMapPage?.('frost'); }, { icon: 'star' });
+  const sw = mapSign(c, gx - 30, gy, regName(FROST), () => { G.mapPage = 'frost'; G.onMapPage?.('frost'); play('page', 0.8, 1, 1, 'tap'); }, { icon: 'star', quiet: true });
   if (!S.seen.frost && regionOpen(4)) newBadge(c, gx - 30 + sw - 8, gy - 8);
   R('frostsign', gx - 30, gy, sw, 16);
   // gruvporten under staden: till Glödgruvorna (js/glod.js ritar porten)
@@ -477,7 +477,7 @@ function frostPage(c) {
     if (!owns('frostkarta') && hasProduct('frostkarta')) button(c, bx + 8, my + mh / 2 + 41, bw - 16, 20, `${productName('frostkarta')}  ${priceText('frostkarta')}`, async () => { G.st8('erbjudande_visat'); await doBuy('frostkarta'); }, { kind: 'go', icon: 'star' });
   }
   // tillbaka till hemlandet
-  mapSign(c, a.x + 4, my + mh - 20, L(['Home lands', 'Hemlandet']), () => { G.mapPage = 'home'; }, { icon: 'back' });
+  mapSign(c, a.x + 4, my + mh - 20, L(['Home lands', 'Hemlandet']), () => { G.mapPage = 'home'; play('page', 0.8, 1, 1, 'tap'); }, { icon: 'back', quiet: true });
   repPanel(c, a, my + mh + 6);
 }
 

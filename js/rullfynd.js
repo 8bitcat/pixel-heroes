@@ -185,6 +185,7 @@ export function trainNeedText(h, id) {
 const rateNow = (d) => { if (d.rate && !d.rated) { d.rated = 1; happyMoment('rulle', S.sessions); } };   // m217
 M.legend = (c) => {
   const d = G.mdata, sc = d.sc, sk = SKILLS[sc.id], h = heroById(d.hid) || null, Q = RARITY.legendary;
+  if (!d.ljud) { d.ljud = 1; setTimeout(() => play('rar_legendary', 0.8), 120); }   // det största ögonblicket (reserv: unlock)
   const age = G.t - (d.t0 ?? (d.t0 = G.t));
   const close = () => { rateNow(d); G.close(); };
   const mw = Math.min(214, V.cw - 8) - 16, dl = wrap(L(sk.d), mw).length, need = h ? trainNeedText(h, sc.id) : '', nl = h ? Math.max(1, wrap(need, mw - 31).length) : 0;

@@ -14,7 +14,7 @@ import { monSpr, monSize, MON } from './monster.js';
 import { Form } from './form.js';
 import { recLevel } from './battle.js';
 import { fit, fmtN, fmtTime } from './screens.js';
-import { play } from './sound.js';
+import { play, rarLjud } from './sound.js';
 import { gcAvailable, gcShow, gcWeeklyScore, gcRank, gcCheck } from './gamecenter.js';
 import { TOWER_NAME, WEEKLY_NAME, CHEST_EVERY, WEEKLY_TURNS } from './lagen.js';
 import {
@@ -216,7 +216,7 @@ async function askRank(d) {
   const rk = await gcRank(GC_WEEKLY); d.rk = rk;
   if (!rk || weeklyLeft() > 0) return;
   const sc = claimByRank(rk.rank, rk.total);
-  if (sc) { play('gift'); G.st8('veckoboss_rulle_plats'); if (sc.id) { if (G.modal === 'veckoboss') G.close(); G.show('bossres', { e: { mode: 'weekly', rankWin: 1, scroll: sc, ...weeklyTotals() } }); G.scrollFound?.(sc); } }
+  if (sc) { play(rarLjud(sc.rar), 1, 1, 1, 'gift'); G.st8('veckoboss_rulle_plats'); if (sc.id) { if (G.modal === 'veckoboss') G.close(); G.show('bossres', { e: { mode: 'weekly', rankWin: 1, scroll: sc, ...weeklyTotals() } }); G.scrollFound?.(sc); } }
 }
 const weeklyTotals = () => { const v = weeklyInfo(); return { dmg: v.best, total: v.dmg, goal: v.goal, tries: v.tries, left: weeklyLeft(), gold: 0, xp: 0, ups: [], won: true, heroes: [] }; };
 M.veckoboss = (c) => {

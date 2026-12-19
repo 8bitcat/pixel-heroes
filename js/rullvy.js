@@ -13,7 +13,7 @@ import { L } from './i18n.js';
 import { SKILLS, REGIONS, CLS_ORDER } from './data.js';
 import { fit, fmtN, clsName, doBuy, productName } from './screens.js';
 import { drawFx, star5 } from './stridfx.js';
-import { play } from './sound.js';
+import { play, rarLjud } from './sound.js';
 import { RARITY, skillRank, roman } from './traning.js';
 import { scrollSpr, drawScroll, rarTag, skillIcon } from './traningsvy.js';
 import { bigScroll, rays, goldRain, shine } from './rullfynd.js';
@@ -59,7 +59,9 @@ function spinScroll(c, rar, ix, iy, q) {
 const ease = (q) => 1 - (1 - q) * (1 - q);
 G.lootScroll = (c, ch, sc, sx, sy, k, x, w) => {
   if (!sc || !SKILLS[sc.id] || k < T0) return;
-  if (!ch.rullLjud) { ch.rullLjud = 1; play(sc.rar === 'common' ? 'blip' : 'levelup', 0.5, sc.rar === 'legendary' ? 0.8 : 1.1); }
+  // ljudet: rullen rullas upp när den stiger (reserv: det som spelades här förut), sedan fyndets sällsynthet
+  if (!ch.rullLjud) { ch.rullLjud = 1; play('scroll_open', 0.6, 1, sc.rar === 'legendary' ? 0.8 : 1.1, sc.rar === 'common' ? 'blip' : 'levelup'); }
+  if (ch.rullLjud === 1 && k - T0 >= 0.6) { ch.rullLjud = 2; play(rarLjud(sc.rar), 0.7, 1, 1, null); }
   const lay = G.lootLayout(ch, ch.e, sx, sy, x, w, ''), m = MOM[sc.rar], scn = G.stridScen || { x, w, top: sy - 140, bot: sy + 60 };
   const tx = lay.sc.x, ty = lay.sc.y, ton = Q(sc.rar).ton, lvl = RARS.indexOf(sc.rar) + 1;
   let ix, iy, q;
@@ -168,7 +170,7 @@ G.scrollTrader = (c, x, y, w) => {
       text(c, fit(who.length ? L(['{0} can learn it', '{0} kan lära sig den'], wl) : L(['{0}: nobody in the guild', '{0}: ingen i gillet'], clsName(cls)), w - 42), x + 34, y + 38, { color: it.sold ? PAL.sten2 : who.length ? PAL.gras4 : PAL.sten1, raw: true });
       if (it.sold) text(c, L(['Sold', 'Såld']), x + w - 8, y + 9, { align: 'r', color: PAL.gras4 });
       else {
-        button(c, x + w - 72, y + 2, 68, 25, fmtN(it.price), () => { const g = buyScroll(it.slot); if (g) { G.scrollFound?.({ ...g, src: 'shop' }); play('coins'); say1(g.dup ? L(['A spare scroll: {0}. Use it at the training ground.', 'En extra rulle: {0}. Använd den på träningsplatsen.'], L(sk.n)) : L(['New scroll: {0}. Train it in the guild!', 'Ny rulle: {0}. Träna den i gillet!'], L(sk.n))); G.st8('rulle_kopt'); G.st8('rulle_kopt_' + it.rar); } }, { kind: it.rar === 'legendary' ? 'gold' : 'wood', icon: 'coin', disabled: S.gold < it.price, onDisabled: () => { play('fel'); say1(L(['Not enough gold: {0} to go.', 'Guldet räcker inte: {0} kvar.'], fmtN(it.price - S.gold)), 'bad'); } });
+        button(c, x + w - 72, y + 2, 68, 25, fmtN(it.price), () => { const g = buyScroll(it.slot); if (g) { G.scrollFound?.({ ...g, src: 'shop' }); play('coins'); setTimeout(() => play(rarLjud(g.rar || it.rar), 0.6, 1, 1, null), 300); say1(g.dup ? L(['A spare scroll: {0}. Use it at the training ground.', 'En extra rulle: {0}. Använd den på träningsplatsen.'], L(sk.n)) : L(['New scroll: {0}. Train it in the guild!', 'Ny rulle: {0}. Träna den i gillet!'], L(sk.n))); G.st8('rulle_kopt'); G.st8('rulle_kopt_' + it.rar); } }, { kind: it.rar === 'legendary' ? 'gold' : 'wood', icon: 'coin', disabled: S.gold < it.price, onDisabled: () => { play('fel'); say1(L(['Not enough gold: {0} to go.', 'Guldet räcker inte: {0} kvar.'], fmtN(it.price - S.gold)), 'bad'); } });
         G.rects['rullkop' + it.slot] = { x: x + w - 72, y: y + 2, w: 68, h: 25 };
       }
     }
@@ -318,7 +320,7 @@ M.album = (c) => {
         const st = have ? topStars(id) : 0;   // stjärnrang (s202): guldstjärna och antal i hörnet
         if (st) { star5(c, bx + 2, by + 1); if (st > 1) { rect(c, bx + 8, by, 6, 9, '#10122a'); text(c, String(st), bx + 9, by + 1, { color: PAL.gul0, raw: true }); } }
         text(c, fit(L(SKILLS[id].n), cw - 2), r.x + col * cw + cw / 2, by + A_BOX + 2, { align: 'c', color: have ? PAL.pap0 : PAL.sten1, raw: true });
-        hit(r.x + col * cw, by - 1, cw, A_CH, () => { d.sel = id; play('tap'); }, { quiet: true });
+        hit(r.x + col * cw, by - 1, cw, A_CH, () => { d.sel = id; if (have) play('scroll_open', 0.6, 1.1, 1, 'tap'); else play('tap'); }, { quiet: true });
         G.rects['album_' + id] = { x: bx, y: Math.max(by, ly), w: A_BOX, h: Math.max(0, Math.min(by + A_BOX, ly + lh) - Math.max(by, ly)) };
       });
     }

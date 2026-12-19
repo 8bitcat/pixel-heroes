@@ -3,7 +3,8 @@
 //   1. varje effekt i SFX laddas från audio/sfx/ (ingen 404, ingen i `missing`),
 //   2. ingen effekt faller tillbaka på syntljud (räknar OscillatorNode: ska vara 0 när alla effekter och blip spelats,
 //      och när spelet självt öppnar och stänger rutor),
-//   3. varje fil är kort (≤ 1,5 s, tap ≤ 0,15 s) och börjar direkt (≤ 15 ms tystnad efter avkodning).
+//   3. varje fil är kort (≤ 1,5 s, tap ≤ 0,15 s, de nya AI-ljuden i ALT ≤ 3,5 s) och börjar direkt (≤ 15 ms tystnad).
+// De nya ljuden (nycklarna i _sound.ALT) får saknas tills Carl valt dem, men då ska reservkedjan sluta i en fil som finns.
 //   node tools/effekt-prov.mjs   → exit 1 vid fel
 import { chromium } from 'playwright';
 import { startServer } from './serve.mjs';
@@ -11,7 +12,7 @@ import { startServer } from './serve.mjs';
 const srv = await startServer(8989);
 const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const pg = await b.newPage({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true });
-const fel = [], ok = [], saknas = [];
+const fel = [], ok = [], saknas = [], nyaSaknas = [];
 pg.on('pageerror', (e) => fel.push('pageerror: ' + e.message));
 pg.on('response', (r) => { if (/\/audio\/sfx\//.test(r.url()) && r.status() >= 400) saknas.push(r.url().split('/').pop()); });
 await pg.route('**/pixelheroes.8bitcat.io/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
@@ -41,7 +42,9 @@ const r = await pg.evaluate(async () => {
   const fore = window.__osc;
   for (const n of _sound.SFX) { play(n, 0.5); await new Promise((ok) => setTimeout(ok, 30)); }
   play('klick'); for (const p of ['lag', 'mellan', 'hog']) { blip(p); await new Promise((ok) => setTimeout(ok, 80)); }
-  return { info, missing: [..._sound.missing], osc: window.__osc - fore, fore };
+  const reserv = {};
+  for (const n of Object.keys(_sound.ALT)) { let k = n; while (k && !_sound.bufs.get(`audio/sfx/${k}.m4a`)) k = _sound.ALT[k]; reserv[n] = k || null; }
+  return { info, reserv, alt: Object.keys(_sound.ALT), missing: [..._sound.missing], osc: window.__osc - fore, fore };
 });
 // spelet självt: öppna och stäng en ruta (oppna/stang), gå mellan skärmar (tap)
 await pg.evaluate(() => { const { G } = window.__sh; G.show('reward', { icon: 'star', title: 'Prov', body: 'Prov' }); G.close(); G.go('guild'); });
@@ -49,16 +52,19 @@ await pg.waitForTimeout(400);
 const oscSpel = await pg.evaluate(() => window.__osc);
 await b.close(); srv.close();
 
+const nytt = new Set(r.alt), fil = (p) => p.split('/').pop().replace(/\.m4a$/, '');
 for (const [n, x] of Object.entries(r.info)) {
+  if (!x && nytt.has(n)) { (r.reserv[n] ? ok : fel).push(`${n}: saknas ännu, spelas som ${r.reserv[n] || 'syntljud'}`); nyaSaknas.push(n); continue; }
   if (!x) { fel.push(`${n}: laddades inte`); continue; }
-  const max = n === 'tap' ? 0.15 : 1.5;
+  const max = n === 'tap' ? 0.15 : nytt.has(n) ? 3.5 : 1.5;
   (x.langd <= max && x.lead <= 15 ? ok : fel).push(`${n}: ${x.langd} s, ${x.lead} ms tystnad i början`);
 }
-const mfx = r.missing.filter((p) => p.includes('/sfx/'));
+const mfx = r.missing.filter((p) => p.includes('/sfx/') && !nytt.has(fil(p)));
+const saknas2 = saknas.filter((p) => !nytt.has(fil(p)));
 (mfx.length ? fel : ok).push(`missing i audio/sfx (syntreserv): ${JSON.stringify(mfx)}`);
-(saknas.length ? fel : ok).push(`404 i audio/sfx: ${JSON.stringify(saknas)}`);
+(saknas2.length ? fel : ok).push(`404 i audio/sfx (utom nya ljud som inte valts än): ${JSON.stringify(saknas2)}`);
 (r.osc === 0 ? ok : fel).push(`syntljud när alla ${Object.keys(r.info).length} effekter + blip spelades: ${r.osc} oscillatorer`);
 (oscSpel === r.fore + r.osc ? ok : fel).push(`syntljud när spelet öppnade/stängde en ruta: ${oscSpel - r.fore - r.osc} oscillatorer`);
 console.log(ok.map((s) => '✓ ' + s).join('\n'));
 if (fel.length) { console.log(fel.map((s) => '✗ ' + s).join('\n')); process.exit(1); }
-console.log(`\nAlla ${Object.keys(r.info).length} effekter laddas från fil, inget syntljud.`);
+console.log(`\nAlla ${Object.keys(r.info).length} effekter laddas från fil eller reserv (${nyaSaknas.length} nya saknas ännu), inget syntljud.`);
