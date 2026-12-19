@@ -21,6 +21,7 @@ import { tickTraining } from './traning.js';
 import './rullar.js';
 import './rullvy.js';
 import './tornvy.js';
+import './gillenytt.js';
 import './rullfynd.js';
 import { fetchGifts } from './rullgava.js';
 import { packText, packPending } from './paket.js';
@@ -150,7 +151,7 @@ G.onScreen = (s) => {
   G.lastScreen = s;
   if (s === 'shop') G.st8('butik_oppnad');
   if (s === 'heroes') tipStep(9);
-  if (s === 'map') { tipStep(10); G.st8('karta_oppnad'); }
+  if (s === 'map') { tipStep(10); G.st8('karta_oppnad'); G.mapSeen?.(); }
   if (s === 'friends') G.st8('vanner_oppnad');
 };
 // tipset om lappen följer med när rutan öppnas

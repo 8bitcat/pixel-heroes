@@ -129,7 +129,7 @@ export function drawTabs(c) {
     const lab = fit(L(name), tw - 4);
     text(c, lab, x + tw / 2, y + 22, { align: 'c', color: on ? PAL.gul0 : '#c4cce8', shadow: '#141830' });
     R('tab_' + id, x, y, tw, TABS);
-    const dot = (id === 'heroes' && S.heroes.some((h) => h.lvl > (h.seenLvl || 1))) || (id === 'shop' && ((offerLeft() > 0 && !owns('startgille')) || !S.seen.shop11)) || (id === 'map' && !S.seen.frost && regionOpen(4));
+    const dot = (id === 'heroes' && S.heroes.some((h) => h.lvl > (h.seenLvl || 1))) || (id === 'shop' && ((offerLeft() > 0 && !owns('startgille')) || !S.seen.shop11)) || (id === 'map' && ((!S.seen.frost && regionOpen(4)) || !!G.mapDot?.()));
     if (dot) pearl(c, x + tw - 12, y + 6);
   });
 }
@@ -141,6 +141,7 @@ SCR.guild = (c, dt) => {
   const a = area(), y0 = a.y;
   rect(c, 0, a.y, V.W, a.h, PAL.plum0);
   G.hall?.(c, y0, dt);
+  G.guildTick?.();   // rutan när tornet eller veckans boss öppnas (js/gillenytt.js)
   // 1.1: raden med dagens uppgifter, kuriosa, utseende, prestationer och festen
   drawHallBar(c, y0 + A.HALL_H);
   // listan: grupperna ute och tavlan
@@ -184,6 +185,8 @@ function drawList(c, a, ly) {
   if ((out.length || S.battle) && !S.battle && !homeHeroes().length) rows.push({ t: 'wait' });
   const tr = S.heroes.filter((h) => heroState(h) === 'train');   // tränande hjältar får en egen rad med bild (js/traningsvy.js)
   if (tr.length) { rows.push({ t: 'head', label: L(['Training  {0}', 'Tränar  {0}'], tr.length) }); tr.forEach((h) => rows.push({ t: 'train', h })); }
+  const ch = G.challenges?.() || [];   // tornet och veckans boss (js/gillenytt.js, rapporten u201)
+  if (ch.length) { rows.push({ t: 'head', label: L(['Challenges', 'Utmaningar']) }); ch.forEach((k) => rows.push({ t: 'chal', k })); }
   rows.push({ t: 'head', label: L(['Quest board', 'Uppdragstavlan']) });
   notes.forEach((q) => rows.push({ t: 'note', q }));
   if (S.board.refill.length) rows.push({ t: 'refill' });
@@ -196,6 +199,7 @@ function drawList(c, a, ly) {
     const h = hOf(r);
     if (y + h > ly - 30 && y < ly + lh + 30) {
       if (r.t === 'train') G.trainRow?.(c, r.h, x, y, w); else
+      if (r.t === 'chal') G.challengeRow?.(c, r.k, x, y, w); else
       if (r.t === 'head') text(c, r.label, x + 2, y + 3, { color: PAL.tra0 });
       else if (r.t === 'empty') text(c, L(['All heroes are home. Pick a quest below!', 'Alla hjältar är hemma. Välj ett uppdrag nedanför!']), x + 2, y + 3, { color: PAL.tra1 });
       else if (r.t === 'battle') { panel(c, x, y, w, 27, 'gold'); A.icon(c, 'sword', x + 4, y + 5); text(c, fit(qTitle(S.battle.q), w - 110), x + 22, y + 4, { color: PAL.ink }); text(c, L(['The battle is waiting!', 'Striden väntar!']), x + 22, y + 15, { color: PAL.rod2 }); button(c, x + w - 78, y + 4, 74, 19, L(['Continue', 'Fortsätt']), () => G.go('battle'), { kind: 'go' }); }
@@ -364,7 +368,7 @@ function plaque(c, x, y, w, h = 13, dim = false) {
 }
 function mapSign(c, x, y, label, fn, o = {}) {
   const tw = textW(label) + (o.icon ? 22 : 10);
-  const down = hit(x - (o.right ? tw : 0), y, tw, 16, fn);
+  const down = hit(x - (o.right ? tw : 0), y - 7, tw, 30, fn);   // 44 pt hög tryckyta (rapporten u201)
   const bx = x - (o.right ? tw : 0) + (down ? 1 : 0);
   plaque(c, bx + 1, y + 1, tw - 2, 14);
   if (o.icon) A.icon(c, o.icon, bx + 2, y);

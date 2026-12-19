@@ -1,0 +1,94 @@
+// Det nya som gillet berättar om (apprapporten 19 dec): tornet och veckans boss syns i gillets lista under «Utmaningar»
+// och får en ruta när de öppnas, med en pil på kartan en gång (u201, m207). «Nytt i dag» överst i listan första gången
+// på dagen (m212), och vad en ny nivå på en träningsplats öppnar (m213). Reglerna ligger i torn.js, rullar.js och
+// traning.js; screens.js, sal.js och modals.js ritar genom G (G.challenges, G.challengeRow, G.newsH …).
+import { V, PAL, rect, panel, text, textW, well } from './gfx.js';
+import { para, wrap, LINE } from './font.js';
+import { hit, button, modal } from './ui.js';
+import * as A from './art.js';
+import { G } from './app.js';
+import { L } from './i18n.js';
+import { M, pointAt } from './modals.js';
+import { S, persist, today } from './state.js';
+import { MONSTERS } from './data.js';
+import { fit } from './screens.js';
+import { TOWER_NAME, WEEKLY_NAME } from './lagen.js';
+import { TOWER_CHESTS, tower, towerOpen, towerChestsLeft, weeklyOpen, weeklyLeft, weeklyInfo } from './torn.js';
+import { scrollMarket, classSkills, skillRar, hasScroll, needLv } from './rullar.js';
+import { PLACES, PLACE_ORDER, placeUp, placeLevel, levelRar, placeOf, skillRank, MAX_RANK, RARITY } from './traning.js';
+import { SKILLS } from './data.js';
+
+const guideDone = () => (S.seen.guide | 0) >= 99;
+
+// ---------- två små ikoner (16×16): tornet och bossens röda fana med skallen ----------
+const towerIco = () => A.spr('gn:torn', 16, 16, (P) => {
+  const T = [0xd8d4e4, 0xb4b0c8, 0x8c8aa4, 0x66647e, 0x46445c];
+  for (let y = 5; y <= 14; y++) for (let x = 5; x <= 10; x++) P.px(x, y, x <= 6 ? T[1] : x <= 8 ? T[2] : T[3]);
+  P.rect(5, 5, 1, 10, T[0]);
+  P.rect(4, 3, 8, 2, T[2]); P.rect(4, 3, 8, 1, T[0]); P.rect(4, 2, 2, 1, T[1]); P.rect(7, 2, 2, 1, T[1]); P.rect(10, 2, 2, 1, T[1]);
+  P.rect(7, 7, 2, 2, 0xf6d050); P.px(7, 7, 0xfff0a0); P.rect(7, 12, 2, 3, 0x3a2620);
+  P.rect(8, 0, 1, 2, 0x6e4418); P.rect(9, 0, 3, 1, 0xe8604c);
+  P.rect(4, 15, 8, 1, T[4]);
+});
+const bossIco = () => A.spr('gn:boss', 16, 16, (P) => {
+  P.rect(2, 1, 1, 15, 0x7c4a2a); P.px(2, 0, 0xf6d050);
+  for (let y = 2; y <= 11; y++) for (let x = 3; x <= 13; x++) { if (y >= 10 && Math.abs(x - 8) < (y - 9) * 1.6) continue; P.px(x, y, x <= 4 ? 0xff9a84 : x <= 10 ? 0xe8604c : 0xc23e3a); }
+  P.rect(6, 4, 4, 3, 0xfff8ec); P.rect(7, 7, 2, 1, 0xfff8ec); P.px(9, 5, 0xe0c890); P.px(6, 5, 0x2a1c1e); P.px(9, 5, 0x2a1c1e);
+});
+const ICO = { tower: towerIco, weekly: bossIco };
+const daysToMonday = () => 7 - ((new Date(today() + 'T12:00:00').getDay() + 6) % 7);
+
+// ---------- «Utmaningar» i gillets lista ----------
+G.challenges = () => (guideDone() ? ['tower', 'weekly'].filter((k) => (k === 'tower' ? towerOpen() : weeklyOpen())) : []);
+G.challengeRow = (c, k, x, y, w) => {
+  const tw = k === 'tower', open = () => G.show(tw ? 'torn' : 'veckoboss');
+  const v = tw ? null : weeklyInfo(), left = tw ? towerChestsLeft() : weeklyLeft();
+  panel(c, x, y, w, 27, 'gold');
+  c.drawImage(ICO[k](), x + 4, y + 5);
+  const lab = tw ? L(['Climb', 'Klättra']) : L(['Fight', 'Försök']), bw = Math.max(52, textW(lab) + 14), tx = x + 24;
+  const title = tw ? L(TOWER_NAME) : L(WEEKLY_NAME) + ': ' + L(MONSTERS[v.type].n);
+  const sub = tw ? L(['Best floor {0} · chests today {1} of {2}', 'Bästa våning {0} · kistor i dag {1} av {2}'], tower().best | 0, left, TOWER_CHESTS)
+    : left ? L(['{0} attempts left · new boss in {1} d', '{0} försök kvar · ny boss om {1} d'], left, daysToMonday()) : L(['No attempts left · new boss in {0} d', 'Inga försök kvar · ny boss om {0} d'], daysToMonday());
+  text(c, fit(title, w - (tx - x) - bw - 8), tx, y + 4, { color: PAL.ink });
+  text(c, fit(sub, w - (tx - x) - bw - 8), tx, y + 15, { color: left ? PAL.ink2 : PAL.rod2 });
+  hit(x, y - 1, w - bw - 6, 30, open, { quiet: false });   // hela radens höjd, 44 pt
+  button(c, x + w - bw - 3, y + 2, bw, 23, lab, open, { kind: left ? 'go' : 'wood' });
+  G.rects['chal_' + k] = { x, y, w, h: 27 };
+};
+
+// ---------- rutan när läget öppnas, och pilen på kartan en gång ----------
+G.guildTick = () => {
+  if (!guideDone() || G.modal || G.queue.length || S.battle || G.screen !== 'guild') return;
+  for (const k of ['tower', 'weekly']) {
+    const key = k === 'tower' ? 'towerNews' : 'weeklyNews';
+    if (!S.seen[key] && (k === 'tower' ? towerOpen() : weeklyOpen())) { S.seen[key] = 1; persist(); G.show('modenews', { k }); G.st8(k === 'tower' ? 'torn_nyhet' : 'veckoboss_nyhet'); return; }
+  }
+};
+M.modenews = (c) => {
+  const k = G.mdata?.k === 'weekly' ? 'weekly' : 'tower', tw = k === 'tower', close = () => G.close();
+  const head = tw ? L(['The Endless Tower has opened!', 'Det ändlösa tornet har öppnat!']) : L(['The Boss of the Week is here!', 'Veckans boss är här!']);
+  const body = tw ? L(['Swarm after swarm, stronger for every floor. Every fifth floor a boss guards a chest with a chance of a scroll.', 'Svärm efter svärm, starkare för varje våning. Var femte våning vaktar en boss en kista med chans på en rulle.'])
+    : L(['A strong boss every week and three attempts. Reach the damage goal and a Very rare scroll is yours.', 'En stark boss varje vecka och tre försök. Nå målet med skadan, så får du en mycket sällsynt rulle.']);
+  const mw = Math.min(222, V.cw - 8) - 16, hh = wrap(head, mw - 36).length * LINE, bh = wrap(body, mw).length * LINE;
+  const r = modal(c, 222, 10 + Math.max(30, hh + 4) + 8 + bh + 10 + 30 + 4, L(['New: {0}', 'Nytt: {0}'], tw ? L(TOWER_NAME) : L(WEEKLY_NAME)), close);
+  let y = r.y + 2;
+  well(c, r.x, y, 30, 30, { gold: true }); c.drawImage(ICO[k](), r.x + 7, y + 7);
+  para(c, head, r.x + 36, y + Math.max(0, Math.round((30 - hh) / 2)), r.w - 36, { color: PAL.gul0 });
+  y += Math.max(30, hh + 4) + 8;
+  y += para(c, body, r.x, y, r.w, { color: PAL.ink }) * LINE + 10;
+  const lab = tw ? L(['Show the tower on the map', 'Visa tornet på kartan']) : L(['Show the boss on the map', 'Visa bossen på kartan']);
+  button(c, r.x, y, r.w, 28, fit(lab, r.w - 26), () => { S.seen.modeTip = k; persist(); G.close(); G.mapPage = 'home'; G.go('map'); }, { kind: 'go', icon: 'map' });
+  G.rects.modenews_go = { x: r.x, y, w: r.w, h: 28 };
+};
+// modals.js ropar hit när guiden är klar: pilen mot tornet (eller bossens fana) på kartan, tills spelaren trycker där
+G.modeTip = (c) => {
+  const k = S.seen.modeTip; if (k !== 'tower' && k !== 'weekly') return;
+  const done = () => { S.seen.modeTip = 'done'; persist(); };
+  if (G.modal === (k === 'tower' ? 'torn' : 'veckoboss')) { done(); return; }
+  const R2 = G.rects[k === 'tower' ? 'map_torn' : 'map_boss'];
+  if (G.modal || G.screen !== 'map' || G.mapPage === 'frost' || !R2) return;
+  pointAt(c, R2, k === 'tower' ? L(['Here is the tower. Tap it to climb!', 'Här står tornet. Tryck på det för att klättra!']) : L(['Here is the boss of the week. Tap the banner!', 'Här är veckans boss. Tryck på fanan!']), done);
+};
+// röd prick på KARTA när tornets kistor eller veckans försök väntar och kartan inte har öppnats i dag
+G.mapDot = () => guideDone() && S.seen.mapDay !== today() && ((towerOpen() && towerChestsLeft() > 0) || (weeklyOpen() && weeklyLeft() > 0));
+G.mapSeen = () => { if (S.seen.mapDay !== today()) { S.seen.mapDay = today(); persist(); } };

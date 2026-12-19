@@ -336,6 +336,7 @@ function rewards(p, x = {}) {
   const entry = { t: now(), qi: q.qi, chain: q.chain || null, fest: q.fest ? 1 : 0, r: q.r, d: q.d, res: p.res, si, names, gold, rep, item, potion, trophy, ups, chainDone, curio, curiosDone, festN: fest, heroes: p.heroes.slice(), guest: p.guest, scroll, swarm };
   S.log.unshift(entry); if (S.log.length > 60) S.log.pop();
   S.stats.quests++; if (great) S.stats.great++; if (!ok) S.stats.fails++;
+  if (x.fled) S.stats.fled = (S.stats.fled | 0) + 1;   // flykt räknas inte när tornet och veckans boss öppnas (torn.js)
   if (S.stats.today.d !== today()) S.stats.today = { d: today(), n: 0 };
   S.stats.today.n++;
   if (ok && q.d >= 3) S.hardWin = true;

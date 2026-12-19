@@ -17,7 +17,8 @@ export function tower() {
   if (S.torn.day !== today()) { S.torn.day = today(); S.torn.got = []; }
   return S.torn;
 }
-export const towerOpen = () => S.stats.quests >= TOWER_OPEN;
+const cleared = () => S.stats.quests - (S.stats.fled | 0);   // klarade uppdrag: flykt räknas inte (rapporten m207)
+export const towerOpen = () => cleared() >= TOWER_OPEN;
 // den som nått våning 10 kan börja högre upp: fem våningar under den senaste kistvåningen
 export const towerCheckpoint = () => { const b = tower().best; return b >= 10 ? 1 + CHEST_EVERY * (Math.floor(b / CHEST_EVERY) - 1) : 1; };
 export const towerChestsLeft = () => Math.max(0, TOWER_CHESTS - tower().got.length);
@@ -68,7 +69,7 @@ export function weekly() {
   }
   return v;
 }
-export const weeklyOpen = () => S.stats.quests >= WEEKLY_OPEN;
+export const weeklyOpen = () => cleared() >= WEEKLY_OPEN;
 export const weeklyLeft = () => Math.max(0, WEEKLY_TRIES - weekly().tries);
 export const weeklyInfo = () => ({ ...weeklyBoss(weekly().w), ...weekly() });
 export const weeklyNew = () => { const v = weekly(); return weeklyQuest(v.w, v.lv, Date.now()); };

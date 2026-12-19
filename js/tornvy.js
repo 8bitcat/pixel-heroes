@@ -63,7 +63,8 @@ function bannerSpr(dim, f = 0) {
     P.rect(6, 23, 5, 1, B0); P.px(6, 22, B0); P.px(10, 24, B1); P.rect(8, 24, 2, 1, B1);
   });
 }
-const TOWER_AT = [0.115, 0.625], BOSS_AT = [0.455, 0.945];
+// bossens fana står nere till höger om Ängsmarkens flaggor, skylten till vänster om fanan (rapporten u201)
+const TOWER_AT = [0.115, 0.625], BOSS_AT = [0.64, 0.975];
 // screens.js ropar hit när kartan är ritad: o = { X, Y, plaque }
 G.mapExtras = (c, o) => {
   const sign = (x, y, lab, badge, dim, left) => {
@@ -89,8 +90,9 @@ G.mapExtras = (c, o) => {
     const x = o.X(BOSS_AT[0]), y = o.Y(BOSS_AT[1]), open = weeklyOpen(), left = open ? weeklyLeft() : 0;
     rect(c, x - 8, y, 13, 2, 'rgba(20,24,48,0.35)');
     blit(c, bannerSpr(!open, open ? Math.floor(G.t * 2) % 2 : 0), x - 10, y - 25);
-    const s = sign(x + 9, y - 13, L(['Week boss', 'Veckoboss']), open && left ? String(left) : '', !open, true);
-    const R = { x: x - 12, y: y - 28, w: s.x + s.w - (x - 12) + 2, h: 32 };
+    const lab = L(WEEKLY_NAME), badge = open && left ? String(left) : '', tw0 = textW(lab) + (badge ? textW(badge) + 17 : 10);
+    const s = sign(x - 11 - tw0, y - 13, lab, badge, !open, true);
+    const R = { x: s.x - 2, y: y - 22, w: x + 10 - s.x + 2, h: 30 };
     hit(R.x, R.y, R.w, R.h, () => (open ? G.show('veckoboss') : say1(L(['The Boss of the Week comes after {0} quests.', 'Veckans boss kommer efter {0} uppdrag.'], WEEKLY_OPEN), 'bad')));
     G.rects.map_boss = R;
   }
