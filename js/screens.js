@@ -492,7 +492,7 @@ SCR.shop = (c) => {
   });
   const top = a.y + 33;
   const hOf = (k) => Math.max(50, 15 + wrap(productDesc(k), w - 108).length * LINE + (k === 'startgille' && offerLeft() > 0 ? 22 : 12));
-  const total = tab === 'kista' ? list.reduce((t, k) => t + hOf(k), 0) + 40 : 24 + Math.max(1, mk.length) * 32 + 10;
+  const total = tab === 'kista' ? list.reduce((t, k) => t + hOf(k), 0) + 40 : 24 + Math.max(1, mk.length) * 32 + 10 + (G.scrollTraderH?.() || 0);
   const off = scroll(c, 'shop_' + tab, a.x, top, a.w, a.y + a.h - top, total);
   let y = top + 6 - off;
   if (tab === 'kista') list.forEach((k) => {
@@ -522,6 +522,7 @@ SCR.shop = (c) => {
     y += 32;
   });
   if (!mk.length) { text(c, L(['Sold out until tomorrow.', 'Slutsålt till i morgon.']), x + 4, y + 2, { color: PAL.tra1 }); y += 16; }
+  if (G.scrollTrader) y += G.scrollTrader(c, x, y, w);   // rullhandlaren (js/rullvy.js)
   }
   if (tab === 'kista') button(c, x + 20, y + 6, w - 40, 20, L(['Restore purchases', 'Återställ köp']), async () => { const n = await restore(); say1(n === 'web' ? L(['Purchases work in the app.', 'Köp fungerar i appen.']) : n === 'error' ? L(['Could not reach the App Store.', 'Kunde inte nå App Store.']) : L(['Purchases restored.', 'Köpen är återställda.'])); }, { kind: 'wood' });
   endScroll(c);

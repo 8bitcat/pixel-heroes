@@ -1,16 +1,20 @@
 // Rullarna som man ser dem utanför träningen: rullen i kistan och i resultatet, rullhandlaren på marknaden,
 // hjältens fyra färdigheter i striden och rullalbumet. Reglerna ligger i rullar.js, rullens bild i traningsvy.js.
 // De andra filerna ritar genom G (G.lootScroll, G.resultScroll …), så att ingen av dem behöver importera den här.
-import { PAL, panel, rect, text, textW } from './gfx.js';
-import { G } from './app.js';
+import { V, PAL, panel, rect, text, textW } from './gfx.js';
+import { wrap, para, LINE } from './font.js';
+import { button } from './ui.js';
+import * as A from './art.js';
+import { G, say1 } from './app.js';
+import { S, today } from './state.js';
 import { L } from './i18n.js';
-import { SKILLS } from './data.js';
-import { fit } from './screens.js';
+import { SKILLS, REGIONS } from './data.js';
+import { fit, fmtN, clsName } from './screens.js';
 import { drawFx } from './stridfx.js';
 import { play } from './sound.js';
 import { RARITY } from './traning.js';
 import { scrollSpr, drawScroll, rarTag } from './traningsvy.js';
-import { RARS } from './rullar.js';
+import { RARS, classOf, scrollMarket, buyScroll, slot2Open, lanternIn, SLOT2_REGION, allScrolls, rarIx } from './rullar.js';
 
 const cl01 = (v) => Math.max(0, Math.min(1, v));
 const Q = (rar) => RARITY[rar] || RARITY.common;
@@ -52,4 +56,39 @@ G.resultScroll = (c, r, y, e) => {
   }
   if (e.swarm && !e.swarm.scroll) { text(c, fit(e.swarm.gold ? L(['Swarm chest: +{0} gold', 'Svärmkistan: +{0} guld'], e.swarm.gold) : L(['Swarm chest: a potion', 'Svärmkistan: en dryck']), r.w), r.x, y + h, { color: PAL.tra3 }); h += 13; }
   return h;
+};
+
+// ---------- rullhandlaren på marknaden (s106) ----------
+const TR = 42;
+const traderNote = () => { const d = lanternIn(today()); return !slot2Open() || !allScrolls().some((id) => rarIx(id) === 3) ? '' : d === 0 ? L(['Lantern night: a Legendary scroll today.', 'Lyktnatten: en legendarisk rulle i dag.']) : d === 1 ? L(['Lantern night tomorrow: a Legendary scroll. Save your gold!', 'Lyktnatten i morgon: en legendarisk rulle. Spara guldet!']) : L(['Lantern night in {0} days: a Legendary scroll.', 'Lyktnatten om {0} dagar: en legendarisk rulle.'], d); };
+G.scrollTraderH = () => 20 + scrollMarket().length * TR + (traderNote() ? wrap(traderNote(), V.cw - 20).length * LINE + 6 : 0) + 6;
+G.scrollTrader = (c, x, y, w) => {
+  const y0 = y, list = scrollMarket();
+  y += 6; text(c, L(['Scroll trader (two scrolls a day)', 'Rullhandlaren (två rullar om dagen)']), x + 2, y, { color: PAL.pap0 }); y += 14;
+  for (const k of Object.keys(G.rects)) if (k.startsWith('rullkop')) delete G.rects[k];
+  for (const it of list) {
+    const sk = SKILLS[it.id], q = Q(it.rar), have = S.scrolls[it.id] | 0, cls = classOf(it.id);
+    panel(c, x, y, w, TR - 4, it.locked || it.sold ? 'dark' : 'note');
+    rect(c, x + 2, y + 2, 2, TR - 8, q.col);
+    drawScroll(c, x + 6, y + 7, it.rar, it.locked);
+    if (it.locked) {
+      text(c, fit(L(['A rarer scroll', 'En sällsyntare rulle']), w - 40), x + 34, y + 3, { color: PAL.sten1 });
+      para(c, L(['The trader brings a second scroll when {0} opens.', 'Handlaren tar med en andra rulle när {0} öppnas.'], L(REGIONS[SLOT2_REGION].name)), x + 34, y + 13, w - 40, { color: PAL.sten2 });
+    } else {
+      const ink = it.sold ? PAL.sten1 : PAL.ink;
+      text(c, fit(L(sk.n), w - 112), x + 34, y + 4, { color: ink });
+      const tw = rarTag(c, x + 34, y + 15, it.rar);
+      text(c, fit(clsName(cls), w - 116 - tw), x + 38 + tw, y + 16, { color: it.sold ? PAL.sten2 : PAL.pap1, raw: true });
+      text(c, fit(have ? L(['You have it: a spare gives a rank at once', 'Du har den: en extra ger en rang direkt']) : L(sk.d), w - 42), x + 34, y + 27, { color: it.sold ? PAL.sten2 : PAL.ink2, raw: !!have });
+      if (it.sold) text(c, L(['Sold', 'Såld']), x + w - 8, y + 9, { align: 'r', color: PAL.gras4 });
+      else {
+        button(c, x + w - 72, y + 2, 68, 25, fmtN(it.price), () => { const g = buyScroll(it.slot); if (g) { play('coins'); say1(g.dup ? L(['A spare scroll: {0}. Use it at the training ground.', 'En extra rulle: {0}. Använd den på träningsplatsen.'], L(sk.n)) : L(['New scroll: {0}. Train it in the guild!', 'Ny rulle: {0}. Träna den i gillet!'], L(sk.n))); G.st8('rulle_kopt_' + it.rar); } }, { kind: it.rar === 'legendary' ? 'gold' : 'wood', icon: 'coin', disabled: S.gold < it.price, onDisabled: () => { play('fel'); say1(L(['Not enough gold: {0} to go.', 'Guldet räcker inte: {0} kvar.'], fmtN(it.price - S.gold)), 'bad'); } });
+        G.rects['rullkop' + it.slot] = { x: x + w - 72, y: y + 2, w: 68, h: 25 };
+      }
+    }
+    y += TR;
+  }
+  const note = traderNote();
+  if (note) { A.icon(c, 'lantern', x + 1, y - 2); y += para(c, note, x + 19, y + 1, w - 20, { color: PAL.gul1 }) * LINE + 6; }
+  return y - y0;
 };

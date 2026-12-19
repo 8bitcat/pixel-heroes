@@ -7,7 +7,7 @@
 // En rulle låser upp färdigheten för träning i hela gillet och förbrukas inte. Klassens första färdighet kan hjälten
 // från start. En färdighet kan användas i striden när den har tränats till rang I (eller stod i h.kan).
 // Systemet läser bara SKILLS[id].rar (och .lv, .cls om de finns) och CLASSES[k].sk, så nya färdigheter kommer med av sig själva.
-import { S, persist, pending, today, setRewardHook } from './state.js';
+import { S, persist, pending, today, setRewardHook, regionOpen, bumpDaily } from './state.js';
 import { CLASSES, CLS_ORDER, SKILLS } from './data.js';
 import { setLoadout } from './battle.js';
 
@@ -173,3 +173,32 @@ export function chestDrop(o) {
   return out;
 }
 setRewardHook((o) => chestDrop({ ...o, day: today() }));
+
+// ---------- rullhandlaren på marknaden (rapporten s106) ----------
+// Två rullar om dagen för guld, samma för alla spelare den dagen. Plats 1: Common 70 %, Rare 30 %. Plats 2 öppnar med
+// Vrakkusten: Rare 70 %, Very rare 27 %, Legendary 3 %. Lyktnatten (var 30:e dag) har plats 2 en säker Legendary.
+export const LANTERN_EVERY = 30, SLOT2_REGION = 2;
+const dayNo = (d) => Math.round(new Date(d + 'T12:00:00').getTime() / 864e5);
+const drng = (s) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+export const lanternNight = (day) => dayNo(day) % LANTERN_EVERY === 0;
+export const lanternIn = (day) => (LANTERN_EVERY - (dayNo(day) % LANTERN_EVERY)) % LANTERN_EVERY;   // dagar kvar (0 = i dag)
+// dagens två rullar: [id, id]. Finns ingen rulle i den sällsyntheten ännu tas närmaste lägre.
+export function traderStock(day) {
+  const r = drng(dayNo(day) * 71 + 13), all = allScrolls();
+  const of = (ri, not) => { for (let k = ri; k >= 0; k--) { const l = all.filter((id) => rarIx(id) === k && id !== not); if (l.length) return l[Math.floor(r() * l.length)]; } return ''; };
+  const a = of(r() < 0.7 ? 0 : 1, ''), v = r(), b = of(lanternNight(day) ? 3 : v < 0.7 ? 1 : v < 0.97 ? 2 : 3, a);
+  return [a, b];
+}
+export const slot2Open = () => regionOpen(SLOT2_REGION);
+// det handlaren visar i dag: [{ slot, id, rar, price, sold, locked }]
+export function scrollMarket() {
+  const day = today(); if (S.rull.shop.day !== day) S.rull.shop = { day, sold: [] };
+  return traderStock(day).map((id, slot) => ({ slot, id, rar: skillRar(id), price: scrollPrice(id), sold: S.rull.shop.sold.includes(slot), locked: slot === 1 && !slot2Open() })).filter((x) => x.id);
+}
+export function buyScroll(slot) {
+  const it = scrollMarket().find((x) => x.slot === slot);
+  if (!it || it.sold || it.locked || S.gold < it.price) return null;
+  S.gold -= it.price; S.rull.shop.sold.push(slot);
+  const g = addScroll(it.id); bumpDaily('market1'); persist();
+  return g;
+}
