@@ -21,6 +21,7 @@ import './glod.js';
 import { tickTraining } from './traning.js';
 import './rullar.js';
 import './rullvy.js';
+import './vagvy.js';   // hjältens väg och berättelser (s209, s210)
 import './tornvy.js';
 import './rullfynd.js';
 import { fetchGifts } from './rullgava.js';

@@ -9,6 +9,7 @@
 import { ITEM } from './data.js';
 import { Form, ramp, strimma } from './form.js';
 import { HAIR } from './hjaltar.js';
+import { pathLook, pathOf } from './vagar.js';
 
 const A = window.ARK, C = A.PAL;
 const K = 0x1c1218, VIT = 0xf6eedc;
@@ -33,6 +34,10 @@ const TIER = {
 };
 const skinOf = (h) => { const u = C.hud[h.skin % 5]; return A.mix(u[1], u[0], 0.45); };
 const hairOf = (h) => HAIR[(h.cls === 'berserker' && h.hair % HAIR.length === 5 ? 2 : h.hair) % HAIR.length][1];   // bärsärken får inget lila skägg
+// vägens färger (rapporten s209): tyget byts och metallen blandas mot vägens, samma ramper och samma pixelstorlek.
+// Berättelsens mantel (s210) är en kappa i klassens egen färg med guldfåll; h.mantle = färgen.
+const pathMetal = (h, base) => { const pv = pathLook(h); return pv ? A.mix(base, pv.metal, 0.6) : base; };
+const heroKey = (h) => `${pathOf(h)?.id || ''}:${h.mantle || ''}`;
 const GEM = [0x7cb84c, 0x5cb0a8, 0x5aa0d8, 0xe87a3c, 0xffe890, 0xffb838];
 export const HERO_W = 28, HERO_H = 40, HERO_OX = 14, HERO_OY = 18;
 const CW = 56, CH = 60, BW = 84, BH = 76, BOX = 32, BOY = 30;
@@ -308,7 +313,7 @@ function head(F, h, hx, hy, pose, blink, M, hasArm) {
 function drawHero(F, h, pose, blink) {
   const cls = h.cls, look = LOOK[cls] || LOOK.guardian, g = h.gear || {}, wpn = g.w && ITEM[g.w], arm = g.a && ITEM[g.a], charm = g.t && ITEM[g.t];
   const fam = arm ? arm.f : look.fam, J = skel(pose, cls, !!(wpn || look.w)), sk = r5(skinOf(h), { mid: 1, cool: 350, shift: 16, dark: 0.46 });
-  const cl = r5(look.cloth), M = arm ? (fam === 'heavy' ? r6 : r5)(TIER[arm.f][arm.t]) : fam === 'heavy' ? STEEL : cl;
+  const pv = pathLook(h), cl = r5(pv ? pv.cloth : look.cloth), M = arm ? (fam === 'heavy' ? r6 : r5)(pathMetal(h, TIER[arm.f][arm.t])) : fam === 'heavy' ? (pv ? r6(pathMetal(h, 0x8c96a6)) : STEEL) : cl;
   const heavy = fam === 'heavy', robe = fam === 'robe', bare = fam === 'bare';
   const trim = cls === 'cleric' && !arm ? r5(0xb84a40) : GOLD;
   const limb = (a, b, c, r0, r1, R, o) => F.cap(a[0], a[1], b[0], b[1], r0, (r0 + r1) / 2, R, o).cap(b[0], b[1], c[0], c[1], (r0 + r1) / 2, r1, R, o);
@@ -346,11 +351,15 @@ function drawHero(F, h, pose, blink) {
   };
 
   // --- bakom allt: mantel/kappa, luta, koger
-  const capeR = cls === 'guardian' ? WINE : cls === 'berserker' ? r5(0x6e5038) : cls === 'rogue' || cls === 'ranger' || cls === 'mage' ? cl : cls === 'bard' ? r5(0xb08a3c) : null;
+  const capeR = h.mantle ? r5(h.mantle) : cls === 'guardian' ? WINE : cls === 'berserker' ? r5(0x6e5038) : cls === 'rogue' || cls === 'ranger' || cls === 'mage' ? cl : cls === 'bard' ? r5(0xb08a3c) : null;
   const sway = ATK(pose) ? 3 : pose === 9 || pose === 10 ? 3 : pose === 11 ? -1 : pose === 5 ? -2 : pose === 1 ? 1 : 0, hemY = cls === 'bard' ? 27 : cls === 'berserker' ? 29 : 34;
   if (capeR) {
     F.part();
     F.poly([[J.sN[0] - 1, J.sN[1] - 2], [J.sF[0] + 2.5, J.sF[1] - 2], [J.sF[0] + 5 + sway, hemY - 4], [J.sF[0] + 4 + sway, hemY + 1], [J.sN[0] - 3 + sway, hemY], [J.sN[0] - 3.5, hemY - 6]], capeR, { l: -0.1, bev: 0.25, f: (x) => [0.18, -0.12, 0.1, -0.25, 0.05, -0.1][(x + 60) % 6] });
+    if (h.mantle) {   // manteln: guldfåll längs nederkanten och ett spänne vid axeln
+      for (let x = Math.round(J.sN[0] - 4 + sway); x <= Math.round(J.sF[0] + 6 + sway); x++) for (let y = hemY + 2; y >= hemY - 5; y--) if (F.has(x, y)) { F.px(x, y, GOLD[(x & 1) + 1]); break; }
+      F.px(Math.round(J.sF[0] + 2), Math.round(J.sF[1] - 1), GOLD[0]);
+    }
   }
   if (cls === 'bard') { F.part(); F.cap(J.ch[0] + 3, J.ch[1] - 1, J.ch[0] + 9, J.ch[1] - 9, 0.9, 0.9, DARKL); F.ell(J.ch[0] + 5, J.ch[1] + 3, 3.6, 4.2, WOOD, { rot: 0.5 }); F.px(Math.round(J.ch[0] + 5), Math.round(J.ch[1] + 3), DARKL[3]); F.px(Math.round(J.ch[0] + 10), Math.round(J.ch[1] - 10), BONE[1]); }
   if (cls === 'alchemist') {   // ryggsäcken: en stor glaskolv med bubblande brygd och två provrör
@@ -471,7 +480,7 @@ function drawHero(F, h, pose, blink) {
 const cache = new Map();
 export function hero(h, pose = 0, blink = false) {
   if (!LOOK[h.cls]) h = { ...h, cls: 'guardian' };   // okänd klass (en väns hjälte från en nyare version) får inte krascha
-  const g = h.gear || {}, key = `${h.cls}:${h.skin}:${h.hair}:${g.w || ''}:${g.a || ''}:${g.t || ''}:${pose}:${blink ? 1 : 0}`;
+  const g = h.gear || {}, key = `${h.cls}:${h.skin}:${h.hair}:${g.w || ''}:${g.a || ''}:${g.t || ''}:${pose}:${blink ? 1 : 0}:${heroKey(h)}`;
   let c = cache.get(key);
   if (!c) {
     const big = pose >= 9, F = big ? Form(BW, BH) : Form(CW, CH); F.ox = big ? BOX : HERO_OX; F.oy = big ? BOY : HERO_OY;
@@ -505,7 +514,7 @@ export function portrait(c, h, x, y) { const im = hero(h, 0, false); c.drawImage
 function drawBust(F, h) {
   const cls = h.cls, look = LOOK[cls] || LOOK.guardian, g = h.gear || {}, arm = g.a && ITEM[g.a], fam = arm ? arm.f : look.fam, heavy = fam === 'heavy';
   const sk = r6(skinOf(h), { mid: 1, cool: 350, shift: 16, dark: 0.62 }), hr = ramp(hairOf(h), 6, { mid: 2 }), iris = EYES[(h.hair + h.skin) % EYES.length];
-  const cl = r6(look.cloth), M = arm ? r6(TIER[arm.f][arm.t]) : heavy ? STEEL : cl, CW2 = r6(0xd8ceb6, { mid: 1, cool: 280 });
+  const pv = pathLook(h), cl = r6(pv ? pv.cloth : look.cloth), M = arm ? r6(pathMetal(h, TIER[arm.f][arm.t])) : heavy ? (pv ? r6(pathMetal(h, 0x8c96a6)) : STEEL) : cl, CW2 = r6(0xd8ceb6, { mid: 1, cool: 280 });
   const hood = cls === 'rogue' ? cl : cls === 'cleric' ? CW2 : null, veck = strimma(0.22, 9, 5, true);
   const lock = (pts, o) => { F.part({ shadow: false }); F.kedja(pts, hr, o); const a = pts[0], b = pts[1]; F.addLine(a[0] - 1, a[1] - 1, b[0] - 1, b[1] - 1, 0.35); };
   // bakom: nackhår eller huvans baksida
@@ -614,7 +623,7 @@ function drawBust(F, h) {
 const BS = 48;
 // stor byst (48×48) för stridspanelen. size ≥ 96 ritar den i hel dubbel skala, annars 1:1
 export function bust(c, h, x, y, size = BS) {
-  const g = h.gear || {}, key = `B:${h.cls}:${h.skin}:${h.hair}:${g.a || ''}`;
+  const g = h.gear || {}, key = `B:${h.cls}:${h.skin}:${h.hair}:${g.a || ''}:${heroKey(h)}`;
   let im = cache.get(key);
   if (!im) { const F = Form(BS, BS); drawBust(F, h); im = F.bake().canvas(); cache.set(key, im); }
   const k = Math.max(1, Math.floor(size / BS)), sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false;
@@ -689,12 +698,12 @@ export function walker(cls, frame = 0, flip = false) {
 export const LIE_W = 36, LIE_H = 20;
 export function lying(h, hurt = false) {
   if (!LOOK[h.cls]) h = { ...h, cls: 'guardian' };
-  const g = h.gear || {}, key = `lig:${h.cls}:${h.skin}:${h.hair}:${g.a || ''}:${hurt ? 1 : 0}`;
+  const g = h.gear || {}, key = `lig:${h.cls}:${h.skin}:${h.hair}:${g.a || ''}:${hurt ? 1 : 0}:${heroKey(h)}`;
   let c = cache.get(key);
   if (c) return c;
   const F = Form(LIE_W, LIE_H), cls = h.cls, look = LOOK[cls], arm = g.a && ITEM[g.a], fam = arm ? arm.f : look.fam;
-  const sk = r5(skinOf(h), { mid: 1, cool: 350, shift: 16, dark: 0.46 }), hr = ramp(hairOf(h), 6, { mid: 2 }), cl = r5(look.cloth);
-  const M = arm ? (fam === 'heavy' ? r6 : r5)(TIER[arm.f][arm.t]) : fam === 'heavy' ? STEEL : cl, bald = cls === 'berserker';
+  const sk = r5(skinOf(h), { mid: 1, cool: 350, shift: 16, dark: 0.46 }), hr = ramp(hairOf(h), 6, { mid: 2 }), pv = pathLook(h), cl = r5(pv ? pv.cloth : look.cloth);
+  const M = arm ? (fam === 'heavy' ? r6 : r5)(pathMetal(h, TIER[arm.f][arm.t])) : fam === 'heavy' ? (pv ? r6(pathMetal(h, 0x8c96a6)) : STEEL) : cl, bald = cls === 'berserker';
   // kudden
   F.part(); F.cap(5, 15, 15, 15, 3, 3, CREAM, { f: (x) => (x % 6 === 0 ? 0.3 : 0) });
   // axeln och bröstet (täcket börjar vid x = 25)

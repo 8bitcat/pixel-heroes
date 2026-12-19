@@ -2,6 +2,7 @@
 // Hela striden ligger i ett vanligt objekt (S.battle) så att appen kan stängas mitt i och fortsätta där den var.
 // Varje handling ger en lista händelser (B.ev) som stridsskärmen spelar upp: slag, siffror, buffar, KO, nästa våg.
 import { CLASSES, SKILLS, LIMITS, MONSTERS, FOES, BOSS, ITEM } from './data.js';
+import { pathLim } from './vagar.js';
 
 // ---------- slump med sparat läge (samma strid om den laddas om) ----------
 function rnd(B) { let s = (B.rs = (B.rs + 0x6D2B79F5) | 0); let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -90,8 +91,8 @@ export function newBattle(q, heroes, guest, potions = 0, seed, tut = false) {
 function heroUnit(h, slot, guest) {
   if (!CLASSES[h.cls]) h = { ...h, cls: 'guardian' };   // en väns hjälte från en nyare version: okänd klass får inte krascha striden
   const s = heroStats(h);
-  return { id: guest ? 'g' : 'h' + h.id, hid: guest ? 0 : h.id, side: 'h', slot, name: h.name, cls: h.cls, dodge: s.dodge, lvl: h.lvl, gear: { ...(h.gear || {}) }, skin: h.skin, hair: h.hair,
-    hp: s.hp, mhp: s.hp, mp: s.mp, mmp: s.mp, atk: s.atk, mag: s.mag, def: s.def, spd: s.spd, crit: s.crit, chg: s.chg, lim: 0, sk: heroSkills(h), b: {}, ko: false, t: 0, dmg: 0, guest: !!guest };
+  return { id: guest ? 'g' : 'h' + h.id, hid: guest ? 0 : h.id, side: 'h', slot, name: h.name, cls: h.cls, dodge: s.dodge, lvl: h.lvl, gear: { ...(h.gear || {}) }, skin: h.skin, hair: h.hair, path: h.path, mantle: h.mantle,
+    hp: s.hp, mhp: s.hp, mp: s.mp, mmp: s.mp, atk: s.atk, mag: s.mag, def: s.def, spd: s.spd, crit: s.crit, chg: s.chg, lim: 0, limId: pathLim(h), sk: heroSkills(h), b: {}, ko: false, t: 0, dmg: 0, guest: !!guest };
 }
 function spawn(B) {
   B.units = B.units.filter((u) => u.side === 'h');
@@ -108,6 +109,8 @@ function spawn(B) {
 
 // ---------- hjälpare ----------
 export const unit = (B, id) => B.units.find((u) => u.id === id);
+// hjältens genombrott: vägens (js/vagar.js, rapporten s209) eller klassens. En sparad strid utan limId får klassens.
+export const limOf = (u) => (u.limId && LIMITS[u.limId] ? u.limId : CLASSES[u.cls]?.lim);
 export const heroesOf = (B) => B.units.filter((u) => u.side === 'h');
 export const foesOf2 = (B) => B.units.filter((u) => u.side === 'm');
 const alive = (B, side) => B.units.filter((u) => u.side === side && !u.ko);
@@ -255,8 +258,8 @@ export function heroAct(B, cmd) {
     B.ev.push({ e: 'act', u: u.id, k: 'skill', id: cmd.id, tgt: cmd.tgt || '' });
     useSkill(B, u, rankSkill(s, u.skr?.[cmd.id]), cmd.tgt);
   } else if (cmd.k === 'limit') {
-    const L = LIMITS[CLASSES[u.cls].lim]; u.lim = 0;
-    B.ev.push({ e: 'act', u: u.id, k: 'limit', id: CLASSES[u.cls].lim, tgt: cmd.tgt || '' });
+    const L = LIMITS[limOf(u)]; u.lim = 0;
+    B.ev.push({ e: 'act', u: u.id, k: 'limit', id: limOf(u), tgt: cmd.tgt || '' });
     useSkill(B, u, L, cmd.tgt, true);
   }
   endTurn(B, u);
@@ -473,7 +476,7 @@ export function autoCmd(B) {
   const weakest = foes.slice().sort((a, b) => a.hp - b.hp)[0];
   const boss = foes.find((f) => f.boss);
   if (u.lim >= 100) {
-    const L = LIMITS[CLASSES[u.cls].lim];
+    const L = LIMITS[limOf(u)];
     if (L.k !== 'heal' || low.length || dead.length || hs.some((h) => h.hp / h.mhp < 0.7)) return { k: 'limit', tgt: (boss || weakest)?.id };
   }
   const many = foes.length >= 3, some = foes.length >= 2, big = boss || weakest, stat = (f, ...bs) => bs.some((b) => f.b[b]);

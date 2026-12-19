@@ -13,7 +13,7 @@ import {
   S, now, persist, today, regionOpen, nextUnlock, repFrac, tables, maxHeroes, heroState, power, xpNeed, homeHeroes,
   refreshBoard, chainNote, nextRefill, partiesOut, partiesHome, freeTables, travelMin, recruitCost, upCost,
   market, itemPrice, buyItem, PRODUCTS, ORDER, owns, offerLeft, goldKey, giftReady, heal, healCost, nick,
-  festNote, festActive, festGiftReady, dailyList, dailyLeft, banner, pet, curioCount,
+  festNote, festActive, festGiftReady, dailyList, dailyLeft, banner, pet, curioCount, heroById,
 } from './state.js';
 import { albumCount, newScrolls } from './rullar.js';
 import { priceText, buy, restore, canBuy, hasProduct } from './shop.js';
@@ -37,7 +37,7 @@ export const fmtMin = (min) => (min < 1 ? `${Math.round(min * 60)} ${L(['s', 's'
 export const fmtN = (n) => { const s = String(Math.round(n)); return s.length > 4 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : s; };
 export function fit(s, w) { s = String(s); if (textW(s) <= w) return s; while (s.length > 1 && textW(s + '…') > w) s = s.slice(0, -1); return s + '…'; }
 export const qTitle = (q) => (q.name ? L(q.name) : q.chain ? L(CHAINS[q.chain.c].parts[q.chain.p]) : q.fest ? L(FEST_NOTE, L(QUESTS[q.qi][0])) : L(QUESTS[q.qi][0]));
-export const specialNotes = () => [chainNote(), festNote()].filter(Boolean);
+export const specialNotes = () => [chainNote(), festNote(), ...(G.storyNotes?.() || [])].filter(Boolean);   // + hjältarnas berättelser (s210)
 // «NY» på det som kom i 1.1 tills spelaren har sett det
 export function newBadge(c, x, y) { const lab = L(['NEW', 'NY']), tw = textW(lab) + 6; rect(c, x, y, tw, 11, '#10122a'); rect(c, x + 1, y + 1, tw - 2, 9, PAL.rod1); rect(c, x + 1, y + 1, tw - 2, 1, PAL.rod0); rect(c, x + 1, y + 9, tw - 2, 1, PAL.rod3); text(c, lab, x + 3, y + 2, { color: PAL.vit, raw: true }); return tw; }
 // ett band i hörnet («Populärast», «Bäst värde»): vinrött med guldkant
@@ -239,10 +239,10 @@ function drawParty(c, p, x, y, w, first) {
   if (first) R('party0', x, y, w, 27);
 }
 function drawNote(c, q, x, y, w, first) {
-  panel(c, x, y, w, 27, q.chain || q.fest ? 'gold' : 'note');
+  panel(c, x, y, w, 27, q.chain || q.fest || q.story ? 'gold' : 'note');
   A.icon(c, q.fest ? 'lantern' : 'note', x + 3, y + 5);
   const tx = x + 22;
-  const title = q.chain ? L(['Week quest {0}/3', 'Veckouppdrag {0}/3'], q.chain.p + 1) + ': ' + qTitle(q) : qTitle(q);
+  const title = q.chain ? L(['Week quest {0}/3', 'Veckouppdrag {0}/3'], q.chain.p + 1) + ': ' + qTitle(q) : q.story ? L(['Tale {0}/3', 'Berättelse {0}/3'], q.story.p + 1) + ': ' + qTitle(q) : qTitle(q);
   text(c, fit(title, w - 26 - 46), tx, y + 4, { color: PAL.ink });
   stars(c, tx, y + 17, diffStars(q));
   // antal svärmar (och alltid en boss sist) i stället för tiden: uppdragen är längre strider sedan 18 dec
@@ -262,7 +262,7 @@ function drawNote(c, q, x, y, w, first) {
 }
 export function openQuest(q) {
   play('note_tear', 0.7);
-  G.show('quest', { q, ids: [], guest: null });
+  G.show('quest', { q, ids: q.story && heroState(heroById(q.story.h)) === 'home' ? [q.story.h] : [], guest: null });   // berättelsen: hjälten står redan i gruppen
   G.st8(S.stats.quests ? 'uppdrag_valt' : 'forsta_uppdrag_valt');
 }
 

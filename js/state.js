@@ -276,6 +276,9 @@ export function gainXp(hs, xp) { const ups = []; for (const h of hs) { h.xp += x
 // rullarna ur kistorna: js/rullar.js lägger sina regler här (så att state.js inte behöver importera den)
 let rewardHook = null;
 export const setRewardHook = (fn) => { rewardHook = fn; };
+// hjältarnas berättelser (js/berattelser.js, rapporten s210): nästa kapitel och manteln, utan att state.js importerar den
+let storyHook = null;
+export const setStoryHook = (fn) => { storyHook = fn; };
 // belöningen för en strid: guld, erfarenhet, byte, sår, berättelse, rykte
 function rewards(p, x = {}) {
   const q = p.q, r = rng(p.seed + 99), hs = p.heroes.map(heroById).filter(Boolean);
@@ -315,6 +318,8 @@ function rewards(p, x = {}) {
   // veckouppdraget
   let chainDone = false;
   if (q.chain && ok && S.chain.part === q.chain.p) { S.chain.part++; if (S.chain.part >= 3) { chainDone = true; const bonus = 400 * (1 + q.r); S.gold += bonus; gold += bonus; const top = ITEMS.filter((x) => x.t === q.r); const it = top[top.length - 1].id; S.inv.push(it); item = item || it; S.trophies.push('escort'); } }
+  const story = ok && q.story && storyHook ? storyHook(q, hs) : null;
+  if (story?.gold) { S.gold += story.gold; gold += story.gold; }
   // 1.1: kuriosa från uppdragets område, festlappen, Frostfjällen
   let curio = null;
   if (ok) {
@@ -333,7 +338,7 @@ function rewards(p, x = {}) {
   const names = hs.map((h) => h.name).concat(p.guest ? [p.guest.namn] : []);
   while (names.length < 3) names.push(names[names.length - 1] || '?');
   const list = STORIES[p.res], si = Math.floor(r() * list.length);
-  const entry = { t: now(), qi: q.qi, chain: q.chain || null, fest: q.fest ? 1 : 0, r: q.r, d: q.d, res: p.res, si, names, gold, rep, item, potion, trophy, ups, chainDone, curio, curiosDone, festN: fest, heroes: p.heroes.slice(), guest: p.guest, scroll, swarm };
+  const entry = { t: now(), qi: q.qi, chain: q.chain || null, fest: q.fest ? 1 : 0, r: q.r, d: q.d, res: p.res, si, names, gold, rep, item, potion, trophy, ups, chainDone, curio, curiosDone, festN: fest, heroes: p.heroes.slice(), guest: p.guest, scroll, swarm, story };
   S.log.unshift(entry); if (S.log.length > 60) S.log.pop();
   S.stats.quests++; if (great) S.stats.great++; if (!ok) S.stats.fails++;
   if (S.stats.today.d !== today()) S.stats.today = { d: today(), n: 0 };
