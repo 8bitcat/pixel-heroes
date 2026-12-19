@@ -48,16 +48,19 @@ M.quest = (c) => {
   const r = modal(c, 228, 352, fit(qTitle(q), 180), close);
   let y = r.y + 2;
   const cl = L(CLIENTS[q.client] || CLIENTS.farmer);
-  text(c, fit(L(['Pinned by {0} · {1}', 'Uppsatt av {0} · {1}'], cl, regName(q.r)), r.w), r.x, y, { color: PAL.tra3 });
+  text(c, fit(q.mode ? G.modeSub(q) : L(['Pinned by {0} · {1}', 'Uppsatt av {0} · {1}'], cl, regName(q.r)), r.w), r.x, y, { color: PAL.tra3 });
   y += 12;
+  if (q.mode) text(c, L(['Lv {0}', 'Nv {0}'], recLevel(q)) + ' · ' + regName(q.r), r.x, y, { color: PAL.ink2 });   // tornet och veckans boss: ingen lapp, inget pris
+  else {
   stars(c, r.x, y + 2, diffStars(q)); text(c, L(['Lv {0}', 'Nv {0}'], recLevel(q)), r.x + 33, y, { color: PAL.ink2 });
   A.icon(c, 'coin', r.x + r.w - 92, y - 4); text(c, fmtN(q.gold * (goldKey() ? 2 : 1)), r.x + r.w - 75, y, { color: PAL.tra3 });
   A.icon(c, 'rep', r.x + r.w - 40, y - 4); text(c, `+${q.rep}`, r.x + r.w, y, { align: 'r', color: PAL.ink });
+  }
   y += 14;
   // monstren i uppdraget, med svaga punkter
   const waves = plan(q), foes = [...new Set(waves.flat())], boss = foes.find((f) => BOSS.includes(f));
   panel(c, r.x, y, r.w, 62, 'dark');
-  text(c, waves.length > 1 ? L(['{0} waves', '{0} vågor'], waves.length) : L(['1 wave', '1 våg']), r.x + 5, y + 4, { color: PAL.sten1 });
+  text(c, q.mode ? G.modeWaves(q) : waves.length > 1 ? L(['{0} waves', '{0} vågor'], waves.length) : L(['1 wave', '1 våg']), r.x + 5, y + 4, { color: PAL.sten1 });
   if (boss) text(c, L(['Boss!', 'Boss!']), r.x + r.w - 5, y + 4, { align: 'r', color: PAL.rod0 });
   const cellW = Math.floor((r.w - 8) / Math.max(1, Math.min(4, foes.length)));
   foes.slice(0, 4).forEach((f, i) => {
@@ -91,7 +94,7 @@ M.quest = (c) => {
   text(c, L(['Danger', 'Fara']), r.x, y + 1, { color: PAL.ink });
   if (party.length) { const s2 = L(th[0]); text(c, s2, r.x + 40, y + 1, { color: PAL[th[1]] }); }
   else text(c, '–', r.x + 40, y + 1, { color: PAL.ink2 });
-  A.icon(c, 'clock', r.x + r.w - 66, y - 3); text(c, fmtMin(travelMin(q)), r.x + r.w, y + 1, { align: 'r', color: PAL.ink2 });
+  if (!q.mode) { A.icon(c, 'clock', r.x + r.w - 66, y - 3); text(c, fmtMin(travelMin(q)), r.x + r.w, y + 1, { align: 'r', color: PAL.ink2 }); }
   y += 14;
   // hjältar hemma att välja bland (och vänners utlånade)
   const avail = S.heroes.filter((h) => !d.ids.includes(h.id));
@@ -514,7 +517,7 @@ M.horses = (c) => { offerBox(c, 'hastar', productName('hastar'), L(['Every party
 // fly från striden?
 M.flee = (c) => {
   const r = modal(c, 210, 128, L(['Run away?', 'Fly?']), close);
-  para(c, L(['The party gets home safe, but there is no reward and the quest note is gone.', 'Gruppen kommer hem oskadd, men det blir ingen belöning och lappen är borta.']), r.x, r.y + 6, r.w, { color: PAL.ink, align: 'c' });
+  para(c, S.battle?.q.mode ? G.modeFlee(S.battle.q) : L(['The party gets home safe, but there is no reward and the quest note is gone.', 'Gruppen kommer hem oskadd, men det blir ingen belöning och lappen är borta.']), r.x, r.y + 6, r.w, { color: PAL.ink, align: 'c' });
   const bw = Math.floor((r.w - 6) / 2);
   button(c, r.x, r.y + r.h - 24, bw, 22, L(['Keep fighting', 'Slåss vidare']), close, { kind: 'go' });
   button(c, r.x + bw + 6, r.y + r.h - 24, bw, 22, L(['Run', 'Fly']), () => { G.close(); G.flee?.(); }, { kind: 'red' });

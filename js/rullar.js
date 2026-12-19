@@ -142,7 +142,7 @@ export function pickScroll(r, ri, o = {}) {
   }
   return '';
 }
-function give(id) { const g = addScroll(id); if (g) S.rull.dup = g.dup ? 0 : Math.min(9, (S.rull.dup | 0) + 1); return g; }
+export function give(id) { const g = addScroll(id); if (g) S.rull.dup = g.dup ? 0 : Math.min(9, (S.rull.dup | 0) + 1); return g; }
 // o: { q (uppdraget: d = stjärnor, r = område), boss, heroes, r (slump), day }. Ger { scroll, swarm } där
 // scroll = { id, rar, dup, src: 'boss' } och swarm = { scroll } | { potion: 1 } | { gold }.
 export function chestDrop(o) {

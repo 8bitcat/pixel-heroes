@@ -204,6 +204,15 @@ export const TOPPLISTOR = [
     da: ['Fejlfri sejre', ' sejre', ' sejr'], no: ['Feilfrie seiere', ' seiere', ' seier'],
     fi: ['Virheettömät voitot', ' voittoa', ' voitto'], pl: ['Bezbłędne zwycięstwa', ' zwycięstw', ' zwycięstwo'],
     tr: ['Kusursuz zaferler', ' zafer', ' zafer'], id: ['Kemenangan sempurna', ' kemenangan', ' kemenangan'], ms: ['Kemenangan sempurna', ' kemenangan', ' kemenangan'] } },
+  // Veckans boss (rapporten s115): en lista som börjar om varje måndag. Samma id som GC_WEEKLY i js/torn.js.
+  { id: 'pixelheroes.lb.weekboss', ref: 'Veckans boss', attrs: { recurrenceStartDate: '2026-12-21T00:00:00Z', recurrenceDuration: 'P7D', recurrenceRule: 'FREQ=WEEKLY;INTERVAL=1' }, text: {
+    'en-US': ['Boss of the Week', ' damage', ' damage'], sv: ['Veckans boss', ' i skada', ' i skada'],
+    'de-DE': ['Boss der Woche', ' Schaden', ' Schaden'], 'fr-FR': ['Boss de la semaine', ' dégâts', ' dégât'],
+    'es-ES': ['Jefe de la semana', ' de daño', ' de daño'], it: ['Boss della settimana', ' danni', ' danno'],
+    'pt-BR': ['Chefe da semana', ' de dano', ' de dano'], 'nl-NL': ['Baas van de week', ' schade', ' schade'],
+    da: ['Ugens boss', ' skade', ' skade'], no: ['Ukens boss', ' skade', ' skade'],
+    fi: ['Viikon pomo', ' vahinkoa', ' vahinko'], pl: ['Boss tygodnia', ' obrażeń', ' obrażenie'],
+    tr: ['Haftanın Patronu', ' hasar', ' hasar'], id: ['Bos Minggu Ini', ' kerusakan', ' kerusakan'], ms: ['Bos Minggu Ini', ' kerosakan', ' kerosakan'] } },
 ];
 
 // Pixel Heroes (2026-12-17): engelska och svenska tas ur spelets egen lista (js/data.js ACHS), så att Game Center och
@@ -303,7 +312,7 @@ if (cmd === 'skapa') {
     const attrs = { referenceName: t.ref, defaultFormatter: 'INTEGER', submissionType: 'BEST_SCORE', scoreSortType: 'DESC' };
     await steg(`topplista ${t.id}`, async () => {
       if (lb) { await call('PATCH', `/v1/gameCenterLeaderboards/${lb.id}`, { data: { type: 'gameCenterLeaderboards', id: lb.id, attributes: { referenceName: t.ref } } }); return 'finns'; }
-      lb = (await call('POST', '/v1/gameCenterLeaderboards', { data: { type: 'gameCenterLeaderboards', attributes: { ...attrs, vendorIdentifier: t.id }, relationships: { gameCenterDetail: rel('gameCenterDetails', d.id) } } })).data;
+      lb = (await call('POST', '/v1/gameCenterLeaderboards', { data: { type: 'gameCenterLeaderboards', attributes: { ...attrs, ...(t.attrs || {}), vendorIdentifier: t.id }, relationships: { gameCenterDetail: rel('gameCenterDetails', d.id) } } })).data;
       return `skapad ${lb.id}`;
     });
     if (!lb) continue;

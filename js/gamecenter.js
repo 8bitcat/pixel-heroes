@@ -36,6 +36,25 @@ export async function gcCheck() {
   } finally { busy = false; }
 }
 
+// Veckans boss (rapporten s115): topplistan börjar om varje vecka, så det bästa resultatet minns per vecka.
+export async function gcWeeklyScore({ id, week, score }) {
+  const g = GC(); score = Math.floor(Number(score) || 0);
+  if (!g || !inne || !(score > 0)) return false;
+  const m = mem.wk && mem.wk[id];
+  if (m && m.w === week && m.v >= score) return true;
+  const r = await g.submitScore({ leaderboardId: id, score }).catch(() => null);
+  if (!r?.ok) return false;
+  mem.wk = { ...(mem.wk || {}), [id]: { w: week, v: score } }; save();
+  return true;
+}
+// spelarens plats på en topplista → { rank, total }, eller null (inte inloggad, ingen plats än, äldre app utan loadRank)
+export async function gcRank(id) {
+  const g = GC();
+  if (!g?.loadRank || !inne) return null;
+  const r = await g.loadRank({ leaderboardId: id }).catch(() => null);
+  return r?.ok && r.rank > 0 ? { rank: r.rank | 0, total: Math.max(r.rank | 0, r.total | 0) } : null;
+}
+
 async function signIn() { const g = GC(); if (!g) return; try { inne = !!(await g.signIn())?.inloggad; } catch { inne = false; } }
 
 // → 'ok' | 'login' (spelaren måste logga in i Inställningar) | 'none'

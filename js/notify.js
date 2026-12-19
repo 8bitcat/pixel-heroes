@@ -37,7 +37,7 @@ function allowed(ms) { const d = new Date(ms); if (d.getHours() >= 21) { d.setDa
 const at = (daysAhead, h, m = 0) => { const d = new Date(); d.setDate(d.getDate() + daysAhead); d.setHours(h, m, 0, 0); return d.getTime(); };
 
 // alla notiser som borde ligga i kö just nu: [{ id, prio, t, body }]
-const qName = (q) => (q.chain ? L(CHAINS[q.chain.c].parts[q.chain.p]) : L(QUESTS[q.qi][0]));
+const qName = (q) => (q.name ? L(q.name) : q.chain ? L(CHAINS[q.chain.c].parts[q.chain.p]) : L(QUESTS[q.qi][0]));
 export function plan(t = Date.now()) {
   const out = [], solved = S.streak.last === today(), sn = streakNow(), h = Math.min(20, Math.max(9, N.hour | 0));
   const dayNo = Math.floor(t / DAY);

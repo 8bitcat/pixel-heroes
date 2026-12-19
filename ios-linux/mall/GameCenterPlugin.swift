@@ -11,6 +11,7 @@ import Capacitor
 //                                                         annars Game Center-panelen
 //   topplista            submitScore({ leaderboardId, score })
 //   prestation           reportAchievement({ id, percent })   (banner när den blir klar)
+//   min plats            loadRank({ leaderboardId })    → { ok, rank, total }  (veckans boss: övre halvan ger rullen)
 // Spelet väntar aldrig på Game Center: alla anrop svarar direkt eller när GameKit svarat, och fel blir { ok: false }.
 @objc(GameCenterPlugin)
 public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterControllerDelegate {
@@ -21,6 +22,7 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterControll
         CAPPluginMethod(name: "show", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "submitScore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "reportAchievement", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "loadRank", returnType: CAPPluginReturnPromise),
     ]
 
     // Apples inloggningsruta sparas här och visas bara när spelaren själv trycker på GAME CENTER
@@ -109,6 +111,21 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterControll
             a.showsCompletionBanner = true
             GKAchievement.report([a]) { fel in
                 call.resolve(["ok": fel == nil])
+            }
+        }
+    }
+
+    // spelarens plats på topplistan och hur många som finns på den (för en veckolista: den vecka som pågår)
+    @objc func loadRank(_ call: CAPPluginCall) {
+        guard let id = call.getString("leaderboardId") else { return call.reject("leaderboardId krävs") }
+        DispatchQueue.main.async {
+            guard self.inloggad else { return call.resolve(["ok": false]) }
+            GKLeaderboard.loadLeaderboards(IDs: [id]) { listor, fel in
+                guard fel == nil, let lista = listor?.first else { return call.resolve(["ok": false]) }
+                lista.loadEntries(for: .global, timeScope: .allTime, range: NSRange(location: 1, length: 1)) { egen, _, antal, fel2 in
+                    guard fel2 == nil, let jag = egen else { return call.resolve(["ok": false]) }
+                    call.resolve(["ok": true, "rank": jag.rank, "total": antal])
+                }
             }
         }
     }

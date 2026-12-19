@@ -20,6 +20,7 @@ import './sal.js';
 import { tickTraining } from './traning.js';
 import './rullar.js';
 import './rullvy.js';
+import './tornvy.js';
 import { unlock, music, play, miljo } from './sound.js';
 import { startShop } from './shop.js';
 import { startNotify, canAsk, tellServer } from './notify.js';
@@ -68,6 +69,7 @@ G.hurry = () => {
 };
 // striden är slut: belöningen och berättelsen visas
 G.onBattleDone = (e) => {
+  if (e.mode) { G.onModeDone?.(e); return; }   // tornet och veckans boss har sina egna rutor (js/tornvy.js)
   const first = S.stats.quests === 1;
   play('chest');
   if (e.ups.length) setTimeout(() => play('levelup'), 900);

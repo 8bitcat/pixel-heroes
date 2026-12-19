@@ -170,7 +170,7 @@ function vis(B) {
     VIS.tipAuto = !B.tut && !B.over && !S.seen.autoTip && !VIS.auto && B.waves.length > 3;
     if (VIS.tipAuto) { S.seen.autoTip = 1; persist(); }
     VIS.strip = B.tut || VIS.tipAuto;
-    VIS.banner = { s: B.waves.length > 1 ? L(['Wave {0}/{1}', 'Våg {0}/{1}'], B.wave + 1, B.waves.length) : L(['Battle!', 'Strid!']), t: 0 };
+    VIS.banner = { s: B.waves.length > 1 ? waveTxt(B) : L(['Battle!', 'Strid!']), t: 0 };
     // striden var redan slut när appen stängdes eller sidan laddades om (Carl 18 dec: «inget händer»):
     // visa segern/förlusten och knappen Fortsätt direkt i stället för en tom skärm utan kommandon
     if (B.over) {
@@ -924,7 +924,7 @@ function playEvents(B, evs, w, snap = B.units) {
       at(t, () => {
         Vs.old = null; const big = e.boss && B.units.find((u) => u.side === 'm' && u.boss);
         if (big) Vs.dim = { t: 0, d: ENTRE };   // scenen mörknar kort bakom bossen
-        else { Vs.banner = { s: e.boss ? L(['The boss has the chest!', 'Bossen har kistan!']) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], e.n, B.waves.length), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6); }
+        else { Vs.banner = { s: e.boss ? L(['The boss has the chest!', 'Bossen har kistan!']) : waveTxt(B, e.n), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6); }
         for (const u of B.units) if (u.side === 'm') { Vs.u[u.id] = newVu(u, u === big ? { ko: false, enter: 0, delay: 0.15, drop: 1, bv: {} } : { ko: false, enter: 1, delay: (big ? 0.6 : 0.45) + u.slot * 0.08, bv: {} }); }
         // andhämtningen mellan svärmarna (battle.js check): hjältarna lyser grönt och livet fylls på
         for (const u of B.units) { const vu = Vs.u[u.id]; if (u.side !== 'h' || u.ko || !vu || vu.hp >= u.hp) continue; const n = u.hp - vu.hp; vu.hp = u.hp; const [cx, cy] = C(u); Vs.fx.push({ k: 'healglow', x: cx, y: cy, ton: 'heal', t: 0, d: 0.6 }); addNum(Vs, { x: cx, y: cy - 6, s: '+' + n, col: PAL.gras0, t: 0, small: true }); }
@@ -1045,7 +1045,7 @@ export function drawBattle(c, dt) {
   // ---------- rubrik ----------
   let y = V.top + 2;
   text(c, fit(qTitle(B.q), w - 108), x + 6, y + 5, { color: PAL.pap0 });
-  text(c, L(REGIONS[B.q.r].name) + ' · ' + L(['Wave {0}/{1}', 'Våg {0}/{1}'], B.wave + 1, B.waves.length), x + 6, y + 16, { color: PAL.kri1 });
+  text(c, L(REGIONS[B.q.r].name) + ' · ' + waveTxt(B), x + 6, y + 16, { color: PAL.kri1 });
   if (Vs.chest?.e) {   // guldräknaren: räknar upp när mynten från kistan kommer fram, och studsar till (rapporten a104)
     const ch = Vs.chest, s = fmtN(Math.round(ch.g0 + (ch.g1 - ch.g0) * ch.got / COINS)), bump = G.t - (ch.bump ?? -9) < 0.09 ? -2 : 0, tw = textW(s);
     A.icon(c, 'coin', x + w - 8 - tw - 18, y + 6 + bump); text(c, s, x + w - 6 - tw, y + 10 + bump, { color: bump ? PAL.vit : PAL.gul0 });
@@ -1194,7 +1194,7 @@ export function drawBattle(c, dt) {
     frame(c, Math.round(x + w / 2 - bw / 2), by, bw, bh); text(c, s, x + w / 2, by + 5, { align: 'c', color: PAL.gul0, scale: sc, shadow: PAL.kontur }); text(c, sub, x + w / 2, by + (sc === 2 ? 24 : 15), { align: 'c', color: PAL.rod0 });
   } else if (Vs.banner) { const s = Vs.banner.s, sc = textW(s, 2) + 20 <= w - 8 ? 2 : 1, bw = textW(s, sc) + 20; panel(c, x + w / 2 - bw / 2, sy + 30, bw, 24, Vs.banner.boss ? 'dark' : 'pap'); text(c, s, x + w / 2, sy + (sc === 2 ? 34 : 38), { align: 'c', color: Vs.banner.boss ? PAL.rod0 : PAL.ink, scale: sc }); }
   if (Vs.end && Vs.endT > 0.2) {
-    const s = Vs.end === 'win' ? L(['Victory!', 'Seger!']) : Vs.end === 'lose' ? L(['Defeated…', 'Besegrade…']) : L(['You ran away', 'Ni flydde']);
+    const s = Vs.end === 'win' ? (B.score != null && B.q.mode === 'weekly' ? L(['Time is up!', 'Tiden är ute!']) : L(['Victory!', 'Seger!'])) : Vs.end === 'lose' ? L(['Defeated…', 'Besegrade…']) : L(['You ran away', 'Ni flydde']);
     const bw = textW(s, 2) + 24; panel(c, x + w / 2 - bw / 2, sy + 40, bw, 26, Vs.end === 'win' ? 'gold' : 'dark'); text(c, s, x + w / 2, sy + 45, { align: 'c', color: Vs.end === 'win' ? PAL.ink : PAL.rod0, scale: 2 });
   }
   c.restore();
@@ -1304,7 +1304,10 @@ const ROW = 20, TAP = 28, CMD_H = 104, STRIP = 2 * LINE + 5;
 const panelH = (n) => 10 + n * ROW + 4 + CMD_H;
 function setAuto(Vs, on) { Vs.auto = !!on; Vs.tipAuto = false; S.seen.autoOn = Vs.auto ? 1 : 0; Vs.pick = null; Vs.skillOpen = false; persist(); G.st8(Vs.auto ? 'auto_pa' : 'auto_av'); }
 // vågmätaren: en bricka per svärm, sedan bossens ansikte och kistan. Det som är klart är guld, där man är blinkar.
+// vågens namn: i tornet räknas våningar, mot veckans boss turerna som är kvar (js/torn.js)
+const waveTxt = (B, n = B.wave + 1) => (B.q.mode === 'tower' ? L(['Floor {0}', 'Våning {0}'], (B.q.from || 1) + n - 1) : B.q.mode === 'weekly' ? L(['{0} turns left', '{0} turer kvar'], Math.max(0, (B.q.turns | 0) - B.turns)) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], n, B.waves.length));
 function waveMeter(c, B, x, y, w) {
+  if (B.q.mode === 'tower' && B.waves.length > 5) { const k = B.waves.length - 5; B = { ...B, waves: B.waves.slice(k), wave: B.wave - k }; }   // tornet: de fem våningarna fram till nästa kista
   const n = B.waves.length, bt = B.waves[n - 1][0], isBoss = BOSS.includes(bt), sw = isBoss ? n - 1 : n;
   const endW = (isBoss ? 22 : 0) + 4 + 22, step = sw > 0 ? Math.max(6, Math.min(16, Math.floor((w - endW) / sw))) : 0, blink = Math.floor(G.t * 4) % 2;
   const cy = y + 10;
@@ -1387,7 +1390,7 @@ function drawPanel(c, B, Vs, cur, x, y, w, ph, pickList) {
   }
   if (Vs.auto) {   // på Auto: hur långt det är kvar till bossen och kistan (rapporten u106)
     const bt = bossOf(B);
-    text(c, L(['Wave {0}/{1}', 'Våg {0}/{1}'], B.wave + 1, B.waves.length), rx, cy + 1, { color: PAL.gul1 });
+    text(c, waveTxt(B), rx, cy + 1, { color: PAL.gul1 });
     waveMeter(c, B, rx, cy + 14, rw);
     if (bt) wrap(L(['{0} waits at the end with the chest.', '{0} väntar sist och har kistan.'], L(MONSTERS[bt].n)), rw).slice(0, 3).forEach((s, i) => text(c, s, rx, cy + 40 + i * LINE, { color: PAL.nat0 }));
     button(c, rx, cy + CMD_H - TAP - 3, rw, TAP, L(['Take over', 'Ta över']), () => setAuto(Vs, false), { kind: 'wood', icon: 'sword' });

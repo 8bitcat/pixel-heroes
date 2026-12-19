@@ -234,6 +234,7 @@ export function finishBattle() {
   const B = S.battle; if (!B || !B.over) return null;
   S.battle = null;
   S.potions = Math.max(0, S.potions - B.potUsed);
+  if (B.q.mode && modeHook) { const e = modeHook(B); persist(); return e; }   // tornet och veckans boss (js/torn.js)
   const hu = B.units.filter((u) => u.side === 'h');
   const res = B.over === 'win' ? (hu.every((u) => !u.ko) ? 'great' : 'ok') : 'fail';
   const t0 = now(), q = B.q, first = !S.stats.quests;
@@ -257,6 +258,11 @@ export function useHorse() {
   const out = partiesOut(); if (!out.length || S.horses <= 0) return false;
   S.horses--; for (const p of out) p.t1 = now() - 1; persist(); return true;
 }
+// egna lägen (js/torn.js): tornet och veckans boss delar ut sin egen belöning när striden är slut
+let modeHook = null;
+export const setModeHook = (fn) => { modeHook = fn; };
+// erfarenhet till hjältarna → id för dem som gick upp en nivå
+export function gainXp(hs, xp) { const ups = []; for (const h of hs) { h.xp += xp; h.done++; while (h.lvl < 30 && h.xp >= xpNeed(h.lvl)) { h.xp -= xpNeed(h.lvl); h.lvl++; ups.push(h.id); } } return ups; }
 // rullarna ur kistorna: js/rullar.js lägger sina regler här (så att state.js inte behöver importera den)
 let rewardHook = null;
 export const setRewardHook = (fn) => { rewardHook = fn; };

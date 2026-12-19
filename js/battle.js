@@ -30,7 +30,7 @@ export const heroSkills = (h) => (loadoutOf && loadoutOf(h)) || (CLASSES[h.cls]?
 export const nextSkill = (h) => (CLASSES[h.cls]?.sk || []).find(([, lv]) => (h.lvl || 1) < lv) || null;
 
 // ---------- monstren ----------
-export const recLevel = (q) => Math.max(1, Math.round(q.r * 5 + q.d * 1.2));
+export const recLevel = (q) => q.rec || Math.max(1, Math.round(q.r * 5 + q.d * 1.2));
 export function monStats(type, lv) {
   const m = MONSTERS[type], st = m.st;
   const T = globalThis.__MT || [12, 4.2, 14, 4.8, 2, 0.9];
@@ -45,6 +45,7 @@ export const setTutCheck = (fn) => { tutNext = fn; };
 export const swarms = (q, tut = tutNext()) => (tut ? 2 : Math.min(10, 4 + q.d + (q.d >= 4 && seedOf(q) % 2 ? 1 : 0)));
 const seedOf = (q) => { let s = 0; for (const ch of String(q.id)) s = (s * 31 + ch.charCodeAt(0)) | 0; return Math.abs(s); };
 export function plan(q, tut = tutNext()) {
+  if (q.waves) return q.waves.map((w) => w.slice());   // egna lägen (tornet, veckans boss) har sina vågor färdiga
   const pool = (FOES[q.kind] || FOES.slime)[q.r].split(' ');
   const B = { rs: seedOf(q) ^ 0x2f1 };
   const nW = swarms(q, tut), waves = [];
@@ -92,11 +93,11 @@ function heroUnit(h, slot, guest) {
 }
 function spawn(B) {
   B.units = B.units.filter((u) => u.side === 'h');
-  const rec = recLevel(B.q), list = B.waves[B.wave];
+  const rec = modeLevel(B), list = B.waves[B.wave];
   list.forEach((type, i) => {
     const m = MONSTERS[type], boss = BOSS.includes(type), lv = rec + (boss ? 1 : 0) + (B.wave > 0 && !boss ? 0 : 0);
     // bossen kommer nu i alla uppdrag: på lätta lappar är den svagare (d1 ungefär hälften av en svår boss)
-    const s = monStats(type, lv); if (boss) { s.spd = Math.round(s.spd * 1.3 * 10) / 10; s.hp = Math.round(s.hp * (globalThis.__BH || 0.6) * (B.tut ? 0.45 : 0.55 + 0.1 * B.q.d)); if (B.q.d <= 2) { s.atk = Math.round(s.atk * 0.85); s.mag = Math.round(s.mag * 0.85); } }
+    const s = monStats(type, lv); if (boss) { s.spd = Math.round(s.spd * 1.3 * 10) / 10; s.hp = Math.round(s.hp * (globalThis.__BH || 0.6) * (B.tut ? 0.45 : 0.55 + 0.1 * B.q.d)); if (B.q.d <= 2) { s.atk = Math.round(s.atk * 0.85); s.mag = Math.round(s.mag * 0.85); } modeBoss(B, s); }
     B.units.push({ id: 'm' + B.wave + i, side: 'm', slot: i, type, name: m.n, lvl: lv, boss, hp: s.hp, mhp: s.hp, mp: 0, mmp: 0, atk: s.atk, mag: s.mag, def: s.def, spd: s.spd, crit: 0.05, b: {}, ko: false, t: 0, weak: m.weak, res: m.res });
   });
   const tNow = Math.min(...B.units.filter((u) => u.side === 'h').map((u) => u.t || 0));
@@ -287,6 +288,7 @@ function endTurn(B, u) {
     for (const k of Object.keys(u.b)) { if (k === 'guard') continue; if (--u.b[k] <= 0) { delete u.b[k]; B.ev.push({ e: 'unbuff', u: u.id, b: k }); } }
   }
   u.t += 100 / effSpd(u);
+  modeTurn(B, u);
   check(B);
   if (!B.over) { nextTurn(B); startTurn(B); }
 }
@@ -306,6 +308,7 @@ function startTurn(B) {
 function check(B) {
   if (!alive(B, 'h').length) { B.over = 'lose'; B.ev.push({ e: 'lose' }); return; }
   if (!alive(B, 'm').length) {
+    modeMore(B);
     if (B.wave < B.waves.length - 1) {
       B.wave++; spawn(B);
       // andhämtning mellan svärmarna: de som står upp får tillbaka lite liv och magi (annars räcker de inte till tio vågor)
@@ -316,6 +319,40 @@ function check(B) {
   }
 }
 export function flee(B) { B.ev = [{ e: 'flee' }]; B.over = 'fled'; return B.ev; }
+
+// ---------- egna lägen (js/torn.js): det ändlösa tornet och veckans boss ----------
+// Lägena använder samma strid. Uppdraget q bär det som skiljer: q.mode ('tower' | 'weekly'), q.waves (färdiga vågor),
+// q.rec (nivån som visas), q.lv0 + q.lvStep (monstrens nivå per våg), q.from (tornets första våning),
+// q.boss = { hp, atk, def, spd } (veckobossens faktorer) och q.turns (veckobossen ger sig av efter så många turer).
+function modeLevel(B) { const q = B.q; return q.lv0 != null ? Math.max(1, Math.round(q.lv0 + (q.lvStep || 0) * B.wave)) : recLevel(q); }
+function modeBoss(B, s) {
+  const m = B.q.mode === 'weekly' && B.q.boss; if (!m) return;
+  s.hp = Math.round(s.hp * (m.hp || 1)); s.atk = Math.round(s.atk * (m.atk || 1)); s.mag = Math.round(s.mag * (m.atk || 1));
+  s.def = Math.round(s.def * (m.def || 1)); s.spd = Math.round(s.spd * (m.spd || 1) * 10) / 10;
+}
+// tornets våningar from … from+n−1: var femte är en boss (områdenas bossar i tur och ordning), däremellan svärmar som växer
+export function towerWaves(from, n = 5) {
+  const out = [], R = { rs: (from * 7919) ^ 0x70e4 }, kinds = Object.keys(FOES);
+  for (let f = from; f < from + n; f++) {
+    const blk = Math.floor((f - 1) / 5), reg = blk % BOSS.length, pool = FOES[kinds[(blk * 3 + f) % kinds.length]][reg].split(' ');
+    if (f % 5 === 0) { const l = [BOSS[reg]]; if (f >= 20) l.push(pickR(R, pool)); if (f >= 40) l.push(pickR(R, pool)); out.push(l); continue; }
+    const cnt = Math.min(4, 1 + (f > 1 ? 1 : 0) + (rnd(R) < Math.min(0.8, 0.1 + f * 0.03) ? 1 : 0) + (f > 15 && rnd(R) < 0.3 ? 1 : 0));
+    const l = []; for (let i = 0; i < cnt; i++) l.push(pickR(R, pool));
+    out.push(l);
+  }
+  return out;
+}
+// tornet tar aldrig slut: när sista vågen är klar läggs fem våningar till
+function modeMore(B) { if (B.q.mode === 'tower' && B.wave >= B.waves.length - 1) B.waves.push(...towerWaves((B.q.from || 1) + B.waves.length, 5)); }
+// veckans boss blir argare för varje tur den tar, och när turerna är slut ger den sig av (striden är vunnen: skadan räknas)
+function modeTurn(B, u) {
+  const q = B.q; if (q.mode !== 'weekly' || B.over) return;
+  const boss = B.units.find((x) => x.side === 'm' && x.boss && !x.ko); if (!boss) return;
+  if (u === boss) { boss.atk = Math.round(boss.atk * 1.05); boss.mag = Math.round(boss.mag * 1.05); }
+  if (q.turns && B.turns >= q.turns) { B.score = boss.mhp - boss.hp; down(B, boss); }
+}
+// skadan gruppen har gjort på veckans boss
+export function bossDamage(B) { if (B.score != null) return B.score; const b = B.units.find((x) => x.side === 'm' && x.boss); return b ? b.mhp - b.hp : 0; }
 
 // ---------- monstrets handling ----------
 const SPECIAL = {
@@ -435,3 +472,4 @@ export function autoStep(B) {
   const u = current(B);
   return u.side === 'm' ? monsterAct(B) : heroAct(B, autoCmd(B));
 }
+
