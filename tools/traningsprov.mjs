@@ -1,6 +1,7 @@
 // Träningsprovet: platserna ska byggas innan någon kan träna där (Bygg-rutan, träningsplatserna och hjälterutan säger
 // det). Sedan skickas en hjälte per plats (biblioteket, vapengården, skjutbanan; alkemistverkstaden och de nya klasserna i steg 9) att träna, scenen öppnas,
-// tiden spolas fram och rangen ska ha stigit. Sist: platsens nivå sätter hur hög rang man kan träna till. Allt görs med riktiga tryck på knapparna (G.rects).
+// tiden spolas fram och rangen ska ha stigit. Sedan rullsystemet: platsens nivå sätter sällsyntheten (fyra nivåer), rullar ur
+// kistan och hos handlaren, albumet, fyra färdigheter i striden, notisen och gamla sparfiler. Allt görs med riktiga tryck på knapparna (G.rects).
 //   node tools/traningsprov.mjs [språk] [bredd] [höjd] [dsf]   → «inga fel» eller en rad per fel, bilder i shots/traning-*.png
 import { createRequire } from 'node:module';
 import fs from 'node:fs'; import path from 'node:path';
@@ -14,10 +15,11 @@ const srv = await startServer(18940 + Math.floor(Math.random() * 40));
 const br = await chromium.launch();
 const ctx = await br.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DSF, hasTouch: true });
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.fulfill({ status: 204, body: '' }));
-const pg = await ctx.newPage();
+let pg = await ctx.newPage();
 const fel = []; let n = 0;
 pg.on('pageerror', (e) => fel.push('sidfel: ' + e.message + ' @ ' + (e.stack || '').split('\n')[1]?.trim()));
-await pg.goto(`http://127.0.0.1:${srv.address().port}/?lang=${lang}&notch=1`); await pg.waitForFunction(() => window.__sh?.ready);
+const URL0 = `http://127.0.0.1:${srv.address().port}/?lang=${lang}&notch=1`;
+await pg.goto(URL0); await pg.waitForFunction(() => window.__sh?.ready);
 const ev = (fn, a) => pg.evaluate(fn, a);
 const wait = (ms = 250) => pg.waitForTimeout(ms);
 const shot = async (name) => { await wait(350); await pg.screenshot({ path: path.join(ROOT, 'shots', `traning-${lang}-${W}x${H}-${String(++n).padStart(2, '0')}-${name}.png`) }); };
@@ -28,7 +30,7 @@ const tap = async (key) => {
   if (!p) { fel.push('ingen knapp: ' + key); console.log('✗ ingen knapp: ' + key); return false; }
   await pg.mouse.click(p[0], p[1]); await wait(250); return true;
 };
-const clear = () => ev(() => { const R = window.__sh.G.rects; for (const k of Object.keys(R)) if (/^(train|hall_|hallbuild_|up_|place_)/.test(k)) delete R[k]; });
+const clear = () => ev(() => { const R = window.__sh.G.rects; for (const k of Object.keys(R)) if (/^(train|hall_|hallbuild_|up_|place|load|album_|rullkop|bar_album)/.test(k)) delete R[k]; });
 const modalNu = () => ev(() => window.__sh.G.modal || '');
 
 // 1. en ny spelare ska inte se träningen (först efter guiden och första uppdraget)
@@ -45,7 +47,7 @@ const ids = await ev(() => {
   G.go('guild'); return S.heroes.slice(0, 3).map((h) => h.id);
 });
 await clear(); await wait(400);
-koll(await ev(() => !!window.__sh.G.rects.train), 'träningsknappen syns i salen');
+koll(await ev(() => !!window.__sh.G.rects.train), 'träningsknappen syns i salen (' + await ev(() => [window.__sh.G.screen, window.__sh.G.modal, window.__sh.G.queue.length].join(' ')) + ')');
 await shot('sal-knapp');
 
 // 2b. inget är byggt: det går inte att träna, och rutorna leder till Bygg
@@ -78,12 +80,13 @@ await tap('trainstart'); koll(await modalNu() === 'trainscene', 'Börja träna �
 koll(await ev((id) => window.__sh.ST.heroState(window.__sh.S.heroes.find((h) => h.id === id)) === 'train', ids[0]), 'hjälte 1 tränar');
 await wait(1500); await shot('scen-biblioteket'); await tap('trainclose');
 
-// 4. hjälte 2 (vapengården) och 3 (skjutbanan) via hjälterutan
+// 4. hjälte 2 (vapengården) och 3 (skjutbanan) via hjälterutan. Jägaren har hittat en Rare-rulle och skjutbanan har nivå 2.
+await ev(async () => { const { S } = window.__sh, R = await import('/js/rullar.js'); R.addScroll(R.classScrolls('ranger').find((x) => R.skillRar(x) === 'rare')); S.up.range = 2; });
 for (const [i, namn] of [[1, 'vapengarden'], [2, 'skjutbanan']]) {
   await clear(); await ev((id) => { const { G } = window.__sh; G.queue.length = 0; G.close(); G.show('hero', { id }); }, ids[i]); await wait(300);
   if (i === 1) await shot('hjalteruta-trana');
   await tap('train_btn'); koll(await modalNu() === 'train', `hjälterutans Träna öppnar valet (${namn})`);
-  if (i === 2) await tap('trainsk1');   // den andra färdigheten
+  if (i === 2) await tap('trainsk1');   // Rare-färdigheten (det som går att träna står först)
   await tap('trainstart'); koll(await modalNu() === 'trainscene', `scenen öppnas (${namn})`);
   await wait(1500); await shot('scen-' + namn); await tap('trainclose');
 }
@@ -91,7 +94,7 @@ const lage = () => ev(() => { const { S, ST, now } = window.__sh; return S.heroe
 let L0 = await lage();
 koll(L0.every((h) => h.st === 'train' && h.tr), 'alla tre tränar');
 koll(L0[0].tr && L0[0].tr.kvar > 30000 && L0[0].tr.kvar <= 60000, `första rangen av första färdigheten tar högst en minut (${Math.round((L0[0].tr?.kvar || 0) / 1000)} s kvar)`);
-koll(L0[2].tr && L0[2].tr.kvar > 61000, `en svårare färdighet tar längre tid (${Math.round((L0[2].tr?.kvar || 0) / 1000)} s kvar)`);
+koll(L0[2].tr && Math.abs(L0[2].tr.kvar - 150000) < 6000, `en Rare-färdighet tar 2,5 gånger så lång tid (${Math.round((L0[2].tr?.kvar || 0) / 1000)} s kvar)`);
 
 // 5. salen: de tränande går inte i salen, de har en egen rad i listan, och de kan inte väljas till uppdrag
 await clear(); await ev(() => { (window.__sh.G.queue.length = 0, window.__sh.G.close()); window.__sh.G.go('guild'); }); await wait(500);
@@ -134,16 +137,59 @@ const strid = await ev((ids) => {
 }, ids);
 koll(strid.length === 3 && strid.every((s) => s && Object.values(s)[0] === 1), `rangerna följer med till stridsenheterna (${JSON.stringify(strid)})`);
 
-// 8. platsens nivå sätter taket: nivå 1 → rang II, nivå 2 → rang IV, nivå 3 → rang V
-const tak = await T((id, M = window.__tr, sh = window.__sh) => {
-  const { S } = sh, h = S.heroes.find((x) => x.id === id), sk = Object.keys(h.skr)[0], ut = [];
-  for (const [lv, rk, ok] of [[1, 1, true], [1, 2, false], [2, 2, true], [2, 3, true], [2, 4, false], [3, 4, true], [3, 5, false]]) { S.up.library = lv; h.skr[sk] = rk; if (M.canTrain(h, sk) !== ok) ut.push('nivå ' + lv + ' rang ' + rk + ': ' + M.canTrain(h, sk)); }
-  S.up.library = 1; h.skr[sk] = 2; const blk = M.trainBlock(h, sk); h.skr[sk] = 1;
-  return { ut, blk };
+// 8. platsens nivå sätter sällsyntheten (rapporten s107): nivå 1 Common, 2 Rare, 3 Very rare, 4 Legendary. Rangen har
+//    inget tak längre, sällsyntheten sätter tiden. Provfärdigheterna finns bara här i provet, inte i spelet.
+const tak = await T(async (id) => {
+  const M = window.__tr, { S } = window.__sh, R = await import('/js/rullar.js'), D = await import('/js/data.js'); window.__ru = R;
+  const KR = ['provC', 'provR', 'provV', 'provL'];
+  KR.forEach((k, i) => { const rar = R.RARS[i]; D.SKILLS[k] = { ...D.SKILLS.ember, n: ['Test ' + rar, 'Prov ' + rar], rar, cls: 'mage' }; if (!D.CLASSES.mage.sk.some((x) => x[0] === k)) D.CLASSES.mage.sk.push([k, 1]); });
+  const h = S.heroes.find((x) => x.id === id), ut = [], spar = { lvl: h.lvl, up: S.up.library };
+  h.lvl = 12; S.up.library = 4;
+  const utan = KR.map((k) => M.trainBlock(h, k)).join(',');
+  for (const k of KR) R.addScroll(k);
+  for (let lv = 0; lv <= 4; lv++) { S.up.library = lv; KR.forEach((k, i) => { const ok = lv >= i + 1; if (M.canTrain(h, k) !== ok) ut.push(`nivå ${lv} ${k}: ${M.canTrain(h, k)}`); }); }
+  S.up.library = 1; const blk = [M.trainBlock(h, 'provC'), M.trainBlock(h, 'provR'), M.trainBlock(h, 'provL')].join(',');
+  h.lvl = 3; const lvl = [M.trainBlock(h, 'provC'), M.trainBlock(h, 'provR'), M.trainBlock(h, 'provV'), M.trainBlock(h, 'provL')].join(','); h.lvl = 12;
+  h.skr.provC = 4; const rang = M.canTrain(h, 'provC'); delete h.skr.provC;
+  const tid = KR.map((k) => M.trainMs(h, k) / 1000).join(',');
+  const pris = D.UPGRADES.library.cost.join(',');
+  const niva = [0, 1, 2, 3, 4, 7].map((lv) => { S.up.library = lv; return M.placeLevel('library'); }).join(',');
+  S.up.library = spar.up; h.lvl = spar.lvl;
+  return { ut, utan, blk, lvl, rang, tid, pris, niva, ny: R.newScrolls('mage').length };
 }, ids[0]);
-koll(!tak.ut.length && tak.blk === 'cap', 'nivå 1 ger rang II, nivå 2 rang IV och nivå 3 rang V (' + (tak.ut.join(', ') || 'rätt') + ')');
-await ev((id) => { const { S, G } = window.__sh, h = S.heroes.find((x) => x.id === id); h.skr[Object.keys(h.skr)[0]] = 2; G.queue.length = 0; G.close(); G.show('train', { id }); }, ids[0]); await clear(); await wait(400);
-await shot('valj-bygg-ut');
+koll(tak.utan === 'scroll,scroll,scroll,scroll', `utan rulle går färdigheten inte att träna (${tak.utan})`);
+koll(!tak.ut.length, 'nivå 1 tränar Common, 2 Rare, 3 Very rare och 4 Legendary (' + (tak.ut.join(', ') || 'rätt') + ')');
+koll(tak.blk === ',cap,cap', `för låg plats ger «bygg ut» (${tak.blk})`);
+koll(tak.lvl === ',level,level,level', `hjältens nivå: Rare kräver 4, Very rare 8, Legendary 12 (${tak.lvl})`);
+koll(tak.rang === true, 'rangen har inget tak: rang V går att träna på nivå 1');
+koll(tak.tid === '60,150,360,900', `sällsyntheten sätter tiden ×1, ×2,5, ×6, ×15 (${tak.tid} s)`);
+koll(tak.pris === '200,900,2400,6000', `bygget kostar 200, 900, 2 400 och 6 000 guld (${tak.pris})`);
+koll(tak.niva === '0,1,2,3,4,4', `placeLevel ger 0–4 (${tak.niva})`);
+koll(tak.ny === 4, `nya rullar är märkta som nya (${tak.ny})`);
+// platsens kort bygger nivå för nivå, med fyra prickar
+await ev(() => { const { S, G } = window.__sh; S.up.library = 1; S.gold = 10000; G.queue.length = 0; G.close(); G.show('place', { pl: 'library' }); }); await clear(); await wait(300); await shot('plats-niva-1');
+for (const [lv, pris] of [[2, 900], [3, 2400], [4, 6000]]) {
+  const g = await ev(() => window.__sh.S.gold); await tap('placebuild'); const [l2, g2] = await ev(() => [window.__sh.S.up.library, window.__sh.S.gold]);
+  koll(l2 === lv && g - g2 === pris, `platsens kort bygger nivå ${lv} för ${pris} guld`);
+}
+await clear(); await wait(300);
+koll(await ev(() => !window.__sh.G.rects.placebuild && !!window.__sh.G.rects.placedots), 'nivå 4 är högst: ingen byggknapp kvar, fyra prickar'); await shot('plats-niva-4');
+// valet: alla klassens färdigheter som kort. Med nivå 4 går allt att träna, på nivå 1 säger Rare-kortet «bygg ut»
+await ev((id) => { const { S, G } = window.__sh, h = S.heroes.find((x) => x.id === id); h.lvl = 12; G.queue.length = 0; G.close(); G.show('train', { id }); }, ids[0]); await clear(); await wait(400);
+const kort = await ev(() => Object.keys(window.__sh.G.rects).filter((k) => /^trainsk\d+$/.test(k)).length);
+koll(kort >= 6, `valet visar alla klassens färdigheter som kort (${kort})`); await shot('valj-niva-4');
+await ev((id) => { const { S, G } = window.__sh; S.up.library = 1; S.gold = 1000; G.queue.length = 0; G.close(); G.show('train', { id, sel: 'provR' }); }, ids[0]); await clear(); await wait(400);
+koll(await ev(() => !!window.__sh.G.rects.trainbuild && window.__sh.G.mdata.sel === 'provR'), 'ett Rare-kort på nivå 1 ger knappen «Bygg ut och träna»'); await shot('valj-bygg-ut');
+await tap('trainbuild');
+const bu = await ev((id) => { const { S, G } = window.__sh, h = S.heroes.find((x) => x.id === id); return [S.up.library, S.gold, h.train ? h.train.id : '-', G.modal].join(' '); }, ids[0]);
+koll(/^2 \d+ provR trainscene$/.test(bu) && +bu.split(' ')[1] >= 100 && +bu.split(' ')[1] < 700, `«Bygg ut och träna» bygger nivå 2 för 900 guld och startar träningen (${bu})`);
+await ev((id) => { const { S, G } = window.__sh; delete S.heroes.find((x) => x.id === id).train; G.queue.length = 0; G.close(); }, ids[0]);
+// ett kort utan rulle säger «Hitta rullen», och knappen går till kartan
+const utanRulle = await ev(async (id) => { const { S, G } = window.__sh, R = window.__ru, h = S.heroes.find((x) => x.id === id); const miss = R.classSorted('mage').find((k) => !R.hasScroll(k)); if (!miss) { delete S.scrolls.provL; } G.show('train', { id }); return miss || 'provL'; }, ids[0]); await clear(); await wait(400);
+const iMiss = await ev(async (k) => { const { G } = window.__sh; const n = Object.keys(G.rects).filter((x) => /^trainsk\d+$/.test(x)).length; return n - 1; }, utanRulle);
+await tap('trainsk' + iMiss);
+koll(await ev(() => !window.__sh.G.rects.trainbuild && !!window.__sh.G.rects.trainstart), 'ett kort utan rulle går inte att välja, och ingen byggknapp visas'); await shot('valj-hitta-rullen');
+await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); });
 // den som redan tränar får träna klart även om platsen inte räcker
 koll(await T((id, M = window.__tr, sh = window.__sh) => { const { S, ST, now } = sh, h = S.heroes.find((x) => x.id === id), sk = Object.keys(h.skr)[0]; h.train = { id: sk, t0: now(), t1: now() + 30e3 }; const st = ST.heroState(h); S.up.library = 0; const st2 = ST.heroState(h); delete h.train; S.up.library = 1; return st === 'train' && st2 === 'train'; }, ids[0]), 'en hjälte som redan tränar får träna klart');
 await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); });
@@ -174,6 +220,117 @@ await ev(() => { const { S, G, now } = window.__sh, h = S.heroes[0]; h._cls = h.
 await wait(6500); koll(await modalNu() === 'trainscene', 'alkemisten tränar i verkstaden'); await shot('scen-verkstaden');
 await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); G.show('trainhall'); }); await shot('platserna-fyra');
 await ev(() => { const { S, G, persist } = window.__sh, h = S.heroes[0]; delete h.train; h.cls = h._cls; delete h._cls; G.queue.length = 0; G.close(); persist(); });
+
+// 10. rullarna: dubbletten, kistan, handlaren och albumet (rapporten s101, s105, s106, s113)
+const rul = await ev(async (ids) => {
+  const { S } = window.__sh, R = window.__ru, M = window.__tr, ut = {}, hs = S.heroes.slice(0, 3);
+  const h = S.heroes.find((x) => x.id === ids[0]); h.lvl = 12; S.up.library = 4; S.scrolls.provL = Math.max(1, S.scrolls.provL | 0);
+  // en extra rulle ger nästa rang direkt
+  const r0 = M.skillRank(h, 'provR'); R.addScroll('provR'); ut.spare = R.spare('provR'); ut.use = M.useSpare(h, 'provR'); ut.rank = M.skillRank(h, 'provR') - r0; ut.spare2 = R.spare('provR');
+  let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const kista = (r, d, boss, day) => R.chestDrop({ q: { r, d, gold: 100 }, boss, heroes: hs, r: rnd, day });
+  // första rullen: en säker Common för en klass i gruppen
+  S.rull.first = 0; S.rull.day = ''; S.rull.dup = 2;
+  const d1 = kista(0, 1, true, 'a').scroll; ut.first = d1 ? [d1.rar, hs.some((x) => x.cls === R.classOf(d1.id)), d1.dup, S.rull.first].join(',') : 'ingen';
+  // samma dag med 1 stjärna: 20 %. Med 5 stjärnor: 50 %
+  let n1 = 0, n5 = 0; for (let i = 0; i < 3000; i++) { if (kista(0, 1, true, 'a').scroll) n1++; if (kista(0, 5, true, 'a').scroll) n5++; }
+  ut.p1 = n1 / 3000; ut.p5 = n5 / 3000;
+  // dagens första bosskista ger alltid en rulle
+  let dag = 0; for (let i = 0; i < 50; i++) if (kista(0, 1, true, 'dag' + i).scroll) dag++; ut.dag = dag;
+  // garantin: 15 bosskistor utan Very rare från Vrakkusten
+  S.rull.pity = 14; S.rull.day = 'p'; const d3 = kista(2, 1, true, 'p').scroll; ut.pity = d3 ? d3.rar : 'ingen'; ut.pity0 = S.rull.pity;
+  // Ängsmarken ger aldrig Very rare eller Legendary, och utan boss och under 4 stjärnor kommer ingenting
+  let hog = 0; for (let i = 0; i < 3000; i++) if (R.rollRar(rnd, 0, true) >= 2) hog++; ut.hog = hog;
+  const d4 = kista(0, 3, false, 'p'); ut.none = !d4.scroll && !d4.swarm; ut.swarm = !!kista(0, 5, false, 'p').swarm;
+  let leg = 0; for (let i = 0; i < 40000; i++) if (R.rollRar(rnd, 4, true) === 3) leg++; ut.leg = Math.round(1 / (leg / 40000 * 0.5));
+  // handlaren: två olika rullar om dagen, samma varje gång man frågar, Lyktnatten var 30:e dag
+  let lik = 0, c1 = 0, lykt = 0, lyktLeg = 0, fel1 = 0;
+  for (let i = 0; i < 360; i++) { const d = new Date(Date.UTC(2027, 0, 1) + i * 864e5).toISOString().slice(0, 10), a = R.traderStock(d), b = R.traderStock(d); if (a.join() !== b.join() || a[0] === a[1]) lik++; if (R.rarIx(a[0]) === 0) c1++; if (R.rarIx(a[0]) > 1 || R.rarIx(a[1]) < 1) fel1++; if (R.lanternNight(d)) { lykt++; if (R.rarIx(a[1]) === 3) lyktLeg++; } }
+  ut.handlare = [lik, fel1, lykt, lyktLeg].join(','); ut.c1 = c1 / 360;
+  ut.pris = ['provC', 'provR', 'provV', 'provL'].map(R.scrollPrice).join(',');
+  return ut;
+}, ids);
+koll(rul.spare === 1 && rul.use === true && rul.rank === 1 && rul.spare2 === 0, `en extra rulle ger nästa rang direkt och förbrukas (${rul.spare} ${rul.use} ${rul.rank} ${rul.spare2})`);
+koll(rul.first === 'common,true,false,1', `första bosskistan ger en säker Common för en klass i gruppen (${rul.first})`);
+koll(Math.abs(rul.p1 - 0.2) < 0.04 && Math.abs(rul.p5 - 0.5) < 0.04, `bosskistan ger en rulle i 20 % (1 stjärna) och 50 % (5 stjärnor): ${Math.round(rul.p1 * 100)} % och ${Math.round(rul.p5 * 100)} %`);
+koll(rul.dag === 50, `dagens första bosskista ger alltid en rulle (${rul.dag} av 50 dagar)`);
+koll(['vrare', 'legendary'].includes(rul.pity) && rul.pity0 === 0, `garantin: den 15:e bosskistan ger minst Very rare (${rul.pity})`);
+koll(rul.hog === 0, 'Ängsmarken ger aldrig Very rare eller Legendary');
+koll(rul.none && rul.swarm, 'svärmkistan finns bara på uppdrag med 4–5 stjärnor');
+koll(rul.leg >= 11 && rul.leg <= 15, `Legendary i Himlaruinerna med 5 stjärnor: 1 på ${rul.leg} bosskistor (rapporten: 13)`);
+koll(rul.handlare.startsWith('0,0,12,12'), `handlaren: två olika rullar per dag, samma för alla, Lyktnatten ger en Legendary (${rul.handlare})`);
+koll(Math.abs(rul.c1 - 0.7) < 0.08, `handlarens plats 1 är Common ungefär 70 % av dagarna (${Math.round(rul.c1 * 100)} %)`);
+koll(rul.pris === '150,900,4500,30000', `handlarens priser: 150, 900, 4 500 och 30 000 guld (${rul.pris})`);
+// köp på marknaden med riktiga tryck
+const fore = await ev(() => { const { S, G } = window.__sh, R = window.__ru; S.rull.shop = { day: '', sold: [] }; S.gold = 1000; S.rep = 0; const m = R.scrollMarket(); G.queue.length = 0; G.close(); G.shopTab = 'marknad'; G.go('shop'); return { id: m[0].id, pris: m[0].price, har: S.scrolls[m[0].id] | 0, last: m[1] && m[1].locked }; });
+await wait(500); await shot('marknad-rullar'); await tap('rullkop0');
+const efter = await ev((id) => { const { S } = window.__sh, R = window.__ru; return { guld: S.gold, har: S.scrolls[id] | 0, sald: R.scrollMarket()[0].sold, igen: R.buyScroll(0), tva: R.buyScroll(1) }; }, fore.id);
+koll(efter.guld === 1000 - fore.pris && efter.har === fore.har + 1 && efter.sald && efter.igen === null, `rullhandlaren säljer en rulle för ${fore.pris} guld, en gång per dag`);
+koll(fore.last === true && efter.tva === null, 'handlarens andra plats är låst tills Vrakkusten är öppen');
+koll(await ev(() => { const { S } = window.__sh, R = window.__ru; S.rep = 99999; S.gold = 0; const m = R.scrollMarket()[1]; const fattig = R.buyScroll(1); S.gold = m.price; const g = R.buyScroll(1); return !m.locked && fattig === null && !!g && S.gold === 0; }), 'med Vrakkusten öppen säljs den andra rullen, men bara om guldet räcker');
+// albumet: hel klass ger en vimpel och 500 guld, en gång. Extra rullar går att sälja
+const alb = await ev(() => { const { S, G } = window.__sh, R = window.__ru; delete S.rull.album.mage; delete S.scrolls[R.classScrolls('mage')[0]]; const g0 = S.gold; for (const id of R.classScrolls('mage')) if (!S.scrolls[id]) R.addScroll(id); const g1 = S.gold; R.addScroll('provC'); const g2 = S.gold, s0 = R.spare('provC'), salt = R.sellSpare('provC'); G.go('guild'); return { vimpel: R.pennant('mage'), guld: g1 - g0, igen: g2 - g1, s0, salt, s1: R.spare('provC'), n: R.albumCount(), tot: R.albumTotal() }; });
+koll(alb.vimpel && alb.guld === 500 && alb.igen === 0, `hel klass i albumet ger en vimpel och 500 guld, en gång (${alb.guld}, ${alb.igen})`);
+koll(alb.s0 >= 1 && alb.salt === 30 && alb.s1 === alb.s0 - 1, `en extra Common-rulle säljs för 30 guld (${alb.salt})`);
+await clear(); await wait(500); await tap('bar_album'); koll(await modalNu() === 'album', 'raden i gillet öppnar rullalbumet'); await shot('album');
+await tap('album_provV'); await shot('album-vald');
+await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); });
+
+// 11. fyra färdigheter med i striden (s110): Auto tar de med högst rang, eget val gäller, och striden får samma fyra
+const lad = await ev((id) => {
+  const { S, ST, G, refreshBoard } = window.__sh, R = window.__ru, h = S.heroes.find((x) => x.id === id), ut = {};
+  h.skr = { ember: 1, provC: 3, provR: 2, provV: 5, provL: 4 }; delete h.load;
+  ut.kan = R.knownSkills(h).length; ut.auto = R.loadout(h).join(','); ut.arAuto = R.autoLoad(h);
+  refreshBoard(); const base = S.board.notes.find((x) => x.qi != null && !x.chain) || S.board.notes[0];
+  const strid = () => { const B = ST.startBattle({ ...base, r: 0, d: 1, chain: null }, [id, ...S.heroes.filter((x) => x.id !== id).slice(0, 2).map((x) => x.id)], null); const u = B.units.find((x) => x.side === 'h' && x.hid === id) || B.units.find((x) => x.side === 'h'); S.battle = null; S.parties = []; return u.sk.join(','); };
+  ut.strid = strid();
+  G.go('guild'); G.queue.length = 0; G.close(); G.show('hero', { id });
+  return ut;
+}, ids[0]);
+koll(lad.kan >= 5 && lad.arAuto && lad.auto.split(',').length === 4 && ['provC', 'provR', 'provV', 'provL'].every((k) => lad.auto.includes(k)), `Auto tar de fyra med högst rang av ${lad.kan} (${lad.auto})`);
+koll(lad.strid === lad.auto, `striden får samma fyra färdigheter (${lad.strid})`);
+await clear(); await wait(400); await shot('hjalte-fyra'); await tap('loadbtn'); koll(await modalNu() === 'loadout', '«Välj» på hjältens kort öppnar valet av fyra färdigheter'); await shot('valj-fyra');
+await clear(); await wait(300);
+const forsta = await ev((id) => { const R = window.__ru, h = window.__sh.S.heroes.find((x) => x.id === id); return R.knownSkills(h).indexOf('provC'); }, ids[0]);
+await tap('load_' + forsta);   // provC är med: ett tryck plockar bort den
+const eget = await ev((id) => { const { S, ST, refreshBoard } = window.__sh, R = window.__ru, h = S.heroes.find((x) => x.id === id); return { load: (h.load || []).join(','), ut: R.loadout(h).join(','), auto: R.autoLoad(h) }; }, ids[0]);
+koll(!eget.auto && eget.ut.split(',').length === 3 && !eget.ut.includes('provC') && eget.ut === eget.load, `ett tryck på ett kort plockar bort det och gör valet till spelarens eget (${eget.ut})`);
+await tap('loadauto'); koll(await ev((id) => window.__ru.autoLoad(window.__sh.S.heroes.find((x) => x.id === id)), ids[0]), 'Auto-knappen lämnar tillbaka valet till Auto');
+await tap('loaddone'); koll(await modalNu() === 'hero', 'Klar går tillbaka till hjältens kort');
+await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); });
+
+// 12. notisen när träningen är klar (s112): «Pip har lärt sig Isstorm II», inom dagens tak på två
+const notis = await ev(async (id) => {
+  const { S, now } = window.__sh, N = await import('/js/notify.js'), D = await import('/js/data.js'), I = await import('/js/i18n.js'), h = S.heroes.find((x) => x.id === id);
+  h.skr = { ember: 1 }; h.train = { id: 'ember', t0: now(), t1: now() + 40 * 60e3 };
+  const p = N._notis.plan(), n = p.find((x) => x.id === 420), perDag = {};
+  for (const x of p) if (!x.free) { const d = new Date(x.t).toDateString(); perDag[d] = (perDag[d] | 0) + 1; }
+  delete h.train;
+  return { finns: !!n, text: n ? n.body : '', namn: h.name, sk: I.L(D.SKILLS.ember.n), tak: Math.max(0, ...Object.values(perDag)), efter: !N._notis.plan().some((x) => x.id === 420) };
+}, ids[0]);
+koll(notis.finns && notis.text.includes(notis.namn) && notis.text.includes(notis.sk + ' II'), `notis när träningen är klar: «${notis.text}»`);
+koll(notis.tak <= 2 && notis.efter, `notiserna håller dagens tak på två (${notis.tak}), och utan träning finns ingen träningsnotis`);
+
+// 13. en sparfil från före rullarna: allt hjältarna redan kunde följer med, och platsernas nivå står kvar
+// (sparfilen skrivs som den såg ut före rullarna och spelet laddas i en ny flik, så att den gamla sidan inte hinner spara över den)
+const [gammalJson, gammal] = await ev(async () => {
+  const { S } = window.__sh, D = await import('/js/data.js'), o = JSON.parse(JSON.stringify(S));
+  o.heroes.slice(0, 3).forEach((h, i) => { h.cls = ['mage', 'guardian', 'ranger'][i]; h.lvl = 6; h.skr = i === 0 ? { ember: 2 } : {}; delete h.kan; delete h.load; delete h.train; });
+  delete o.rull; delete o.scrolls; o.up.library = 3; o.up.weaponyard = 1; o.parties = []; o.battle = null;
+  return [JSON.stringify(o), o.heroes.slice(0, 3).map((h) => D.CLASSES[h.cls].sk.filter(([id, lv]) => D.SKILLS[id] && !id.startsWith('prov') && h.lvl >= lv).map(([id]) => id).join(','))];
+});
+await pg.close();
+await ctx.addInitScript((j) => { if (!sessionStorage.getItem('gammal')) { sessionStorage.setItem('gammal', '1'); localStorage.setItem('pixelheroes.save', j); } }, gammalJson);
+pg = await ctx.newPage(); pg.on('pageerror', (e) => fel.push('sidfel: ' + e.message + ' @ ' + (e.stack || '').split('\n')[1]?.trim()));
+await pg.goto(URL0); await pg.waitForFunction(() => window.__sh?.ready);
+const ny = await ev(async () => {
+  const { S } = window.__sh, R = await import('/js/rullar.js'), B = await import('/js/battle.js'), M = await import('/js/traning.js');
+  const hs = S.heroes.slice(0, 3);
+  return { kan: hs.map((h) => B.heroSkills(h).join(',')), rullar: hs.every((h) => R.knownSkills(h).every((id) => R.hasScroll(id))), har: !!S.rull && Object.keys(S.scrolls).length, niva: [M.placeLevel('library'), M.placeLevel('yard')].join(','), rang: M.skillRank(hs[0], 'ember'), tranbar: hs.every((h) => R.knownSkills(h).every((id) => M.trainBlock(h, id) !== 'scroll')) };
+});
+koll(JSON.stringify(ny.kan.map((s) => s.split(',').sort().join(','))) === JSON.stringify(gammal.map((s) => s.split(',').slice(0, 4).sort().join(','))), `gammal sparfil: hjältarna har kvar sina färdigheter i striden (${ny.kan.join(' | ')})`);
+koll(ny.rullar && ny.har > 0 && ny.tranbar, `gammal sparfil: färdigheterna de kunde har blivit rullar i samlingen (${ny.har})`);
+koll(ny.niva === '3,1' && ny.rang === 2, `gammal sparfil: platsernas nivå och rangerna står kvar (${ny.niva}, rang ${ny.rang})`);
 
 console.log(fel.length ? `FEL (${fel.length}):\n  ${fel.join('\n  ')}` : 'inga fel');
 await br.close(); srv.close(); process.exit(fel.length ? 1 : 0);

@@ -156,7 +156,7 @@ function drawHallBar(c, y) {
     ['medal', `${achCount()}/${ACHS.length}`, () => G.show('ach'), achUnseen() > 0, 'ach', ['Feats', 'Bragder']],
   ];
   // rullalbumet (js/rullar.js, js/rullvy.js): syns när träningen är öppen eller första rullen är hittad
-  if ((S.stats.quests > 0 && (S.seen.guide | 0) >= 10) || albumCount() > 0) items.push(['scroll', festActive() ? '' : String(albumCount()), () => G.show('album'), newScrolls().length > 0, 'album', ['Scrolls', 'Rullar']]);
+  if ((S.stats.quests > 0 && (S.seen.guide | 0) >= 10) || albumCount() > 0) items.push(['scroll', festActive() ? '' : String(albumCount()), () => G.show('album'), newScrolls().length > 0, 'album', ['Album', 'Album']]);
   if (festActive()) items.push(['lantern', '', () => G.show('fest'), festGiftReady() || (!!festNote() && !S.parties.some((p) => p.q.fest)), 'fest', ['Festival', 'Fest']]);
   const bw = Math.floor((V.cw - 4) / items.length);
   items.forEach(([ic, lab, fn, dot, id, name], i) => {
