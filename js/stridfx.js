@@ -645,7 +645,22 @@ export function drawFx(c, e, x0, y0, E) {
       break;
     }
     case 'ghost': {   // efterbild av en hjälte
-      const a = 1 - k; c.save(); c.globalAlpha = a > 0.6 ? 0.6 : a > 0.3 ? 0.4 : 0.2; drawHeroAt(c, e.u, x, y, { pose: e.pose, flip: e.flip, tint: e.col }); c.restore();
+      const a = 1 - k; c.save(); c.globalAlpha = a > 0.6 ? 0.6 : a > 0.3 ? 0.4 : 0.2; drawHeroAt(c, e.u, x, y, e.skugga ? { pose: e.pose, flip: e.flip, skugga: true } : { pose: e.pose, flip: e.flip, tint: e.col }); c.restore();
+      break;
+    }
+    case 'shadowcopy': {   // skuggkopian (a207): kliver ur röken, tar sats, hugger samma hugg och blåser bort i rök. (x, y) = fötterna
+      const S = TON.shade, dir = e.flip ? 1 : -1, IN = 0.08, HIT = e.hit ?? 0.2, OUT0 = Math.min(d - 0.18, HIT + 0.16);
+      const pose = t < IN + 0.05 ? 11 : t < HIT - 0.03 ? 12 : 13, fx = Math.round(x + dir * (t < HIT ? (t / HIT) * 5 : 5));
+      if (t < OUT0 + 0.06) ell(c, fx, y + 1, 9, 2, S[5]);   // skuggan på marken
+      if (t < OUT0) {
+        c.save(); al(c, t < IN ? t / IN : 1); drawHeroAt(c, e.u, fx, y, { pose, flip: e.flip, skugga: true }); c.restore();
+        if (t < IN + 0.04) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.6, r = 6 + t * 70; smoke(c, fx + Math.cos(a) * r, y - 18 + Math.sin(a) * r * 0.9, 3, S[i % 2 ? 3 : 4], i); }
+      } else {   // blåser bort: figuren tonas i platta steg och röken driver bakåt och uppåt
+        const q = cl((t - OUT0) / (d - OUT0));
+        c.save(); al(c, 0.9 - q); drawHeroAt(c, e.u, fx - dir * Math.round(q * 3), y - Math.round(q * 2), { pose: 13, flip: e.flip, skugga: true }); c.restore();
+        for (let i = 0; i < 9; i++) { const px = fx - dir * (q * (10 + i * 3)) + (i % 3 - 1) * 5, py = y - 4 - i * 4 - q * (8 + (i % 3) * 6), r = Math.max(1, Math.round((4 + (i % 2) * 2) * (1 - q * 0.5))); al(c, 1.2 - q); if (q < 0.35) { disc(c, px, py, r, S[4]); disc(c, px - 1, py - 1, Math.max(0, r - 2), S[3]); } else smoke(c, px, py, r, S[i % 2 ? 3 : 4], i); }
+        c.globalAlpha = 1;
+      }
       break;
     }
     case 'mghost': { const a = 1 - k; c.save(); c.globalAlpha = a > 0.6 ? 0.5 : a > 0.3 ? 0.35 : 0.2; c.drawImage(e.im, Math.round(x), Math.round(y)); c.restore(); break; }

@@ -487,9 +487,34 @@ export function tinted(im, col = '#fff8ec') {
   if (!t) { t = document.createElement('canvas'); t.width = im.width; t.height = im.height; const x = t.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, t.width, t.height); t._ox = im._ox; t._oy = im._oy; m.set(col, t); }
   return t;
 }
-// rita figuren med fötterna mitt på (fx, fy). flip = tittar åt höger, ko = fallen (ligger)
+// skuggkopian (rapporten a207): samma figur i mörklila toner där ljuset finns kvar (ljusheten väljer tonen, så formen och
+// ljuset uppifrån vänster syns), konturen nästan svart och två ljusa ögon. Inte en platt siluett.
+const SKUGGA = ['#120a20', '#22143a', '#33205a', '#462c76', '#5a3c90', '#7454aa'], SK_OGA = ['#f4ecff', '#c4a4f4'];
+const skuggor = new Map();
+export function skuggfigur(h, pose = 0) {
+  const im = hero(h, pose, false), key = im;
+  let t = skuggor.get(key); if (t) return t;
+  t = document.createElement('canvas'); t.width = im.width; t.height = im.height; t._ox = im._ox; t._oy = im._oy;
+  const x = t.getContext('2d'); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, t.width, t.height), p = d.data, hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)], T = SKUGGA.map(hex);
+  for (let i = 0; i < p.length; i += 4) {
+    if (p[i + 3] < 8) continue;
+    const L = (p[i] * 0.3 + p[i + 1] * 0.55 + p[i + 2] * 0.15) / 255, c = T[L < 0.13 ? 0 : L < 0.27 ? 1 : L < 0.42 ? 2 : L < 0.57 ? 3 : L < 0.72 ? 4 : 5];
+    p[i] = c[0]; p[i + 1] = c[1]; p[i + 2] = c[2]; p[i + 3] = 255;
+  }
+  // ögonen sitter där huvudet ritas (skel), en rad under ögonlinjen: ljus kärna och en ljuslila kant
+  const cls = LOOK[h.cls] ? h.cls : 'guardian', J = skel(pose, cls, !!((h.gear?.w && ITEM[h.gear.w]) || LOOK[cls].w));
+  const hx = Math.round(J.hd[0]) + (im._ox ?? HERO_OX), hy = Math.round(J.hd[1]) + (im._oy ?? HERO_OY), ey = hy + 1;
+  const put = (px, py, s) => { if (px < 0 || py < 0 || px >= t.width || py >= t.height) return; const j = (py * t.width + px) * 4; if (p[j + 3] < 8) return; const c = hex(s); p[j] = c[0]; p[j + 1] = c[1]; p[j + 2] = c[2]; };
+  if (pose !== 5) { put(hx - 5, ey, SK_OGA[1]); put(hx - 4, ey, SK_OGA[0]); put(hx - 2, ey, SK_OGA[1]); put(hx - 1, ey, SK_OGA[0]); put(hx, ey, SK_OGA[0]); }
+  x.putImageData(d, 0, 0);
+  if (skuggor.size > 120) skuggor.clear();
+  skuggor.set(key, t);
+  return t;
+}
+// rita figuren med fötterna mitt på (fx, fy). flip = tittar åt höger, ko = fallen (ligger), skugga = skuggkopian
 export function drawHeroAt(c, h, fx, fy, o = {}) {
-  let im = hero(h, o.pose || 0, !!o.blink); if (o.tint) im = tinted(im, o.tint === true ? undefined : o.tint);
+  let im = o.skugga ? skuggfigur(h, o.pose || 0) : hero(h, o.pose || 0, !!o.blink); if (o.tint) im = tinted(im, o.tint === true ? undefined : o.tint);
   const x = Math.round(fx - 14 - (im._ox ?? HERO_OX)), y = Math.round(fy - 39 - (im._oy ?? HERO_OY));
   if (o.alpha != null) { c.save(); c.globalAlpha = o.alpha; }
   if (o.flip) { c.save(); c.translate(Math.round(fx) * 2, 0); c.scale(-1, 1); c.drawImage(im, x, y); c.restore(); }

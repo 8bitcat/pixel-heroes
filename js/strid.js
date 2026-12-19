@@ -204,6 +204,7 @@ const AUX = new Set(['clone', 'cover', 'turret']);
 // Sällsyntheten syns i striden (rapporten s111): klassens färg i uppladdningen, och hur långt förspelet är.
 const CLS_TON = { guardian: 'gold', mage: 'fire', cleric: 'holy', rogue: 'venom', ranger: 'heal', berserker: 'blood', bard: 'water', alchemist: 'acid', harpooner: 'water', shadow: 'shade', tinker: 'brass' };
 const LEAD = { vrare: 0.4, legendary: 0.7 }, CUT_D = 0.7;
+const BEHIND_MIN = 26, ECHO = 0.5;   // a208: minsta avstånd från vänsterkanten bakom en fiende. a207: skuggkopian hugger 0,5 s efter
 // en handlings händelser blir en tidslinje
 // snap = enheterna före handlingen: när sista fienden i en våg dör byter motorn ut B.units (spawn)
 // innan händelserna spelas upp, så de döda fienderna måste slås upp här och inte i B.units.
@@ -223,6 +224,10 @@ function playEvents(B, evs, w, snap = B.units) {
   const ps = (vu, dl, p, o = {}) => at(dl, () => { vu.pose = p; vu.run = !!o.run; vu.flip = !!o.flip; vu.lt = 0; });
   const T = new Map();   // när varje händelse landar (sätts av koreografin)
   const mhalf = (m) => monSize(m.type).w / 2;
+  // platsen bakom en fiende (skuggdansaren, skuggkopian). Bakom en stor boss finns ingen plats kvar till vänster: då står
+  // hon vid bossens rygg, med fötterna 26 bildpunkter in, så att hela figuren syns (rapporten a208)
+  const behindX = (tg) => Math.round(Math.max(BEHIND_MIN, F(tg)[0] - mhalf(tg) - 9));
+  const lastHit = new Map(), lastCopy = new Map();   // skuggkopian (a207): när målet senast träffades och när en kopia senast högg
   let t = 0, actor = null, end = 0, plan = null, post = false;
 
   // ---------- var saker sitter ----------
@@ -317,7 +322,7 @@ function playEvents(B, evs, w, snap = B.units) {
       at(ts + gone, () => { vu.hide = false; vu.tw = null; vu.ox = qx - ax; vu.oy = qy - ay; vu.pose = o.pose ?? 11; vu.run = false; vu.flip = !!o.flip; vu.lt = 0; Vs.fx.push({ k: 'smokepuff', x: qx, y: qy - 16, ton: 'shade', t: 0, d: 0.32, r: 7 }); });
       return ts + gone;
     };
-    const spot = (tg, fr) => { const f = F(tg); return fr ? [Math.round(Math.min(f[0] + mhalf(tg) + 10, w - 10)), f[1] + 1] : [Math.round(Math.max(10, f[0] - mhalf(tg) - 9)), f[1] + 1]; };
+    const spot = (tg, fr) => { const f = F(tg); return fr ? [Math.round(Math.min(f[0] + mhalf(tg) + 10, w - 10)), f[1] + 1] : [behindX(tg), f[1] + 1]; };
     const stab = (ts, tg, h, o = {}) => {
       const [qx, qy] = spot(tg, o.front), [cx, cy] = C(tg), fl = !o.front, wait = o.wait ?? 0.1, a = blink(ts, qx, qy, { flip: fl, pose: 11, gone: o.gone }), tl = a + wait + 0.06;
       ps(vu, a + wait, 12, { flip: fl }); ps(vu, a + wait + 0.05, 13, { flip: fl });
@@ -669,7 +674,7 @@ function playEvents(B, evs, w, snap = B.units) {
       }
       case 'shadowclone': {   // skuggan kliver ur honom: tre efterbilder som blir en kopia bakom ryggen
         ps(vu, 0, 7); FX(0.05, { k: 'smokepuff', x: ax, y: ay - 16, ton: 'shade', d: 0.7, r: 13, n: 8 }); at(0.05, () => play('arrow', 0.5, 0.6));
-        for (let i = 0; i < 3; i++) FX(0.12 + i * 0.1, { k: 'ghost', u: actor, pose: 11, x: ax + 20 - i * 6, y: ay, col: SHADE[2], d: 0.5 });
+        for (let i = 0; i < 3; i++) FX(0.12 + i * 0.1, { k: 'ghost', u: actor, pose: 11, x: ax + 20 - i * 6, y: ay, col: SHADE[2], d: 0.5, skugga: true });
         FX(0.2, { k: 'circle', x: ax + 8, y: ay + 1, ton: 'shade', d: 0.7, under: 1, r: 14 });
         PR.forEach((x) => { if (x.e === 'buff') { x.quiet = true; T.set(x, 0.45); } }); ps(vu, 0.7, 0);
         return 0.9;
@@ -1262,7 +1267,14 @@ function playEvents(B, evs, w, snap = B.units) {
       return;
     }
     if (POST.has(e.e) && !post) { post = true; t = Math.max(t, end); }
-    const tt = T.get(e) ?? t; t = Math.max(t, tt) + 0.07;
+    let tt = T.get(e) ?? t;
+    if (e.e === 'dmg' && e.tag === 'clone') {   // skuggkopian (a207): en mörklila kopia kliver fram bakom målet och hugger samma hugg 0,5 s efter
+      tt = (lastHit.get(e.u) ?? tt) + ECHO;
+      const who = U(e.src), tg = U(e.u), q = F(tg), [cx, cy] = C(tg);
+      if (who && !(lastCopy.get(e.u) > tt - 0.4)) { lastCopy.set(e.u, tt); FX(tt - 0.2, { k: 'shadowcopy', u: who, x: behindX(tg), y: q[1] + 1, flip: true, d: 0.62, hit: 0.2 }); }
+      FX(tt - 0.03, { k: 'xslash', x: cx, y: cy, T: SHADE, d: 0.26, flip: true, len: 18 });
+    } else if (e.e === 'dmg' && !AUX.has(e.tag) && !e.recoil) lastHit.set(e.u, tt);
+    t = Math.max(t, tt) + 0.07;
     if (e.e === 'dmg') {
       const tg = U(e.u), aux = AUX.has(e.tag), P = aux ? {} : plan || {};
       const parts = !e.recoil && P.split && e.n >= P.split.length * 2 ? P.split : [[0, 1]]; let left = e.n;
@@ -1273,7 +1285,6 @@ function playEvents(B, evs, w, snap = B.units) {
           const [cx, cy] = C(tg);
           addNum(Vs, { x: cx + (Math.random() * 8 - 4), y: cy - 6, s: String(n), col: tg.side === 'h' ? PAL.rod0 : e.crit || e.gold ? PAL.gul0 : PAL.vit, big: last && (e.crit || e.weak || e.gold), t: 0, sub: !last ? '' : e.weak ? L(['Weak!', 'Svag punkt!']) : e.res ? L(['Resist', 'Tål']) : e.crit ? L(['Critical!', 'Fullträff!']) : '' });
           if (e.recoil) return;
-          if (e.tag === 'clone') { const who = U(e.src), q = F(tg); Vs.fx.push({ k: 'ghost', u: who, pose: 13, flip: true, x: Math.round(Math.max(10, q[0] - mhalf(tg) - 9)), y: q[1] + 1, col: SHADE[2], t: 0, d: 0.3 }, { k: 'xslash', x: cx, y: cy, T: SHADE, t: 0, d: 0.26, flip: true, len: 18 }); }
           if (e.tag === 'cover') Vs.fx.push({ k: 'guardup', x: cx - 15, y: cy, ton: 'gold', t: 0, d: 0.4 });
           const fxs = P.hitFx ? P.hitFx(e, tg, cx, cy, last) : P.quiet ? [] : [{ k: 'hit', x: cx, y: cy, ton: 'gold', big: e.crit, seed: e.n, d: 0.36 }];
           for (const f of fxs) Vs.fx.push({ ...f, t: 0 });
@@ -1571,7 +1582,7 @@ export function drawBattle(c, dt) {
         const jump = won ? Math.abs(Math.round(Math.sin(G.t * 8 + u.slot) * 3)) : 0, kb = vu.hurt > 0 && !vu.run ? Math.round(4 * vu.hurt / 0.3) : 0;
         if (vu.trail) vu.trail.forEach(([tx, ty, tu], i) => drawHeroAt(c, u, fx + tx, fy + ty - tu, { pose, flip: vu.flip, tint: limT ? limT[2] : true, alpha: 0.2 + i * 0.1 }));
         if (vu.bv.haste && auraOn(vu, 'haste') && !vu.run && !won) { drawHeroAt(c, u, hx + 9, hy - up, { pose, flip: vu.flip, alpha: 0.16 }); drawHeroAt(c, u, hx + 5, hy - up, { pose, flip: vu.flip, alpha: 0.3 }); }
-        if (vu.bv.clone && !won) drawHeroAt(c, u, hx + 11, hy - up + 1, { pose, flip: vu.flip, tint: SHADE[3], alpha: Math.floor(G.t * 3 + u.slot) % 4 ? 0.5 : 0.4 });   // skuggkopian står bakom och gör samma sak
+        if (vu.bv.clone && !won && !vu.hide) drawHeroAt(c, u, hx + 11, hy - up + 1, { pose, flip: vu.flip, skugga: true, alpha: Math.floor(G.t * 3 + u.slot) % 4 ? 0.65 : 0.5 });   // skuggkopian står bakom och gör samma sak (a207: mörklila kopia med ljusa ögon)
         if (!vu.hide) drawHeroAt(c, u, hx + kb, hy - up - jump + step, { pose, flip: vu.flip, blink: Math.floor(G.t * 0.7 + u.slot) % 7 === 0, tint: white ? true : undefined, alpha: vu.bv.shadow && !vu.pose && !won ? 0.55 : undefined });
         if (flick && !vu.hide) drawHeroAt(c, u, hx + kb, hy - up - jump + step, { pose, flip: vu.flip, tint: true, alpha: 0.4 });
         for (const b in vu.bv) if (auraOn(vu, b)) auraFront(c, b, hx, hy - up, HS, bt);
