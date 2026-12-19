@@ -25,7 +25,11 @@ export const CHAP = [
   ['crab', 'sailor', 'gull', 'eel', 'kraken'],
   ['imp', 'magma', 'scorpion', 'drake', 'dragon'],
   ['sentinel', 'ray', 'griffin', 'sprite', 'colossus'],
+  ['sparkbat', 'crawler', 'kobold', 'wraith', 'mole', 'lyktorm'],   // Glödgruvorna (s211)
 ];
+// hjältarnas berättelsebossar (js/berattelser.js, s210) står inte i boken: de är omfärgade bossar som bara finns i en
+// klass egen berättelse och har markeringen story i MONSTERS
+export const inBook = (t) => !!MONSTERS[t] && !MONSTERS[t].story;
 export const STEPS = [1, 10, 50];          // bild, berättelse, svag punkt
 export const BAN_NEED = 10;                // segrar över varje monster i området för fanan
 const STEP_N = [['Picture', 'Bild'], ['Story', 'Berättelse'], ['Weak point', 'Svag punkt']];
@@ -64,6 +68,12 @@ const STORY = {
   griffin: ['Half eagle, half lion, all stubborn. It wants to prove it is as big as its parents.', 'Halvt örn, halvt lejon, helt envis. Den vill visa att den är lika stor som föräldrarna.'],
   sprite: ['A falling star that refused to land. It plays tricks on anyone who makes a wish.', 'Ett stjärnfall som vägrade landa. Den spelar spratt med alla som önskar något.'],
   colossus: ['The ruins were once its home, and it wants them back. Its eye opens once every hundred years, and it is open now.', 'Ruinerna var en gång dess hem, och den vill ha dem tillbaka. Ögat öppnas en gång vart hundrade år, och nu är det öppet.'],
+  sparkbat: ['It sleeps upside down in the warm shafts and wakes at the sound of a pickaxe. Every flap of its wings throws sparks.', 'Den sover upp och ner i de varma schakten och vaknar när den hör en hacka. Varje vingslag kastar gnistor.'],
+  crawler: ['It eats rock and grows a new crystal for every wall it chews through. Miners follow its glow to find the best veins.', 'Den äter sten och får en ny kristall för varje vägg den tuggar sig igenom. Gruvarbetarna följer skenet till de bästa ådrorna.'],
+  kobold: ['It wears a candle stub on its helmet and carries a sack of other people’s gold. It swears it found every coin.', 'Den har en ljusstump på hjälmen och bär en säck med andras guld. Den svär på att den hittat varje mynt.'],
+  wraith: ['A miner who went looking for the way out and never stopped. It still holds up its lantern, but the light is cold.', 'En gruvarbetare som letade efter vägen ut och aldrig slutade. Den håller fortfarande upp lyktan, men ljuset är kallt.'],
+  mole: ['It dug the first tunnels long before anyone else came. Someone strapped a drill to its arm, and now it never stops.', 'Den grävde de första gångarna långt innan någon annan kom. Någon spände fast en borr på armen, och nu slutar den aldrig.'],
+  lyktorm: ['Deep in the dark it swings an old lantern in front of its jaws. Whoever follows the light walks straight into its mouth.', 'Djupt nere i mörkret svänger den en gammal lykta framför gapet. Den som följer ljuset går rakt in i munnen.'],
 };
 const TIP = {
   jelly: ['Fire boils it away in a few hits.', 'Eld kokar bort den på några slag.'],
@@ -92,6 +102,12 @@ const TIP = {
   griffin: ['Ice stiffens its feathers. Be ready when it charges.', 'Is gör fjädrarna stela. Var redo när den rusar.'],
   sprite: ['Fire scorches it. Light only makes it shine.', 'Eld bränner den. Ljus får den bara att lysa.'],
   colossus: ['Lightning cracks its stone. Light does nothing.', 'Blixt spräcker stenen. Ljus biter inte.'],
+  sparkbat: ['Ice puts out its sparks. Fire only makes it brighter.', 'Is släcker gnistorna. Eld gör den bara ljusare.'],
+  crawler: ['Lightning cracks its crystals. Ice slides off the shell.', 'Blixt spräcker kristallerna. Is glider av skalet.'],
+  kobold: ['Light blinds it. Strike before it runs off with your gold.', 'Ljus bländar den. Slå till innan den springer iväg med ditt guld.'],
+  wraith: ['Only light breaks it. Fire and ice pass right through.', 'Bara ljus slår sönder den. Eld och is går rakt igenom.'],
+  mole: ['Ice jams its drill. Lightning does nothing to it.', 'Is får borren att fastna. Blixt biter inte på den.'],
+  lyktorm: ['Ice cools its glowing scales. Heal up before it breathes fire.', 'Is kyler de glödande fjällen. Läk gruppen innan den sprutar eld.'],
 };
 
 // ---------- fanorna: en per område ----------
@@ -101,9 +117,10 @@ const BAN = [
   { id: 'best2', n: ['Kraken Arm', 'Krakenarmen'], how: ['Bestiary: Wreck Coast', 'Bestiariet: Vrakkusten'], col: 0x2a5a80, acc: 0xe0b8f0 },
   { id: 'best3', n: ['Dragon Scale', 'Drakfjället'], how: ['Bestiary: Cinder Wastes', 'Bestiariet: Sotödemarken'], col: 0x7a2e2a, acc: 0xffb070 },
   { id: 'best4', n: ['Colossus Eye', 'Kolossögat'], how: ['Bestiary: Skyreach Ruins', 'Bestiariet: Himlaruinerna'], col: 0x4a4a78, acc: 0xb8d8ff },
+  { id: 'best5', n: ['Ember Vein', 'Glödådran'], how: ['Bestiary: Emberdeep Mines', 'Bestiariet: Glödgruvorna'], col: 0x3c4250, acc: 0xffc048 },
 ];
 const r6 = (c, o) => ramp(c, 6, { mid: 2, ...o }), r5 = (c, o) => ramp(c, 5, { mid: 1, ...o });
-const GOLD = r5(0xcda448, { cool: 20, shift: 18 }), LEAF = r5(0x86c04a), VENOM = r5(0x9ad06a), INKP = r5(0xb87ad0), SCALE = r5(0xf0843c), SKY = r5(0xb8d8ff);
+const GOLD = r5(0xcda448, { cool: 20, shift: 18 }), EMBC = [0xfff6c8, 0xffe08a, 0xffc048, 0xe8902c, 0xb05a28], ROCKB = r5(0x5e5868, { cool: 262 }), LEAF = r5(0x86c04a), VENOM = r5(0x9ad06a), INKP = r5(0xb87ad0), SCALE = r5(0xf0843c), SKY = r5(0xb8d8ff);
 // emblemen i salens stora fana (26×34, emblemet inom ungefär 7…19 × 6…20)
 const EMB = [
   (F) => { F.poly([[13, 6], [18, 10], [17, 16], [13, 20], [9, 16], [8, 10]], LEAF, { l: 0.5, bev: 0.3 }); F.pxs(0x386c2e, 13, 8, 13, 9, 13, 10, 13, 11, 13, 12, 13, 13, 13, 14, 13, 15, 13, 16, 13, 17, 11, 11, 12, 12, 15, 11, 14, 12, 11, 14, 12, 15, 15, 14, 14, 15); },
@@ -111,6 +128,13 @@ const EMB = [
   (F) => { F.cap(10, 19, 12, 12, 2.2, 1.6, INKP); F.cap(12, 12, 16, 8, 1.6, 1.1, INKP); F.pxs(0x52307c, 11, 17, 12, 15, 13, 13, 14, 11); F.pxs(0xfff8ec, 10, 16, 11, 14, 13, 11); },
   (F) => { F.poly([[13, 6], [18, 10], [18, 15], [13, 20], [8, 15], [8, 10]], SCALE, { l: 0.5, bev: 0.35 }); F.pxs(0x9a3420, 10, 12, 11, 13, 12, 13, 13, 12, 14, 13, 15, 13, 16, 12, 10, 16, 11, 17, 12, 17, 13, 16, 14, 17, 15, 17, 16, 16); F.pxs(0xfff0a0, 11, 9, 12, 8); },
   (F) => { F.ell(13, 13, 5.6, 3.6, SKY, { flat: 0.3 }); F.ell(13, 13, 2.4, 2.4, GOLD, { flat: 0.6 }); F.pxs(0x2a1c26, 13, 12, 13, 13, 13, 14); F.pxs(0xfff8ec, 11, 11); },
+  // Glödådran: tre bärnstenskristaller ur en gruvsten, mörk högersida och en glimt
+  (F) => {
+    const kr = (pts, cx) => F.poly(pts, EMBC, { l: 0.1, bev: 0.4, f: (x) => (x > cx ? -0.5 : 0.05) });
+    kr([[8, 19], [8, 13], [10, 10], [12, 13], [12, 19]], 10); kr([[14, 19], [14, 14], [17, 11], [19, 14], [18, 19]], 16.5);
+    kr([[11, 19], [11, 10], [13, 6], [15, 10], [15, 19]], 13);
+    F.ell(13, 20, 6, 1.8, ROCKB, { flat: 0.5 }); F.pxs(0xfff8ec, 12, 9, 12, 10, 9, 13, 15, 14);
+  },
 ];
 // ikonen (16×16) i gillets utseende: samma emblem, platt i ARK.Pix
 const EMI = [
@@ -119,6 +143,12 @@ const EMI = [
   (P, x, y) => { P.rect(x + 9, y + 14, 4, 5, 0xb87ad0); P.rect(x + 11, y + 11, 3, 4, 0xb87ad0); P.rect(x + 13, y + 8, 3, 4, 0xb87ad0); P.px(x + 10, y + 16, 0xfff8ec); },
   (P, x, y) => { P.rect(x + 9, y + 7, 8, 11, 0xf0843c); P.rect(x + 8, y + 9, 10, 7, 0xf0843c); P.rect(x + 9, y + 12, 8, 1, 0x9a3420); P.px(x + 10, y + 8, 0xfff0a0); },
   (P, x, y) => { P.rect(x + 7, y + 10, 12, 6, 0xb8d8ff); P.rect(x + 9, y + 9, 8, 8, 0xb8d8ff); P.rect(x + 11, y + 11, 4, 4, 0xcda448); P.rect(x + 12, y + 12, 2, 2, 0x2a1c26); },
+  (P, x, y) => {
+    P.rect(x + 8, y + 10, 3, 7, 0xffc048); P.px(x + 9, y + 9, 0xffe08a); P.rect(x + 10, y + 10, 1, 7, 0xe8902c);
+    P.rect(x + 15, y + 11, 3, 6, 0xffc048); P.px(x + 16, y + 10, 0xffe08a); P.rect(x + 17, y + 11, 1, 6, 0xe8902c);
+    P.rect(x + 11, y + 6, 4, 11, 0xffc048); P.rect(x + 12, y + 5, 2, 1, 0xffe08a); P.rect(x + 11, y + 6, 1, 11, 0xffe08a); P.rect(x + 14, y + 6, 1, 11, 0xe8902c);
+    P.rect(x + 7, y + 17, 12, 2, 0x5e5868); P.rect(x + 7, y + 18, 12, 1, 0x3e3a4a); P.px(x + 12, y + 8, 0xfff8ec);
+  },
 ];
 BAN.forEach((b, i) => {
   BANNERS.push({ id: b.id, n: b.n, how: b.id });
@@ -132,7 +162,7 @@ export const bannerOf = (r) => BAN[r];
 
 // ---------- när en strid är slut: nya sidor och fanor ----------
 setKillHook((got) => {
-  const n = {}; for (const t of got) if (MONSTERS[t]) n[t] = (n[t] | 0) + 1;
+  const n = {}; for (const t of got) if (inBook(t)) n[t] = (n[t] | 0) + 1;   // berättelsebossarna ger inga sidor
   let page = null, ban = null;
   for (const [t, k] of Object.entries(n)) {
     const after = kills(t), before = after - k;
@@ -179,7 +209,7 @@ const lectern = () => once('pulpet', 16, 22, (F) => {
   F.pxs(0xf6d050, 12, 6, 13, 6);
 });
 // bossarna är större än sidan: var huvudet sitter (andel av bildens bredd och höjd)
-const FOCUS = { oak: [0.5, 0.42], mire: [0.8, 0.28], kraken: [0.5, 0.36], dragon: [0.8, 0.3], colossus: [0.5, 0.3] };
+const FOCUS = { oak: [0.5, 0.42], mire: [0.8, 0.28], kraken: [0.5, 0.36], dragon: [0.8, 0.3], colossus: [0.5, 0.3], lyktorm: [0.74, 0.34] };
 // monstret som skugga (inte mött än)
 const sil = new Map();
 function silSpr(t) {

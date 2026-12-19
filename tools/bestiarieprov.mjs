@@ -29,12 +29,16 @@ const tryck = async (key) => {
 
 // ---------- 1. reglerna ----------
 const regler = await pg.evaluate(async () => {
-  const { S, G } = window.__sh, B = await import('/js/bestiarium.js'), ST = await import('/js/state.js'), D = await import('/js/data.js');
+  const { S, G } = window.__sh, B = await import('/js/bestiarium.js'), ST = await import('/js/state.js'), D = await import('/js/data.js'), BR = await import('/js/berattelser.js');
   S.seen.guide = 99; S.seen.towerNews = 1; S.seen.weeklyNews = 1; S.stats.quests = 12; G.queue.length = 0; G.close();
   S.kills = {}; S.bestSeen = 0;
   const o = {};
   o.alla = B.CHAP.flat().length; o.finns = B.CHAP.flat().every((t) => D.MONSTERS[t]); o.bossar = D.BOSS.every((t) => B.CHAP.flat().includes(t));
-  o.saknas = Object.keys(D.MONSTERS).filter((t) => !B.CHAP.flat().includes(t));
+  o.saknas = Object.keys(D.MONSTERS).filter((t) => B.inBook(t) && !B.CHAP.flat().includes(t));
+  // hjältarnas berättelsebossar (s210) är omfärgade varianter och står inte i boken
+  const sb = Object.values(BR.STORY).map((x) => x.boss.id);
+  o.berattelse = { n: sb.length, alla: sb.every((t) => D.MONSTERS[t] && !B.inBook(t)), iBoken: sb.filter((t) => B.CHAP.flat().includes(t)) };
+  o.kapitel = B.CHAP.length; o.omraden = D.REGIONS.length;
   // en strid: två vågor klara, i den tredje föll en av två
   const strid = { q: { id: 'x', r: 0, d: 1 }, waves: [['jelly', 'goblin'], ['jelly'], ['boar', 'bee']], wave: 2, units: [{ side: 'm', ko: true, type: 'boar' }, { side: 'm', ko: false, type: 'bee' }, { side: 'h', ko: true, type: undefined }] };
   ST.countKills(strid);
@@ -52,12 +56,14 @@ const regler = await pg.evaluate(async () => {
   return o;
 });
 await pg.waitForTimeout(3500);   // prestationsrutan från uppställningen hinner gå bort
-prov('26 monster i boken, alla finns och alla bossar är med', regler.alla === 26 && regler.finns && regler.bossar && !regler.saknas.length, regler.saknas.join(','));
+prov('32 monster i boken, alla finns och alla bossar är med', regler.alla === 32 && regler.finns && regler.bossar && !regler.saknas.length, regler.alla + ' ' + regler.saknas.join(','));
+prov('ett kapitel per område (sex med Glödgruvorna)', regler.kapitel === 6 && regler.omraden === 6, regler.kapitel + '/' + regler.omraden);
+prov('berättelsebossarna räknas bort och står inte i boken', regler.berattelse.n > 0 && regler.berattelse.alla && !regler.berattelse.iBoken.length, JSON.stringify(regler.berattelse));
 prov('segrarna räknas efter striden (klarade vågor + fallna)', regler.efter.jelly === 2 && regler.efter.goblin === 1 && regler.efter.boar === 1 && !regler.efter.bee, JSON.stringify(regler.efter));
 prov('1 seger öppnar bilden', regler.steg[0] === 1 && regler.steg[1] === 0);
 prov('10 segrar öppnar berättelsen, 50 den svaga punkten', regler.steg10 === 2 && regler.steg50 === 3);
 prov('ett helt område ger fanan', !regler.fanaFore && regler.fanaEfter && regler.klar && !regler.annan);
-prov('fem nya fanor', regler.fanor === 5);
+prov('sex nya fanor', regler.fanor === 6);
 prov('nya sidor syns som en prick', regler.nya);
 
 // ---------- 2. salen: boken på kuriosahyllan ----------
@@ -83,6 +89,13 @@ await tryck('bestnext'); await pg.waitForTimeout(200); await bild('5-dystermyren
 await pg.evaluate(() => { const S = window.__sh.S; S.kills.dragon = 12; S.kills.imp = 55; });
 await tryck('bestnext'); await tryck('bestnext'); await tryck('best_dragon'); await bild('6-sotdraken');
 await tryck('best_imp'); await bild('7-sotdjavul');
+// det sjätte kapitlet: Glödgruvorna med Lyktormen (s211), alla mötta och fanan ännu låst
+await pg.evaluate(async () => { const S = window.__sh.S, B = await import('/js/bestiarium.js'); for (const t of B.CHAP[5]) S.kills[t] = 10; S.kills.lyktorm = 55; S.kills.wraith = 3; });
+await tryck('bestnext'); await tryck('bestnext'); await pg.waitForTimeout(150);
+prov('sjätte kapitlet har Glödgruvornas sex monster', !!(await pg.evaluate(() => ['sparkbat', 'crawler', 'kobold', 'wraith', 'mole', 'lyktorm'].every((t) => window.__sh.G.rects['best_' + t]))));
+await tryck('best_lyktorm'); await bild('7b-lyktormen');
+await tryck('best_kobold'); await bild('7c-gruvkobold');
+await tryck('best_wraith'); await bild('7d-lyktvalnad-fana-last');
 await tryck('bestok'); await pg.waitForTimeout(200);
 
 // ---------- 3. kuriosahyllans ruta och gillets utseende ----------
@@ -96,6 +109,15 @@ await pg.evaluate(() => { const { G } = window.__sh; G.close(); G.close(); G.clo
 await pg.waitForTimeout(300); await bild('9-gillets-utseende');
 const satt = await pg.evaluate(async () => { const ST = await import('/js/state.js'); return ST.setBanner('best0') && ST.banner() === 'best0'; });
 prov('fanan Ekbladet går att välja', satt);
+// Glödådran: alla sex i Glödgruvorna med 10 segrar
+const g5 = await pg.evaluate(async () => { const { S } = window.__sh, ST = await import('/js/state.js'), B = await import('/js/bestiarium.js'); for (const t of B.CHAP[5]) S.kills[t] = Math.max(S.kills[t] | 0, 10); return B.regionDone(5) && ST.bannerOwned('best5') && ST.setBanner('best5') && ST.banner() === 'best5'; });
+prov('fanan Glödådran går att få och välja', g5);
+await pg.waitForTimeout(200); await bild('9b-gillets-utseende-glodadran');
+await pg.evaluate(() => { const { G } = window.__sh; G.close(); G.go('guild'); });
+await pg.waitForTimeout(300);
+await pg.evaluate(() => window.__sh.G.hallTo('fire'));
+await pg.waitForTimeout(900); await bild('9c-salen-glodadran');
+await pg.evaluate(async () => { const ST = await import('/js/state.js'); ST.setBanner('best0'); });
 await pg.evaluate(() => { const { G } = window.__sh; G.close(); G.go('guild'); });
 await pg.waitForTimeout(300);
 await pg.evaluate(() => window.__sh.G.hallTo('fire'));

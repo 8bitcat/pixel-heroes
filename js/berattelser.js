@@ -123,7 +123,8 @@ export const STORY = {
       ['A bolt in the right gear, and the serpent wound down. {a} took the gears back and sewed a mantle with brass buttons.', 'En bult i rätt kugghjul, och ormen stannade. {a} tog tillbaka kugghjulen och sydde en mantel med mässingsknappar.'],
     ] },
 };
-// bossarna läggs in bland monstren (de räknas som bossar eftersom de är stora, se isBossType i battle.js)
+// bossarna läggs in bland monstren (de räknas som bossar eftersom de är stora, se isBossType i battle.js). Markeringen
+// story = klassen gör att bestiariet (js/bestiarium.js inBook) och tools/bestiarieprov.mjs räknar bort dem
 for (const cls in STORY) { const b = STORY[cls].boss, m = MONSTERS[b.base]; if (!MONSTERS[b.id]) MONSTERS[b.id] = { n: b.n, st: b.st, weak: b.weak, res: b.res, size: 'b', fly: m?.fly, magic: m?.magic, act: b.act, actN: b.actN, story: cls }; }
 
 export const storyOf = (cls) => STORY[cls] || null;
