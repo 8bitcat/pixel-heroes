@@ -39,7 +39,7 @@ const ICO = { tower: towerIco, weekly: bossIco };
 const daysToMonday = () => 7 - ((new Date(today() + 'T12:00:00').getDay() + 6) % 7);
 
 // ---------- «Utmaningar» i gillets lista ----------
-G.challenges = () => (guideDone() ? ['tower', 'weekly'].filter((k) => (k === 'tower' ? towerOpen() : weeklyOpen())) : []);
+G.challenges = () => (guideDone() ? 'tower weekly'.split(' ').filter((k) => (k === 'tower' ? towerOpen() : weeklyOpen())) : []);
 G.challengeRow = (c, k, x, y, w) => {
   const tw = k === 'tower', open = () => G.show(tw ? 'torn' : 'veckoboss');
   const v = tw ? null : weeklyInfo(), left = tw ? towerChestsLeft() : weeklyLeft();
@@ -59,7 +59,7 @@ G.challengeRow = (c, k, x, y, w) => {
 // ---------- rutan när läget öppnas, och pilen på kartan en gång ----------
 G.guildTick = () => {
   if (!guideDone() || G.modal || G.queue.length || S.battle || G.screen !== 'guild') return;
-  for (const k of ['tower', 'weekly']) {
+  for (const k of 'tower weekly'.split(' ')) {
     const key = k === 'tower' ? 'towerNews' : 'weeklyNews';
     if (!S.seen[key] && (k === 'tower' ? towerOpen() : weeklyOpen())) { S.seen[key] = 1; persist(); G.show('modenews', { k }); G.st8(k === 'tower' ? 'torn_nyhet' : 'veckoboss_nyhet'); return; }
   }
