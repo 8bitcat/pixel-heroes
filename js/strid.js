@@ -448,7 +448,7 @@ function playEvents(B, evs, w, snap = B.units) {
       }
       case 'midnight': {   // solen förmörkas: ett enda svep genom hela raden, sedan sju hugg ur mörkret, och till sist är han borta i skuggan
         if (!hits.length) return 0.3; const A1 = hits.filter((h) => h.tag !== 'then'), B1 = hits.filter((h) => h.tag === 'then'), xs = fs0.map((f) => f[0]), xa = Math.min(w - 12, Math.max(...xs) + 22), xb = Math.max(8, Math.min(...xs) - 22);
-        ps(vu, 0, 7); FX(0, { k: 'eclipse', x: Math.round(w / 2), y: 24, ton: 'shade', d: 0.5 + B1.length * 0.15 + 1.2, r: 13, under: 1 }); at(0, () => play('fail', 0.4, 0.6));
+        ps(vu, 0, 7); FX(0, { k: 'eclipse', x: Math.round(w / 2), y: 24, ton: 'shade', d: 0.5 + B1.length * 0.15 + 1.2, r: 13, under: 1, dark: 0.55 }); at(0, () => play('fail', 0.4, 0.6));
         K.blink(0.1, xa, gy + 1, { pose: 11 }); ps(vu, 0.22, 12); at(0.25, () => { vu.ghost = true; play('arrow', 0.7, 0.6); }); mv(vu, 0.25, 0.12, xb - ax, gy + 1 - ay, { e: 0 }); ps(vu, 0.3, 13);
         FX(0.25, { k: 'streak', x: xa, y: gy - 16, x1: xb, y1: gy - 16, d: 0.3, T: SHADE, len: 80 });
         A1.forEach((h) => { const [cx, cy] = C(U(h.u)), tl = 0.26 + 0.11 * cl01((xa - cx) / Math.max(1, xa - xb)); FX(tl, { k: 'xslash', x: cx, y: cy, T: SHADE, d: 0.3, len: 28 }); land(h, tl); });
@@ -1163,7 +1163,7 @@ function playEvents(B, evs, w, snap = B.units) {
       case 'eclipse': {   // solen förmörkas: fem hugg bakifrån ur mörkret, efterbilderna står kvar och slår till en sista gång
         if (!hits.length) break;
         const K = kit(), D = CUT + hits.length * 0.2 + 1.0; let last = CUT;
-        ps(vu, 0, 7); FX(0.12, { k: 'eclipse', x: Math.round(w / 2), y: 24, ton: 'shade', d: D, r: 15, under: 1 });
+        ps(vu, 0, 7); FX(0.12, { k: 'eclipse', x: Math.round(w / 2), y: 24, ton: 'shade', d: D, r: 15, under: 1, dark: 0.4 });
         hits.forEach((h, i) => { last = K.stab(CUT + i * 0.2, U(h.u), h, { gone: 0.05, wait: 0.05, len: 30, stay: 0.2 + (hits.length - i) * 0.2 + 0.4 }); });
         const R0 = K.home(last + 0.18);
         tgs.forEach((m) => { const [cx, cy] = C(m); FX(R0 + 0.12, { k: 'xslash', x: cx, y: cy, T: SHADE, d: 0.34, len: 36 }); FX(R0 + 0.14, { k: 'hit', x: cx, y: cy, T: SHADE, big: 1, d: 0.36 }); });
