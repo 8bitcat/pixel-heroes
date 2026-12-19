@@ -15,6 +15,7 @@ import {
   market, itemPrice, buyItem, PRODUCTS, ORDER, owns, offerLeft, goldKey, giftReady, heal, healCost, nick,
   festNote, festActive, festGiftReady, dailyList, dailyLeft, banner, pet, curioCount,
 } from './state.js';
+import { albumCount, newScrolls } from './rullar.js';
 import { priceText, buy, restore, canBuy, hasProduct } from './shop.js';
 import { achCount, achUnseen } from './mal.js';
 import { vanner } from './vanner.js';
@@ -154,6 +155,8 @@ function drawHallBar(c, y) {
     ['banner', '', () => G.show('decor'), !S.seen.decor && S.stats.quests >= 3, 'decor', ['Looks', 'Utseende']],
     ['medal', `${achCount()}/${ACHS.length}`, () => G.show('ach'), achUnseen() > 0, 'ach', ['Feats', 'Bragder']],
   ];
+  // rullalbumet (js/rullar.js, js/rullvy.js): syns när träningen är öppen eller första rullen är hittad
+  if ((S.stats.quests > 0 && (S.seen.guide | 0) >= 10) || albumCount() > 0) items.push(['scroll', festActive() ? '' : String(albumCount()), () => G.show('album'), newScrolls().length > 0, 'album', ['Album', 'Album']]);
   if (festActive()) items.push(['lantern', '', () => G.show('fest'), festGiftReady() || (!!festNote() && !S.parties.some((p) => p.q.fest)), 'fest', ['Festival', 'Fest']]);
   const bw = Math.floor((V.cw - 4) / items.length);
   items.forEach(([ic, lab, fn, dot, id, name], i) => {
@@ -492,7 +495,7 @@ SCR.shop = (c) => {
   });
   const top = a.y + 33;
   const hOf = (k) => Math.max(50, 15 + wrap(productDesc(k), w - 108).length * LINE + (k === 'startgille' && offerLeft() > 0 ? 22 : 12));
-  const total = tab === 'kista' ? list.reduce((t, k) => t + hOf(k), 0) + 40 : 24 + Math.max(1, mk.length) * 32 + 10;
+  const total = tab === 'kista' ? list.reduce((t, k) => t + hOf(k), 0) + 40 : 24 + Math.max(1, mk.length) * 32 + 10 + (G.scrollTraderH?.() || 0);
   const off = scroll(c, 'shop_' + tab, a.x, top, a.w, a.y + a.h - top, total);
   let y = top + 6 - off;
   if (tab === 'kista') list.forEach((k) => {
@@ -522,6 +525,7 @@ SCR.shop = (c) => {
     y += 32;
   });
   if (!mk.length) { text(c, L(['Sold out until tomorrow.', 'Slutsålt till i morgon.']), x + 4, y + 2, { color: PAL.tra1 }); y += 16; }
+  if (G.scrollTrader) y += G.scrollTrader(c, x, y, w);   // rullhandlaren (js/rullvy.js)
   }
   if (tab === 'kista') button(c, x + 20, y + 6, w - 40, 20, L(['Restore purchases', 'Återställ köp']), async () => { const n = await restore(); say1(n === 'web' ? L(['Purchases work in the app.', 'Köp fungerar i appen.']) : n === 'error' ? L(['Could not reach the App Store.', 'Kunde inte nå App Store.']) : L(['Purchases restored.', 'Köpen är återställda.'])); }, { kind: 'wood' });
   endScroll(c);

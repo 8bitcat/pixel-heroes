@@ -28,6 +28,7 @@ import { APP_STORE_ID, VERSION, WEB } from './config.js';
 import { moreGames, loadMore, moreIcon, openStore } from './flerspel.js';
 import { trainOpen, MAX_RANK, skillRank, placeLevel, placeOf, PLACES, CLASS_PLACE, buildCost } from './traning.js';
 import { upList } from './traning.js';
+import { loadout } from './rullar.js';
 import { scrollTo } from './ui.js';
 
 export const M = {};
@@ -209,7 +210,7 @@ M.result = (c) => {
   const rest = fail && !e.fled ? Math.max(0, ...e.heroes.map((id) => (heroById(id)?.hurt || 0) - now())) : 0;
   const infCost = rest > 0 ? upCost('infirmary') : null;
   const mw = Math.min(230, V.cw - 8) - 16, failTxt = fail ? (e.fled ? L(['Nobody got hurt. Try an easier quest, or level up and come back.', 'Ingen blev skadad. Ta ett lättare uppdrag, eller gå upp i nivå och kom tillbaka.']) : rest > 0 ? L(['The heroes rest for {0}. Better gear, higher levels and magic the monsters are weak to help next time.', 'Hjältarna vilar i {0}. Bättre utrustning, högre nivå och magi som monstren är svaga mot hjälper nästa gång.'], fmtTime(rest)) : L(['The heroes have rested and are ready again.', 'Hjältarna har vilat och är redo igen.'])) : '';
-  const estH = 18 + 34 + Math.max(4, wrap(story, mw).length) * LINE + 6 + 32 + (e.item ? 18 : 0) + (e.trophy ? 16 : 0) + e.ups.length * 14 + (e.chainDone ? 14 : 0) + (e.curio ? 16 : 0) + (e.festN ? 14 : 0) + (fail ? wrap(failTxt, mw).length * LINE : 0) + (infCost != null ? 30 : 0) + 36;
+  const estH = 18 + 34 + Math.max(4, wrap(story, mw).length) * LINE + 6 + 32 + (e.item ? 18 : 0) + (G.resultScrollH?.(e) || 0) + (e.trophy ? 16 : 0) + e.ups.length * 14 + (e.chainDone ? 14 : 0) + (e.curio ? 16 : 0) + (e.festN ? 14 : 0) + (fail ? wrap(failTxt, mw).length * LINE : 0) + (infCost != null ? 30 : 0) + 36;
   const r = modal(c, 230, Math.max(190, estH), fit(title, 180), null, fail ? 'note' : 'pap');
   let y = r.y + 2;
   blit(c, A.chestSpr(age > 0.5), r.x + r.w / 2 - 11, y);
@@ -243,6 +244,7 @@ M.result = (c) => {
   if (e.gold > 0) { G.goldHold = true; G.coinFrom = { x: r.x + tw / 2, y: y + 6 }; }   // guldet uppe räknas upp först när mynten flugit dit
   y += 32;
   if (e.item) { const it = ITEM[e.item]; panel(c, r.x, y - 4, r.w, 16, 'teal'); A.icon(c, itemIcon(e.item), r.x + 2, y - 4); text(c, fit(L(['New: {0} +{1}', 'Ny: {0} +{1}'], L(it.n), it.p), r.w - 24), r.x + 20, y, { color: PAL.ink }); y += 18; }
+  if (G.resultScroll) y += G.resultScroll(c, r, y, e);   // rullar ur kistorna (js/rullvy.js)
   if (e.trophy) { blit(c, A.trophySpr(e.trophy), r.x + 2, y - 2); text(c, L(['A new trophy for the shelf!', 'En ny trofé till hyllan!']), r.x + 18, y + 1, { color: PAL.glod2 }); y += 16; }
   for (const id of e.ups) { const h = heroById(id); if (h) { A.icon(c, 'up', r.x, y - 3); text(c, fit(L(['{0} reached level {1}!', '{0} nådde nivå {1}!'], h.name, h.lvl), r.w - 20), r.x + 18, y + 1, { color: PAL.gras4 }); y += 14; } }
   if (e.chainDone) { text(c, L(['The week quest is complete!', 'Veckouppdraget är klart!']), r.x, y + 1, { color: PAL.glod2 }); y += 14; }
@@ -275,8 +277,11 @@ M.hero = (c) => {
   if (h.lvl > (h.seenLvl || 1)) { h.seenLvl = h.lvl; persist(); }
   const mw = Math.min(228, V.cw - 8) - 16;
   const tro = trainOpen(), dw = tro ? 54 : 4;   // med träningen öppen står en «Träna» till höger om varje färdighet (u105)
-  const skRow = (id, lv) => (h.lvl >= lv ? Math.max(tro ? 27 : 0, 10 + wrap(L(SKILLS[id].d), mw - dw).length * LINE + 2) : 12);
-  const skH = CLASSES[h.cls].sk.reduce((a, [id, lv]) => a + skRow(id, lv), 0);
+  // hjälten visar de färdigheter den tar med i striden, högst fyra (rullarna, js/rullar.js). Raden under säger hur
+  // många den kan, och «Välj» öppnar valet när den kan fler än fyra (js/rullvy.js, rapporten s110)
+  const kan = loadout(h);
+  const skRow = (id) => Math.max(tro ? 27 : 0, 10 + wrap(L(SKILLS[id].d), mw - dw).length * LINE + 2);
+  const skH = kan.reduce((a, id) => a + skRow(id), 0) + (G.loadRowH?.(h) || 0);
   const r = modal(c, 228, Math.max(376, 18 + 110 + skH + 4 + 99 + 24 + 26), fit(h.name, 160), close);
   let y = r.y + 2;
   well(c, r.x, y, 44, 50, { gold: true });
@@ -303,9 +308,8 @@ M.hero = (c) => {
   // varje färdighet med namn och kostnad på första raden och hela texten under (rapporten u5)
   const hst = heroState(h), plv = placeLevel(placeOf(h));
   delete G.rects.train_btn;
-  for (const [id, lv] of CLASSES[h.cls].sk) {
-    const sk = SKILLS[id], has = h.lvl >= lv, rh = skRow(id, lv), rk = skillRank(h, id);
-    if (!has) { text(c, fit(L(sk.n), r.w - 80), r.x, y, { color: PAL.sten2 }); text(c, L(['At level {0}', 'På nivå {0}'], lv), r.x + r.w, y, { align: 'r', color: PAL.sten2 }); y += rh; continue; }
+  for (const id of kan) {
+    const sk = SKILLS[id], rh = skRow(id), rk = skillRank(h, id);
     const nm = fit(L(sk.n), r.w - (tro ? 122 : 40)), mp = `${sk.mp} ${L(['MP', 'MP'])}`;
     text(c, nm, r.x, y, { color: PAL.ink });
     if (tro) { text(c, mp, r.x + textW(nm) + 5, y, { color: PAL.bla2 }); for (let j = 0; j < MAX_RANK; j++) { rect(c, r.x + r.w - 89 + j * 7, y + 1, 6, 6, '#10122a'); rect(c, r.x + r.w - 88 + j * 7, y + 2, 4, 4, j < rk ? PAL.gul1 : PAL.nat4); if (j < rk) rect(c, r.x + r.w - 88 + j * 7, y + 2, 2, 1, PAL.gul0); } }
@@ -318,6 +322,7 @@ M.hero = (c) => {
     }
     y += rh;
   }
+  if (G.loadRow) y += G.loadRow(c, h, r.x, y, r.w);
   y += 4;
   // utrustning (syns på figuren och påverkar striden). «Byt» är 44 pt hög (u105)
   ['w', 'a', 't'].forEach((s2, i) => {
@@ -682,7 +687,8 @@ function cellLabel(c, s, x, y, cw, own) {
 }
 M.decor = (c) => {
   if (!S.seen.decor) { S.seen.decor = 1; persist(); }
-  const r = modal(c, 228, 330, L(['Guild looks', 'Gillets utseende']), close);
+  const bRows = Math.ceil(BANNERS.length / 3);   // tre rader sedan fanan Rullmästaren kom (rullalbumet)
+  const r = modal(c, 228, 230 + bRows * 50, L(['Guild looks', 'Gillets utseende']), close);
   text(c, L(['Banner over the fire', 'Fanan över brasan']), r.x, r.y + 2, { color: PAL.ink });
   const cw = Math.floor(r.w / 3);
   BANNERS.forEach((b, i) => {
@@ -692,7 +698,7 @@ M.decor = (c) => {
     cellLabel(c, own ? L(b.n) : L(HOW[b.how]), x, y, cw, own);
     hit(x + 1, y, cw - 3, 46, () => { if (setBanner(b.id)) { play('equip', 0.6); G.st8('fana_' + b.id); } else say1(L(HOW[b.how]), 'bad'); });
   });
-  const py = r.y + 120;
+  const py = r.y + 20 + bRows * 50;
   text(c, L(['A pet by the fire', 'Ett husdjur vid brasan']), r.x, py, { color: PAL.ink });
   PETS.forEach((pp, i) => {
     const x = r.x + (i % 3) * cw, y = py + 12 + Math.floor(i / 3) * 50, own = petOwned(pp.id), on = pet() === pp.id;

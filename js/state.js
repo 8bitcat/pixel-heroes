@@ -257,6 +257,9 @@ export function useHorse() {
   const out = partiesOut(); if (!out.length || S.horses <= 0) return false;
   S.horses--; for (const p of out) p.t1 = now() - 1; persist(); return true;
 }
+// rullarna ur kistorna: js/rullar.js lägger sina regler här (så att state.js inte behöver importera den)
+let rewardHook = null;
+export const setRewardHook = (fn) => { rewardHook = fn; };
 // belöningen för en strid: guld, erfarenhet, byte, sår, berättelse, rykte
 function rewards(p, x = {}) {
   const q = p.q, r = rng(p.seed + 99), hs = p.heroes.map(heroById).filter(Boolean);
@@ -287,6 +290,9 @@ function rewards(p, x = {}) {
   }
   let potion = 0;
   if (ok && !item && r() < 0.3) { potion = 1; S.potions++; }
+  // rullar (rapporten s105): bosskistan och svärmkistan. Guldet och föremålet ovan ändras inte.
+  let scroll = null, swarm = null;
+  if (ok && rewardHook) { const d = rewardHook({ q, boss: !!x.boss, heroes: hs, r: rng(p.seed + 4711) }) || {}; scroll = d.scroll || null; swarm = d.swarm || null; if (swarm && swarm.potion) { S.potions += swarm.potion; potion += swarm.potion; } if (swarm && swarm.gold) { S.gold += swarm.gold; gold += swarm.gold; } }
   // trofé: stort lyckat uppdrag
   let trophy = null;
   if (great && (q.d >= 3 || !S.trophies.includes(q.kind))) { trophy = q.kind; S.trophies.push(q.kind); if (S.trophies.length > 24) S.trophies.shift(); }
@@ -311,7 +317,7 @@ function rewards(p, x = {}) {
   const names = hs.map((h) => h.name).concat(p.guest ? [p.guest.namn] : []);
   while (names.length < 3) names.push(names[names.length - 1] || '?');
   const list = STORIES[p.res], si = Math.floor(r() * list.length);
-  const entry = { t: now(), qi: q.qi, chain: q.chain || null, fest: q.fest ? 1 : 0, r: q.r, d: q.d, res: p.res, si, names, gold, rep, item, potion, trophy, ups, chainDone, curio, curiosDone, festN: fest, heroes: p.heroes.slice(), guest: p.guest };
+  const entry = { t: now(), qi: q.qi, chain: q.chain || null, fest: q.fest ? 1 : 0, r: q.r, d: q.d, res: p.res, si, names, gold, rep, item, potion, trophy, ups, chainDone, curio, curiosDone, festN: fest, heroes: p.heroes.slice(), guest: p.guest, scroll, swarm };
   S.log.unshift(entry); if (S.log.length > 60) S.log.pop();
   S.stats.quests++; if (great) S.stats.great++; if (!ok) S.stats.fails++;
   if (S.stats.today.d !== today()) S.stats.today = { d: today(), n: 0 };
@@ -467,6 +473,7 @@ function howOk(how) {
     case 'days7': return S.days.length >= 7;
     case 'frost10': return (S.stats.frost | 0) >= 10;
     case 'curios': return CURIOS.every((x) => S.curios[x.id]);
+    case 'album': return !!(S.rull && S.rull.all);
     default: return false;
   }
 }

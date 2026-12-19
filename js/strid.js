@@ -1651,6 +1651,7 @@ function openChest(B, Vs) {
   const ch = Vs.chest; if (!ch || ch.open != null || DONE) return;
   const e = finishBattle(); if (!e) return;
   DONE = { B, e }; ch.open = Vs.endT || 0; ch.e = e; ch.g1 = S.gold; ch.g0 = S.gold - e.gold; ch.got = 0;
+  G.chestScroll?.(ch, e);   // rullen sätter glödens färg (js/rullvy.js)
   Vs.shake = 0.15; Vs.flash = 0.1; play('chest', 0.8);
   Vs.fx.push({ k: 'hit', x: ch.x, y: ch.y - 18, ton: 'gold', big: 1, t: 0, d: 0.36 });
   G.st8('kista_oppnad');
@@ -1714,6 +1715,7 @@ function drawLoot(c, Vs, sx, sy, x, w, top) {
     spinIcon(c, it ? A.itemIcon(it) : 'potion', ix, iy, q < 1 ? q : 1);
     if (q >= 1) { const tw = textW(name), tx = Math.round(Math.max(x + 4 + tw / 2, Math.min(x + w - 4 - tw / 2, ix))); text(c, name, tx, iy - 22, { align: 'c', color: PAL.gul0, outline: PAL.kontur }); }
   }
+  if (e.scroll) G.lootScroll?.(c, ch, e.scroll, sx, sy, k, x, w);   // rullen stiger efter föremålet (js/rullvy.js)
   const tx = x + w - 16 - textW(fmtN(ch.g1)), ty = top + 14, x0 = sx, y0 = sy - 22; let got = 0;   // mynten landar på räknarens mynt
   for (let i = 0; i < COINS; i++) {
     const kk = (k - 0.35 - i * 0.07) / 0.55; if (kk >= 1) { got++; continue; } if (kk <= 0) continue;

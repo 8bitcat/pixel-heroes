@@ -1,45 +1,47 @@
-// Balansprov för rullarnas färdigheter (s102–s104): hur mycket varje ny färdighet gör per användning jämfört med ett
-// vanligt anfall, hur stor del av gruppens skada den står för, och hur vinstandelen ändras med och utan dem.
-// node tools/rullsim.mjs [antal]
-import { newBattle, autoStep, recLevel } from '../js/battle.js';
-import { ITEMS, SKILLS, NEW_SKILLS, CLS_ORDER } from '../js/data.js';
-const N = +process.argv[2] || 60;
-const wpn = { guardian: 'blade', mage: 'staff', cleric: 'staff', rogue: 'blade', ranger: 'bow', berserker: 'blade', bard: 'staff', alchemist: 'staff', harpooner: 'bow', shadow: 'blade', tinker: 'bow' };
-const arm = { guardian: 'heavy', mage: 'robe', cleric: 'robe', rogue: 'light', ranger: 'light', berserker: 'heavy', bard: 'light', alchemist: 'robe', harpooner: 'light', shadow: 'light', tinker: 'light' };
-const gearFor = (cls, t) => ({ w: ITEMS.find((i) => i.s === 'w' && i.f === wpn[cls] && i.t === t)?.id || '', a: ITEMS.find((i) => i.s === 'a' && i.f === arm[cls] && i.t === t)?.id || '', t: ITEMS.find((i) => i.s === 't' && i.t === t)?.id || '' });
-const LAG = [['guardian', 'mage', 'cleric'], ['berserker', 'rogue', 'cleric'], ['ranger', 'alchemist', 'guardian'], ['harpooner', 'bard', 'cleric'], ['shadow', 'tinker', 'cleric'], ['bard', 'berserker', 'mage'], ['tinker', 'harpooner', 'guardian'], ['shadow', 'ranger', 'alchemist']];
-const stat = {}, wins = {};
-const S = (id) => (stat[id] ||= { use: 0, dmg: 0, heal: 0, share: 0, battles: 0 });
-for (const [r, d, dl] of [[2, 4, -3], [3, 5, -4], [4, 5, -5], [4, 5, -2]]) for (const party of LAG) for (const mode of ['utan', 'rare', 'vrare', 'alla']) {
-  const q = { id: 'x', r, d, kind: 'ghost' }, lvl = Math.max(1, recLevel(q) + dl);
-  const hs = party.map((cls, i) => ({ id: i + 1, name: cls, cls, lvl, gear: gearFor(cls, Math.min(4, r)) }));
-  const ok = (id) => !NEW_SKILLS[id] || mode === 'alla' || (mode === 'vrare' && NEW_SKILLS[id].rar !== 'legendary') || (mode === 'rare' && NEW_SKILLS[id].rar === 'rare');
-  let win = 0;
-  for (let k = 0; k < N; k++) {
-    q.id = `${r}${d}-${k}`;
-    const B = newBattle(q, hs, null, 1, k * 7919 + 1);
-    for (const u of B.units) if (u.side === 'h') u.sk = u.sk.filter(ok);
-    const per = {}; let tot = 0, base = {}, g = 0;
-    while (!B.over && g++ < 3000) {
-      const cur = B.units.find((u) => u.id === B.cur), fo = B.units.filter((u) => u.side === 'm' && !u.ko), D0 = fo.reduce((x, f) => x + f.def, 0) / Math.max(1, fo.length), A0 = { atk: cur.atk, mag: cur.mag };
-      const ev = autoStep(B), a = ev.find((e) => e.e === 'act');
-      if (cur.side !== 'h' || !a) continue;
-      let dm = 0, hl = 0; for (const e of ev) { if (e.e === 'wave' || e.e === 'tick') break; if (e.e === 'dmg' && !e.recoil && e.src === cur.id && e.u[0] === 'm') dm += e.n; if (e.e === 'heal') hl += e.n; }
-      tot += dm;
-            if (a.k === 'skill' && mode === 'alla') { const p = (per[a.id] ||= { n: 0, dmg: 0, heal: 0, cls: cur.cls, b: 0 }); p.n++; p.dmg += dm; p.heal += hl; const mg = SKILLS[a.id].k === 'mag' || SKILLS[a.id].k === 'heal', A = mg ? A0.mag : A0.atk, D = D0 * (mg ? 0.7 : 1); p.b += A * A / (A + D) * 0.95; }
-    }
-    if (B.over === 'win') win++;
-    if (mode === 'alla') for (const [id, p] of Object.entries(per)) { const s = S(id); s.use += p.n; s.dmg += p.dmg; s.heal += p.heal; s.share += tot ? p.dmg / tot : 0; s.battles++; s.atk = (s.atk || 0) + p.b; s.atkN = (s.atkN || 0) + p.n; }
+// Rullarnas ekonomi (rapporten s105, s106): hur ofta kistan ger en Legendary, och hur många dagar guldet tar.
+// node tools/rullsim.mjs [antal kistor]
+// Ett dygn = 7 uppdrag i området (snitt över uppdragens längd och stjärnorna man klarar där: 1–3 i Ängsmarken och
+// Dystermyren, 1–4 i Vrakkusten och Sotödemarken, 1–5 i Himlaruinerna, som i rapporten), bosskistans 40 % extra guld,
+// och dagens tre uppgifter (3 × 60 + 100 guld). Rullarna i kistorna slås med spelets egna regler (js/rullar.js).
+const mem = new Map(); globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+const { S } = await import('../js/state.js');
+const { REGIONS, DAILY_GOLD, DAILY_BONUS, SKILLS, CLASSES } = await import('../js/data.js');
+const R = await import('../js/rullar.js');
+const N = +process.argv[2] || 200000, PER_DAY = 7;
+const DUR = { 1: [2, 3, 5], 2: [5, 8, 12], 3: [12, 20, 30], 4: [30, 45, 60], 5: [60, 90, 120] };
+const qGold = (r, d, min) => Math.round((8 + min * 1.2) * (1 + r * 0.9) * (0.85 + d * 0.1));
+const STARS = [3, 3, 4, 4, 5];
+const avgGold = (r) => { let s = 0, n = 0; for (let d = 1; d <= STARS[r]; d++) for (const m of DUR[d]) { s += qGold(r, d, m) * 1.4; n++; } return s / n; };
+const name = (r) => REGIONS[r].name[1].padEnd(14);
+let seed = 12345; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+console.log('Guld per dag och dagar till en rulle hos handlaren');
+console.log('område         guld/dag   Common  Rare  Very rare  Legendary');
+for (const r of [0, 1, 2, 3, 4]) {
+  const g = avgGold(r) * PER_DAY + 3 * DAILY_GOLD + DAILY_BONUS, dg = (k) => (R.RAR_PRICE[k] / g).toFixed(1).padStart(7);
+  console.log(`${name(r)} ${String(Math.round(g)).padStart(8)}  ${dg('common')} ${dg('rare')} ${dg('vrare')}  ${dg('legendary')}`);
+}
+
+console.log(`\nSällsyntheten ur bosskistan (${N} slag med rollRar, gånger chansen per stjärna)`);
+console.log('område         stjärnor  rulle   Rare    Very rare  Legendary  = 1 på');
+for (const r of [0, 1, 2, 3, 4]) for (const d of [1, 3, 5]) {
+  const c = [0, 0, 0, 0]; for (let i = 0; i < N; i++) c[R.rollRar(rnd, r, d >= 4)]++;
+  const p = R.CHEST_P[d], f = (i) => (c[i] / N * p * 100).toFixed(2).padStart(7) + ' %';
+  console.log(`${name(r)} ${d}        ${String(Math.round(p * 100)).padStart(3)} % ${f(1)} ${f(2)}  ${f(3)}   ${c[3] ? Math.round(1 / (c[3] / N * p)) : '–'}`);
+}
+
+// ett helt spelat år per område med spelets egna regler: dagens första kista, garantin och dubblettspärren är med
+console.log('\nEtt spelat år (365 dagar × 7 bosskistor med 5 stjärnor, tre klasser i gillet), rullar per sällsynthet');
+const has = R.RARS.map((k) => R.allScrolls().filter((id) => R.skillRar(id) === k).length);
+console.log(`rullar i spelet nu: Common ${has[0]}, Rare ${has[1]}, Very rare ${has[2]}, Legendary ${has[3]} (saknas en nivå ger kistan närmaste lägre)`);
+for (const r of [0, 2, 4]) {
+  S.scrolls = {}; S.rull = { v: 1, nya: {}, day: '', pity: 0, dup: 2, first: 1, shop: { day: '', sold: [] }, album: {}, all: 0 };
+  S.stats.quests = 10; S.seen.guide = 99; S.heroes = ['guardian', 'mage', 'cleric'].map((cls, i) => ({ id: i + 1, cls, lvl: 10 }));
+  const got = { common: 0, rare: 0, vrare: 0, legendary: 0 }; let n = 0, dup = 0, firstFull = 0;
+  for (let day = 0; day < 365; day++) for (let k = 0; k < PER_DAY; k++) {
+    const o = R.chestDrop({ q: { r, d: 5, gold: 100 }, boss: true, heroes: S.heroes, r: rnd, day: 'd' + day });
+    for (const sc of [o.scroll, o.swarm && o.swarm.scroll]) if (sc) { got[sc.rar]++; n++; if (sc.dup) dup++; }
+    if (!firstFull && R.albumCount() >= R.albumTotal()) firstFull = day + 1;
   }
-  const key = `r${r} d${d} lv${lvl}`; (wins[key] ||= {})[mode] = ((wins[key] || {})[mode] || 0) + win / N / LAG.length; if (process.argv.includes('lag')) console.log(key, mode.padEnd(6), party.join('+').padEnd(28), Math.round(win / N * 100) + ' %');
+  console.log(`${name(r)} rullar ${n} (dubbletter ${dup})  Common ${got.common}  Rare ${got.rare}  Very rare ${got.vrare}  Legendary ${got.legendary}  albumet fullt dag ${firstFull || '–'}`);
 }
-console.log('Vinstandel (åtta lag, svåra uppdrag med för låg nivå): utan nya → bara Rare → + Very rare → + Legendary');
-for (const [k, w] of Object.entries(wins)) console.log('  ' + k.padEnd(14) + ['utan', 'rare', 'vrare', 'alla'].map((m) => String(Math.round(w[m] * 100)).padStart(3) + ' %').join(' → '));
-console.log('\nPer färdighet (läget «alla»): användningar per strid, skada per användning mot ett vanligt anfall (×), andel av gruppens skada');
-for (const cls of CLS_ORDER) for (const rar of ['old', 'rare', 'vrare', 'legendary']) for (const [id, s] of Object.entries(stat)) {
-  const K = SKILLS[id]; const c = NEW_SKILLS[id]?.cls, rr = NEW_SKILLS[id]?.rar || 'old';
-  if (rr !== rar) continue; if (rar === 'old') continue; if (c !== cls) continue;
-  console.log(`  ${cls.padEnd(10)} ${rar.padEnd(9)} ${id.padEnd(13)} ${(s.use / s.battles).toFixed(1).padStart(4)}/strid  ×${(s.atk ? s.dmg / s.atk : 0).toFixed(1).padStart(4)}  ${String(Math.round(s.share / s.battles * 100)).padStart(3)} % av skadan${s.heal ? '  +' + Math.round(s.heal / s.use) + ' liv' : ''}`);
-}
-const old = Object.entries(stat).filter(([id]) => !NEW_SKILLS[id]).map(([id, s]) => `${id} ×${(s.atk ? s.dmg / s.atk : 0).toFixed(1)}`);
-console.log('\nDe gamla, som jämförelse: ' + old.join(', '));
