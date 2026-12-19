@@ -110,6 +110,7 @@ export function heroState(h) {
   if (S.parties.some((p) => p.heroes.includes(h.id) && p.t1 > now())) return 'out';
   if (h.hurt > now()) return 'hurt';
   if (h.train && h.train.t1 > now()) return 'train';   // tränar hemma (js/traning.js)
+  if (S.exp && Array.isArray(S.exp.list) && S.exp.list.some((e) => e.hid === h.id)) return 'exp';   // på expedition tills den är hemtagen (js/expedition.js)
   return 'home';
 }
 export const homeHeroes = () => S.heroes.filter((h) => heroState(h) === 'home');
@@ -143,7 +144,7 @@ export function heal(h) {
   h.hurt = 0; persist(); return true;
 }
 export function dismiss(h) {
-  if (S.heroes.length <= 3 || heroState(h) === 'out') return false;
+  if (S.heroes.length <= 3 || heroState(h) === 'out' || heroState(h) === 'exp') return false;
   for (const s of ['w', 'a', 't']) if (h.gear[s]) S.inv.push(h.gear[s]);
   S.heroes = S.heroes.filter((x) => x !== h); if (S.lend === h.id) S.lend = 0; persist(); return true;
 }
@@ -239,7 +240,8 @@ export function finishBattle() {
   const B = S.battle; if (!B || !B.over) return null;
   S.battle = null;
   S.potions = Math.max(0, S.potions - B.potUsed);
-  if (B.q.mode && modeHook) { const e = modeHook(B); persist(); return e; }   // tornet och veckans boss (js/torn.js)
+  const mh = (B.q.mode && modeHooks[B.q.mode]) || (B.q.mode && modeHook);   // tornet och veckans boss (js/torn.js), taktikgåtan (js/gata.js)
+  if (mh) { const e = mh(B); persist(); return e; }
   const hu = B.units.filter((u) => u.side === 'h');
   const res = B.over === 'win' ? (hu.every((u) => !u.ko) ? 'great' : 'ok') : 'fail';
   const t0 = now(), q = B.q, first = !S.stats.quests;
@@ -261,16 +263,18 @@ export const guestUsed = (kod) => S.guests.day === today() && S.guests.used.incl
 // Mästarens timglas (köpet hastar, hette Hemfärdsrullen till rapporten p102): alla grupper som är ute kommer hem
 // direkt, och all träning som pågår blir klar (traning.js delar ut rangen som vanligt när tiden är inne)
 const trainingNow = () => S.heroes.filter((h) => h.train && h.train.t1 > now());
-export const canHurry = () => partiesOut().length > 0 || trainingNow().length > 0;
+const expNow = () => ((S.exp && S.exp.list) || []).filter((e) => e.t1 > now());   // expeditionerna (rapporten s203) blir också klara
+export const canHurry = () => partiesOut().length > 0 || trainingNow().length > 0 || expNow().length > 0;
 export function useHorse() {
-  const out = partiesOut(), tr = trainingNow(); if ((!out.length && !tr.length) || S.horses <= 0) return false;
+  const out = partiesOut(), tr = trainingNow(), ex = expNow(); if ((!out.length && !tr.length && !ex.length) || S.horses <= 0) return false;
   S.horses--; for (const p of out) p.t1 = now() - 1;
   for (const h of tr) h.train.t1 = now() - 1;
+  for (const e of ex) e.t1 = now() - 1;
   persist(); return true;
 }
 // egna lägen (js/torn.js): tornet och veckans boss delar ut sin egen belöning när striden är slut
-let modeHook = null;
-export const setModeHook = (fn) => { modeHook = fn; };
+let modeHook = null; const modeHooks = {};
+export const setModeHook = (fn, mode) => { if (mode) modeHooks[mode] = fn; else modeHook = fn; };
 // erfarenhet till hjältarna → id för dem som gick upp en nivå
 export function gainXp(hs, xp) { const ups = []; for (const h of hs) { h.xp += xp; h.done++; while (h.lvl < 30 && h.xp >= xpNeed(h.lvl)) { h.xp -= xpNeed(h.lvl); h.lvl++; ups.push(h.id); } } return ups; }
 // rullarna ur kistorna: js/rullar.js lägger sina regler här (så att state.js inte behöver importera den)

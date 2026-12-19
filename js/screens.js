@@ -291,8 +291,8 @@ SCR.heroes = (c) => {
     const gx = x + w - 104;
     ['w', 'a', 't'].forEach((s, k) => { well(c, gx + k * 18, yy + 3, 17, 18, { dim: !h.gear[s] }); A.icon(c, itemIcon(h.gear[s], s), gx + k * 18, yy + 4, h.gear[s] ? {} : { alpha: 0.3 }); });
     A.icon(c, 'sword', x + w - 48, yy + 4); text(c, String(power(h)), x + w - 31, yy + 8, { color: PAL.gul0, shadow: '#141830' });
-    const stTxt = st === 'train' ? L(['Training {0}', 'Tränar {0}'], fmtTime(h.train.t1 - now())) : st === 'fight' ? L(['In battle', 'I strid']) : st === 'out' ? L(['Resting by the fire', 'Vilar vid brasan']) : st === 'hurt' ? L(['Resting {0}', 'Vilar {0}'], fmtTime(h.hurt - now())) : (S.lend === h.id ? L(['Lent to friends', 'Utlånad']) : L(['At home', 'Hemma']));
-    text(c, fit(stTxt, 100), x + w - 4, yy + 22, { align: 'r', color: st === 'hurt' ? PAL.rod2 : st === 'out' ? PAL.kri3 : st === 'train' ? PAL.lila2 : PAL.gras4 });
+    const stTxt = st === 'exp' ? G.expTxt?.(h) || '' : st === 'train' ? L(['Training {0}', 'Tränar {0}'], fmtTime(h.train.t1 - now())) : st === 'fight' ? L(['In battle', 'I strid']) : st === 'out' ? L(['Resting by the fire', 'Vilar vid brasan']) : st === 'hurt' ? L(['Resting {0}', 'Vilar {0}'], fmtTime(h.hurt - now())) : (S.lend === h.id ? L(['Lent to friends', 'Utlånad']) : L(['At home', 'Hemma']));
+    text(c, fit(stTxt, 100), x + w - 4, yy + 22, { align: 'r', color: st === 'hurt' ? PAL.rod2 : st === 'out' || st === 'exp' ? PAL.kri3 : st === 'train' ? PAL.lila2 : PAL.gras4 });
     hit(x, yy, w, rowH - 4, () => G.show('hero', { id: h.id }));
     R('hero_' + h.id, x, yy, w, rowH - 4);
   });

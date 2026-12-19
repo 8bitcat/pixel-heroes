@@ -112,10 +112,12 @@ M.quest = (c) => {
     if (st === 'hurt') A.icon(c, 'heart', cx + 14, cy + 12);
     if (st === 'out' || st === 'fight') A.icon(c, 'clock', cx + 14, cy + 12);
     if (st === 'train') A.icon(c, 'book', cx + 14, cy + 12);
+    if (st === 'exp') A.icon(c, 'map', cx + 14, cy + 12);   // på expedition (js/expedition.js)
     hit(cx, cy, cw - 3, 43, () => {
       if (st === 'out' || st === 'fight') { say1(st === 'fight' ? L(['{0} is in battle.', '{0} är i strid.'], h.name) : L(['{0} is resting by the fire.', '{0} vilar vid brasan.'], h.name), 'bad'); return; }
       if (st === 'hurt') { G.swap('hero', { id: h.id }); return; }
       if (st === 'train') { say1(L(['{0} is training.', '{0} tränar.'], h.name), 'bad'); return; }
+      if (st === 'exp') { say1(L(['{0} is out exploring.', '{0} är ute och utforskar.'], h.name), 'bad'); return; }
       if (d.ids.length + (d.guest ? 1 : 0) >= 3) { say1(L(['A party has three heroes at most.', 'En grupp har högst tre hjältar.']), 'bad'); return; }
       d.ids.push(h.id); play('equip', 0.5);
     });

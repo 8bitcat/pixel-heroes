@@ -22,6 +22,7 @@ import './rullar.js';
 import './rullvy.js';
 import './tornvy.js';
 import './rullfynd.js';
+import './expvy.js';     // expeditionerna (rapporten s203)
 import { fetchGifts } from './rullgava.js';
 import { packText, packPending } from './paket.js';
 import { unlock, music, play, miljo } from './sound.js';
@@ -257,6 +258,7 @@ function frame(t) {
   ctx.imageSmoothingEnabled = false;
   begin();
   tickTraining();
+  G.expTick?.();
   drainNews();
   drawScreen(ctx, G.modal ? 0 : dt);
   if (G.modal) drawModal(ctx);
