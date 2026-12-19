@@ -317,7 +317,7 @@ const [gammalJson, gammal] = await ev(async () => {
   const { S } = window.__sh, D = await import('/js/data.js'), o = JSON.parse(JSON.stringify(S));
   o.heroes.slice(0, 3).forEach((h, i) => { h.cls = ['mage', 'guardian', 'ranger'][i]; h.lvl = 6; h.skr = i === 0 ? { ember: 2 } : {}; delete h.kan; delete h.load; delete h.train; });
   delete o.rull; delete o.scrolls; o.up.library = 3; o.up.weaponyard = 1; o.parties = []; o.battle = null;
-  return [JSON.stringify(o), o.heroes.slice(0, 3).map((h) => D.CLASSES[h.cls].sk.filter(([id, lv]) => D.SKILLS[id] && !id.startsWith('prov') && h.lvl >= lv).map(([id]) => id).join(','))];
+  return [JSON.stringify(o), o.heroes.slice(0, 3).map((h) => D.CLASSES[h.cls].sk.filter(([id, lv]) => D.SKILLS[id] && !D.NEW_SKILLS[id] && !id.startsWith('prov') && h.lvl >= lv).map(([id]) => id).join(','))];
 });
 await pg.close();
 await ctx.addInitScript((j) => { if (!sessionStorage.getItem('gammal')) { sessionStorage.setItem('gammal', '1'); localStorage.setItem('pixelheroes.save', j); } }, gammalJson);

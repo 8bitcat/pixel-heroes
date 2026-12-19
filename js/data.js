@@ -474,3 +474,60 @@ export const ACHS = [
 export const FEST = { id: 'lyktfest', start: '2099-01-01', end: '2099-01-10', notes: 5, gift: 150 };
 export const FEST_NAME = ['Lantern Festival', 'Lyktfesten'];
 export const FEST_NOTE = ['Festival note: {0}', 'Festlapp: {0}'];
+
+// ======================================================================= RULLARNAS FÄRDIGHETER (s102–s104)
+// 33 nya färdigheter, tre per klass: en Rare, en Very rare och en Legendary. rar = sällsyntheten, cls = klassen.
+// Rullsystemet (S.scrolls) låser upp dem; nivån i CLASSES[k].sk är hjältens lägsta nivå (4, 8 och 12).
+// Nya fält som stridsmotorn (battle.js useSkill/after/hurt) förstår:
+//   bounce/decay/back  studsar vidare till fler fiender, svagare för varje studs (back = ensam fiende träffas igen)
+//   burn               fienden brinner i 3 turer (5 % av livet per tur)        freeze  redan långsam → fryser fast en tur
+//   combo/comboMul     mer skada mot en fiende som har någon av statusarna     critIf/critSelf  säker fullträff
+//   leech, groupHeal, partyHeal  läker av skadan                               cleanse  tar bort statusar
+//   rounds/roundIf     flera varv mot alla                                     rage    mer skada ju mindre liv
+//   echo/echoIf        en smäll till på alla som har en status                 then    följdslag mot slumpade
+//   mark               sätter en egen status (bunch = hopdragna, +30 % från nästa slag mot alla)
+//   self, selfBuff, extra, foeDebuff, critMore, stealEach, splashAfter, once (en gång per strid)
+export const NEW_SKILLS = {
+  // ---------- Rare: två saker på en gång ----------
+  shieldtoss: { cls: 'guardian', rar: 'rare', n: ['Shield Toss', 'Sköldkast'], d: ['Throws the shield. It bounces on to a second enemy.', 'Kastar skölden. Den studsar vidare till en fiende till.'], t: 'foe', k: 'phys', p: 0.9, bounce: 1, back: 0.6, mp: 4 },
+  firewall: { cls: 'mage', rar: 'rare', n: ['Wall of Fire', 'Eldvägg'], d: ['Fire on every enemy, and they burn for 3 turns.', 'Eld mot alla fiender, och de brinner i 3 turer.'], t: 'foes', k: 'mag', p: 0.7, el: 'fire', burn: true, mp: 6 },
+  cleanse: { cls: 'cleric', rar: 'rare', n: ['Cleanse', 'Rena'], d: ['Removes poison, sleep and stun from a friend and heals a little.', 'Tar bort gift, sömn och bedövning från en vän och helar lite.'], t: 'ally', k: 'heal', p: 1.0, cleanse: ['poison', 'sleep', 'stun'], mp: 4 },
+  knifefan: { cls: 'rogue', rar: 'rare', n: ['Fan of Knives', 'Knivsolfjäder'], d: ['Knives at every enemy. Each may poison.', 'Knivar mot alla fiender. Var och en kan förgifta.'], t: 'foes', k: 'phys', p: 0.6, poison: 0.3, mp: 5 },
+  snare: { cls: 'ranger', rar: 'rare', n: ['Snare Arrow', 'Snärjpil'], d: ['Slows one enemy and lowers its defence.', 'Saktar ner en fiende och sänker försvaret.'], t: 'foe', k: 'phys', p: 1.0, slow: true, weaken: 2, mp: 4 },
+  bloodthirst: { cls: 'berserker', rar: 'rare', n: ['Bloodthirst', 'Blodtörst'], d: ['A hard blow that heals the Berserker by half the damage.', 'Ett hårt slag som helar bärsärken med halva skadan.'], t: 'foe', k: 'phys', p: 1.4, leech: 0.5, mp: 4 },
+  offkey: { cls: 'bard', rar: 'rare', n: ['Sour Note', 'Falsk ton'], d: ['May weaken every enemy for 2 turns.', 'Kan göra alla fiender svaga i 2 turer.'], t: 'foes', k: 'debuff', debuff: 'weak', turns: 2, chance: 0.7, mp: 5 },
+  frostflask: { cls: 'alchemist', rar: 'rare', n: ['Frost Flask', 'Frostflaska'], d: ['Ice that splashes and slows the enemy.', 'Is som stänker och saktar ner fienden.'], t: 'foe', k: 'mag', p: 1.3, el: 'ice', splash: 0.4, slow: true, mp: 5 },
+  anchor: { cls: 'harpooner', rar: 'rare', n: ['Anchor Blow', 'Ankarslag'], d: ['Swings an anchor on a chain. May stun.', 'Svingar ett ankare i kedja. Kan bedöva.'], t: 'foe', k: 'phys', p: 1.7, stun: 0.3, mp: 4 },
+  needle: { cls: 'shadow', rar: 'rare', n: ['Shadow Needle', 'Skuggnål'], d: ['Lowers defence. A critical hit when hidden.', 'Sänker försvaret. Fullträff om man är gömd.'], t: 'foe', k: 'phys', p: 1.1, weaken: 2, critSelf: 'shadow', mp: 4 },
+  blastbolt: { cls: 'tinker', rar: 'rare', n: ['Blast Bolt', 'Sprängbult'], d: ['A bolt that explodes and splashes the rest.', 'En bult som smäller och stänker på de andra.'], t: 'foe', k: 'phys', p: 1.3, splash: 0.4, mp: 4 },
+  // ---------- Very rare: kombinationer, studsar och följeslagare ----------
+  fortress: { cls: 'guardian', rar: 'vrare', n: ['Iron Fortress', 'Järnfästning'], d: ['Shields the party. The Guardian takes half the damage for the weakest friend.', 'Sköld åt gruppen. Väktaren tar halva skadan åt den svagaste vännen.'], t: 'allies', k: 'buff', buff: 'protect', self: 'cover', turns: 3, mp: 8 },
+  blizzard: { cls: 'mage', rar: 'vrare', n: ['Ice Storm', 'Isstorm'], d: ['Ice on every enemy. Slowed enemies freeze solid.', 'Is mot alla fiender. Den som redan är långsam fryser fast.'], t: 'foes', k: 'mag', p: 1.2, el: 'ice', freeze: 0.7, mp: 9 },
+  lightpillar: { cls: 'cleric', rar: 'vrare', n: ['Pillar of Light', 'Ljuspelare'], d: ['Light on one enemy. The party is healed by part of the damage.', 'Ljus mot en fiende. Gruppen helas med en del av skadan.'], t: 'foe', k: 'mag', p: 1.8, el: 'holy', groupHeal: 0.3, mp: 8 },
+  ambush: { cls: 'rogue', rar: 'vrare', n: ['Ambush', 'Lönnhugg'], d: ['Double damage on a poisoned or sleeping enemy. Steals gold.', 'Dubbel skada mot en förgiftad eller sovande fiende. Stjäl guld.'], t: 'foe', k: 'phys', p: 2.0, combo: 'poison sleep'.split(' '), comboMul: 2, steal: true, mp: 7 },
+  ricochet: { cls: 'ranger', rar: 'vrare', n: ['Ricochet Arrow', 'Studspil'], d: ['Bounces to three more enemies. A critical hit on marked ones.', 'Studsar till tre fiender till. Fullträff på märkta.'], t: 'foe', k: 'phys', p: 1.4, bounce: 3, decay: 0.2, critIf: 'weak', mp: 7 },
+  whirlwind: { cls: 'berserker', rar: 'vrare', n: ['Whirlwind', 'Virvelvind'], d: ['Hits every enemy twice. Three times during War Cry.', 'Träffar alla fiender två gånger. Tre under Stridsrop.'], t: 'foes', k: 'phys', p: 0.7, rounds: 2, roundIf: 'brave', mp: 7 },
+  encore: { cls: 'bard', rar: 'vrare', n: ['Encore', 'Extranummer'], d: ['A friend acts again at once, with strength.', 'En vän får en tur till direkt, med styrka.'], t: 'ally', k: 'buff', buff: 'brave', turns: 2, extra: true, mp: 8 },
+  chainreact: { cls: 'alchemist', rar: 'vrare', n: ['Chain Reaction', 'Kedjereaktion'], d: ['Then it blows again on every poisoned, weak or slow enemy.', 'Sedan smäller det igen på alla med gift, syra eller som är långsamma.'], t: 'foe', k: 'mag', p: 1.5, echo: 0.8, echoIf: ['poison', 'weak', 'slow', 'burn'], mp: 8 },
+  chainharpoon: { cls: 'harpooner', rar: 'vrare', n: ['Chain Harpoon', 'Kedjeharpun'], d: ['Goes through three enemies and pulls them together.', 'Går genom tre fiender och drar ihop dem.'], t: 'foe', k: 'phys', p: 1.2, bounce: 2, mark: 'bunch', markTurns: 3, mp: 7 },
+  shadowclone: { cls: 'shadow', rar: 'vrare', n: ['Shadow Copy', 'Skuggkopia'], d: ['A shadow repeats every cut at half damage for 3 turns.', 'En skugga upprepar varje hugg med halv skada i 3 turer.'], t: 'self', k: 'buff', buff: 'clone', turns: 4, mp: 7 },
+  turret: { cls: 'tinker', rar: 'vrare', n: ['Clockwork Turret', 'Urverkstorn'], d: ['A small turret fires a bolt after each of your turns, 4 turns.', 'Ett litet torn skjuter en bult efter var och en av dina turer, i 4 turer.'], t: 'self', k: 'buff', buff: 'turret', turns: 5, mp: 8 },
+  // ---------- Legendary: alla fiender, flera saker samtidigt, en gång per strid ----------
+  titan: { cls: 'guardian', rar: 'legendary', once: true, n: ['Titan’s Verdict', 'Titanens dom'], d: ['A leap that hits every enemy and may stun. The party is shielded.', 'Ett hopp som träffar alla fiender och kan bedöva. Gruppen får sköld.'], t: 'foes', k: 'phys', p: 1.6, stun: 0.6, buff: 'protect', turns: 3, mp: 12 },
+  meteor: { cls: 'mage', rar: 'legendary', once: true, n: ['Meteor', 'Meteor'], d: ['A huge blast that splashes. Everyone burns. Frozen enemies shatter.', 'En jättesmäll som stänker. Alla brinner. Frusna fiender krossas.'], t: 'foe', k: 'mag', p: 3.2, el: 'fire', splash: 0.6, splashAfter: true, burn: true, combo: 'stun slow'.split(' '), comboMul: 1.5, mp: 14 },
+  angel: { cls: 'cleric', rar: 'legendary', once: true, n: ['Guardian Angel', 'Skyddsängel'], d: ['The fallen rise. The next deadly blow leaves 1 HP. Healing for 3 turns.', 'De fallna reser sig. Nästa dödliga slag lämnar 1 liv. Läkning i 3 turer.'], t: 'allies', k: 'heal', p: 0, revive: 0.3, buffs: 'angel regen'.split(' '), turns: 3, mp: 16 },
+  thousand: { cls: 'rogue', rar: 'legendary', once: true, n: ['Thousand Knives', 'Tusen knivar'], d: ['Five poisoned knives that steal gold. Each critical hit adds a knife.', 'Fem giftknivar som stjäl guld. Varje fullträff ger en kniv till.'], t: 'rand', k: 'phys', p: 0.7, hits: 5, critMore: 8, poison: true, steal: true, stealEach: true, mp: 12 },
+  starshot: { cls: 'ranger', rar: 'legendary', once: true, n: ['Star Shot', 'Stjärnskott'], d: ['One shot straight through every enemy. Half their armour counts.', 'Ett skott rakt igenom alla fiender. Bara halva försvaret räknas.'], t: 'foes', k: 'phys', p: 1.8, pierce: 0.5, critIf: 'weak', mp: 12 },
+  mountain: { cls: 'berserker', rar: 'legendary', once: true, n: ['Wrath of the Mountain', 'Bergets vrede'], d: ['A crushing blow with a shockwave. Stronger the less HP is left.', 'Ett krossande slag med chockvåg. Starkare ju mindre liv som är kvar.'], t: 'foe', k: 'phys', p: 3.5, splash: 0.5, splashAfter: true, stun: 0.5, rage: 0.6, mp: 12 },
+  symphony: { cls: 'bard', rar: 'legendary', once: true, n: ['Symphony of Clouds', 'Molnens symfoni'], d: ['Haste, strength and healing for the party. Enemies may fall asleep.', 'Fart, styrka och läkning åt gruppen. Fienderna kan somna.'], t: 'allies', k: 'buff', buffs: ['haste', 'brave', 'regen'], turns: 3, foeDebuff: 'sleep', chance: 0.5, dturns: 2, mp: 14 },
+  sageflask: { cls: 'alchemist', rar: 'legendary', once: true, n: ['Flask of the Wise', 'De vises flaska'], d: ['Fire, poison and lowered defence on every enemy. The fumes heal the party.', 'Eld, gift och sänkt försvar på alla fiender. Ångorna helar gruppen.'], t: 'foes', k: 'mag', p: 1.8, el: 'fire', poison: true, weaken: 3, partyHeal: 0.8, mp: 14 },
+  maelstrom: { cls: 'harpooner', rar: 'legendary', once: true, n: ['The Maelstrom', 'Malströmmen'], d: ['A whirlpool under every enemy. Slowed ones take double damage.', 'En virvel under alla fiender. Den som är långsam tar dubbel skada.'], t: 'foes', k: 'phys', p: 1.8, el: 'ice', combo: ['slow'], comboMul: 2, slow: true, stun: 0.4, mp: 12 },
+  midnight: { cls: 'shadow', rar: 'legendary', once: true, n: ['Midnight', 'Midnatt'], d: ['Darkness falls. Every enemy is cut, then seven more cuts. Hidden after.', 'Mörkret faller. Alla fiender huggs, sedan sju hugg till. Gömd efteråt.'], t: 'foes', k: 'phys', p: 1.3, then: { hits: 7, p: 0.6, crit: 0.3 }, selfBuff: 'shadow', selfTurns: 2, mp: 14 },
+  masterwork: { cls: 'tinker', rar: 'legendary', once: true, n: ['The Masterpiece', 'Mästerverket'], d: ['A brass dragon: fire on every enemy, three bolts, and traps that may stun.', 'En mässingsdrake: eld mot alla fiender, tre bultar och fällor som kan bedöva.'], t: 'foes', k: 'phys', p: 1.6, el: 'fire', stun: 0.35, then: { hits: 3, p: 0.7 }, mp: 14 },
+};
+export const NEW_SKILL_LV = { rare: 4, vrare: 8, legendary: 12 };
+Object.assign(SKILLS, NEW_SKILLS);
+for (const [id, s] of Object.entries(NEW_SKILLS)) CLASSES[s.cls].sk.push([id, NEW_SKILL_LV[s.rar]]);
+for (const k of Object.keys(CLASSES)) CLASSES[k].sk.sort((a, b) => a[1] - b[1]);
+// statusarna som de nya färdigheterna sätter
+Object.assign(BUFFS, { burn: ['Burning', 'Brinner'], cover: ['Bulwark', 'Bålverk'], angel: ['Angel', 'Ängel'], bunch: ['Bunched', 'Hopdragen'], clone: ['Shadow', 'Skugga'], turret: ['Turret', 'Torn'] });
