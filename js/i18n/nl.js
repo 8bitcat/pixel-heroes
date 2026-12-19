@@ -1104,4 +1104,9 @@ export default {
   "Bards read the notes at the stand and sing to a straw dummy. The chime of bells rings along and the echo answers.": "Hier lezen barden de noten op de standaard en zingen ze voor een stropop. Het klokkenspel klinkt mee en de echo antwoordt.",
   "Mages and clerics study spells here and try them on a straw dummy.": "Hier bestuderen magiërs en priesters spreuken en proberen ze uit op een stropop.",
   "Reading the notes on the stand …": "Leest de noten op de standaard …",
+  "Mastered: {0}, stars +{1}%": "Beheerst: {0}, sterren +{1}%",
+  "Give a star: +{0}% power ({1}/{2})": "Geef ster: +{0}% kracht ({1}/{2})",
+  "{0}: {1} got a gold star ({2}/{3})!": "{0}: {1} kreeg een gouden ster ({2}/{3})!",
+  "{0} is mastered": "{0} is beheerst",
+  "{0} is mastered: rank V.": "{0} is beheerst: rang V.",
 };

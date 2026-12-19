@@ -1104,4 +1104,9 @@ export default {
   "Bards read the notes at the stand and sing to a straw dummy. The chime of bells rings along and the echo answers.": "Di sini pemuisi membaca not di rak not dan menyanyi kepada patung jerami. Loceng turut berbunyi dan gema menjawab.",
   "Mages and clerics study spells here and try them on a straw dummy.": "Di sini ahli sihir dan paderi belajar jampi dan mencubanya pada patung jerami.",
   "Reading the notes on the stand …": "Membaca not di rak not …",
+  "Mastered: {0}, stars +{1}%": "Dikuasai: {0}, bintang +{1}%",
+  "Give a star: +{0}% power ({1}/{2})": "Beri bintang: +{0}% kuasa ({1}/{2})",
+  "{0}: {1} got a gold star ({2}/{3})!": "{0}: {1} dapat bintang emas ({2}/{3})!",
+  "{0} is mastered": "{0} sudah dikuasai",
+  "{0} is mastered: rank V.": "{0} sudah dikuasai: pangkat V.",
 };

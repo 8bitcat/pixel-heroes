@@ -1104,4 +1104,9 @@ export default {
   "Bards read the notes at the stand and sing to a straw dummy. The chime of bells rings along and the echo answers.": "Tu bardowie czytają nuty z pulpitu i śpiewają słomianej kukle. Dzwonki grają razem z nimi, a echo odpowiada.",
   "Mages and clerics study spells here and try them on a straw dummy.": "Tu magowie i klerycy uczą się zaklęć i ćwiczą je na słomianej kukle.",
   "Reading the notes on the stand …": "Czyta nuty z pulpitu …",
+  "Mastered: {0}, stars +{1}%": "Opanowane: {0}, gwiazdki +{1}%",
+  "Give a star: +{0}% power ({1}/{2})": "Daj gwiazdkę: +{0}% mocy ({1}/{2})",
+  "{0}: {1} got a gold star ({2}/{3})!": "{0}: {1} ma złotą gwiazdkę ({2}/{3})!",
+  "{0} is mastered": "{0} opanowane",
+  "{0} is mastered: rank V.": "{0} opanowane: ranga V.",
 };

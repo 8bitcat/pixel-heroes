@@ -1104,4 +1104,9 @@ export default {
   "Bards read the notes at the stand and sing to a straw dummy. The chime of bells rings along and the echo answers.": "Ozanlar burada notaları sehpadan okur ve saman kuklaya şarkı söyler. Çanlar eşlik eder, yankı da cevap verir.",
   "Mages and clerics study spells here and try them on a straw dummy.": "Büyücüler ve rahipler burada büyü çalışır ve saman kuklada dener.",
   "Reading the notes on the stand …": "Sehpadaki notaları okuyor …",
+  "Mastered: {0}, stars +{1}%": "Ustalaşıldı: {0}, yıldızlar +%{1}",
+  "Give a star: +{0}% power ({1}/{2})": "Yıldız ver: +%{0} güç ({1}/{2})",
+  "{0}: {1} got a gold star ({2}/{3})!": "{0}: {1} altın yıldız kazandı ({2}/{3})!",
+  "{0} is mastered": "{0} ustalaşıldı",
+  "{0} is mastered: rank V.": "{0} ustalaşıldı: rütbe V.",
 };

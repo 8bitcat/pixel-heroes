@@ -1104,4 +1104,9 @@ export default {
   "Bards read the notes at the stand and sing to a straw dummy. The chime of bells rings along and the echo answers.": "Täällä bardit lukevat nuotteja telineeltä ja laulavat olkinukelle. Kellopeli soi mukana ja kaiku vastaa.",
   "Mages and clerics study spells here and try them on a straw dummy.": "Täällä velhot ja papit opiskelevat loitsuja ja kokeilevat niitä olkinukkeen.",
   "Reading the notes on the stand …": "Lukee nuotteja telineeltä …",
+  "Mastered: {0}, stars +{1}%": "Hallittu: {0}, tähdet +{1} %",
+  "Give a star: +{0}% power ({1}/{2})": "Anna tähti: +{0} % voimaa ({1}/{2})",
+  "{0}: {1} got a gold star ({2}/{3})!": "{0}: {1} sai kultatähden ({2}/{3})!",
+  "{0} is mastered": "{0} on hallittu",
+  "{0} is mastered: rank V.": "{0} on hallittu: taitotaso V.",
 };

@@ -78,7 +78,7 @@ const gearLv = (h) => ['w', 'a', 't'].reduce((a, s) => a + (h.gear?.[s] ? ITEM[h
 // heroes: hjältarna som går (objekt ur S.heroes), guest: vänns hjälte {klass, niva, namn, kod} eller null
 export function newBattle(q, heroes, guest, potions = 0, seed, tut = false) {
   const B = { v: 1, tut: !!tut, q, rs: seed ?? Math.floor(Math.random() * 2 ** 31), waves: plan(q, tut), wave: 0, units: [], pot: potions, potUsed: 0, loot: 0, stolen: 0, round: 0, turns: 0, over: '', ev: [], cur: '' };
-  heroes.forEach((h, i) => { const u = heroUnit(h, i); u.skr = { ...(h.skr || {}) }; B.units.push(u); });   // skr = färdigheternas rang (träningen)
+  heroes.forEach((h, i) => { const u = heroUnit(h, i); u.skr = { ...(h.skr || {}) }; if (h.sks) u.sks = { ...h.sks }; B.units.push(u); });   // skr = färdigheternas rang (träningen), sks = stjärnorna efter rang V (s202)
   if (guest && B.units.length < 4) { const g = { id: 'g', name: guest.namn, cls: guest.klass, lvl: guest.niva || 1, gear: guest.gear || {}, skin: guest.skin ?? 2, hair: guest.hair ?? 3 }; B.units.push(heroUnit(g, B.units.length, true)); }
   spawn(B);
   B.units.forEach((u) => { u.t = 100 / u.spd * (0.6 + rnd(B) * 0.5); });
@@ -206,12 +206,14 @@ function buff(B, u, b, turns) {
 
 // träningen (js/traning.js): varje rang ger +10 % på färdighetens skada och läkning. Buffar och debuffar utan styrka
 // varar en tur längre vid rang 3 och 5, och chansen stiger 5 procentenheter per rang.
-export function rankSkill(s, r) {
+// Stjärnrangen (s202): efter rang V ger varje stjärna +4 % kraft (högst fem, +20 %). Stjärnor kräver rang V.
+export const STAR_P = 0.04, MAX_STARS = 5;
+export function rankSkill(s, r, st = 0) {
   r = Math.max(0, Math.min(5, r | 0)); if (!r || !s) return s;
-  const o = { ...s };
-  if (s.p) o.p = s.p * (1 + 0.1 * r); else if (s.turns) o.turns = s.turns + (r >= 3 ? 1 : 0) + (r >= 5 ? 1 : 0);
-  if (s.then) o.then = { ...s.then, p: s.then.p * (1 + 0.1 * r) };
-  if (s.echo) o.echo = s.echo * (1 + 0.1 * r);
+  const o = { ...s }, k = (1 + 0.1 * r) * (r >= 5 ? 1 + STAR_P * Math.max(0, Math.min(MAX_STARS, st | 0)) : 1);
+  if (s.p) o.p = s.p * k; else if (s.turns) o.turns = s.turns + (r >= 3 ? 1 : 0) + (r >= 5 ? 1 : 0);
+  if (s.then) o.then = { ...s.then, p: s.then.p * k };
+  if (s.echo) o.echo = s.echo * k;
   if (s.chance) o.chance = Math.min(0.95, s.chance + 0.05 * r);
   return o;
 }
@@ -251,7 +253,7 @@ export function heroAct(B, cmd) {
   } else if (cmd.k === 'skill') {
     const s = SKILLS[cmd.id]; u.mp -= s.mp; if (s.once) (u.used ||= {})[cmd.id] = 1;
     B.ev.push({ e: 'act', u: u.id, k: 'skill', id: cmd.id, tgt: cmd.tgt || '' });
-    useSkill(B, u, rankSkill(s, u.skr?.[cmd.id]), cmd.tgt);
+    useSkill(B, u, rankSkill(s, u.skr?.[cmd.id], u.sks?.[cmd.id]), cmd.tgt);
   } else if (cmd.k === 'limit') {
     const L = LIMITS[CLASSES[u.cls].lim]; u.lim = 0;
     B.ev.push({ e: 'act', u: u.id, k: 'limit', id: CLASSES[u.cls].lim, tgt: cmd.tgt || '' });

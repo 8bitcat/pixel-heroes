@@ -1104,4 +1104,9 @@ export default {
   "Bards read the notes at the stand and sing to a straw dummy. The chime of bells rings along and the echo answers.": "Her leser bardene notene ved notestativet og synger for en halmdukke. Klokkespillet ringer med, og ekkoet svarer.",
   "Mages and clerics study spells here and try them on a straw dummy.": "Her leser magikere og prester formlene sine og prøver dem på en halmdukke.",
   "Reading the notes on the stand …": "Leser notene på notestativet …",
+  "Mastered: {0}, stars +{1}%": "Mestret: {0}, stjerner +{1} %",
+  "Give a star: +{0}% power ({1}/{2})": "Gi stjerne: +{0} % kraft ({1}/{2})",
+  "{0}: {1} got a gold star ({2}/{3})!": "{0}: {1} fikk en gullstjerne ({2}/{3})!",
+  "{0} is mastered": "{0} er mestret",
+  "{0} is mastered: rank V.": "{0} er mestret: rang V.",
 };

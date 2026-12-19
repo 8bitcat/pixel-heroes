@@ -26,7 +26,7 @@ import { play as play0 } from './sound.js';
 import { PLACES, PLACE_ORDER, placeOf, MAX_RANK, skillRank, roman, trainMs, trainTime, duoPartner, masterOf, canTrain, startTraining, cancelTraining, trainLeft, trainFrac, justDone, rankEffect, nextGainRank } from './traning.js';
 import { hallBg, hallLv, hallAmbient, hallFront, sackPost, sackBag, dummyGear, armorDummy, yardPost, yardSack, goldQuintain, goldShield, floatTarget } from './hallar.js';
 import { placeUp, placeLevel, trainBlock, RARITY, RARITY_ORDER, rarityOf, buildAndTrain, unlockLv, PLACE_MAX, levelRar, placeNeed, canUseSpare, useSpare } from './traning.js';
-import { classSorted, hasScroll, spare, newScrolls, seenScrolls, scrollPrice, RAR_FROM } from './rullar.js';
+import { classSorted, hasScroll, spare, newScrolls, seenScrolls, scrollPrice, RAR_FROM, starsOf, canStar, gesStjarna, MAX_STARS, STAR_P } from './rullar.js';
 // gillesalens valv visar samma scener utan ljud (G.trainPeek längst ner): quiet stänger av scenens ljud så länge
 let quiet = 0;
 const play = (...a) => (quiet ? undefined : play0(...a));
@@ -783,6 +783,13 @@ const CAP = {
   think: ['Hmm. What went wrong?', 'Hm. Vad gick fel?'], idea: ['An idea!', 'En idé!'], rush: ['Now it has to work!', 'Nu måste det gå!'],
   react: [['That did not work …', 'Det där fungerade inte …'], ['Almost!', 'Nästan!'], ['It works!', 'Det fungerar!'], ['A new, bigger trick!', 'Ett nytt, större trick!']],
 };
+// stjärnorna efter rang V (s202): fem små stjärnor, de tjänade i guld
+export function starRow(c, x, y, n, all = MAX_STARS) { for (let i = 0; i < all; i++) starPx(c, x + i * 7, y, i < n); }
+function starPx(c, x, y, on) {
+  const K = '#2a1c1e', F0 = on ? PAL.gul0 : PAL.nat4, F1 = on ? PAL.gul1 : PAL.nat4;
+  R(c, x + 2, y - 1, 1, 1, K); R(c, x + 1, y, 3, 1, K); R(c, x - 1, y + 1, 7, 1, K); R(c, x, y + 2, 5, 1, K); R(c, x, y + 3, 5, 2, K); R(c, x - 1, y + 4, 2, 2, K); R(c, x + 4, y + 4, 2, 2, K);
+  R(c, x + 2, y, 1, 2, F0); R(c, x, y + 2, 5, 1, F1); R(c, x + 1, y + 2, 3, 2, F1); R(c, x + 1, y + 2, 1, 1, F0); R(c, x, y + 4, 1, 1, F1); R(c, x + 4, y + 4, 1, 1, F1);
+}
 function pips(c, x, y, n, next) { for (let i = 0; i < MAX_RANK; i++) { const on = i < n, nx = i === n && next && Math.floor(G.t * 3) % 2; R(c, x + i * 7, y, 6, 6, '#2a1c1e'); R(c, x + i * 7 + 1, y + 1, 4, 4, on ? PAL.gul1 : nx ? PAL.gul3 : PAL.nat4); if (on) R(c, x + i * 7 + 1, y + 1, 2, 1, PAL.gul0); } }
 
 M.trainscene = (c) => {
@@ -900,15 +907,15 @@ M.train = (c) => {
   const iw = Math.min(228, V.cw - 8) - 16;
   if (!d.init) { d.init = 1; d.nya = newScrolls(h.cls); seenScrolls(h.cls); resetScroll('train'); }
   const info = classSorted(h.cls).map((id, i) => {
-    const rk = skillRank(h, id), max = rk >= MAX_RANK, blk = max ? '' : trainBlock(h, id), rar = rarityOf(h, id);
-    return { id, i, rk, max, blk, rar, own: hasScroll(id), pick: !max && home, grp: max ? 0.5 : GRP[blk] ?? 0, lines: wrap(L(SKILLS[id].d), iw - 34) };
+    const rk = skillRank(h, id), max = rk >= MAX_RANK, blk = max ? '' : trainBlock(h, id), rar = rarityOf(h, id), st = starsOf(h, id), star = max && canStar(h, id);
+    return { id, i, rk, max, blk, rar, st, star, own: hasScroll(id), pick: (!max && home) || star, grp: max ? 0.5 : GRP[blk] ?? 0, lines: wrap(L(SKILLS[id].d), iw - 34) };
   }).sort((a, b) => a.grp - b.grp || a.i - b.i);
   const of = (id) => info.find((q) => q.id === id);
   if (!d.sel || !of(d.sel) || !of(d.sel).pick) d.sel = (info.find((q) => q.pick && !q.blk) || info.find((q) => q.pick && (q.blk === 'build' || q.blk === 'cap')) || info.find((q) => q.pick) || { id: '' }).id;
   const chOf = (q) => 30 + q.lines.length * LINE + 16;
   const total = info.reduce((s0, q) => s0 + chOf(q) + 3, 0);
-  const q = of(d.sel), nm = q ? L(SKILLS[q.id].n) : '', dub = q && !q.blk && q.pick && canUseSpare(h, q.id);
-  const HEAD = 30, FOOT = 30 + (dub ? 27 : 0);
+  const q = of(d.sel), nm = q ? L(SKILLS[q.id].n) : '', dub = q && !q.blk && q.pick && !q.max && canUseSpare(h, q.id), stj = q && q.star && spare(q.id) > 0;
+  const HEAD = 30, FOOT = 30 + (dub || stj ? 27 : 0);
   const r = modal(c, 228, Math.min(18 + HEAD + total + FOOT, V.H - V.top - V.bot - 46), fit(L(['Train: {0}', 'Träna: {0}'], h.name), 170), close);
   // överst: vem, var, och platsens nivå som fyra prickar i sällsynthetens färger
   heroFrame(c, h, r.x, r.y + 1);
@@ -935,12 +942,13 @@ M.train = (c) => {
     else drawScroll(c, x + 5, y + 3, k.rar, true);
     text(c, fit(L(sk.n) + (k.rk ? ' ' + roman(k.rk) : ''), w - 76), x + 32, y + 5, { color: k.own ? PAL.ink : PAL.sten1 });
     pips(c, x + w - 39, y + 6, k.rk, false);
+    if (k.max && (k.st || k.star)) starRow(c, x + w - 38, y + 16, k.st);   // stjärnorna under rangprickarna (s202)
     let tx = x + 32 + rarTag(c, x + 32, y + 16, k.rar) + 4;
     if (d.nya.includes(k.id)) tx += newBadge(c, tx, y + 15) + 4;
-    if (spare(k.id) > 0) text(c, L(['Spare ×{0}', 'Extra ×{0}'], spare(k.id)), tx, y + 17, { color: sel ? '#7c4a2a' : PAL.gul1, raw: true });
+    if (spare(k.id) > 0) text(c, fit(L(['Spare ×{0}', 'Extra ×{0}'], spare(k.id)), x + w - 42 - tx), tx, y + 17, { color: sel ? '#7c4a2a' : PAL.gul1, raw: true });
     k.lines.forEach((l, j) => text(c, l, x + 32, y + 28 + j * LINE, { color: k.own ? PAL.ink2 : PAL.sten2 }));
     const sy = y + ch - 13, why = sel ? '#7c4a2a' : PAL.gul1;
-    if (k.max) text(c, fit(L(['Mastered: {0}', 'Fulländad: {0}'], rankEffect(k.id, k.rk)), w - 36), x + 32, sy, { color: PAL.gul1, raw: true });
+    if (k.max) text(c, fit(k.st ? L(['Mastered: {0}, stars +{1}%', 'Fulländad: {0}, stjärnor +{1} %'], rankEffect(k.id, k.rk), Math.round(k.st * STAR_P * 100)) : L(['Mastered: {0}', 'Fulländad: {0}'], rankEffect(k.id, k.rk)), w - 36), x + 32, sy, { color: sel ? '#7c4a2a' : PAL.gul1, raw: true });
     else if (k.blk === 'scroll') { A.icon(c, 'lock', x + 8, sy - 5, { alpha: 0.8 }); const rg = L(REGIONS[RAR_FROM[k.rar]].name), rw = textW(rg); text(c, fit(L(['Find the scroll', 'Hitta rullen']), w - 44 - rw), x + 32, sy, { color: why, raw: true }); text(c, rg, x + w - 5, sy, { align: 'r', color: sel ? '#3a2620' : PAL.sten1, raw: true }); }
     else if (k.blk === 'level') { A.icon(c, 'lock', x + 8, sy - 5, { alpha: 0.8 }); text(c, fit(L(['Unlocks at level {0} ({1} to go)', 'Låses upp på nivå {0} ({1} kvar)'], unlockLv(h.cls, k.id), unlockLv(h.cls, k.id) - h.lvl), w - 36), x + 32, sy, { color: why, raw: true }); }
     else if (!home) text(c, fit(away, w - 36), x + 32, sy, { color: why, raw: true });
@@ -957,12 +965,16 @@ M.train = (c) => {
   endScroll(c);
   // knappen säger vad den gör med det valda kortet
   const bx = r.x + 4, bw = r.w - 8; let by = r.y + r.h - 26;
-  delete G.rects.trainbuild; delete G.rects.trainspare;
+  delete G.rects.trainbuild; delete G.rects.trainspare; delete G.rects.trainstar;
   const go = () => { play('depart', 0.6); G.st8('traning_start'); G.modal = 'trainscene'; G.mdata = { id: h.id }; };
   const bad = (s) => () => say1(s, 'bad');
   if (dub) {   // en dubblett av rullen: nästa rang direkt
     button(c, bx, by - 27, bw, 24, fit(L(['Use spare scroll: rank {0} now', 'Använd extra rulle: rang {0} direkt'], roman(q.rk + 1)), bw - 26), () => { if (useSpare(h, q.id)) { play0('levelup'); say1(L(['{0}: {1} is now rank {2}!', '{0}: {1} har nu rang {2}!'], h.name, nm, roman(skillRank(h, q.id)))); G.st8('rulle_dubblett'); } }, { kind: 'teal', icon: 'scroll' });
     G.rects.trainspare = { x: bx, y: by - 27, w: bw, h: 24 };
+  }
+  if (stj) {   // stjärnrangen (s202): en extra rulle blir en guldstjärna, +4 % kraft
+    button(c, bx, by - 27, bw, 24, fit(L(['Give a star: +{0}% power ({1}/{2})', 'Ge stjärna: +{0} % kraft ({1}/{2})'], Math.round(STAR_P * 100), q.st + 1, MAX_STARS), bw - 26), () => { if (gesStjarna(h, q.id)) { play0('levelup'); say1(L(['{0}: {1} got a gold star ({2}/{3})!', '{0}: {1} fick en guldstjärna ({2}/{3})!'], h.name, nm, starsOf(h, q.id), MAX_STARS)); G.st8('rulle_stjarna'); } }, { kind: 'gold', icon: 'star' });
+    G.rects.trainstar = { x: bx, y: by - 27, w: bw, h: 24 };
   }
   if (q && (q.blk === 'build' || q.blk === 'cap')) {
     const poor = cost == null || S.gold < cost, one = placeNeed(q.id) <= lv + 1;   // är det mer än en nivå kvar bygger knappen bara
@@ -971,6 +983,7 @@ M.train = (c) => {
     G.rects.trainbuild = { x: bx, y: by, w: bw, h: 24 };
   } else if (q && q.blk === 'scroll') button(c, bx, by, bw, 24, fit(L(['Find the scroll: to the map', 'Hitta rullen: till kartan']), bw - 26), () => { say1(whyOf(q)); G.queue.length = 0; G.close(); G.go('map'); }, { kind: 'wood', icon: 'map' });
   else if (q && q.blk === 'level') button(c, bx, by, bw, 24, fit(L(['Unlocks at level {0} ({1} to go)', 'Låses upp på nivå {0} ({1} kvar)'], unlockLv(h.cls, q.id), unlockLv(h.cls, q.id) - h.lvl), bw - 10), null, { disabled: true, onDisabled: bad(whyOf(q)) });
+  else if (q && q.max) button(c, bx, by, bw, 24, fit(L(['{0} is mastered', '{0} är fulländad'], nm), bw - 10), null, { disabled: true, onDisabled: bad(L(['{0} is mastered: rank V.', '{0} är fulländad: rang V.'], nm)) });
   else button(c, bx, by, bw, 24, q ? fit(L(['Train {0} · {1}', 'Träna {0} · {1}'], nm, fmtTime(trainTime(h, q.id))), bw - 26) : L(['Start training', 'Börja träna']), () => { const duo = duoPartner(h), ms = masterOf(h, q.id); if (startTraining(h, q.id)) { go(); if (ms) say1(L(['{0} teaches {1}: half the time.', '{0} lär {1}: halva tiden.'], ms.name, h.name)); else if (duo) say1(L(['{0} and {1} train together: 15% faster.', '{0} och {1} tränar tillsammans: 15 % fortare.'], h.name, duo.name)); if (duo || ms) G.st8(ms ? 'traning_mastare' : 'traning_tillsammans'); } }, { kind: 'go', icon: PLACES[pl].icon, disabled: !q, onDisabled: bad(home ? L(['Every skill is mastered.', 'Alla färdigheter är fulländade.']) : away) });
   G.rects.trainstart = { x: bx, y: by, w: bw, h: 24 };
 };

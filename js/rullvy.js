@@ -12,11 +12,11 @@ import { M } from './modals.js';
 import { L } from './i18n.js';
 import { SKILLS, REGIONS, CLS_ORDER } from './data.js';
 import { fit, fmtN, clsName, doBuy, productName } from './screens.js';
-import { drawFx } from './stridfx.js';
+import { drawFx, star5 } from './stridfx.js';
 import { play } from './sound.js';
 import { RARITY, skillRank, roman } from './traning.js';
 import { scrollSpr, drawScroll, rarTag, skillIcon } from './traningsvy.js';
-import { RARS, classOf, scrollMarket, buyScroll, slot2Open, lanternIn, SLOT2_REGION, allScrolls, rarIx, LOAD_MAX, knownSkills, classSkills, loadout, autoLoad, setLoad, setAutoLoad, skillRar, ALBUM_GOLD, RAR_FROM, newScrolls, seenScrolls, classScrolls, classFound, classDone, pennant, albumCount, albumTotal, spare, sellSpare, scrollSell, scrollPrice } from './rullar.js';
+import { RARS, classOf, scrollMarket, buyScroll, slot2Open, lanternIn, SLOT2_REGION, allScrolls, rarIx, LOAD_MAX, knownSkills, classSkills, loadout, autoLoad, setLoad, setAutoLoad, skillRar, ALBUM_GOLD, RAR_FROM, newScrolls, seenScrolls, classScrolls, classFound, classDone, pennant, albumCount, albumTotal, spare, sellSpare, scrollSell, scrollPrice, topStars } from './rullar.js';
 
 const cl01 = (v) => Math.max(0, Math.min(1, v));
 const Q = (rar) => RARITY[rar] || RARITY.common;
@@ -223,6 +223,8 @@ M.album = (c) => {
         drawScroll(c, cx, cy, skillRar(id), !have);
         if (have && spare(id) > 0) { const s2 = '×' + (S.scrolls[id] | 0), sw = textW(s2); rect(c, cx + 23 - sw, cy + 15, sw + 2, 9, '#10122a'); text(c, s2, cx + 24 - sw, cy + 16, { color: PAL.gul0, raw: true }); }
         if (d.nya.includes(id)) { rect(c, cx + 18, cy, 6, 6, PAL.kontur); rect(c, cx + 19, cy + 1, 4, 4, PAL.rod1); }
+        const st = have ? topStars(id) : 0;   // stjärnrang (s202): guldstjärna och antal i hörnet
+        if (st) { star5(c, cx + 2, cy + 1); if (st > 1) { rect(c, cx + 8, cy, 6, 9, '#10122a'); text(c, String(st), cx + 9, cy + 1, { color: PAL.gul0, raw: true }); } }
         hit(cx - 1, cy - 1, A_CELL, 26, () => { d.sel = id; play('tap'); }, { quiet: true });
         G.rects['album_' + id] = { x: cx, y: Math.max(cy, ly), w: 24, h: Math.max(0, Math.min(cy + 24, ly + lh) - Math.max(cy, ly)) };
       });
