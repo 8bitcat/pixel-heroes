@@ -15,46 +15,48 @@ RPG piksel berbasis giliran
 
 **Promotional Text** (max 170)
 ```
-Kelola serikat petualang, pilih misi dari papan, dan pimpin regu tiga pahlawanmu dalam pertarungan bergiliran dengan jurus, mantra, dan serangan pamungkas.
+61 gulungan keahlian dari Biasa hingga Legendaris. Daki Menara Tanpa Akhir, kalahkan Bos Minggu Ini, dan latih sebelas kelas pahlawan menjadi ahli.
 ```
 
 **Description** (max 4 000)
 ```
-Selamat datang di Lanternfall, kota kecil dengan serikat petualang yang ramai – dan kamulah yang mengelolanya. Warga kota menempelkan masalah mereka di PAPAN MISI. Kamu memilih misinya, kamu memilih pahlawannya, dan kamu memimpin pertarungannya.
+Selamat datang di Lanternfall, kota kecil dengan serikat petualang yang sibuk – dan kamulah yang memimpinnya. Warga kota menempelkan masalah mereka di PAPAN MISI. Kamu memilih misi, memilih regu bertiga, dan memimpin pertempuran.
 
-PERTARUNGAN BERGILIRAN
-Setiap misi adalah pertarungan sungguhan. Pahlawan dan monster bergantian dalam urutan giliran yang jelas: SERANG, pakai JURUS, BERTAHAN untuk melindungi diri, minum RAMUAN, atau lepaskan PAMUNGKAS saat batangnya penuh. Perisai, mantra penyembuh, penguatan, dan titik lemah semuanya berpengaruh. Sedang buru-buru? Ketuk AUTO dan biarkan regumu bertarung sendiri.
+PERTEMPURAN BERBASIS GILIRAN
+Setiap misi adalah pertempuran sungguhan dengan urutan giliran yang jelas. SERANG, pakai KEAHLIAN, BERTAHAN, minum RAMUAN, atau lepaskan jurus PAMUNGKAS saat batangnya penuh. Perisai, penyembuhan, penguatan, dan titik lemah sangat berpengaruh. Buru-buru? Ketuk AUTO dan regu bertarung sendiri.
 
-TUJUH PAHLAWAN PENUH KARAKTER
-• Penjaga – berdiri paling depan. Selalu. Bahkan saat antre.
-• Penyihir percikan – membakar banyak hal. Biasanya sengaja.
-• Pendeta – menyembuhkan lecet, memar, dan suasana hati buruk.
-• Pencuri – menyerang dulu, minta maaf belakangan.
-• Penjelajah – bisa mengenai apel dari jarak satu mil.
-• Berserker – berisik, kuat, menangis kalau dengar lagu sedih.
-• Penyair langit – bermain begitu merdu sampai awan berhenti untuk mendengar.
-Setiap kelas punya jurus sendiri yang terbuka saat naik level, dan Pamungkas sendiri.
+SEBELAS KELAS PAHLAWAN
+Penjaga, Penyihir percikan, Pendeta, Pencuri, Penjelajah, Berserker, Penyair langit, Alkemis, Pemburu Paus, Penari Bayangan, dan Tukang Panah Mesin. Setiap kelas punya keahlian, perlengkapan, dan jurus Pamungkas sendiri. Penjaga berdiri paling depan, Penari Bayangan menyelinap ke belakang musuh, dan Alkemis memberi label setiap botol tapi tak pernah membacanya.
+
+61 GULUNGAN KEAHLIAN, DARI BIASA HINGGA LEGENDARIS
+Keahlian baru datang dari gulungan dengan empat tingkat kelangkaan: Biasa, Langka, Sangat langka, dan Legendaris. Temukan di peti bos dan di menara, atau beli dengan emas dari pedagang gulungan. Para pahlawan melatihnya di aula milik serikat – Perpustakaan, Halaman Senjata, Lapangan Panah, Bengkel Alkimia, dan Aula Musik – dari peringkat I sampai peringkat V. Tingkatkan aula sampai level 4 untuk melatih keahlian yang lebih langka. Seorang ahli dari kelas yang sama memangkas waktu latihan jadi separuh, dan pahlawan yang berlatih bersama lebih cepat selesai. Pilih empat keahlian yang dibawa setiap pahlawan ke pertempuran, dan lengkapi Album Gulungan untuk panji kecil dan panji Ahli Gulungan.
+
+MENARA TANPA AKHIR
+Kawanan demi kawanan, makin kuat di setiap lantai. Setiap lantai kelima, bos menjaga peti dengan peluang gulungan lebih besar daripada papan misi. Seberapa tinggi serikatmu bisa mendaki?
+
+BOS MINGGU INI
+Bos baru setiap Senin, sama untuk semua pemain. Tiga percobaan per minggu, dan semua kerusakanmu dihitung di papan peringkat Game Center. Capai target, atau separuh atas papan peringkat, dan gulungan Sangat langka jadi milikmu.
+
+PETA YANG TERUS TUMBUH
+Ketenaran serikat membuka Padang Rumput, Rawa Suram, Pantai Karam, Padang Bara, dan Reruntuhan Langit yang melayang, masing-masing dengan monster, bos, dan kelas baru untuk direkrut.
 
 PERLENGKAPAN YANG TERLIHAT
-Pedang, tongkat sihir, busur, zirah, jubah, dan jimat tampak pada pahlawan dan mengubah kekuatannya dalam pertarungan. Temukan perlengkapan lebih baik di misi dan pakaikan di layar pahlawan.
-
-PETA YANG TERUS BERTAMBAH
-Reputasi serikat membuka wilayah baru, masing-masing dengan monster, bos, dan kelas baru untuk direkrut: Padang Rumput, Rawa Suram, Pantai Karam, Padang Bara, dan Reruntuhan Langit yang melayang tinggi di atas awan. 25 monster berbeda dan lima bos menunggu di luar sana.
+Pedang, tongkat, busur, zirah, jubah, dan jimat terlihat pada pahlawan dan mengubah nilainya dalam pertempuran.
 
 SELALU ADA YANG BARU
-Misi baru setiap hari, tiga tugas harian, kisah mingguan dalam beberapa bagian, dan hadiah harian yang makin besar jika kamu datang berturut-turut. Kumpulkan barang aneh untuk Rak Barang Unik, gantung panji, pelihara hewan di dekat perapian, dan raih 16 pencapaian.
+Misi baru setiap hari, tiga tugas harian, kisah mingguan dalam beberapa bagian, dan hadiah harian beruntun. Kumpulkan barang antik, pasang panji, pelihara hewan di dekat perapian, dan raih pencapaian di Game Center.
 
-BANTU TEMAN
-Tukar kode teman enam digit, pinjamkan pahlawan ke serikat temanmu, dan dapatkan emas ucapan terima kasih. Tanpa akun dan tanpa obrolan.
+TEMAN
+Bertukar kode teman enam digit, pinjamkan pahlawan ke serikat teman, dan kirim gulungan ke teman. Tanpa akun dan tanpa obrolan.
 
 Seni piksel yang hangat, musik yang nyaman, dan notifikasi saat regu sudah pulang.
 
-Gratis dimainkan, tanpa iklan, tanpa undian pahlawan acak, dan tanpa pelacakan. Semuanya bisa dibuka dengan bermain; pembelian hanya menghemat waktu dan menambah slot regu. Pembelian opsional: Gulungan Pulang, Paket Pemula, Panji Ketiga, Peta Padang Bara, Peta Langit, Paket Lentera, dan Mahkota Pahlawan.
+Gratis dimainkan, tanpa iklan dan tanpa pelacakan. Semua bisa dibuka dengan bermain; pembelian menghemat waktu atau memberi tambahan. Gulungan Sangat langka dan Legendaris tidak pernah dijual dengan uang. Pembelian opsional: Jam Pasir Sang Guru, Paket Pemula, Paket Gulungan Murid, Panji Ketiga, Peta Padang Bara, Peta Langit, Paket Lentera, dan Mahkota Pahlawan.
 
 Tersedia dalam 15 bahasa.
 ```
 
 **Keywords** (max 100, koma tanpa spasi)
 ```
-jrpg,petualangan,pahlawan,serikat,fantasi,retro,8bit,monster,dungeon,bos,ksatria,penyihir,strategi
+jrpg,petualangan,pahlawan,taktik,fantasi,retro,loot,monster,dungeon,bos,menara,legendaris,gulungan
 ```

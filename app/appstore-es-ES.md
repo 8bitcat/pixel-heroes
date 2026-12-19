@@ -15,46 +15,48 @@ RPG pixelado por turnos
 
 **Promotional Text** (max 170)
 ```
-Dirige un gremio de aventureros, elige misiones en el tablón y lleva a tu grupo de tres héroes a combates por turnos con técnicas, hechizos y límites.
+61 pergaminos de habilidad, de común a legendario. Sube la Torre sin fin, vence al Jefe de la semana y convierte once clases de héroes en maestros.
 ```
 
 **Description** (max 4 000)
 ```
-Bienvenido a Lanternfall, un pueblecito con un gremio de aventureros lleno de vida, y tú eres quien lo dirige. La gente del pueblo clava sus problemas en el TABLÓN DE MISIONES. Tú eliges la misión, tú eliges a los héroes y tú diriges el combate.
+Bienvenido a Lanternfall, un pueblecito con un gremio de aventureros muy ajetreado, y eres tú quien lo dirige. La gente del pueblo clava sus problemas en el TABLÓN DE MISIONES. Tú eliges la misión, tú eliges el grupo de tres y tú diriges el combate.
 
 COMBATES POR TURNOS
-Cada misión es un combate de verdad. Héroes y monstruos actúan por turnos en un orden claro: ATACAR, usar TÉCNICAS, ponerse en GUARDIA, beber una POCIÓN o desatar un LÍMITE cuando su barra está llena. Escudos, hechizos de curación, mejoras y debilidades: todo cuenta. ¿Tienes prisa? Toca AUTO y el grupo luchará solo.
+Cada misión es un combate de verdad con un orden de turnos claro. ATACA, usa HABILIDADES, DEFIÉNDETE, bebe una POCIÓN o desata un LÍMITE cuando la barra esté llena. Escudos, curación, mejoras y puntos débiles importan. ¿Tienes prisa? Toca AUTO y el grupo lucha solo.
 
-SIETE HÉROES CON PERSONALIDAD
-• Guardián – siempre delante. Siempre. Incluso en las colas.
-• Mago de chispas – prende fuego a las cosas. Casi siempre a propósito.
-• Clérigo – cura rasguños, moratones y malos humores.
-• Pícaro – golpea primero y pide perdón después.
-• Explorador – acierta a una manzana a un kilómetro.
-• Berserker – ruidoso, fuerte, llora con las canciones tristes.
-• Bardo celeste – toca tan bien que las nubes se paran a escuchar.
-Cada clase tiene sus propias técnicas, que se desbloquean al subir de nivel, y su propio Límite.
+ONCE CLASES DE HÉROES
+Guardián, Mago de chispas, Clérigo, Pícaro, Explorador, Berserker, Bardo celeste, Alquimista, Arponero, Bailarín de sombras y Ballestero artífice. Cada clase tiene sus propias habilidades, su propio equipo y su propio Límite. El Guardián va delante, el Bailarín de sombras se cuela detrás del enemigo y el Alquimista etiqueta cada frasco, pero nunca lee ninguno.
 
-EQUIPO QUE SE VE
-Espadas, bastones, arcos, armaduras, túnicas y amuletos se ven en el héroe y cambian sus estadísticas en combate. Encuentra mejor equipo en las misiones y equípalo en la pantalla del héroe.
+61 PERGAMINOS DE HABILIDAD, DE COMÚN A LEGENDARIO
+Las habilidades nuevas salen de pergaminos de cuatro rarezas: común, rara, muy rara y legendaria. Encuéntralos en los cofres de los jefes y en la torre, o cómpralos con oro al mercader de pergaminos. Los héroes los entrenan en las salas del gremio (la biblioteca, el patio de armas, el campo de tiro, el taller de alquimia y la sala de música), del rango I al rango V. Mejora una sala hasta el nivel 4 para entrenar habilidades más raras. Un maestro de la clase reduce a la mitad el tiempo de entrenamiento, y los héroes que entrenan juntos terminan antes. Elige las cuatro habilidades que cada héroe lleva al combate y completa el Álbum de pergaminos para ganar banderines y el estandarte Maestro de pergaminos.
+
+LA TORRE SIN FIN
+Enjambre tras enjambre, más fuertes en cada piso. Cada cinco pisos, un jefe guarda un cofre con más probabilidad de pergamino que el tablón de misiones. ¿Hasta dónde llegará tu gremio?
+
+JEFE DE LA SEMANA
+Un jefe nuevo cada lunes, el mismo para todos los jugadores. Tres intentos por semana, y todo tu daño cuenta en la clasificación de Game Center. Alcanza el objetivo, o la mitad superior de la clasificación, y un pergamino muy raro será tuyo.
 
 UN MAPA QUE CRECE
-La fama del gremio abre nuevas regiones, cada una con sus propios monstruos, jefes y una nueva clase que reclutar: Los Prados, Ciénaga Sombría, Costa de Pecios, Páramo de Ceniza y las Ruinas del Cielo, que flotan muy por encima de las nubes. Allí te esperan 25 monstruos distintos y cinco jefes.
+La fama del gremio abre Los Prados, la Ciénaga Sombría, la Costa de Pecios, el Páramo de Ceniza y las Ruinas del Cielo flotantes, cada uno con sus monstruos, sus jefes y nuevas clases que reclutar.
+
+EQUIPO QUE SE VE
+Espadas, bastones, arcos, armaduras, túnicas y amuletos se ven en el héroe y cambian sus estadísticas en combate.
 
 ALGO NUEVO CADA DÍA
-Misiones nuevas cada día, tres tareas diarias, una historia semanal contada en varias partes y un regalo diario con racha. Colecciona curiosidades raras para la vitrina, cuelga estandartes, ten una mascota junto al fuego y consigue 16 logros.
+Misiones nuevas cada día, tres tareas diarias, un relato semanal en varias partes y un regalo diario con racha. Colecciona curiosidades, cuelga estandartes, ten una mascota junto al fuego y consigue logros en Game Center.
 
-AYUDA A UN AMIGO
-Intercambiad códigos de amigo de seis cifras, presta un héroe al gremio de un amigo y recibe oro de agradecimiento. Sin cuentas y sin chat.
+AMIGOS
+Intercambia códigos de amigo de seis cifras, presta un héroe al gremio de un amigo y envía un pergamino a un amigo. Sin cuentas y sin chat.
 
-Pixel art cálido, música acogedora y un aviso cuando un grupo vuelve a casa.
+Pixel art cálido, música acogedora y una notificación cuando un grupo vuelve a casa.
 
-Gratis, sin anuncios, sin sorteos de héroes al azar y sin rastreo. Todo se puede desbloquear jugando; las compras solo ahorran tiempo y añaden plazas de grupo. Compras opcionales: Pergamino de regreso, Pack de inicio, Tercer estandarte, Mapa del Páramo, Mapa del Cielo, Pack Farolillo y Corona del héroe.
+Gratis, sin anuncios y sin rastreo. Todo se desbloquea jugando; las compras ahorran tiempo o añaden extras. Los pergaminos muy raros y legendarios nunca se venden por dinero. Compras opcionales: Reloj del maestro, Pack de inicio, Pack del aprendiz, Tercer estandarte, Mapa del Páramo, Mapa del Cielo, Pack Farolillo y Corona del héroe.
 
 Disponible en 15 idiomas.
 ```
 
 **Keywords** (max 100, comas sin espacios)
 ```
-jrpg,aventura,gremio,misión,fantasía,retro,8bit,monstruo,mazmorra,caballero,mago,estrategia,héroes
+jrpg,aventura,táctica,misión,fantasía,retro,botín,monstruo,mazmorra,torre,legendario,pergamino
 ```

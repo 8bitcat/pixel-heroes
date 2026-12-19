@@ -15,46 +15,48 @@ RPG piksel ikut giliran
 
 **Promotional Text** (max 170)
 ```
-Uruskan persatuan pengembara, pilih misi di papan dan pimpin pasukan tiga wira anda dalam pertempuran ikut giliran dengan jurus, mantera dan serangan puncak.
+61 skrol kemahiran daripada Biasa hingga Legenda. Daki Menara Tanpa Penghujung, tewaskan Bos Minggu Ini dan latih sebelas kelas wira menjadi pakar.
 ```
 
 **Description** (max 4 000)
 ```
-Selamat datang ke Lanternfall, sebuah pekan kecil dengan persatuan pengembara yang sibuk – dan andalah yang menguruskannya. Penduduk pekan menampal masalah mereka di PAPAN MISI. Anda pilih misinya, anda pilih wiranya dan anda pimpin pertempurannya.
+Selamat datang ke Lanternfall, sebuah pekan kecil dengan persatuan pengembara yang sibuk – dan andalah yang mengetuainya. Penduduk pekan menampal masalah mereka di PAPAN MISI. Anda pilih misi, anda pilih pasukan bertiga dan anda pimpin pertarungan.
 
-PERTEMPURAN IKUT GILIRAN
-Setiap misi ialah pertempuran sebenar. Wira dan raksasa bergilir-gilir mengikut susunan giliran yang jelas: SERANG, guna JURUS, BERTAHAN untuk melindungi diri, minum RAMUAN atau lepaskan PUNCAK apabila palangnya penuh. Perisai, mantera penyembuh, penguat dan titik lemah semuanya penting. Tergesa-gesa? Ketik AUTO dan biarkan pasukan bertempur sendiri.
+PERTARUNGAN IKUT GILIRAN
+Setiap misi ialah pertarungan sebenar dengan susunan giliran yang jelas. SERANG, guna KEMAHIRAN, BERTAHAN, minum RAMUAN atau lepaskan serangan PUNCAK apabila palangnya penuh. Perisai, penyembuhan, penguatan dan titik lemah semuanya penting. Tergesa-gesa? Ketik AUTO dan pasukan bertarung sendiri.
 
-TUJUH WIRA BERPERIBADI
-• Penjaga – berdiri paling depan. Sentiasa. Walaupun ketika beratur.
-• Ahli sihir percikan – membakar macam-macam benda. Selalunya dengan sengaja.
-• Paderi – menyembuhkan calar, lebam dan hati yang muram.
-• Penyangak – serang dahulu, minta maaf kemudian.
-• Peninjau – boleh kena epal dari jarak sebatu.
-• Berserker – bising, kuat, menangis dengar lagu sedih.
-• Penyair langit – bermain begitu merdu sehingga awan berhenti untuk mendengar.
-Setiap kelas ada jurus sendiri yang terbuka apabila naik tahap, dan Puncak sendiri.
+SEBELAS KELAS WIRA
+Penjaga, Ahli sihir percikan, Paderi, Penyangak, Peninjau, Berserker, Penyair langit, Ahli Alkimia, Penombak Paus, Penari Bayang dan Tukang Busur Silang. Setiap kelas ada kemahiran, kelengkapan dan serangan Puncak tersendiri. Penjaga berdiri di hadapan, Penari Bayang menyusup ke belakang musuh dan Ahli Alkimia melabel setiap botol tetapi tidak pernah membacanya.
+
+61 SKROL KEMAHIRAN, DARIPADA BIASA HINGGA LEGENDA
+Kemahiran baharu datang daripada skrol dalam empat tahap kejarangan: Biasa, Jarang, Sangat jarang dan Legenda. Temuinya dalam peti bos dan di menara, atau belinya dengan emas daripada peniaga skrol. Para wira melatihnya di dewan persatuan sendiri – Perpustakaan, Laman Senjata, Lapang Sasar, Bengkel Alkimia dan Dewan Muzik – dari pangkat I hingga pangkat V. Naik taraf dewan sehingga tahap 4 untuk melatih kemahiran yang lebih jarang. Seorang pakar kelas yang sama memendekkan masa latihan separuh, dan wira yang berlatih bersama siap lebih cepat. Pilih empat kemahiran yang dibawa setiap wira ke pertarungan, dan lengkapkan Album Skrol untuk panji kecil dan panji Pakar Skrol.
+
+MENARA TANPA PENGHUJUNG
+Kawanan demi kawanan, lebih kuat di setiap tingkat. Setiap tingkat kelima, seekor bos menjaga peti dengan peluang skrol yang lebih tinggi daripada papan misi. Setinggi mana persatuan anda boleh mendaki?
+
+BOS MINGGU INI
+Bos baharu setiap Isnin, sama untuk semua pemain. Tiga cubaan seminggu, dan semua kerosakan anda dikira di papan pendahulu Game Center. Capai sasaran, atau separuh atas papan pendahulu, dan skrol Sangat jarang menjadi milik anda.
+
+PETA YANG SEMAKIN LUAS
+Kemasyhuran persatuan membuka Padang Rumput, Paya Suram, Pantai Karam, Padang Bara dan Runtuhan Langit yang terapung, masing-masing dengan raksasa, bos dan kelas baharu untuk direkrut.
 
 KELENGKAPAN YANG KELIHATAN
-Pedang, tongkat, busur, baju besi, jubah dan azimat kelihatan pada wira dan mengubah kekuatannya dalam pertempuran. Cari kelengkapan yang lebih baik dalam misi dan pakaikan di skrin wira.
-
-PETA YANG BERKEMBANG
-Nama baik persatuan membuka kawasan baharu, setiap satu dengan raksasa, bos dan kelas baharu untuk direkrut: Padang Rumput, Paya Suram, Pantai Karam, Padang Bara dan Runtuhan Langit yang terapung tinggi di atas awan. 25 raksasa berbeza dan lima bos menanti di luar sana.
+Pedang, tongkat, busur, baju besi, jubah dan azimat kelihatan pada wira dan mengubah nilainya dalam pertarungan.
 
 SESUATU YANG BAHARU SETIAP HARI
-Misi baharu setiap hari, tiga tugas harian, kisah mingguan dalam beberapa bahagian dan hadiah harian yang bertambah apabila anda datang berturut-turut. Kumpul barang pelik untuk Rak Barang Pelik, gantung panji, bela haiwan di tepi unggun dan raih 16 pencapaian.
+Misi baharu setiap hari, tiga tugasan harian, kisah mingguan dalam beberapa bahagian dan hadiah harian berturut-turut. Kumpul barang pelik, gantung panji, bela haiwan di tepi unggun dan raih pencapaian di Game Center.
 
-BANTU KAWAN
-Tukar kod kawan enam digit, pinjamkan wira kepada persatuan kawan dan dapatkan emas tanda terima kasih. Tiada akaun dan tiada sembang.
+RAKAN
+Tukar kod rakan enam digit, pinjamkan wira kepada persatuan rakan dan hantar skrol kepada rakan. Tiada akaun dan tiada sembang.
 
-Seni piksel yang hangat, muzik yang menenangkan dan pemberitahuan apabila pasukan sudah pulang.
+Seni piksel yang hangat, muzik yang selesa dan pemberitahuan apabila pasukan sudah pulang.
 
-Percuma untuk dimainkan, tanpa iklan, tanpa cabutan wira rawak dan tanpa penjejakan. Semuanya boleh dibuka dengan bermain; pembelian hanya menjimatkan masa dan menambah slot pasukan. Pembelian pilihan: Skrol Pulang, Pek Permulaan, Panji Ketiga, Peta Padang Bara, Peta Langit, Pek Tanglung dan Mahkota Wira.
+Percuma dimainkan, tanpa iklan dan tanpa penjejakan. Semuanya boleh dibuka dengan bermain; pembelian menjimatkan masa atau memberi tambahan. Skrol Sangat jarang dan Legenda tidak pernah dijual dengan wang. Pembelian pilihan: Jam Pasir Mahaguru, Pek Permulaan, Pek Skrol Perantis, Panji Ketiga, Peta Padang Bara, Peta Langit, Pek Tanglung dan Mahkota Wira.
 
 Tersedia dalam 15 bahasa.
 ```
 
 **Keywords** (max 100, koma tanpa ruang)
 ```
-jrpg,pengembaraan,wira,persatuan,fantasi,retro,8bit,raksasa,dungeon,bos,kesatria,sihir,strategi,misi
+jrpg,pengembaraan,wira,taktik,fantasi,retro,loot,raksasa,dungeon,bos,menara,legenda,skrol,misi
 ```

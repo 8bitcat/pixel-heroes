@@ -15,48 +15,50 @@ Rollspel i turordning
 
 **Promotional Text** (max 170)
 ```
-Styr ett äventyrargille, välj uppdrag på tavlan och led din grupp på tre hjältar i strider i turordning, med färdigheter, trollformler och genombrott.
+61 färdighetsrullar från Common till Legendary. Klättra i det ändlösa tornet, besegra veckans boss och träna elva hjälteklasser till mästare.
 ```
 
 **Description** (max 4 000)
 ```
-Välkommen till Lanternfall, en liten stad med ett livligt äventyrargille – och det är du som styr det. Stadsborna spikar upp sina bekymmer på UPPDRAGSTAVLAN. Du väljer uppdraget, du väljer hjältarna och du leder striden.
+Välkommen till Lanternfall, en liten stad med ett livligt äventyrargille – och det är du som styr det. Stadsborna spikar upp sina bekymmer på UPPDRAGSTAVLAN. Du väljer uppdraget, du väljer gruppen på tre och du leder striden.
 
 STRIDER I TURORDNING
-Varje uppdrag är en riktig strid. Hjältar och monster turas om i en tydlig turordning: ANFALL, använd FÄRDIGHETER, FÖRSVARA dig, drick en DRYCK eller släpp lös ett GENOMBROTT när mätaren är full. Sköldar, helande trollformler, förstärkningar och svaga punkter spelar roll. Har du bråttom? Tryck AUTO så slåss gruppen själv.
+Varje uppdrag är en riktig strid med en tydlig turordning. ANFALL, använd FÄRDIGHETER, FÖRSVARA dig, drick en DRYCK eller släpp lös ett GENOMBROTT när mätaren är full. Sköldar, helande, förstärkningar och svaga punkter spelar roll. Har du bråttom? Tryck AUTO så slåss gruppen själv.
 
-SJU HJÄLTAR MED PERSONLIGHET
-• Väktaren – står längst fram. Alltid. Även i kön.
-• Gnistmagikern – sätter eld på saker. Mest med flit.
-• Prästen – helar skrapsår, blåmärken och dåligt humör.
-• Skälmen – slår först och ber om ursäkt sen.
-• Jägaren – träffar ett äpple på en mils håll.
-• Bärsärken – högljudd, stark, gråter till sorgliga visor.
-• Himlabarden – spelar så vackert att molnen stannar och lyssnar.
-Varje klass har egna färdigheter som låses upp när den stiger i nivå, och ett eget genombrott.
+ELVA HJÄLTEKLASSER
+Väktare, gnistmagiker, präst, skälm, jägare, bärsärk, himlabarde, alkemist, harpunerare, skuggdansare och armborstskytt. Varje klass har egna färdigheter, egen utrustning och ett eget genombrott. Väktaren står längst fram, skuggdansaren smyger in bakom fienden och alkemisten märker varje flaska men läser aldrig etiketten.
 
-UTRUSTNING SOM SYNS
-Svärd, stavar, bågar, rustningar, kåpor och amuletter syns på hjälten och ändrar värdena i striden. Hitta bättre saker på uppdragen och sätt på dem i hjälteskärmen.
+61 FÄRDIGHETSRULLAR, FRÅN COMMON TILL LEGENDARY
+Nya färdigheter kommer från rullar i fyra sällsyntheter: Common, Rare, Very rare och Legendary. Hitta dem i bosskistor och i tornet, eller köp dem för guld av rullhandlaren. Hjältarna tränar dem i gillets egna salar – Biblioteket, Vapengården, Skjutbanan, Alkemistverkstaden och Musiksalen – från rang I till rang V. Bygg ut en sal till nivå 4 för att träna sällsyntare färdigheter. En mästare i klassen halverar träningstiden, och hjältar som tränar tillsammans blir klara fortare. Välj de fyra färdigheter varje hjälte tar med i striden, och fyll rullalbumet för vimplar och fanan Rullmästaren.
+
+DET ÄNDLÖSA TORNET
+Svärm efter svärm, starkare för varje våning. Var femte våning vaktar en boss en kista med bättre chans till en rulle än uppdragstavlan ger. Hur högt kan ditt gille klättra?
+
+VECKANS BOSS
+En ny boss varje måndag, samma för alla spelare. Tre försök i veckan, och all skada räknas på topplistan i Game Center. Nå målet, eller den övre halvan av topplistan, så är en Very rare-rulle din.
 
 EN KARTA SOM VÄXER
-Gillets rykte öppnar nya områden, vart och ett med egna monster, bossar och en ny klass att värva: Ängsmarken, Dystermyren, Vrakkusten, Sotödemarken och de svävande Himlaruinerna högt ovanför molnen. 25 olika monster och fem bossar väntar där ute.
+Gillets rykte öppnar Ängsmarken, Dystermyren, Vrakkusten, Sotödemarken och de svävande Himlaruinerna, vart och ett med egna monster, bossar och nya klasser att värva.
+
+UTRUSTNING SOM SYNS
+Svärd, stavar, bågar, rustningar, kåpor och amuletter syns på hjälten och ändrar värdena i striden.
 
 NÅGOT NYTT VARJE DAG
-Nya uppdrag varje dag, tre dagliga uppgifter, en veckosaga i flera delar och dagens gåva med svit. Samla konstiga kuriosa till kuriosahyllan, häng upp fanor och ha ett husdjur vid brasan, och ta 16 prestationer.
+Nya uppdrag varje dag, tre dagliga uppgifter, en veckosaga i flera delar och dagens gåva med svit. Samla kuriosa, häng upp fanor, ha ett husdjur vid brasan och ta prestationer i Game Center.
 
-HJÄLP EN VÄN
-Byt sexsiffrig kompiskod, låna ut en hjälte till en väns gille och få tackguld. Inga konton och ingen chatt.
+VÄNNER
+Byt sexsiffrig kompiskod, låna ut en hjälte till en väns gille och skicka en rulle till en vän. Inga konton och ingen chatt.
 
 Varm pixelgrafik, mysig musik och en notis när en grupp är hemma.
 
-Gratis att spela, utan reklam, utan slumpdragningar av hjältar och utan spårning. Allt går att låsa upp genom att spela; köpen sparar bara tid och ger fler gruppplatser. Frivilliga köp: Hemfärdsrulle, Startpaket, Tredje fanan, Sotödemarkens karta, Himlaruinernas karta, Lyktpaketet och Hjältekronan.
+Gratis att spela, utan reklam och utan spårning. Allt går att låsa upp genom att spela; köpen sparar tid eller ger något extra. Very rare- och Legendary-rullar säljs aldrig för pengar. Frivilliga köp: Mästarens timglas, Startpaket, Lärlingens rullpaket, Tredje fanan, Sotödemarkens karta, Himlaruinernas karta, Lyktpaketet och Hjältekronan.
 
 Finns på 15 språk.
 ```
 
 **Keywords** (max 100, kommatecken utan mellanslag – ord i namn och undertitel indexeras ändå)
 ```
-rpg,jrpg,strid,uppdrag,gille,hjältar,fantasy,retro,monster,äventyr,boss,riddare,magiker,strategi
+rpg,jrpg,taktik,uppdrag,hjältar,fantasy,retro,monster,äventyr,boss,torn,legendarisk,rulle,byte
 ```
 
 **Support URL**
