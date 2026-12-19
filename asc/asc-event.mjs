@@ -4,6 +4,8 @@
 // efter godkännandet) av den som skickar in.
 //   node asc/asc-event.mjs koll     vilka event som finns, språk och bilder
 //   node asc/asc-event.mjs skapa    skapa eventet om det saknas och fyll i texter och bilder på alla språk
+//   node asc/asc-event.mjs iinskick lägg eventet i utkastet till inskick (READY_FOR_REVIEW), så att det följer med när
+//                                   asc-app.mjs skicka skickar in versionen (skickar själv ingenting)
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
@@ -98,4 +100,20 @@ async function skapa() {
   }
 }
 
-if (cmd === 'skapa') await skapa(); else await koll();
+async function iinskick() {
+  const app = await appen();
+  const ev = (await eventen(app)).find((e) => ['DRAFT', 'READY_FOR_REVIEW', 'REJECTED'].includes(e.attributes.eventState));
+  if (!ev) { console.log('inget event i utkast att lägga i inskicket'); return; }
+  if (!ev.attributes.deepLink) {   // Apple kräver en djuplänk för att eventet ska kunna granskas; schemat pixelheroes:// öppnar spelet
+    await call('PATCH', `/v1/appEvents/${ev.id}`, { data: { type: 'appEvents', id: ev.id, attributes: { deepLink: 'pixelheroes://lyktfest' } } });
+    console.log('✓ djuplänk pixelheroes://lyktfest');
+  }
+  const rss = await alla(`/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=50`);
+  let rs = rss.find((r) => r.attributes.state === 'READY_FOR_REVIEW');
+  rs ||= (await call('POST', '/v1/reviewSubmissions', { data: { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: rel('apps', app.id) } } })).data;
+  const items = await alla(`/v1/reviewSubmissions/${rs.id}/items?include=appEvent&limit=50`);
+  if (items.some((i) => i.relationships?.appEvent?.data?.id === ev.id)) { console.log(`✓ ${ev.attributes.referenceName} redan i utkastet ${rs.id.slice(0, 8)}`); return; }
+  await call('POST', '/v1/reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', rs.id), appEvent: rel('appEvents', ev.id) } } });
+  console.log(`✓ ${ev.attributes.referenceName} i utkastet ${rs.id.slice(0, 8)} – följer med när versionen skickas in`);
+}
+if (cmd === 'skapa') await skapa(); else if (cmd === 'iinskick') await iinskick(); else await koll();
