@@ -1,0 +1,74 @@
+{
+  "_om": "Anpassade produktsidor (rapporten p209). Läses av asc/asc-cpp.mjs. bilder = ordningen på produktsidans skärmbilder 1–6 (tools/storebilder.mjs: 1 strid med Legendary, 2 Biblioteket, 3 rullalbumet, 4 gillesalen, 5 bossens kista, 6 kartan med tornet). nyckelord = sökord ur appens egna nyckelord som sidan kopplas till. promo ≤ 170 tecken.",
+  "sidor": [
+    {
+      "id": "legendary",
+      "namn": "Legendary skills",
+      "bilder": [1, 3, 2, 5, 4, 6],
+      "nyckelord": { "en-US": ["legendary", "scroll", "loot"], "sv": ["legendarisk", "rulle"] },
+      "promo": {
+        "en-US": "Find 61 skill scrolls from Common to Legendary, train them in your guild's halls and unleash Legendary skills in turn-based battles.",
+        "sv": "Hitta 61 färdighetsrullar från Common till Legendary, träna dem i gillets salar och släpp lös legendariska färdigheter i striderna.",
+        "da": "Find 61 færdighedsruller fra almindelig til legendarisk, træn dem i laugets sale og slip legendariske færdigheder løs i kampene.",
+        "no": "Finn 61 ferdighetsruller fra vanlig til legendarisk, tren dem i laugets saler og slipp løs legendariske ferdigheter i kampene.",
+        "de-DE": "Finde 61 Talentrollen von gewöhnlich bis legendär, trainiere sie in den Hallen der Gilde und entfessle legendäre Talente im Kampf.",
+        "fr-FR": "Trouvez 61 parchemins, de commun à légendaire, entraînez-les dans les salles de la guilde et déchaînez des compétences légendaires.",
+        "es-ES": "Encuentra 61 pergaminos de común a legendario, entrénalos en las salas del gremio y desata habilidades legendarias en combate.",
+        "it": "Trova 61 pergamene da comune a leggendaria, allenale nelle sale della gilda e scatena abilità leggendarie in battaglia.",
+        "pt-BR": "Encontre 61 pergaminhos de comum a lendário, treine nas salas da guilda e solte habilidades lendárias nas batalhas por turnos.",
+        "nl-NL": "Vind 61 vaardigheidsrollen van gewoon tot legendarisch, train ze in de zalen van de gilde en ontketen legendarische vaardigheden.",
+        "fi": "Löydä 61 taitokääröä tavallisesta legendaariseen, harjoittele niitä killan saleissa ja päästä legendaariset taidot irti taistelussa.",
+        "pl": "Znajdź 61 zwojów od zwykłych po legendarne, trenuj je w salach gildii i uwolnij legendarne umiejętności w walkach turowych.",
+        "tr": "Sıradandan efsaneviye 61 parşömen bul, loncanın salonlarında çalış ve sıra tabanlı savaşlarda efsanevi yetenekleri serbest bırak.",
+        "id": "Temukan 61 gulungan dari Biasa hingga Legendaris, latih di aula serikat, dan lepaskan keahlian Legendaris dalam pertempuran.",
+        "ms": "Cari 61 skrol daripada Biasa hingga Legenda, latih di dewan persatuan dan lepaskan kemahiran Legenda dalam pertarungan."
+      }
+    },
+    {
+      "id": "tower",
+      "namn": "The Endless Tower",
+      "bilder": [6, 5, 1, 3, 4, 2],
+      "nyckelord": { "en-US": ["tower", "dungeon", "boss"], "sv": ["torn", "boss"] },
+      "promo": {
+        "en-US": "Swarm after swarm, stronger on every floor. Climb the Endless Tower, beat a boss every fifth floor and open chests with rare skill scrolls.",
+        "sv": "Svärm efter svärm, starkare för varje våning. Klättra i det ändlösa tornet, besegra en boss var femte våning och öppna kistor med rullar.",
+        "da": "Sværm efter sværm, stærkere for hver etage. Bestig det endeløse tårn, slå en boss på hver femte etage og åbn kister med ruller.",
+        "no": "Sverm etter sverm, sterkere for hver etasje. Klatre i det endeløse tårnet, slå en boss hver femte etasje og åpne kister med ruller.",
+        "de-DE": "Schwarm um Schwarm, stärker mit jeder Etage. Erklimm den endlosen Turm, besiege alle fünf Etagen einen Boss und öffne Truhen mit Rollen.",
+        "fr-FR": "Nuée après nuée, plus fortes à chaque étage. Grimpez la Tour sans fin, battez un boss tous les cinq étages et ouvrez des coffres.",
+        "es-ES": "Enjambre tras enjambre, más fuertes en cada piso. Sube la Torre sin fin, vence a un jefe cada cinco pisos y abre cofres con pergaminos.",
+        "it": "Sciame dopo sciame, più forti a ogni piano. Scala la Torre senza fine, batti un boss ogni cinque piani e apri forzieri con pergamene.",
+        "pt-BR": "Enxame após enxame, mais fortes a cada andar. Suba a Torre Sem Fim, vença um chefe a cada cinco andares e abra baús com pergaminhos.",
+        "nl-NL": "Zwerm na zwerm, sterker op elke verdieping. Beklim de eindeloze toren, versla elke vijfde verdieping een eindbaas en open kisten.",
+        "fi": "Parvi toisensa jälkeen, joka kerroksessa vahvempana. Kiipeä Loputtomaan torniin, voita pomo joka viides kerros ja avaa arkkuja.",
+        "pl": "Rój za rojem, silniejsze na każdym piętrze. Wejdź na Wieżę bez końca, co piąte piętro pokonaj bossa i otwieraj skrzynie ze zwojami.",
+        "tr": "Sürü üstüne sürü, her katta daha güçlü. Sonsuz Kule'ye tırman, her beşinci katta bir patronu yen ve parşömenli sandıkları aç.",
+        "id": "Kawanan demi kawanan, makin kuat di setiap lantai. Daki Menara Tanpa Akhir, kalahkan bos setiap lantai kelima, dan buka peti gulungan.",
+        "ms": "Kawanan demi kawanan, lebih kuat di setiap tingkat. Daki Menara Tanpa Penghujung, tewaskan bos setiap tingkat kelima dan buka peti skrol."
+      }
+    },
+    {
+      "id": "tactics",
+      "namn": "Guild tactics",
+      "bilder": [1, 4, 2, 6, 3, 5],
+      "nyckelord": { "en-US": ["tactics", "party", "quest"], "sv": ["taktik", "uppdrag"] },
+      "promo": {
+        "en-US": "Pick the quest, pick three heroes from eleven classes and lead turn-based battles with shields, heals, weak spots and Limit moves.",
+        "sv": "Välj uppdraget, välj tre hjältar av elva klasser och led strider i turordning med sköldar, helande, svaga punkter och genombrott.",
+        "da": "Vælg opgaven, vælg tre helte blandt elleve klasser og led turbaserede kampe med skjolde, helbredelse, svage punkter og gennembrud.",
+        "no": "Velg oppdraget, velg tre helter blant elleve klasser og led turbaserte kamper med skjold, helbredelse, svake punkter og gjennombrudd.",
+        "de-DE": "Wähle den Auftrag, wähle drei Helden aus elf Klassen und führe Rundenkämpfe mit Schilden, Heilung, Schwachstellen und Durchbrüchen.",
+        "fr-FR": "Choisissez la quête et trois héros parmi onze classes, puis menez des combats au tour par tour avec boucliers, soins et Limites.",
+        "es-ES": "Elige la misión y tres héroes entre once clases, y dirige combates por turnos con escudos, curación, puntos débiles y Límites.",
+        "it": "Scegli la missione e tre eroi tra undici classi, e guida battaglie a turni con scudi, cure, punti deboli e Limiti.",
+        "pt-BR": "Escolha a missão e três heróis entre onze classes e lidere batalhas por turnos com escudos, cura, pontos fracos e Limites.",
+        "nl-NL": "Kies de opdracht, kies drie helden uit elf klassen en leid beurtgebaseerde gevechten met schilden, genezing, zwakke plekken en doorbraken.",
+        "fi": "Valitse tehtävä ja kolme sankaria yhdestätoista luokasta ja johda vuoropohjaisia taisteluja kilpien, parannuksen ja läpimurtojen avulla.",
+        "pl": "Wybierz zadanie i trzech bohaterów z jedenastu klas, a potem prowadź walki turowe z tarczami, leczeniem, słabymi punktami i Przełomami.",
+        "tr": "Görevi seç, on bir sınıftan üç kahraman seç ve kalkanlar, iyileştirme, zayıf noktalar ve Atılımlarla sıra tabanlı savaşları yönet.",
+        "id": "Pilih misi, pilih tiga pahlawan dari sebelas kelas, dan pimpin pertempuran bergiliran dengan perisai, penyembuhan, titik lemah, dan jurus Pamungkas.",
+        "ms": "Pilih misi, pilih tiga wira daripada sebelas kelas dan pimpin pertarungan ikut giliran dengan perisai, penyembuhan, titik lemah dan serangan Puncak."
+      }
+    }
+  ]
+}
