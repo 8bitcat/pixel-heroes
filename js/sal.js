@@ -21,7 +21,7 @@ import { CURIOS } from './data.js';
 import { S, persist, heroState, upCost, banner, pet, goldKey, giftReady, festActive } from './state.js';
 import { play } from './sound.js';
 import { PLACES, PLACE_ORDER, placeOf, placeUp, placeLevel, trainOpen, upList } from './traning.js';
-import { specialNotes, openQuest } from './screens.js';
+import { specialNotes, openQuest, fit } from './screens.js';
 
 const ARK = window.ARK, PI = Math.PI;
 export const HH = 150, FL = 96;                 // salens höjd och golvlinjen
@@ -733,7 +733,7 @@ G.hall = (c, y0, dt) => {
   const marks = [[lay.inf, ['The infirmary', 'Sjukstugan']], [lay.board, ['The board', 'Tavlan']], [lay.pls[0] && { cx: (lay.pls[0].x + lay.pls[lay.pls.length - 1].x + lay.pls[0].w) / 2, x0: lay.pls[0].x, x1: lay.pls[lay.pls.length - 1].x + lay.pls[0].w }, ['Training', 'Träning']], [lay.stab, ['The stable', 'Stallet']]].filter((m) => m[0]);
   const lm = marks.filter((m) => (m[0].x1 ?? m[0].cx + 10) < ox + 30).pop(), rm = marks.find((m) => (m[0].x0 ?? m[0].cx - 10) > ox + vw - 30);
   const edge = (m, dir) => {
-    const nm = L(m[1]), tw = textW(nm), w = tw + 17, x = dir < 0 ? 0 : vw - w, y = y0 + 104;
+    const nm = L(m[1]), tw = textW(nm), w = tw + 17, x = dir < 0 ? 0 : vw - w, y = y0 + 96;   // ovanför listen (u207)
     plate(c, x + (dir < 0 ? -3 : 0), y, w + 3, 17);
     arrow(c, dir < 0 ? x + 8 : x + w - 9, y + 8, dir, G.t);
     text(c, nm, dir < 0 ? x + 13 : x + 4, y + 4, { color: PAL.gul0, raw: true });
@@ -744,16 +744,20 @@ G.hall = (c, y0, dt) => {
   if (ox > 2 && lm) edge(lm, -1);
   if (ox < max - 2 && rm) edge(rm, 1);
   // listen: en ikon per del av rummet. Det som syns just nu står i guld, det som inte är byggt är svagt. Ett tryck drar salen dit.
+  // Rutorna är 44 punkter höga (30 bildpunkter), och under ikonerna står namnet på det som syns mitt i salen (rapporten u207).
   if (max > 0) {
-    const sts = lay.st.filter((s) => s.kind !== 'edge'), n = sts.length, cw = Math.min(17, Math.floor((vw - 6) / n)), tw = cw * n, tx = Math.round((vw - tw) / 2), ty = y0 + HH - 18;
-    R(c, tx - 2, ty - 1, tw + 4, 19, PAL.kontur); R(c, tx - 1, ty, tw + 2, 17, PAL.nat4); R(c, tx - 1, ty, tw + 2, 1, PAL.nat2);
+    const sts = lay.st.filter((s) => s.kind !== 'edge'), n = sts.length, cw = Math.min(17, Math.floor((vw - 6) / n)), tw = cw * n, tx = Math.round((vw - tw) / 2), SH2 = 29, ty = y0 + HH - SH2 - 1;
+    R(c, tx - 2, ty - 1, tw + 4, SH2 + 2, PAL.kontur); R(c, tx - 1, ty, tw + 2, SH2, PAL.nat4); R(c, tx - 1, ty, tw + 2, 1, PAL.nat2);
     const v0 = tx + Math.round(ox / lay.w * tw), v1 = tx + Math.round((ox + vw) / lay.w * tw);
     R(c, v0, ty, v1 - v0, 17, PAL.nat3); R(c, v0, ty, v1 - v0, 1, PAL.gul2); R(c, v0, ty + 16, v1 - v0, 1, PAL.gul2); R(c, v0, ty, 1, 17, PAL.gul2); R(c, v1 - 1, ty, 1, 17, PAL.gul2);
+    const mid = ox + vw / 2, here = sts.reduce((b0, s) => (Math.abs(s.cx - mid) < Math.abs(b0.cx - mid) ? s : b0), sts[0]);
+    const nm = fit(stName(here), tw - 4), nw = textW(nm), nx = Math.round(cl((v0 + v1) / 2 - nw / 2, tx + 1, tx + tw - nw - 1));
+    text(c, nm, nx, ty + 18, { color: PAL.gul0, raw: true });
     sts.forEach((s, i) => {
       const ix = tx + i * cw + ((cw - 16) >> 1), ic = STICON[s.kind] || PLACES[s.pl]?.icon || 'star';
       A.icon(c, ic, ix, ty + 1, s.up && !s.lvl ? { alpha: 0.35 } : {});
-      hit(tx + i * cw, ty - 3, cw, 21, () => goTo(s.cx, vw, max), { quiet: false });
-      G.rects['hallmap_' + (s.pl || s.kind)] = { x: tx + i * cw, y: ty - 3, w: cw, h: 21 };
+      hit(tx + i * cw, ty - 1, cw, SH2 + 2, () => goTo(s.cx, vw, max), { quiet: false });
+      G.rects['hallmap_' + (s.pl || s.kind)] = { x: tx + i * cw, y: ty - 1, w: cw, h: SH2 + 2 };
     });
   }
   G.rects.hall = { x: 0, y: y0, w: vw, h: HH };
@@ -766,6 +770,8 @@ G.hall = (c, y0, dt) => {
   if (tro) G.trainBtn?.(c, bx, y0 + 37, bw, labs[1]); else delete G.rects.train;
   if (giftReady() && S.stats.quests > 0) { plate(c, V.cx + V.cw - 29, y0 + 8, 28, 30); iconButton(c, V.cx + V.cw - 26, y0 + 12, 'gift', () => G.show('gift'), { size: 22, on: true, dot: true }); }
 };
+const STNAME = { infirmary: ['The infirmary', 'Sjukstugan'], barracks: ['The barracks', 'Sovsalen'], fire: ['The fire', 'Brasan'], board: ['The board', 'Tavlan'], door: ['The door', 'Dörren'], trophy: ['Trophies', 'Troféerna'], yard: ['Training Yard', 'Övningsgård'], stable: ['The stable', 'Stallet'] };
+const stName = (s) => L(s.pl ? PLACES[s.pl].name : STNAME[s.kind] || ['Training', 'Träning']);
 const STICON = { infirmary: 'potion', barracks: 'bed', fire: 'lantern', board: 'note', door: 'curio', trophy: 'trophy', yard: 'star', stable: 'horse' };
 const goTo = (cx, vw, max) => { SC.to = cl(cx - vw / 2, 0, max); SC.v = 0; if (!S.seen.hallDrag) { S.seen.hallDrag = 1; persist(); } };
 // för proven och bilderna: hela rummet som en remsa, och var en station ligger
