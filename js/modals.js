@@ -96,6 +96,7 @@ M.quest = (c) => {
   else text(c, '–', r.x + 40, y + 1, { color: PAL.ink2 });
   if (!q.mode) { A.icon(c, 'clock', r.x + r.w - 66, y - 3); text(c, fmtMin(travelMin(q)), r.x + r.w, y + 1, { align: 'r', color: PAL.ink2 }); }
   y += 14;
+  if (G.bandRow) y += G.bandRow(c, r.x, y, r.w, d.ids.map(heroById).filter(Boolean).map((h) => h.cls).concat(d.guest ? [d.guest.klass] : []));   // gillets band (bandvy.js, s205)
   // hjältar hemma att välja bland (och vänners utlånade)
   const avail = S.heroes.filter((h) => !d.ids.includes(h.id));
   const guests = (friends.list || vanner.cachad?.()?.vanner || []).filter((f) => f.lanad && CLASSES[f.lanad.klass] && !guestUsed(f.kod));

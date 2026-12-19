@@ -2,6 +2,7 @@
 // Hela striden ligger i ett vanligt objekt (S.battle) så att appen kan stängas mitt i och fortsätta där den var.
 // Varje handling ger en lista händelser (B.ev) som stridsskärmen spelar upp: slag, siffror, buffar, KO, nästa våg.
 import { CLASSES, SKILLS, LIMITS, MONSTERS, FOES, BOSS, ITEM } from './data.js';
+import { applyBands } from './band.js';   // gillets band (rapporten s205)
 
 // ---------- slump med sparat läge (samma strid om den laddas om) ----------
 function rnd(B) { let s = (B.rs = (B.rs + 0x6D2B79F5) | 0); let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -80,6 +81,7 @@ export function newBattle(q, heroes, guest, potions = 0, seed, tut = false) {
   const B = { v: 1, tut: !!tut, q, rs: seed ?? Math.floor(Math.random() * 2 ** 31), waves: plan(q, tut), wave: 0, units: [], pot: potions, potUsed: 0, loot: 0, stolen: 0, round: 0, turns: 0, over: '', ev: [], cur: '' };
   heroes.forEach((h, i) => { const u = heroUnit(h, i); u.skr = { ...(h.skr || {}) }; B.units.push(u); });   // skr = färdigheternas rang (träningen)
   if (guest && B.units.length < 4) { const g = { id: 'g', name: guest.namn, cls: guest.klass, lvl: guest.niva || 1, gear: guest.gear || {}, skin: guest.skin ?? 2, hair: guest.hair ?? 3 }; B.units.push(heroUnit(g, B.units.length, true)); }
+  applyBands(B);
   spawn(B);
   B.units.forEach((u) => { u.t = 100 / u.spd * (0.6 + rnd(B) * 0.5); });
   nextTurn(B);
@@ -149,6 +151,8 @@ function hurt(B, src, tgt, p, kind, el, opt = {}) {
   if (tgt.b.protect) dmg *= 0.65;
   if (tgt.b.guard) dmg *= 0.5;
   if (tgt.b.taunt) dmg *= 0.8;
+  if (B.band && tgt.side === 'm') { if (tgt.b.weak) dmg *= B.band.weak || 1; if (tgt.b.slow) dmg *= B.band.slow || 1; }   // gillets band: märkta och snärjda fiender
+  if (tgt.tough) dmg *= tgt.tough;
   // guidens första strid: monstren slår lösare och ingen hjälte faller
   if (B.tut && tgt.side === 'h') dmg *= 0.6;
   dmg = Math.max(1, Math.round(dmg));
@@ -187,6 +191,7 @@ function down(B, u) {
 }
 function heal(B, u, n) {
   if (u.ko) return 0;
+  if (u.side === 'h' && B.band?.heal) n *= B.band.heal;
   const v = Math.max(1, Math.round(Math.min(u.mhp - u.hp, n)));
   u.hp += v; B.ev.push({ e: 'heal', u: u.id, n: v });
   return v;
@@ -332,10 +337,10 @@ function after(B, u, f, s) {
   if (f.ko) return;
   if (s.stun && rnd(B) < s.stun * (f.boss ? 0.35 : 1)) buff(B, f, 'stun', 1);
   if (s.slow && (s.slow === true || rnd(B) < s.slow * (f.boss ? 0.7 : 1))) buff(B, f, 'slow', 3);
-  if (s.poison && (s.poison === true || rnd(B) < s.poison)) buff(B, f, 'poison', 4);
+  if (s.poison && (s.poison === true || rnd(B) < s.poison)) buff(B, f, 'poison', 4 + (B.band?.dot | 0));
   if (s.weaken) buff(B, f, 'weak', s.weaken);
   if (s.freeze) { if (f.b.slow && rnd(B) < s.freeze * (f.boss ? 0.5 : 1)) buff(B, f, 'stun', 1); else buff(B, f, 'slow', 3); }   // Isstorm: den som redan är långsam fryser fast
-  if (s.burn && (s.burn === true || rnd(B) < s.burn)) buff(B, f, 'burn', 3);
+  if (s.burn && (s.burn === true || rnd(B) < s.burn)) buff(B, f, 'burn', 3 + (B.band?.dot | 0));
   if (s.mark) buff(B, f, s.mark, s.markTurns || 2);
 }
 
