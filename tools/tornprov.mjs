@@ -61,5 +61,38 @@ if (DELAR.includes('rutor')) {
   await shot('lappen-vecka', 500);
 }
 
+// en strid i ett läge: rutan → Välj gruppen → Bästa gruppen → Till strid!
+async function toBattle(modal, btn) {
+  await ev((m) => { window.__sh.G.close(); window.__sh.G.show(m); }, modal); await pg.waitForTimeout(400);
+  await tapR(btn); await pg.waitForTimeout(300); await tapR('best'); await tapR('send');
+}
+const waitB = async (fn, max = 600) => { for (let i = 0; i < max; i++) { if (await ev(fn).catch(() => false)) return true; await pg.waitForTimeout(100); } return false; };
+
+if (DELAR.includes('vecka')) {
+  await open('sv'); await setup(12, 10);
+  // veckans skada strax under målet, så att mätaren passerar målet i det här försöket
+  await ev(() => { const { S } = window.__sh; S.vecka = null; S.seen.autoOn = 1; });
+  await ev(() => window.__sh.G.show('veckoboss')); await pg.waitForTimeout(200);
+  await ev(() => { const v = window.__sh.S.vecka; v.dmg = Math.max(0, v.goal - 120); v.tries = 1; });
+  await toBattle('veckoboss', 'boss_go');
+  await ev(() => { const B = window.__sh.S.battle; B.units.filter((u) => u.side === 'h').forEach((u) => { u.mhp *= 8; u.hp = u.mhp; u.def *= 2; u.atk *= 1.3; u.mag *= 1.3; }); });
+  await ev(() => { window.__fart = 1; });
+  await shot('entre-1', 150); await shot('entre-2', 450); await shot('entre-3', 600); await shot('entre-4', 900);
+  await ev(() => { window.__fart = 3; });
+  await waitB(() => { const B = window.__sh.S.battle; return B && B.units.some((u) => u.boss && u.mhp - u.hp > 60); });
+  await shot('matare', 100);
+  await waitB(() => { const B = window.__sh.S.battle, v = window.__sh.S.vecka; const b = B && B.units.find((u) => u.boss); return b && v.dmg + b.mhp - b.hp >= v.goal; }, 900);
+  await ev(() => { window.__fart = 1; }); await shot('malet', 500); await shot('malet-2', 700);
+  await ev(() => { const B = window.__sh.S.battle; if (B && !B.over) B.turns = Math.max(B.turns, B.q.turns - 6); window.__fart = 3; });   // provet: hoppa fram till de sista turerna
+  await waitB(() => { const B = window.__sh.S.battle; return !B || B.turns >= (B.q.turns - 1) || B.over; }, 3000);
+  await ev(() => { window.__fart = 1; });
+  await waitB(() => { const B = window.__sh.S.battle; return !B || B.over; }, 600);
+  await ev(() => { window.__fart = 0.3; });   // bilderna: draken som flyger bort, i slow motion
+  const sc = await ev(() => window.__sh.S.battle?.score);
+  console.log('veckans boss: score', sc, 'turer', await ev(() => window.__sh.S.battle?.turns));
+  for (let i = 1; i <= 9; i++) await shot('bort-' + i, 280);
+  await ev(() => { window.__fart = 1; }); await shot('tiden-ute', 900);
+}
+
 console.log(errs.length ? 'SIDFEL:\n' + errs.join('\n') : 'inga sidfel');
 await br.close(); srv.close(); process.exit(errs.length ? 1 : 0);

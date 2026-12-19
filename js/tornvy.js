@@ -298,6 +298,31 @@ M.bossres = (c) => {
   okBtn(c, r, e);
 };
 
+// ---------- under striden mot veckans boss: skadan mot veckans mål (rapporten m210, a206) ----------
+// En rad i panelens remsa: «Veckans skada 236 av 1 315» och en mätare som fylls med varje träff (den synliga skadan, så
+// att den följer siffrorna). Det som gjordes i tidigare försök är mörkare. När målet passeras blinkar mätaren i guld och
+// rullen hoppar upp vid mätarens slut: «Rullen är din!».
+const scrollIc = () => A.spr('vb:rulle', 11, 11, (P) => {
+  const PP = [0xfff4dc, 0xf0dcb0, 0xd8b884, 0xb08a5a, 0x7a5636], R = [0x9a6cd8, 0x6040a8];
+  P.rect(2, 2, 7, 7, PP[1]); P.rect(2, 2, 7, 1, PP[0]); P.rect(1, 1, 2, 9, PP[3]); P.rect(8, 1, 2, 9, PP[3]); P.px(1, 1, PP[2]); P.px(8, 1, PP[2]);
+  P.rect(4, 4, 3, 1, PP[4]); P.rect(4, 6, 2, 1, PP[4]); P.rect(5, 8, 2, 2, R[0]); P.px(6, 9, R[1]); P.kontur?.();
+});
+G.weeklyStrip = (c, B, Vs, x, y, w) => {
+  const v = weeklyInfo(), same = B.q.week === v.w, boss = B.units.find((u) => u.side === 'm' && u.boss), vb = boss && Vs.u[boss.id];
+  const cur = Math.max(0, B.over && B.score != null ? B.score : boss && vb ? boss.mhp - Math.max(0, vb.hp) : 0);
+  const prior = same ? v.dmg : 0, goal = Math.max(1, v.goal), total = prior + cur, hit = !v.won && same && total >= goal;
+  if (hit && Vs.goalT == null) { Vs.goalT = G.t; play('gift', 0.8); G.st8('veckoboss_mal_strid'); }
+  const k = Vs.goalT != null ? G.t - Vs.goalT : 99, blink = k < 2.4 && Math.floor(k * 8) % 2 === 0;
+  const lab = k < 2.6 ? L(['The scroll is yours!', 'Rullen är din!']) : v.won && same ? L(['Damage this attempt: {0}', 'Skada i försöket: {0}'], fmtG(cur)) : L(['This week: {0} of {1} damage', 'Veckans skada: {0} av {1}'], fmtG(total), fmtG(goal));
+  text(c, fit(lab, w - 4), x + w / 2, y, { align: 'c', color: k < 2.6 ? (blink ? PAL.vit : PAL.gul0) : PAL.gul0 });
+  const mw = w - 16, my = y + 12, f = Math.min(1, total / goal), fp = Math.min(1, prior / goal);
+  if (blink) rect(c, x - 1, my - 2, mw + 2, 10, PAL.gul0);
+  meter(c, x, my - 1, mw, 8, v.won && same ? 1 : f, hit || (v.won && same) ? 'gul' : 'kri');
+  if (fp > 0 && fp < 1 && !v.won) rect(c, x + 1, my, Math.round((mw - 2) * fp), 6, 'rgba(20,24,48,0.35)');   // tidigare försök: mörkare
+  const up = k < 0.5 ? Math.round(Math.sin(k / 0.5 * Math.PI) * 6) : 0;
+  c.save(); if (!hit && !v.won) c.globalAlpha = 0.55; blit(c, scrollIc(), x + mw + 3, my - 3 - up); c.restore();
+};
+
 // main.js lämnar över hit när en strid i ett av lägena är slut
 G.onModeDone = (e) => {
   play('chest');
