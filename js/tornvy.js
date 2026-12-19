@@ -8,7 +8,7 @@ import * as A from './art.js';
 import { G, say1 } from './app.js';
 import { L } from './i18n.js';
 import { M } from './modals.js';
-import { S, now, heroById, bumpStreak, markDay, today, persist } from './state.js';
+import { S, now, heroById, bumpStreak, markDay, today, persist, goldKey } from './state.js';
 import { MONSTERS, ELEMENTS, REGIONS } from './data.js';
 import { monSpr, monSize } from './monster.js';
 import { fit, fmtN, fmtTime } from './screens.js';
@@ -187,6 +187,7 @@ function tiles(c, r, y, list) {
   });
   return 32;
 }
+const goldLab = () => (goldKey() ? L(['+ double gold', '+ dubbelt guld']) : L(['gold', 'guld']));   // Hjältekronan (p103)
 function upsRows(c, r, y, e) {
   let h = 0;
   for (const id of e.ups || []) { const hh = heroById(id); if (hh) { A.icon(c, 'up', r.x, y + h - 3); text(c, fit(L(['{0} reached level {1}!', '{0} nådde nivå {1}!'], hh.name, hh.lvl), r.w - 20), r.x + 18, y + h + 1, { color: PAL.gras4 }); h += 14; } }
@@ -204,7 +205,7 @@ M.tornres = (c) => {
   y += 22;
   text(c, e.newBest ? L(['A new record!', 'Nytt rekord!']) : L(['Best floor: {0}', 'Bästa våningen: {0}'], e.best), r.x + r.w / 2, y, { align: 'c', color: e.newBest ? PAL.glod2 : PAL.ink2 });
   y += 18;
-  y += tiles(c, r, y, [['coin', e.gold, L(['gold', 'guld'])], ['up', e.xp, L(['experience', 'erfarenhet'])]]);
+  y += tiles(c, r, y, [['coin', e.gold, goldLab()], ['up', e.xp, L(['experience', 'erfarenhet'])]]);
   for (const ch of e.chests) {
     blit(c, A.chestSpr(true), r.x - 2, y - 6);
     text(c, fit(L(['Chest on floor {0}: +{1} gold', 'Kistan på våning {0}: +{1} guld'], ch.floor, fmtN(ch.gold)), r.w - 24), r.x + 22, y + 1, { color: PAL.ink });
@@ -232,7 +233,7 @@ M.bossres = (c) => {
   y += 16;
   y += para(c, hint, r.x, y, r.w, { color: won ? PAL.gras4 : PAL.ink2, align: 'c' }) * LINE + 6;
   if (won && G.resultScroll) y += G.resultScroll(c, r, y + 4, { scroll: e.scroll });
-  if (e.gold) y += tiles(c, r, y + 2, [['coin', e.gold, L(['gold', 'guld'])], ['up', e.xp, L(['experience', 'erfarenhet'])]]) + 2;
+  if (e.gold) y += tiles(c, r, y + 2, [['coin', e.gold, goldLab()], ['up', e.xp, L(['experience', 'erfarenhet'])]]) + 2;
   y += upsRows(c, r, y, e);
   okBtn(c, r, e);
 };

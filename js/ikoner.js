@@ -137,6 +137,12 @@ export const IKON = {
     F.part(); F.ell(7.5, 7.5, 6.2, 6.2, GOLD, { flat: 0.4 });
     F.part({ shadow: false }); F.ell(7.5, 7.5, 4.5, 4.5, CREAM, { flat: 0.85, dl: 0.25 }); F.pxs(INK, 7, 4, 7, 5, 7, 6, 7, 7, 8, 7, 9, 7, 10, 8); F.px(7, 7, WINE[2]);
   },
+  // Mästarens timglas (köpet hastar, rapporten p102)
+  hourglass(F) {
+    F.part(); F.rect(3, 1, 10, 2, GOLD, { l: 0.3, bev: 0.3 }); F.rect(3, 13, 10, 2, GOLD, { l: 0.05, bev: 0.3 });
+    F.part(); F.poly([[4, 3], [12, 3], [8, 8.6]], CREAM, { l: 0.3 }); F.poly([[8, 7.4], [12, 13], [4, 13]], CREAM, { l: 0.1 });
+    F.part({ shadow: false }); F.pxs(GLOW[1], 7, 4, 8, 4, 9, 4, 8, 5, 8, 9, 7, 11, 8, 11, 9, 11, 6, 12, 7, 12, 8, 12, 9, 12, 10, 12); F.pxs(GLOW[0], 6, 4, 8, 10, 8, 7);
+  },
   check(F) { F.part(); F.cap(3, 8, 6, 11.4, 1.4, 1.4, GREEN); F.cap(6, 11.4, 12.4, 3.6, 1.4, 1.2, GREEN); },
   plus(F) { F.part(); F.poly([[6, 2], [10, 2], [10, 6], [14, 6], [14, 10], [10, 10], [10, 14], [6, 14], [6, 10], [2, 10], [2, 6], [6, 6]], GREEN, { l: 0.3, bev: 0.4 }); },
   up(F) { F.part(); F.poly([[8, 1.4], [14, 7.6], [10, 7.6], [10, 14], [6, 14], [6, 7.6], [2, 7.6]], GREEN, { l: 0.3, bev: 0.4 }); },

@@ -466,16 +466,17 @@ const PNAME = {
   bord3: [['Third Banner', 'Tredje fanan'], ['One more party can be on the road at the same time, forever.', 'En grupp till kan vara ute samtidigt, för alltid.']],
   askkarta: [['Cinder Wastes Map', 'Sotödemarkens karta'], ['Opens the Cinder Wastes now, and a Berserker joins the guild.', 'Öppnar Sotödemarken direkt, och en bärsärk går med i gillet.']],
   startgille: [['Starter Pack', 'Startpaket'], ['A Rogue, one more party slot forever, 3 potions and 500 gold.', 'En skälm, en gruppplats till för alltid, 3 drycker och 500 guld.']],
-  hastar: [['Homeward Scroll', 'Hemfärdsrulle'], ['Every party on the way home is back right now.', 'Alla grupper på väg hem är tillbaka direkt.']],
+  hastar: [['Master’s Hourglass', 'Mästarens timglas'], ['Every party is home right now, and all training is finished.', 'Alla grupper är hemma direkt, och all träning blir klar.']],
   frostkarta: [['Skyreach Map', 'Himlaruinernas karta'], ['Opens the Skyreach Ruins right now, and a Sky Bard joins the guild.', 'Öppnar Himlaruinerna direkt, och en himlabarde går med i gillet.']],
+  larlingspaket: [['Apprentice’s Scroll Pack', 'Lärlingens rullpaket'], ['Three Rare scrolls for classes in your guild, and 1,000 gold.', 'Tre sällsynta rullar för klasser i ditt gille, och 1 000 guld.']],
   lyktpaket: [['Lantern Pack', 'Lyktpaketet'], ['The Starry Night banner, a Snow Owl by the fire and 300 gold.', 'Fanan Stjärnnatten, en snöuggla vid brasan och 300 guld.']],
 };
-const SHOP_ORDER = ['startgille', 'hastar', 'bord3', 'guldnyckel', 'lyktpaket', 'frostkarta', 'askkarta'];
+const SHOP_ORDER = ['startgille', 'larlingspaket', 'hastar', 'bord3', 'guldnyckel', 'lyktpaket', 'frostkarta', 'askkarta'];
 export const productName = (k) => L(PNAME[k][0]);
 export const productDesc = (k) => L(PNAME[k][1]);
 export async function doBuy(k) {
   const r = await buy(k);
-  if (r === 'ok') { play('buy'); }
+  if (r === 'ok') { play('buy'); if (k === 'larlingspaket') G.packBought?.(); }
   else if (r === 'web') say1(L(['Purchases work in the app.', 'Köp fungerar i appen.']), 'bad');
   else if (r === 'pending') say1(L(['Waiting for approval.', 'Väntar på godkännande.']));
   else if (r === 'error') say1(L(['The purchase did not go through.', 'Köpet gick inte igenom.']), 'bad');

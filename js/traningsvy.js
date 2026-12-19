@@ -807,10 +807,13 @@ M.trainscene = (c) => {
   const by = r.y + r.h - 22;
   if (done) button(c, r.x + 30, by, r.w - 60, 21, L(['Hooray!', 'Hurra!']), close, { kind: 'go' });
   else {
-    const bw = Math.floor((r.w - 6) / 2);
+    const bw = Math.floor((r.w - 8) / 3);
     button(c, r.x, by, bw, 21, d.sure ? L(['Sure?', 'Säker?']) : L(['Stop training', 'Avbryt']), () => { if (!d.sure) { d.sure = true; return; } cancelTraining(h); G.close(); say1(L(['{0} stopped training.', '{0} slutade träna.'], h.name)); }, { kind: d.sure ? 'red' : 'wood' });
-    button(c, r.x + bw + 6, by, bw, 21, L(['Close', 'Stäng']), close, { kind: 'pap' });
-    G.rects.trainclose = { x: r.x + bw + 6, y: by, w: bw, h: 21 };
+    // Mästarens timglas (p102): gör all träning klar på en gång
+    button(c, r.x + bw + 4, by, bw, 21, L(['Done now', 'Klar nu']), () => G.hurry(), { kind: 'gold' });
+    G.rects.trainnow = { x: r.x + bw + 4, y: by, w: bw, h: 21 };
+    button(c, r.x + 2 * bw + 8, by, r.w - 2 * bw - 8, 21, L(['Close', 'Stäng']), close, { kind: 'pap' });
+    G.rects.trainclose = { x: r.x + 2 * bw + 8, y: by, w: r.w - 2 * bw - 8, h: 21 };
   }
 };
 

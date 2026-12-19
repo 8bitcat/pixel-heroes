@@ -49,27 +49,32 @@ export const PRODUCTS = {
   askkarta: { once: true, usd: '$9.99', icon: 'map' },
   bord3: { once: true, usd: '$4.99', icon: 'friends' },
   startgille: { once: true, usd: '$1.99', icon: 'gift' },
-  hastar: { once: false, usd: '$0.99', icon: 'scroll' },
+  hastar: { once: false, usd: '$0.99', icon: 'hourglass' },
   frostkarta: { once: true, usd: '$4.99', icon: 'map' },
   lyktpaket: { once: true, usd: '$1.99', icon: 'lantern' },
+  larlingspaket: { once: true, usd: '$2.99', icon: 'scroll', nytt: true },   // Lärlingens rullpaket (rapporten p107, js/paket.js)
 };
-export const ORDER = ['guldnyckel', 'frostkarta', 'bord3', 'askkarta', 'lyktpaket', 'startgille', 'hastar'];
+export const ORDER = ['guldnyckel', 'frostkarta', 'bord3', 'askkarta', 'lyktpaket', 'startgille', 'hastar', 'larlingspaket'];
 function readKop() { try { const k = JSON.parse(localStorage.getItem(KOP_KEY) || '{}'); return { own: k.own || {}, tx: k.tx || [] }; } catch { return { own: {}, tx: [] }; } }
 export const kop = readKop();
 export function persistKop() { try { localStorage.setItem(KOP_KEY, JSON.stringify(kop)); } catch { /* ok */ } }
 export const owns = (k) => !!kop.own[k];
 export const goldKey = () => owns('guldnyckel');
+// köp vars innehåll delas ut av en annan fil (js/paket.js: rullarna i Lärlingens rullpaket)
+const grantHooks = {};
+export const setGrantHook = (k, fn) => { grantHooks[k] = fn; };
 export function grantProduct(k) {
   const p = PRODUCTS[k];
   if (!p) return false;
   if (p.once && kop.own[k]) return false;
   if (p.once) kop.own[k] = true;
-  if (k === 'hastar') { S.horses++; if (partiesOut().length) useHorse(); }
+  if (k === 'hastar') { S.horses++; if (canHurry()) useHorse(); }
   if (k === 'startgille') { S.gold += 500; S.potions += 3; addHero('rogue', 2, S.heroes.some((h) => h.name === 'Wren') ? undefined : 'Wren'); }
   if (k === 'askkarta' && !S.heroes.some((h) => h.cls === 'berserker')) addHero('berserker', Math.max(3, avgLevel()), S.heroes.some((h) => h.name === 'Hrodna') ? undefined : 'Hrodna');
   if (k === 'frostkarta' && !S.heroes.some((h) => h.cls === 'bard')) addHero('bard', Math.max(5, avgLevel()), S.heroes.some((h) => h.name === 'Lio') ? undefined : 'Lio');
   if (k === 'lyktpaket') { S.gold += 300; S.cos.banner = 'star'; S.cos.pet = 'owl'; }
   if (k === 'guldnyckel') S.gold += 0;
+  if (grantHooks[k]) grantHooks[k]();
   persist(); persistKop();
   return true;
 }
@@ -253,10 +258,15 @@ export function tidyParties() {
   if (S.parties.length !== before) persist();
 }
 export const guestUsed = (kod) => S.guests.day === today() && S.guests.used.includes(kod);
-// snabba hästar: alla grupper som är ute kommer hem direkt
+// Mästarens timglas (köpet hastar, hette Hemfärdsrullen till rapporten p102): alla grupper som är ute kommer hem
+// direkt, och all träning som pågår blir klar (traning.js delar ut rangen som vanligt när tiden är inne)
+const trainingNow = () => S.heroes.filter((h) => h.train && h.train.t1 > now());
+export const canHurry = () => partiesOut().length > 0 || trainingNow().length > 0;
 export function useHorse() {
-  const out = partiesOut(); if (!out.length || S.horses <= 0) return false;
-  S.horses--; for (const p of out) p.t1 = now() - 1; persist(); return true;
+  const out = partiesOut(), tr = trainingNow(); if ((!out.length && !tr.length) || S.horses <= 0) return false;
+  S.horses--; for (const p of out) p.t1 = now() - 1;
+  for (const h of tr) h.train.t1 = now() - 1;
+  persist(); return true;
 }
 // egna lägen (js/torn.js): tornet och veckans boss delar ut sin egen belöning när striden är slut
 let modeHook = null;

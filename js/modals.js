@@ -199,7 +199,7 @@ M.party = (c) => {
   y += 14;
   para(c, L(['After the battle the party rests by the fire, even when the app is closed. You will get a note when they are ready.', 'Efter striden vilar gruppen vid brasan, även när appen är stängd. Du får en notis när de är redo.']), r.x, y, r.w, { color: PAL.ink2 });
   const by = r.y + r.h - 24;
-  if (left > 0) button(c, r.x, by, r.w, 22, S.horses > 0 ? L(['Done now ({0})', 'Klar nu ({0})'], S.horses) : L(['Done now {0}', 'Klar nu {0}'], priceText('hastar')), () => G.hurry(), { kind: 'gold', icon: 'scroll' });
+  if (left > 0) button(c, r.x, by, r.w, 22, S.horses > 0 ? L(['Done now ({0})', 'Klar nu ({0})'], S.horses) : L(['Done now {0}', 'Klar nu {0}'], priceText('hastar')), () => G.hurry(), { kind: 'gold', icon: 'hourglass' });
 };
 
 // ---------- hemkomsten: kistan, berättelsen och bytet ----------
@@ -231,7 +231,7 @@ M.result = (c) => {
   sep(c, r.x - 2, y - 4, r.w + 4);
   // bytet: guld och rykte som stora brickor som räknas upp när berättelsen är skriven (rapporten u4)
   const told = 0.4 + story.length / 55, k = Math.max(0, Math.min(1, (age - Math.min(told, 2.5)) / 0.8));
-  const tiles = [['coin', e.gold, L(['gold', 'guld'])]];
+  const tiles = [['coin', e.gold, goldKey() && e.gold > 0 && !fail ? L(['+ double gold', '+ dubbelt guld']) : L(['gold', 'guld'])]];
   if (e.rep) tiles.push(['rep', e.rep, L(['reputation', 'rykte'])]);
   if (e.potion) tiles.push(['potion', 1, L(['potion', 'dryck'])]);
   const tw = Math.floor((r.w - (tiles.length - 1) * 4) / tiles.length);
@@ -461,7 +461,7 @@ M.gift = (c) => {
   para(c, sn >= 3 ? L(['{0} days in a row: +20% gold on gifts!', '{0} dagar i rad: +20 % guld på gåvorna!'], sn) : L(['Come back tomorrow for the next card. Day 7 is a treasure chest.', 'Kom tillbaka i morgon för nästa kort. Dag 7 är en skattkista.']), r.x, r.y + 64, r.w, { color: PAL.ink2, align: 'c' });
   if (d.res) {
     const g = d.res;
-    const t = [g.gold ? `+${g.gold + g.bonus}` : '', g.potion ? L(['+{0} potions', '+{0} drycker'], g.potion) : '', g.horse ? L(['+1 Homeward Scroll', '+1 Hemfärdsrulle']) : '', g.item ? L(ITEM[g.item].n) : ''].filter(Boolean).join(' · ');
+    const t = [g.gold ? `+${g.gold + g.bonus}` : '', g.potion ? L(['+{0} potions', '+{0} drycker'], g.potion) : '', g.horse ? L(['+1 Master’s Hourglass', '+1 Mästarens timglas']) : '', g.item ? L(ITEM[g.item].n) : ''].filter(Boolean).join(' · ');
     text(c, t, r.x + r.w / 2, r.y + 100, { align: 'c', color: PAL.gras4 });
     button(c, r.x + 30, r.y + r.h - 24, r.w - 60, 22, L(['Thank you!', 'Tack!']), close, { kind: 'go' });
   } else button(c, r.x + 30, r.y + r.h - 24, r.w - 60, 22, giftReady() ? L(['Open the gift', 'Öppna gåvan']) : L(['Come back tomorrow', 'Kom tillbaka i morgon']), () => { const res = takeGift(); if (res) { play('gift'); d.res = res; G.mdata = d; G.st8('gava'); } else G.close(); }, { kind: 'go', icon: 'gift', disabled: !giftReady() && !d.res, onDisabled: close });
@@ -485,11 +485,13 @@ function offerBox(c, k, title, body, onNo) {
   button(c, r.x + 40, r.y + r.h - 24, r.w - 80, 20, L(['Not now', 'Inte nu']), () => { close(); onNo?.(); }, { kind: 'wood' });
   return r;
 }
-const SHOP_ICON = { guldnyckel: 'crown', askkarta: 'map', bord3: 'friends', startgille: 'gift', hastar: 'scroll', frostkarta: 'map', lyktpaket: 'lantern' };
+const SHOP_ICON = { guldnyckel: 'crown', askkarta: 'map', bord3: 'friends', startgille: 'gift', hastar: 'hourglass', frostkarta: 'map', lyktpaket: 'lantern', larlingspaket: 'scroll' };
 // startpaketet: fyra brickor som visar vad man får, och nedräkningen (rapporten u8)
 const OFFER_ROGUE = { cls: 'rogue', name: '', skin: 2, hair: 1, lvl: 1 };
 M.offer = (c) => {
-  const r = modal(c, 214, 212, productName('startgille'), close);
+  // efter den första rullen (rapporten p104): guldet räcker inte till hallens nivå 2
+  const why = G.mdata?.why === 'rulle' ? L(['Your first scroll! The 500 gold helps you build the hall where it is trained.', 'Din första rulle! De 500 guldet hjälper dig att bygga hallen där den tränas.']) : '';
+  const r = modal(c, 214, 212 + (why ? Math.max(0, wrap(why, Math.min(214, V.cw - 8) - 16).length - 1) * LINE : 0), productName('startgille'), close);
   const tw = Math.floor((r.w - 4) / 2), th = 52;
   const tiles = [['rogue', L(['A Rogue', 'En skälm'])], ['banner', L(['One more party', 'En grupp till'])], ['potion', L(['3 potions', '3 drycker'])], ['coin', L(['500 gold', '500 guld'])]];
   tiles.forEach(([ic, lab], i) => {
@@ -500,7 +502,8 @@ M.offer = (c) => {
     text(c, fit(lab, tw - 6), tx + tw / 2, ty + th - 12, { align: 'c', color: PAL.ink });
   });
   let y = r.y + 2 + 2 * (th + 4) + 2;
-  para(c, L(['Only for new guilds. Ends in {0}.', 'Bara för nya gillen. Slutar om {0}.'], fmtTime(offerLeft())), r.x, y, r.w, { color: PAL.rod2, align: 'c' });
+  if (why) para(c, why, r.x, y, r.w, { color: PAL.ink, align: 'c' });
+  else para(c, L(['Only for new guilds. Ends in {0}.', 'Bara för nya gillen. Slutar om {0}.'], fmtTime(offerLeft())), r.x, y, r.w, { color: PAL.rod2, align: 'c' });
   button(c, r.x + 10, r.y + r.h - 52, r.w - 20, 24, `${L(['Get it', 'Hämta'])}  ${priceText('startgille')}`, async () => { const res = await doBuy('startgille'); if (res === 'ok') G.close(); }, { kind: 'gold' });
   button(c, r.x + 40, r.y + r.h - 24, r.w - 80, 22, L(['Not now', 'Inte nu']), close, { kind: 'wood' });
 };
@@ -513,7 +516,7 @@ M.busy = (c) => {
     button(c, r.x + 20, r.y + r.h - 24, r.w - 40, 22, 'OK', close, { kind: 'go' });
   }
 };
-M.horses = (c) => { offerBox(c, 'hastar', productName('hastar'), L(['Every party on the way home is back right now, ready for the next battle.', 'Alla grupper på väg hem är tillbaka direkt, redo för nästa strid.'])); };
+M.horses = (c) => { offerBox(c, 'hastar', productName('hastar'), L(['Every party on the way home is back right now, and all training is finished at once.', 'Alla grupper på väg hem är tillbaka direkt, och all träning blir klar på en gång.'])); };
 // fly från striden?
 M.flee = (c) => {
   const r = modal(c, 210, 128, L(['Run away?', 'Fly?']), close);

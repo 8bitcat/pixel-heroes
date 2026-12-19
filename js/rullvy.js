@@ -6,11 +6,12 @@ import { wrap, para, LINE } from './font.js';
 import { hit, button, modal, scroll, endScroll } from './ui.js';
 import * as A from './art.js';
 import { G, say1 } from './app.js';
-import { S, today, heroById } from './state.js';
+import { S, today, heroById, owns, goldKey } from './state.js';
+import { hasProduct, priceText } from './shop.js';
 import { M } from './modals.js';
 import { L } from './i18n.js';
 import { SKILLS, REGIONS, CLS_ORDER } from './data.js';
-import { fit, fmtN, clsName } from './screens.js';
+import { fit, fmtN, clsName, doBuy, productName } from './screens.js';
 import { drawFx } from './stridfx.js';
 import { play } from './sound.js';
 import { RARITY, skillRank, roman } from './traning.js';
@@ -62,7 +63,13 @@ G.resultScroll = (c, r, y, e) => {
 // ---------- rullhandlaren på marknaden (s106) ----------
 const TR = 42;
 const traderNote = () => { const d = lanternIn(today()); return !slot2Open() || !allScrolls().some((id) => rarIx(id) === 3) ? '' : d === 0 ? L(['Lantern night: a Legendary scroll today.', 'Lyktnatten: en legendarisk rulle i dag.']) : d === 1 ? L(['Lantern night tomorrow: a Legendary scroll. Save your gold!', 'Lyktnatten i morgon: en legendarisk rulle. Spara guldet!']) : L(['Lantern night in {0} days: a Legendary scroll.', 'Lyktnatten om {0} dagar: en legendarisk rulle.'], d); };
-G.scrollTraderH = () => 20 + scrollMarket().length * TR + (traderNote() ? wrap(traderNote(), V.cw - 20).length * LINE + 6 : 0) + 6;
+// Hjältekronan vid den legendariska rullen (rapporten p103), och Lärlingens rullpaket (p107)
+const CROWN_TXT = ['With the Hero’s Crown you save up for it in half the time.', 'Med Hjältekronan sparar du ihop den på halva tiden.'];
+const crownHint = (list) => !goldKey() && hasProduct('guldnyckel') && list.some((it) => it.rar === 'legendary' && !it.sold && !it.locked);
+const packOn = () => hasProduct('larlingspaket') && !owns('larlingspaket');
+const PACK_TXT = ['Three Rare scrolls for your classes and 1,000 gold.', 'Tre sällsynta rullar för dina klasser och 1 000 guld.'];
+const packH = (w) => Math.max(34, 16 + wrap(L(PACK_TXT), w - 104).length * LINE + 5) + 4;
+G.scrollTraderH = () => { const list = scrollMarket(), w = V.cw - 8; return 20 + list.length * TR + (traderNote() ? wrap(traderNote(), V.cw - 20).length * LINE + 6 : 0) + (crownHint(list) ? Math.max(24, wrap(L(CROWN_TXT), w - 28).length * LINE + 8) + 4 : 0) + (packOn() ? packH(w) : 0) + 6; };
 G.scrollTrader = (c, x, y, w) => {
   const y0 = y, list = scrollMarket();
   y += 6; text(c, L(['Scroll trader (two scrolls a day)', 'Rullhandlaren (två rullar om dagen)']), x + 2, y, { color: PAL.pap0 }); y += 14;
@@ -83,7 +90,7 @@ G.scrollTrader = (c, x, y, w) => {
       text(c, fit(have ? L(['You have it: a spare gives a rank at once', 'Du har den: en extra ger en rang direkt']) : L(sk.d), w - 42), x + 34, y + 27, { color: it.sold ? PAL.sten2 : PAL.ink2, raw: !!have });
       if (it.sold) text(c, L(['Sold', 'Såld']), x + w - 8, y + 9, { align: 'r', color: PAL.gras4 });
       else {
-        button(c, x + w - 72, y + 2, 68, 25, fmtN(it.price), () => { const g = buyScroll(it.slot); if (g) { play('coins'); say1(g.dup ? L(['A spare scroll: {0}. Use it at the training ground.', 'En extra rulle: {0}. Använd den på träningsplatsen.'], L(sk.n)) : L(['New scroll: {0}. Train it in the guild!', 'Ny rulle: {0}. Träna den i gillet!'], L(sk.n))); G.st8('rulle_kopt'); G.st8('rulle_kopt_' + it.rar); } }, { kind: it.rar === 'legendary' ? 'gold' : 'wood', icon: 'coin', disabled: S.gold < it.price, onDisabled: () => { play('fel'); say1(L(['Not enough gold: {0} to go.', 'Guldet räcker inte: {0} kvar.'], fmtN(it.price - S.gold)), 'bad'); } });
+        button(c, x + w - 72, y + 2, 68, 25, fmtN(it.price), () => { const g = buyScroll(it.slot); if (g) { G.scrollFound?.({ ...g, src: 'shop' }); play('coins'); say1(g.dup ? L(['A spare scroll: {0}. Use it at the training ground.', 'En extra rulle: {0}. Använd den på träningsplatsen.'], L(sk.n)) : L(['New scroll: {0}. Train it in the guild!', 'Ny rulle: {0}. Träna den i gillet!'], L(sk.n))); G.st8('rulle_kopt'); G.st8('rulle_kopt_' + it.rar); } }, { kind: it.rar === 'legendary' ? 'gold' : 'wood', icon: 'coin', disabled: S.gold < it.price, onDisabled: () => { play('fel'); say1(L(['Not enough gold: {0} to go.', 'Guldet räcker inte: {0} kvar.'], fmtN(it.price - S.gold)), 'bad'); } });
         G.rects['rullkop' + it.slot] = { x: x + w - 72, y: y + 2, w: 68, h: 25 };
       }
     }
@@ -91,6 +98,24 @@ G.scrollTrader = (c, x, y, w) => {
   }
   const note = traderNote();
   if (note) { A.icon(c, 'lantern', x + 1, y - 2); y += para(c, note, x + 19, y + 1, w - 20, { color: PAL.gul1 }) * LINE + 6; }
+  delete G.rects.rullkrona; delete G.rects.rullpaket;
+  if (crownHint(list)) {   // tryck = köpen, där kronan står
+    const hh = Math.max(24, wrap(L(CROWN_TXT), w - 28).length * LINE + 8);
+    panel(c, x, y, w, hh, 'teal'); A.icon(c, 'crown', x + 4, y + Math.round((hh - 16) / 2));
+    para(c, L(CROWN_TXT), x + 24, y + 4, w - 28, { color: PAL.ink });
+    hit(x, y, w, hh, () => { G.shopTab = 'kista'; G.st8('krona_vid_rulle'); });
+    G.rects.rullkrona = { x, y, w, h: hh };
+    y += hh + 4;
+  }
+  if (packOn()) {
+    const hh = packH(w) - 4;
+    panel(c, x, y, w, hh, 'pap'); well(c, x + 4, y + Math.round((hh - 24) / 2), 24, 24, { gold: true }); drawScroll(c, x + 4, y + Math.round((hh - 24) / 2), 'rare');
+    text(c, fit(productName('larlingspaket'), w - 104), x + 32, y + 4, { color: PAL.gul0, shadow: '#141830' });
+    para(c, L(PACK_TXT), x + 32, y + 15, w - 104, { color: PAL.ink2 });
+    button(c, x + w - 68, y + Math.round((hh - 25) / 2), 64, 25, priceText('larlingspaket'), () => { G.st8('rullpaket_tryckt'); doBuy('larlingspaket'); }, { kind: 'gold' });
+    G.rects.rullpaket = { x: x + w - 68, y: y + Math.round((hh - 25) / 2), w: 64, h: 25 };
+    y += hh + 4;
+  }
   return y - y0;
 };
 

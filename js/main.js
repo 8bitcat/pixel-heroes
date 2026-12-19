@@ -6,7 +6,7 @@ import { G, drawToast, say1 } from './app.js';
 import { L } from './i18n.js';
 import {
   S, isNew, persist, markDay, markSession, touch, bumpStreak, owns, today, ensureStart, refreshBoard,
-  partiesOut, useHorse, heroById, streakNow, topRegion, nick, skip, now, pending, setFestDates, festActive,
+  partiesOut, useHorse, canHurry, heroById, streakNow, topRegion, nick, skip, now, pending, setFestDates, festActive,
 } from './state.js';
 import { CLASSES, BARKS, ACHS, DAILY, FROST, QUESTS } from './data.js';
 import { checkAch } from './mal.js';
@@ -21,6 +21,8 @@ import { tickTraining } from './traning.js';
 import './rullar.js';
 import './rullvy.js';
 import './tornvy.js';
+import './rullfynd.js';
+import { packText, packPending } from './paket.js';
 import { unlock, music, play, miljo } from './sound.js';
 import { startShop } from './shop.js';
 import { startNotify, canAsk, tellServer } from './notify.js';
@@ -61,15 +63,17 @@ G.setLend = (id) => {
   if (h) { say1(L(['{0} is now on loan to your friends.', '{0} är nu utlånad till dina vänner.'], h.name)); G.st8('lana_ut'); }
 };
 G.onSent = (B) => { tipStep(2); G.st8('strid_start'); if (B?.q?.mode) G.st8('strid_start_' + B.q.mode); };
-// hemfärdsrullen: en sparad rulle används direkt, annars visas köpet
+// Mästarens timglas: ett sparat timglas används direkt, annars visas köpet
 G.hurry = () => {
-  if (!partiesOut().length) return;
-  if (S.horses > 0) { if (useHorse()) { play('return'); refreshBoard(); if (G.modal === 'party') G.close(); say1(L(['The Homeward Scroll brings everyone home!', 'Hemfärdsrullen tar hem alla!'])); G.st8('hast_anvand'); } return; }
-  G.show('horses');
+  if (!canHurry()) return;
+  if (S.horses > 0) { if (useHorse()) { play('return'); refreshBoard(); if (G.modal === 'party' || G.modal === 'trainscene') G.close(); say1(L(['The Master’s Hourglass turns: everyone is home and all training is done!', 'Mästarens timglas vänds: alla är hemma och all träning är klar!'])); G.st8('hast_anvand'); } return; }
+  if (G.modal) G.swap('horses'); else G.show('horses');   // ovanpå gruppens eller träningens ruta
 };
 // striden är slut: belöningen och berättelsen visas
 G.onBattleDone = (e) => {
   if (e.mode) { G.onModeDone?.(e); return; }   // tornet och veckans boss har sina egna rutor (js/tornvy.js)
+  // en rulle ur kistan: delningsrutan, betygsfrågan och startpaketet (js/rullfynd.js). Visade den något väntar resten.
+  { const sc = [e?.scroll, e?.swarm?.scroll].filter(Boolean).sort((a, b) => (b.rar === 'legendary') - (a.rar === 'legendary'))[0]; if (sc && G.scrollFound?.(sc, e.heroes && e.heroes[0])) return; }
   const first = S.stats.quests === 1;
   play('chest');
   if (e.ups.length) setTimeout(() => play('levelup'), 900);
@@ -107,18 +111,22 @@ G.afterResult = (e) => {
   else if (e?.chainDone) happyMoment('vecka', S.days.length);
   else if (e?.curiosDone) happyMoment('kuriosa', S.days.length);
 };
+// Lärlingens rullpaket: tackrutan visar vilka rullar det blev, en gång (köpet kan komma både från knappen och från StoreKits lyssnare)
+G.packBought = () => { if (packPending()) G.onBought('larlingspaket'); };
 G.onBought = (k) => {
-  const icon = { guldnyckel: 'crown', askkarta: 'map', bord3: 'guild', startgille: 'gift', hastar: 'scroll', frostkarta: 'map', lyktpaket: 'lantern' }[k] || 'star';
+  if (k === 'larlingspaket' && !packPending()) return;
+  const icon = { guldnyckel: 'crown', askkarta: 'map', bord3: 'guild', startgille: 'gift', hastar: 'hourglass', frostkarta: 'map', lyktpaket: 'lantern', larlingspaket: 'scroll' }[k] || 'star';
   const extra = {
     guldnyckel: ['Every region is open and every victory gives double gold.', 'Alla områden är öppna och varje seger ger dubbelt guld.'],
     askkarta: ['The Cinder Wastes are open, and the Berserker Hrodna has joined the guild.', 'Sotödemarken är öppen, och bärsärken Hrodna har gått med i gillet.'],
     bord3: ['A third banner hangs in the hall. One more party can be on the road at once.', 'En tredje fana hänger i salen. En grupp till kan vara ute samtidigt.'],
     startgille: ['500 gold, 3 potions, the Rogue Wren and an extra banner are yours.', '500 guld, 3 drycker, skälmen Wren och en extra fana är dina.'],
-    hastar: ['Tap the scroll on a party that is on the way home to bring everyone back.', 'Tryck på rullen vid en grupp på väg hem så kommer alla tillbaka.'],
+    hastar: ['Tap «Done now» at a resting party or a training hero to turn it.', 'Tryck «Klar nu» vid en grupp som vilar eller en hjälte som tränar för att vända det.'],
     frostkarta: ['The Skyreach Ruins are open, and the Sky Bard Lio has joined the guild.', 'Himlaruinerna är öppna, och himlabarden Lio har gått med i gillet.'],
     lyktpaket: ['The Starry Night banner hangs over the fire and a Snow Owl has moved in.', 'Fanan Stjärnnatten hänger över brasan och en snöuggla har flyttat in.'],
   }[k];
-  G.show('reward', { icon, title: productName(k), body: L(['Thank you! Your purchase is ready.', 'Tack! Ditt köp är klart.']) + (extra ? ' ' + L(extra) : '') });
+  const pack = k === 'larlingspaket' ? packText() : '';
+  G.show('reward', { icon, title: productName(k), body: L(['Thank you! Your purchase is ready.', 'Tack! Ditt köp är klart.']) + (extra ? ' ' + L(extra) : '') + (pack ? ' ' + pack : '') });
 };
 const REG_MUSIC = ['vale', 'mistwood', 'saltcoast', 'ashpeaks', 'frostfell'];
 const musicFor = (s) => (s === 'map' ? REG_MUSIC[G.mapPage === 'frost' ? 4 : Math.max(0, Math.min(3, topRegion()))] : s === 'battle' ? REG_MUSIC[S.battle?.q.r | 0] : 'hall');
@@ -193,7 +201,7 @@ function boot() {
   ensureStart(); refreshBoard();
   markSession(); markDay();
   startShop((k) => { if (k) G.onBought(k); });
-  startNotify((djup) => { if (G.modal !== 'result') G.go(djup === 'vanner' || djup === 'tack' ? 'friends' : 'guild'); if (djup === 'tack') thanks(); });
+  startNotify((djup) => { if (djup === 'handlare') G.shopTab = 'marknad'; if (G.modal !== 'result') G.go(djup === 'vanner' || djup === 'tack' ? 'friends' : djup === 'handlare' ? 'shop' : 'guild'); if (djup === 'tack') thanks(); });
   if (isNew) G.st8('intro_start');
   if (S.news !== '1.0') { S.news = '1.0'; persist(); }
   if (S.battle) G.go('battle');   // appen stängdes mitt i en strid: fortsätt där den var
