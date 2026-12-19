@@ -49,3 +49,22 @@
   - Alla platser har vimplar i nivåns färg på alla nivåer (nivå 1 grå).
 - 2026-12-19: Bygge 1.0 (2) från master 3e5efd9 (grafiklyftet + alla 56 rapportförslag) är VALID och IN_BETA_TESTING i TestFlight, Carl INSTALLED. Inte inskickat till App Review: Carl bad om TestFlight. I App Store Connect: köpet larlingspaket $2.99 (READY_TO_SUBMIT), hastar heter Mästarens timglas på 15 språk, topplistan pixelheroes.lb.weekboss (PT168H, FREQ=DAILY;INTERVAL=7), sex nya skärmbilder per språk och storlek. Servern pixelheroes.8bitcat.io har /rulle (servertest godkänt). p110 Lyktnatten (In-App Event) görs efter släppet.
 - 2026-12-19: Ny apprapport på bygge 1.0 (2), https://kingensdator.taildec823.ts.net/rapport/pixel-heroes/ (18 dec ligger under 18dec/). Inga sidfel och inga frysningar. Störst: produktsidan och App Review-anteckningen beskriver spelet från 17 dec, och mätningen (stats8 v1) räknar TestFlight som App Store och skickar köpen utan plats och pris. Första rullen tar bort resultatskärmen (startpaketet visas i stället, main.js:77). Tornet och veckans boss öppnas utan ett ord. Den legendariska rullen är lika liten som en vanlig. Rullarna räcker till ungefär dag 22. 60 förslag (id från 201), 53 som självuppdatering. Carl väljer i tornet.
+
+## 19 dec, rapport 2
+- Grupp C (gillet, guiden, träningen och valet av färdighet), rekommenderade val:
+  - u201/m207: rutan «Det ändlösa tornet har öppnat!» (efter uppdrag 3) och «Veckans boss är här!» (efter 8) visas en gång när guiden är klar, även för gamla sparfiler. Knappen visar läget på kartan med en pil. Raden «Utmaningar» står i gillets lista efter guiden. Pricken på KARTA syns en gång per dag så länge tornets kistor eller bossens försök finns kvar och kartan inte öppnats i dag. Veckobossens skylt står till vänster om fanan längre ner till höger (0,64; 0,975), bort från Ängsmarkens flagga.
+  - Flykt räknas inte som klarat uppdrag för upplåsningen: `S.stats.fled` räknas upp vid flykt och torn.js drar av det. Inget annat system läser fältet.
+  - u205: Värva stängs efter köpet i guiden, och guidens bubbla ställs ovanför rutan när det finns plats. Under guiden väntar «home»-händelserna och prestationsrutorna tills guiden är klar. De två första rekryterna har olika klasser.
+  - m202: guidesteget om rullar ligger före «Bygg och träna», på raden «N färdigheter väntar på rullar» (inte efter att träningen startat, för då är valet stängt). Raden öppnas med ett tryck.
+  - u203: kort som väntar på en rulle samlas i en rad när de är två eller fler. Har handlaren rullen i dag står kortet kvar med priset som knapp, och knappen längst ner köper den. Förvalet och «Ny!» (B1) och stjärnorna (B3) ritas som förut på korten.
+  - u204: albumet har fyra rutor per rad (29 bildpunkter = 44 pt) med namnet under, och flikarna Alla, Saknas och Extra.
+  - m215: «Till en vän» står bredvid den extra rullen i valet. Knappen för extra rullen får då den kortare texten «Extra rulle: rang II».
+  - u207: listen under salen har 44 pt höga rutor. Under ikonerna står namnet på det som syns mitt i salen (14 namn i bredd får inte plats). Kantpilarna flyttades upp 8 bildpunkter. «Träna», «Titta» och byggknappen i Träningsplatserna är 26 bildpunkter höga.
+  - u208: byggkorten växer med texten, tornets regel radbryts, den lånade hjältens nivå tas bort när namnet annars skulle klippas, och finska «Ylimääräinen käärö: taso {0} heti» är kortare.
+  - m206: gruppens rad visar den längsta tiden («Brannock läker 17:55») och de som läker efter att gruppen kommit hem får en egen rad som öppnar hjälten.
+  - m211: rullhandlaren har en fjärde rad: «Siri kan lära sig den» (grönt) eller «Jägare: ingen i gillet» (grått), eftersom klassnamn inte kan skrivas med liten bokstav på alla språk.
+  - m212: «Nytt i dag» står överst i gillet tills spelaren trycker på en rad eller «Dölj», en gång per dag.
+  - m213: efter en ny platsnivå visas en ruta ovanpå Bygg: «Nu kan Brannock träna Sköldkast och Utmana.» Ingen ruta under guiden eller när «Bygg och träna» startar träningen direkt.
+  - m214: raden under den gröna tiden i valet och i scenen: «Brannock är mästare: halva tiden · Tränar med Vide: 15 % fortare».
+  - m216: «Klar nu» visar priset (eller antalet timglas) och syns bara när det är mer än 2 minuter kvar, på gruppens rad, i gruppens ruta och i träningsscenen.
+  - Nya texter ligger sist i varje språkfil, så att filerna inte ordnas om (mindre krockar med andra grenar). «Done now» och «Week boss» används inte längre och togs bort.
