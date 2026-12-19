@@ -15,6 +15,7 @@ import { drawMarsh } from './myr.js';
 import { drawCoast } from './kust.js';
 import { drawWaste } from './sot.js';
 import { drawRuins } from './ruiner.js';
+import { drawTowerHall } from './tornsal.js';
 import { SKILLS, NEW_SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS, MONSTERS, ITEM, BOSS } from './data.js';
 import { S, persist, bumpDaily, finishBattle } from './state.js';
 import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor, flee } from './battle.js';
@@ -1499,7 +1500,7 @@ export function drawBattle(c, dt) {
   // ---------- rubrik ----------
   let y = V.top + 2;
   text(c, fit(qTitle(B.q), w - 108), x + 6, y + 5, { color: PAL.pap0 });
-  text(c, L(REGIONS[B.q.r].name) + ' · ' + waveTxt(B), x + 6, y + 16, { color: PAL.kri1 });
+  text(c, (B.q.mode === 'tower' ? (B.q.modN ? L(B.q.modN) + ' · ' : '') : L(REGIONS[B.q.r].name) + ' · ') + waveTxt(B), x + 6, y + 16, { color: PAL.kri1 });
   if (Vs.chest?.e) {   // guldräknaren: räknar upp när mynten från kistan kommer fram, och studsar till (rapporten a104)
     const ch = Vs.chest, s = fmtN(Math.round(ch.g0 + (ch.g1 - ch.g0) * ch.got / COINS)), bump = G.t - (ch.bump ?? -9) < 0.09 ? -2 : 0, tw = textW(s);
     A.icon(c, 'coin', x + w - 8 - tw - 18, y + 6 + bump); text(c, s, x + w - 6 - tw, y + 10 + bump, { color: bump ? PAL.vit : PAL.gul0 });
@@ -1553,7 +1554,8 @@ export function drawBattle(c, dt) {
   const top0 = y, sy = y, sh = Vs.shake > 0 ? Math.round(Math.sin(G.t * 70) * 2) : Vs.soft > 0 ? (Math.floor(G.t * 30) % 2 ? 1 : -1) : 0;
   SC.h = SH + extra; SC.gy = Math.round(Math.min(SC.h * 0.42, 112));
   c.save(); c.beginPath(); c.rect(x, top0, w, SH + extra); c.clip();
-  drawLand(c, x + sh, sy, w, B.q.r, SC.h);
+  if (B.q.mode === 'tower') drawTowerHall(c, x + sh, sy, w, SC.h, SC.gy, G.t, Vs.hallF ?? (B.q.from || 1) + B.wave);   // tornets egen sal (rapporten a203)
+  else drawLand(c, x + sh, sy, w, B.q.r, SC.h);
   if (Vs.dim) { const k = Vs.dim.t / Vs.dim.d, a = k < 0.1 ? 0.2 : k < 0.2 ? 0.4 : k < 0.8 ? 0.55 : k < 0.9 ? 0.4 : 0.2; rect(c, x, top0, w, SH + extra, `rgba(20,14,34,${a})`); }
   if (Vs.lim) rect(c, x, top0, w, SH + extra, `rgba(26,16,34,${(0.6 * limEnv(Vs.lim)).toFixed(2)})`);   // scenen mörknar, figurerna lyser
   if (Vs.tone) { const o = Vs.tone, k = o.t < 0.08 || o.d - o.t < 0.14 ? 0.5 : 1; rect(c, x, top0, w, SH + extra, `rgba(20,14,34,${(o.a * k).toFixed(2)})`); }   // sällsynta färdigheter tonar ner scenen (s111)
@@ -1655,7 +1657,11 @@ export function drawBattle(c, dt) {
     const by = lu ? Math.min(sy + SC.h - 40, sy + feet(B, lu, w)[1] - Math.round(monSize(lu.type).h * 0.42)) : sy + 30;   // veckans boss: under huvudet (a205)
     panel(c, x + w / 2 - bw / 2, by, bw, 24, Vs.banner.boss ? 'dark' : 'pap'); text(c, s, x + w / 2, by + (sc === 2 ? 4 : 8), { align: 'c', color: Vs.banner.boss ? PAL.rod0 : PAL.ink, scale: sc });
   }
-  if (Vs.end && Vs.endT > 0.2) {
+  if (Vs.end === 'lose' && Vs.endT > 0.2 && B.q.mode === 'tower') {   // tornet slutar alltid så: våningen i guld, inte «Besegrade…» (rapporten m208)
+    const top = (B.q.from || 1) - 1 + B.wave, s1 = L(['The party can go no further', 'Gruppen orkar inte mer']), s2 = top > 0 ? L(['Floor {0}!', 'Våning {0}!'], top) : '';
+    const bw = Math.min(w - 8, Math.max(textW(s1), s2 ? textW(s2, 2) : 0) + 24), bh = s2 ? 38 : 20, bx = Math.round(x + w / 2 - bw / 2);
+    panel(c, bx, sy + 36, bw, bh, 'gold'); text(c, fit(s1, bw - 10), x + w / 2, sy + 42, { align: 'c', color: PAL.ink }); if (s2) text(c, s2, x + w / 2, sy + 54, { align: 'c', color: PAL.ink, scale: 2 });
+  } else if (Vs.end && Vs.endT > 0.2) {
     const s = Vs.end === 'win' ? (B.score != null && B.q.mode === 'weekly' ? L(['Time is up!', 'Tiden är ute!']) : L(['Victory!', 'Seger!'])) : Vs.end === 'lose' ? L(['Defeated…', 'Besegrade…']) : L(['You ran away', 'Ni flydde']);
     const bw = textW(s, 2) + 24; panel(c, x + w / 2 - bw / 2, sy + 40, bw, 26, Vs.end === 'win' ? 'gold' : 'dark'); text(c, s, x + w / 2, sy + 45, { align: 'c', color: Vs.end === 'win' ? PAL.ink : PAL.rod0, scale: 2 });
   }

@@ -66,7 +66,32 @@ async function toBattle(modal, btn) {
   await ev((m) => { window.__sh.G.close(); window.__sh.G.show(m); }, modal); await pg.waitForTimeout(400);
   await tapR(btn); await pg.waitForTimeout(300); await tapR('best'); await tapR('send');
 }
-const waitB = async (fn, max = 600) => { for (let i = 0; i < max; i++) { if (await ev(fn).catch(() => false)) return true; await pg.waitForTimeout(100); } return false; };
+const waitB = async (fn, max = 600, a) => { for (let i = 0; i < max; i++) { if (await ev(fn, a).catch(() => false)) return true; await pg.waitForTimeout(100); } return false; };
+
+if (DELAR.includes('torn')) {
+  await open('sv'); await setup(12, 14);
+  await ev(() => { const { S } = window.__sh; S.seen.autoOn = 1; S.torn = null; });
+  await toBattle('torn', 'torn_1');
+  await ev(() => { window.__fart = 0; }); await pg.waitForTimeout(300);
+  // salen för varje tiotal (bara bilden: våningen byts i uppdraget, striden rörs inte)
+  for (const f of [1, 11, 21, 31, 41]) { await ev((f) => { window.__sh.S.battle.q.from = f; }, f); await shot('sal-' + f, 250); }
+  await ev(() => { const B = window.__sh.S.battle; B.q.from = 1; B.units.filter((u) => u.side === 'h').forEach((u) => { u.mhp *= 10; u.hp = u.mhp; u.def *= 3; u.atk *= 4; u.mag *= 4; }); window.__fart = 3; });
+  // klättringen: bilder när gruppen går upp till våning 2, 5 och 11
+  for (const f of [1, 4, 10]) {
+    await waitB((f) => { const B = window.__sh.S.battle; return B && B.wave >= f; }, 3000, f);
+    await ev(() => { window.__fart = 0.5; });
+    for (let i = 1; i <= 5; i++) await shot(`trappa-${f + 1}-${i}`, 260);
+    await ev(() => { window.__fart = 3; });
+  }
+  await waitB(() => { const B = window.__sh.S.battle; return B && B.wave >= 11; }, 4000);
+  await shot('vaning-12', 1500);
+  // gruppen orkar inte mer: alla hjältar får 1 liv och inget försvar
+  await ev(() => { const B = window.__sh.S.battle; B.units.filter((u) => u.side === 'h').forEach((u) => { u.hp = 1; u.mhp = Math.max(1, Math.round(u.mhp / 10)); u.def = 0; }); });
+  await waitB(() => { const B = window.__sh.S.battle; return !B || B.over; }, 3000);
+  await ev(() => { window.__fart = 1; });
+  await shot('slut', 1600);
+  console.log('tornet:', await ev(() => { const B = window.__sh.S.battle; return B ? `${B.over} på våning ${B.q.from + B.wave}` : 'ingen strid'; }));
+}
 
 if (DELAR.includes('vecka')) {
   await open('sv'); await setup(12, 10);
