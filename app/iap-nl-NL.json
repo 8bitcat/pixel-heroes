@@ -1,9 +1,10 @@
 {
-  "hastar": ["Thuisrol", "Elke groep op weg naar huis is er meteen"],
+  "hastar": ["Meesterzandloper", "Iedereen thuis en alle training klaar"],
   "startgille": ["Startpakket", "Schurk, groepsplek, 3 drankjes, 500 goud"],
   "bord3": ["Derde Vaandel", "Voor altijd een groep extra tegelijk op pad"],
   "askkarta": ["Kaart Sintelwoestenij", "Opent Sintelwoestenij en meteen een Berserker"],
   "guldnyckel": ["Heldenkroon", "Alle gebieden en klassen, dubbel goud"],
   "frostkarta": ["Kaart Hemelruïnes", "Opent Hemelruïnes en meteen een Hemelbard"],
-  "lyktpaket": ["Lantaarnpakket", "Sterrenvaandel, sneeuwuil en 300 goud"]
+  "lyktpaket": ["Lantaarnpakket", "Sterrenvaandel, sneeuwuil en 300 goud"],
+  "larlingspaket": ["Leerlingpakket", "Drie zeldzame rollen en 1.000 goud"]
 }

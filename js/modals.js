@@ -231,10 +231,12 @@ M.result = (c) => {
   sep(c, r.x - 2, y - 4, r.w + 4);
   // bytet: guld och rykte som stora brickor som räknas upp när berättelsen är skriven (rapporten u4)
   const told = 0.4 + story.length / 55, k = Math.max(0, Math.min(1, (age - Math.min(told, 2.5)) / 0.8));
-  const tiles = [['coin', e.gold, goldKey() && e.gold > 0 && !fail ? L(['+ double gold', '+ dubbelt guld']) : L(['gold', 'guld'])]];
+  const tiles = [['coin', e.gold, L(['gold', 'guld'])]];
   if (e.rep) tiles.push(['rep', e.rep, L(['reputation', 'rykte'])]);
   if (e.potion) tiles.push(['potion', 1, L(['potion', 'dryck'])]);
   const tw = Math.floor((r.w - (tiles.length - 1) * 4) / tiles.length);
+  // Hjältekronan (p103): «+ dubbelt guld» under guldet, när texten får plats på brickan
+  { const dbl = L(['+ double gold', '+ dubbelt guld']); if (goldKey() && e.gold > 0 && !fail && textW(dbl) <= tw - 4) tiles[0][2] = dbl; }
   tiles.forEach(([ic, v, lab], i) => {
     const tx = r.x + i * (tw + 4);
     panel(c, tx, y - 2, tw, 28, 'note');

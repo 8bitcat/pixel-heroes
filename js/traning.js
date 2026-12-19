@@ -62,7 +62,7 @@ export const canTrain = (h, id) => !!h && heroState(h) === 'home' && classSkills
 // en mästare (rang V i färdigheten) av samma klass hemma lär den ut färdigheten på halva tiden.
 export const DUO = 0.85, MASTER = 0.5;
 export const duoPartner = (h) => S.heroes.find((x) => x !== h && heroState(x) === 'train' && placeOf(x) === placeOf(h)) || null;
-export const masterOf = (h, id) => S.heroes.find((x) => x !== h && x.cls === h.cls && skillRank(x, id) >= MAX_RANK && ['home', 'train'].includes(heroState(x))) || null;
+export const masterOf = (h, id) => S.heroes.find((x) => x !== h && x.cls === h.cls && skillRank(x, id) >= MAX_RANK && /^(home|train)$/.test(heroState(x))) || null;
 export const trainTime = (h, id) => Math.round(trainMs(h, id) * (duoPartner(h) ? DUO : 1) * (masterOf(h, id) ? MASTER : 1));
 export function startTraining(h, id) {
   if (!canTrain(h, id)) return false;

@@ -17,7 +17,7 @@ const HAR = path.dirname(fileURLToPath(import.meta.url)), STORE = path.join(HAR,
 const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53', APP = '6848614609';   // Pixel Heroes
 const KEYFILE = 'C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8';
 const BILD = path.join(STORE, 'iap', 'granskning.jpg');   // butiken i spelet, iPhone 1242×2208 (spelsessionen tar den)
-const REVIEW = 'The shop opens with the SHOP tab in the tab bar at the bottom of the screen (restore under More). Homeward Scroll (consumable): every party walking home after a battle is back at once. Starter Pack: the Rogue hero Wren, one extra party slot, 3 potions and 500 gold. Third Banner: one more party can be out at the same time. Cinder Wastes Map: opens that region and adds a Berserker. Skyreach Map: opens the Skyreach Ruins and adds a Sky Bard. Lantern Pack: a banner and a Snow Owl pet in the guild hall, and 300 gold. Hero\u2019s Crown: every region and class open, and double gold from every victory. Everything can also be earned by playing.';
+const REVIEW = 'The shop opens with the SHOP tab in the tab bar at the bottom of the screen (restore under More). Master\u2019s Hourglass (consumable, called Homeward Scroll before 1.2): every party walking home after a battle is back at once and all ongoing skill training is finished. Apprentice\u2019s Scroll Pack (non-consumable): three Rare skill scrolls for hero classes the player owns and 1,000 gold; it is offered in the shop and next to the scroll trader on the Market tab. Starter Pack: the Rogue hero Wren, one extra party slot, 3 potions and 500 gold. Third Banner: one more party can be out at the same time. Cinder Wastes Map: opens that region and adds a Berserker. Skyreach Map: opens the Skyreach Ruins and adds a Sky Bard. Lantern Pack: a banner and a Snow Owl pet in the guild hall, and 300 gold. Hero\u2019s Crown: every region and class open, and double gold from every victory. Everything can also be earned by playing.';
 const key = fs.readFileSync(KEYFILE, 'utf8');
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
 function jwt() {
@@ -44,7 +44,8 @@ const tyst404 = (pr) => pr.catch((e) => { if (e.status === 404) return null; thr
 const PFX = 'io.eightbitcat.pixelheroes.';
 const PRODUKTER = [
   { sku: PFX + 'hastar', typ: 'CONSUMABLE', usd: 0.99, loc: {
-    'en-US': ['Homeward Scroll', 'Every party on the way home is back now'], sv: ['Hemfärdsrulle', 'Alla grupper på väg hem är tillbaka direkt'] } },
+    // hette Homeward Scroll / Hemfärdsrulle till 1.2 (rapporten p102). Produkt-id och pris är desamma; köpet gör nu även all träning klar.
+    'en-US': ['Master\u2019s Hourglass', 'Parties home and training done at once'], sv: ['Mästarens timglas', 'Alla hemma och all träning klar direkt'] } },
   { sku: PFX + 'startgille', typ: 'NON_CONSUMABLE', usd: 1.99, loc: {
     'en-US': ['Starter Pack', 'Rogue, party slot, 3 potions, 500 gold'], sv: ['Startpaket', 'Skälm, gruppplats, 3 drycker, 500 guld'] } },
   { sku: PFX + 'bord3', typ: 'NON_CONSUMABLE', usd: 4.99, loc: {
@@ -57,6 +58,9 @@ const PRODUKTER = [
     'en-US': ['Skyreach Map', 'Opens Skyreach Ruins and a Sky Bard now'], sv: ['Himlaruinernas karta', 'Öppnar Himlaruinerna och en himlabarde'] } },
   { sku: PFX + 'lyktpaket', typ: 'NON_CONSUMABLE', usd: 1.99, loc: {
     'en-US': ['Lantern Pack', 'Starry banner, Snow Owl and 300 gold'], sv: ['Lyktpaketet', 'Stjärnfanan, snöuggla och 300 guld'] } },
+  // 1.2 (rapporten p107): tre Rare-rullar för klasser spelaren har och 1 000 guld. Aldrig Very rare eller Legendary för pengar.
+  { sku: PFX + 'larlingspaket', typ: 'NON_CONSUMABLE', usd: 2.99, loc: {
+    'en-US': ['Apprentice\u2019s Scroll Pack', 'Three Rare scrolls and 1,000 gold'], sv: ['Lärlingens rullpaket', 'Tre sällsynta rullar och 1 000 guld'] } },
 ];
 // övriga språk: app/iap-<ASC-språk>.json { "<nyckel>": [namn, beskrivning] } (skrivs av spelsessionen med översättningarna)
 const IAPDIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'app');

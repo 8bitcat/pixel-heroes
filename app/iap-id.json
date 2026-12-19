@@ -1,9 +1,10 @@
 {
-  "hastar": ["Gulungan Pulang", "Semua regu yang sedang pulang tiba sekarang"],
+  "hastar": ["Jam Pasir Sang Guru", "Semua pulang dan latihan selesai seketika"],
   "startgille": ["Paket Pemula", "Pencuri, slot regu, 3 ramuan, 500 emas"],
   "bord3": ["Panji Ketiga", "Satu regu lagi bisa pergi, selamanya"],
   "askkarta": ["Peta Padang Bara", "Membuka Padang Bara dan Berserker sekarang"],
   "guldnyckel": ["Mahkota Pahlawan", "Semua wilayah dan kelas, emas ganda"],
   "frostkarta": ["Peta Langit", "Membuka Reruntuhan Langit dan Penyair langit"],
-  "lyktpaket": ["Paket Lentera", "Panji berbintang, celepuk salju, 300 emas"]
+  "lyktpaket": ["Paket Lentera", "Panji berbintang, celepuk salju, 300 emas"],
+  "larlingspaket": ["Paket Gulungan Murid", "Tiga gulungan Langka dan 1.000 emas"]
 }

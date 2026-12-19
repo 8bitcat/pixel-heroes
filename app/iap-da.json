@@ -1,9 +1,10 @@
 {
-  "hastar": ["Hjemrejserulle", "Alle hold på vej hjem er hjemme nu"],
+  "hastar": ["Mesterens timeglas", "Alle hjemme og al træning færdig nu"],
   "startgille": ["Startpakke", "Skælm, holdplads, 3 eliksirer, 500 guld"],
   "bord3": ["Tredje fane", "Ét hold mere ude ad gangen, for altid"],
   "askkarta": ["Kort: Sinderørkenen", "Åbner Sinderørkenen og en Bersærk nu"],
   "guldnyckel": ["Heltekronen", "Alle områder og klasser, dobbelt guld"],
   "frostkarta": ["Himmelkort", "Åbner Himmelruinerne og en Himmelbarde"],
-  "lyktpaket": ["Lygtepakken", "Fanen Stjernenat, sneugle og 300 guld"]
+  "lyktpaket": ["Lygtepakken", "Fanen Stjernenat, sneugle og 300 guld"],
+  "larlingspaket": ["Lærlingens rullepakke", "Tre sjældne ruller og 1.000 guld"]
 }

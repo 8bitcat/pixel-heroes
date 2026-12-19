@@ -1,9 +1,10 @@
 {
-  "hastar": ["Pergamena del ritorno", "Ogni gruppo sulla via di casa torna subito"],
+  "hastar": ["Clessidra del maestro", "Tutti a casa e allenamenti finiti subito"],
   "startgille": ["Pacchetto iniziale", "Furfante, posto, 3 pozioni, 500 oro"],
   "bord3": ["Terzo stendardo", "Un gruppo in più in giro, per sempre"],
   "askkarta": ["Mappa delle Lande", "Apre le Lande di Cenere e dà un Berserker"],
   "guldnyckel": ["Corona dell’eroe", "Tutte le regioni e classi, oro doppio"],
   "frostkarta": ["Mappa del Cielo", "Apre le Rovine del Cielo e un Bardo celeste"],
-  "lyktpaket": ["Kit Lanterne", "Stendardo stellato, gufo bianco e 300 oro"]
+  "lyktpaket": ["Kit Lanterne", "Stendardo stellato, gufo bianco e 300 oro"],
+  "larlingspaket": ["Pacchetto apprendista", "Tre pergamene rare e 1.000 oro"]
 }
