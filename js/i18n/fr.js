@@ -89,7 +89,7 @@ export default {
   "Slow": "Lent",
   "Guard": "Garde",
   "fire": "feu",
-  "ice": "ice",
+  "ice": "glace",
   "lightning": "foudre",
   "Meadowmarch": "Marche-des-Prés",
   "Gloomfen": "Sombremarais",

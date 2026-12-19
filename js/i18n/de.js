@@ -89,7 +89,7 @@ export default {
   "Slow": "Lahm",
   "Guard": "Deckung",
   "fire": "Feuer",
-  "ice": "ice",
+  "ice": "Eis",
   "lightning": "Blitz",
   "Meadowmarch": "Wiesenmark",
   "Gloomfen": "Düstermoor",

@@ -89,7 +89,7 @@ export default {
   "Slow": "Spowol.",
   "Guard": "Obrona",
   "fire": "ogień",
-  "ice": "ice",
+  "ice": "lód",
   "lightning": "błyskawica",
   "Meadowmarch": "Kwietne Łąki",
   "Gloomfen": "Mroczne Bagna",

@@ -89,7 +89,7 @@ export default {
   "Slow": "Treg",
   "Guard": "Forsvar",
   "fire": "ild",
-  "ice": "ice",
+  "ice": "is",
   "lightning": "lyn",
   "Meadowmarch": "Engmarka",
   "Gloomfen": "Dystermyra",

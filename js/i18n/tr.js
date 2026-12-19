@@ -89,7 +89,7 @@ export default {
   "Slow": "Yavaş",
   "Guard": "Savunma",
   "fire": "ateş",
-  "ice": "ice",
+  "ice": "buz",
   "lightning": "yıldırım",
   "Meadowmarch": "Çayırboyu",
   "Gloomfen": "Kasvetli Bataklık",

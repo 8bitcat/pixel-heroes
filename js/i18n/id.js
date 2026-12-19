@@ -89,7 +89,7 @@ export default {
   "Slow": "Lambat",
   "Guard": "Bertahan",
   "fire": "api",
-  "ice": "ice",
+  "ice": "es",
   "lightning": "petir",
   "Meadowmarch": "Padang Rumput",
   "Gloomfen": "Rawa Suram",

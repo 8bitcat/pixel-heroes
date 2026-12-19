@@ -89,7 +89,7 @@ export default {
   "Slow": "Lento",
   "Guard": "Guardia",
   "fire": "fuego",
-  "ice": "ice",
+  "ice": "hielo",
   "lightning": "rayo",
   "Meadowmarch": "Los Prados",
   "Gloomfen": "Ciénaga Sombría",

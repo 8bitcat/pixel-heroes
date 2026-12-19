@@ -89,7 +89,7 @@ export default {
   "Slow": "Traag",
   "Guard": "Verdedig",
   "fire": "vuur",
-  "ice": "ice",
+  "ice": "ijs",
   "lightning": "bliksem",
   "Meadowmarch": "Weidemark",
   "Gloomfen": "Somberveen",

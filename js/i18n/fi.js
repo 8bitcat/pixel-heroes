@@ -89,7 +89,7 @@ export default {
   "Slow": "Hidas",
   "Guard": "Torjunta",
   "fire": "tuli",
-  "ice": "ice",
+  "ice": "jää",
   "lightning": "salama",
   "Meadowmarch": "Niittymaa",
   "Gloomfen": "Synkkäsuo",

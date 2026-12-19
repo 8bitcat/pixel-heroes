@@ -89,7 +89,7 @@ export default {
   "Slow": "Lento",
   "Guard": "Guardia",
   "fire": "fuoco",
-  "ice": "ice",
+  "ice": "ghiaccio",
   "lightning": "fulmine",
   "Meadowmarch": "Marca dei Prati",
   "Gloomfen": "Palude Cupa",

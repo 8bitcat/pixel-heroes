@@ -8,9 +8,11 @@ import * as A from './art.js';
 import { G, say1 } from './app.js';
 import { L } from './i18n.js';
 import { M } from './modals.js';
-import { S, now, heroById, bumpStreak, markDay, today, persist, goldKey } from './state.js';
+import { S, now, heroById, bumpStreak, markDay, persist, goldKey } from './state.js';
 import { MONSTERS, ELEMENTS, REGIONS } from './data.js';
-import { monSpr, monSize } from './monster.js';
+import { monSpr, monSize, MON } from './monster.js';
+import { Form } from './form.js';
+import { recLevel } from './battle.js';
 import { fit, fmtN, fmtTime } from './screens.js';
 import { play } from './sound.js';
 import { gcAvailable, gcShow, gcWeeklyScore, gcRank, gcCheck } from './gamecenter.js';
@@ -22,6 +24,54 @@ import {
 
 const close = () => G.close();
 const ELCOL = { fire: PAL.glod2, ice: PAL.vat3, bolt: PAL.gul3, holy: PAL.kri3 };
+// tal med mellanrum från tusen (1 315), som i rutorna efter striden
+export const fmtG = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+// ---------- elementen som små ikoner (rapporten u206): ordet behöver inte stå ensamt ----------
+const EL_ICON = {
+  fire: (P) => { const R = [0xfff0a0, 0xf6d050, 0xf0843c, 0xd9532b, 0x8a2c24]; P.rect(3, 6, 4, 3, R[2]); P.rect(2, 5, 1, 3, R[3]); P.rect(7, 4, 1, 4, R[3]); P.rect(4, 3, 2, 3, R[2]); P.rect(5, 1, 1, 2, R[3]); P.rect(4, 5, 2, 3, R[1]); P.px(4, 6, R[0]); P.px(3, 2, R[3]); P.rect(3, 8, 4, 1, R[4]); },
+  ice: (P) => { const c = 0x9ad8f0, d = 0x4c8ac8, w = 0xfff8ec; P.rect(4, 0, 1, 9, c); P.rect(0, 4, 9, 1, c); for (let i = 1; i < 8; i++) { P.px(i, i, d); P.px(8 - i, i, d); } P.px(4, 4, w); P.px(3, 1, c); P.px(5, 1, c); P.px(3, 7, c); P.px(5, 7, c); P.px(1, 3, c); P.px(1, 5, c); P.px(7, 3, c); P.px(7, 5, c); },
+  bolt: (P) => { const c = 0xf6d050, d = 0xc8901c, w = 0xfff0a0; P.rect(4, 0, 3, 1, c); P.rect(3, 1, 3, 1, c); P.rect(2, 2, 3, 1, c); P.rect(2, 3, 5, 1, w); P.rect(4, 4, 2, 1, c); P.rect(3, 5, 2, 1, c); P.rect(3, 6, 1, 1, c); P.rect(2, 7, 1, 2, d); P.px(5, 1, d); P.px(6, 3, d); },
+  holy: (P) => { const c = 0xfff0a0, d = 0xf6d050, e = 0xc8901c; P.rect(3, 3, 3, 3, c); P.px(4, 4, 0xfff8ec); P.rect(4, 0, 1, 2, d); P.rect(4, 7, 1, 2, d); P.rect(0, 4, 2, 1, d); P.rect(7, 4, 2, 1, d); P.px(1, 1, e); P.px(7, 1, e); P.px(1, 7, e); P.px(7, 7, e); P.rect(3, 3, 3, 1, d); },
+};
+const elIcon = (el) => A.spr('elik:' + el, 9, 9, (P) => (EL_ICON[el] || EL_ICON.holy)(P));
+// elementet som ikon och ord, i elementets färg → bredden
+export function elTag(c, el, x, y) {
+  blit(c, elIcon(el), x, y - 1); const s = L(ELEMENTS[el]); text(c, s, x + 11, y, { color: ELCOL[el] || PAL.ink });
+  return 11 + textW(s);
+}
+// ---------- hela bossen i mindre skala (u206): samma ritning med halva måtten, inte en förminskad bild ----------
+// Formen ritas om med koordinater och radier × k, så att varje bildpunkt fortfarande är en spelpixel.
+const minis = new Map();
+export function miniMon(type, k = 0.5) {
+  const key = type + ':' + k; if (minis.has(key)) return minis.get(key);
+  const m = MON[type], s = monSize(type);
+  if (!m || !m.form) { minis.set(key, null); return null; }
+  const w = Math.ceil(s.w * k) + 2, h = Math.ceil(s.h * k) + 2, F = Form(w, h), Q = (v) => v * k, R1 = (r) => Math.max(0.35, r * k);
+  F.ox = 1; F.oy = 1;
+  const wf = (o) => (o && o.f ? { ...o, f: (x, y, ...a) => o.f(x / k, y / k, ...a) } : o);
+  const P = {
+    get w() { return F.w / k; }, get h() { return F.h / k; }, LV: F.LV, ox: 0, oy: 0,
+    set clip(fn) { F.clip = fn ? (x, y) => fn(x / k, y / k) : null; }, get clip() { return F.clip; },
+    part: (o) => (F.part(o), P),
+    ell: (cx, cy, rx, ry, R, o) => (F.ell(Q(cx), Q(cy), R1(rx), R1(ry), R, wf(o)), P),
+    cap: (x0, y0, x1, y1, r0, r1, R, o) => (F.cap(Q(x0), Q(y0), Q(x1), Q(y1), R1(r0), R1(r1), R, wf(o)), P),
+    kedja: (pts, R, o) => (F.kedja(pts.map(([x, y, r]) => [Q(x), Q(y), R1(r)]), R, wf(o)), P),
+    poly: (pts, R, o) => (F.poly(pts.map(([x, y]) => [Q(x), Q(y)]), R, wf(o)), P),
+    rect: (x, y, rw, rh, R, o) => (F.rect(Math.round(Q(x)), Math.round(Q(y)), Math.max(1, Math.round(Q(rw))), Math.max(1, Math.round(Q(rh))), R, wf(o)), P),
+    line: (x0, y0, x1, y1, R, l) => (F.line(Q(x0), Q(y0), Q(x1), Q(y1), R, l), P),
+    px: (x, y, c) => (F.px(Q(x), Q(y), c), P),
+    t: (x, y, R, i) => (F.t(Q(x), Q(y), R, i), P),
+    pxs: (c, ...pts) => (F.pxs(c, ...pts.map(Q)), P),
+    add: (x, y, d) => (F.add(Q(x), Q(y), d), P),
+    adds: (d, ...pts) => (F.adds(d, ...pts.map(Q)), P),
+    addLine: (x0, y0, x1, y1, d) => (F.addLine(Q(x0), Q(y0), Q(x1), Q(y1), d), P),
+    has: (x, y) => F.has(Q(x), Q(y)),
+  };
+  let im = null;
+  try { m.draw(P, 0); im = F.bake().canvas(); } catch (e) { console.warn('miniMon', type, e?.message); im = null; }
+  minis.set(key, im); return im;
+}
 
 // ---------- bilderna på kartan: ett stentorn som försvinner upp i ett moln, och bossens röda fana ----------
 const ST = [0xd8d4e4, 0xb4b0c8, 0x8c8aa4, 0x66647e, 0x46445c, 0x2e2c40];
@@ -81,7 +131,7 @@ G.mapExtras = (c, o) => {
     if (open) { const d = Math.round(Math.sin(G.t * 0.7) * 2); rect(c, x - 9 + d, y - 31, 9, 2, '#f0f4f6'); rect(c, x - 7 + d, y - 32, 5, 1, '#ffffff'); rect(c, x + 2 - d, y - 27, 8, 2, '#d8e4ee'); }
     const s = sign(x + 4, y + 3, L(['Tower', 'Tornet']), open && t.best ? String(t.best) : '', !open);
     const R = { x: Math.min(s.x, x - 12) - 2, y: y - 37, w: Math.max(s.w, 26) + 4, h: 56 };
-    hit(R.x, R.y, R.w, R.h, () => (open ? G.show('torn') : say1(L(['The Endless Tower opens after {0} quests.', 'Det ändlösa tornet öppnas efter {0} uppdrag.'], TOWER_OPEN), 'bad')));
+    hit(R.x, R.y, R.w, R.h, () => (open ? G.show('torn') : say1(L(['The Endless Tower opens after {0} quests ({1} of {0} done).', 'Det ändlösa tornet öppnas efter {0} uppdrag ({1} av {0} klara).'], TOWER_OPEN, Math.min(TOWER_OPEN, S.stats.quests | 0)), 'bad')));
     G.rects.map_torn = R;
   }
   // veckans boss
@@ -91,7 +141,7 @@ G.mapExtras = (c, o) => {
     blit(c, bannerSpr(!open, open ? Math.floor(G.t * 2) % 2 : 0), x - 10, y - 25);
     const s = sign(x + 9, y - 13, L(['Week boss', 'Veckoboss']), open && left ? String(left) : '', !open, true);
     const R = { x: x - 12, y: y - 28, w: s.x + s.w - (x - 12) + 2, h: 32 };
-    hit(R.x, R.y, R.w, R.h, () => (open ? G.show('veckoboss') : say1(L(['The Boss of the Week comes after {0} quests.', 'Veckans boss kommer efter {0} uppdrag.'], WEEKLY_OPEN), 'bad')));
+    hit(R.x, R.y, R.w, R.h, () => (open ? G.show('veckoboss') : say1(L(['The Boss of the Week comes after {0} quests ({1} of {0} done).', 'Veckans boss kommer efter {0} uppdrag ({1} av {0} klara).'], WEEKLY_OPEN, Math.min(WEEKLY_OPEN, S.stats.quests | 0)), 'bad')));
     G.rects.map_boss = R;
   }
 };
@@ -99,6 +149,9 @@ G.mapExtras = (c, o) => {
 // ---------- uppdragsrutan frågar: raden under rubriken och raden om vågorna ----------
 G.modeSub = (q) => (q.mode === 'tower' ? L(['Swarm after swarm until the party falls', 'Svärm efter svärm tills gruppen faller']) : L(['Three attempts a week. The damage counts.', 'Tre försök i veckan. Skadan räknas.']));
 G.modeWaves = (q) => (q.mode === 'tower' ? L(['From floor {0}', 'Från våning {0}'], q.from) : L(['{0} turns', '{0} turer'], WEEKLY_TURNS));
+// lappens andra rad: nivån och var. Veckans boss visar bossens egen nivå, samma som rutan och monstrets kort (m209).
+export const weeklyLv = (lv) => (lv | 0) + 1;
+G.modeLine = (q) => (q.mode === 'weekly' ? L(['Lv {0}', 'Nv {0}'], weeklyLv(q.lv0)) + ' · ' + L(REGIONS[q.r].name) : L(['Lv {0}', 'Nv {0}'], recLevel(q)) + ' · ' + L(TOWER_NAME));
 // «Fly?» i de två lägena: man behåller det man har vunnit
 G.modeFlee = (q) => (q.mode === 'tower' ? L(['The climb ends here. The party keeps everything it has won so far.', 'Klättringen slutar här. Gruppen behåller allt den har vunnit hittills.']) : L(['The attempt ends here, and the damage so far counts.', 'Försöket slutar här, och skadan hittills räknas.']));
 function go(q) {
@@ -130,7 +183,6 @@ M.torn = (c) => {
 };
 
 // ---------- veckans boss ----------
-const daysLeft = () => 7 - ((new Date(today() + 'T12:00:00').getDay() + 6) % 7);   // dagar till måndag (1–7)
 function rankLine(rk) { return rk ? L(['Your place: {0} of {1}', 'Din plats: {0} av {1}'], rk.rank, rk.total) : ''; }
 // frågar Game Center efter platsen. När alla försök är gjorda och platsen ligger i övre halvan kommer rullen.
 async function askRank(d) {
@@ -146,26 +198,34 @@ M.veckoboss = (c) => {
   const v = weeklyInfo(), d = G.mdata || (G.mdata = {}), m = MONSTERS[v.type], left = weeklyLeft(), gc = gcAvailable();
   if (gc && v.tries > 0) askRank(d);
   const goalTxt = v.won ? L(['This week’s scroll is yours. Well fought!', 'Veckans rulle är din. Bra kämpat!']) : L(['Reach the goal, or the top half of the leaderboard, and a Very rare scroll is yours.', 'Nå målet, eller den övre halvan av topplistan, så får du en mycket sällsynt rulle.']);
-  const mw = Math.min(226, V.cw - 8) - 16, gh = wrap(goalTxt, mw).length * LINE, dh = wrap(L(v.mod.d), mw - 58).length * LINE;
-  const r = modal(c, 226, 62 + Math.max(0, dh - 11) + 26 + 22 + gh + 8 + (d.rk ? 12 : 0) + 30 + (gc ? 28 : 0), L(WEEKLY_NAME), close);
+  const mw = Math.min(226, V.cw - 8) - 16, gh = wrap(goalTxt, mw).length * LINE, modTxt = L(v.mod.n) + ': ' + L(v.mod.d), dh = wrap(modTxt, mw).length * LINE;
+  // hela bossen i mindre skala i en bred ruta (rapporten u206); utan miniatyr: ansiktet som förut
+  const mini = miniMon(v.type), wellH = mini ? Math.min(84, mini.height + 8) : 52;
+  const r = modal(c, 226, wellH + 4 + 13 + dh + 2 + (m.weak.length ? 13 : 0) + 6 + 13 + 12 + 13 + (d.rk ? 12 : 0) + gh + 6 + 30 + (gc ? 28 : 0), L(WEEKLY_NAME), close);
   let y = r.y + 2;
-  // bossen i en ruta, namnet, särdraget och svagheten
-  well(c, r.x, y, 52, 52, { gold: true });
-  { const im = monSpr(v.type, Math.floor(G.t * 2.5) % 2), s = monSize(v.type), fc = [s.w / 2, s.h / 2]; c.save(); c.beginPath(); c.rect(r.x + 2, y + 2, 48, 48); c.clip(); c.drawImage(im, Math.round(r.x + 26 - fc[0]), Math.round(y + 50 - Math.min(s.h, 60))); c.restore(); }
-  text(c, fit(L(m.n), r.w - 58), r.x + 58, y + 2, { color: PAL.gul0, shadow: PAL.kontur });
-  text(c, fit(L(v.mod.n) + ' · ' + L(['Lv {0}', 'Nv {0}'], v.lv + 1), r.w - 58), r.x + 58, y + 13, { color: PAL.rod0 });
-  const dl = para(c, L(v.mod.d), r.x + 58, y + 24, r.w - 58, { color: PAL.ink2 });
-  let wx = r.x + 58; const wy = y + 26 + dl * LINE;
-  if (m.weak.length) { text(c, L(['Weak to:', 'Svaga mot:']), wx, wy, { color: PAL.ink }); wx += textW(L(['Weak to:', 'Svaga mot:'])) + 4; m.weak.forEach((el) => { const s2 = L(ELEMENTS[el]); text(c, s2, wx, wy, { color: ELCOL[el] }); wx += textW(s2) + 6; }); }
-  y += Math.max(56, 26 + dl * LINE + 14);
+  well(c, r.x, y, r.w, wellH, { gold: true });
+  if (mini) {
+    const bob = Math.floor(G.t * 1.6) % 2, bx = Math.round(r.x + r.w / 2 - mini.width / 2), by = y + wellH - 4 - mini.height + bob;
+    rect(c, r.x + r.w / 2 - mini.width * 0.3, y + wellH - 6, mini.width * 0.6, 2, 'rgba(42,28,30,0.35)');
+    c.save(); c.beginPath(); c.rect(r.x + 2, y + 2, r.w - 4, wellH - 4); c.clip(); c.drawImage(mini, bx, by); c.restore();
+  } else { const im = monSpr(v.type, Math.floor(G.t * 2.5) % 2), s = monSize(v.type), fc = MON[v.type]?.face || [s.w / 2, s.h / 2]; c.save(); c.beginPath(); c.rect(r.x + 2, y + 2, r.w - 4, 48); c.clip(); c.drawImage(im, Math.round(r.x + r.w / 2 - fc[0]), Math.round(y + 26 - fc[1])); c.restore(); }
+  y += wellH + 4;
+  // namnet och nivån, särdraget och svagheten (elementet med ikon, så att ordet inte står ensamt)
+  const lv = L(['Lv {0}', 'Nv {0}'], weeklyLv(v.lv));
+  text(c, fit(L(m.n), r.w - textW(lv) - 8), r.x, y, { color: PAL.gul0, shadow: PAL.kontur });
+  text(c, lv, r.x + r.w, y, { align: 'r', color: PAL.ink2 });
+  y += 13;
+  y += para(c, modTxt, r.x, y, r.w, { color: PAL.rod0 }) * LINE + 2;
+  if (m.weak.length) { let wx = r.x; const lab = L(['Weak to:', 'Svaga mot:']); text(c, lab, wx, y, { color: PAL.ink }); wx += textW(lab) + 5; for (const el of m.weak) wx += elTag(c, el, wx, y) + 7; y += 13; }
+  rect(c, r.x, y + 1, r.w, 1, PAL.pap3); y += 6;
   // försöken och skadan mot målet
   text(c, L(['Attempts', 'Försök']), r.x, y + 1, { color: PAL.ink });
   for (let i = 0; i < WEEKLY_TRIES; i++) { const px = r.x + textW(L(['Attempts', 'Försök'])) + 6 + i * 10, on = i < left; rect(c, px, y, 8, 8, PAL.kontur); rect(c, px + 1, y + 1, 6, 6, on ? PAL.gul1 : PAL.nat3); if (on) rect(c, px + 1, y + 1, 3, 2, PAL.gul0); }
-  text(c, L(['New boss in {0} d', 'Ny boss om {0} d'], daysLeft()), r.x + r.w, y + 1, { align: 'r', color: PAL.ink2 });
+  text(c, L(['New boss on Monday', 'Ny boss på måndag']), r.x + r.w, y + 1, { align: 'r', color: PAL.ink2 });
   y += 13;
   meter(c, r.x, y, r.w, 9, Math.min(1, v.dmg / Math.max(1, v.goal)), v.won ? 'gul' : 'kri');
   y += 12;
-  text(c, fit(L(['Damage {0} of {1}', 'Skada {0} av {1}'], fmtN(v.dmg), fmtN(v.goal)), r.w), r.x + r.w / 2, y, { align: 'c', color: v.dmg >= v.goal ? PAL.gras4 : PAL.ink });
+  text(c, fit(L(['This week: {0} of {1} damage', 'Veckans skada: {0} av {1}'], fmtG(v.dmg), fmtG(v.goal)), r.w), r.x + r.w / 2, y, { align: 'c', color: v.dmg >= v.goal ? PAL.gras4 : PAL.ink });
   y += 13;
   if (d.rk) { text(c, fit(rankLine(d.rk), r.w), r.x + r.w / 2, y, { align: 'c', color: PAL.kri3 }); y += 12; }
   y += para(c, goalTxt, r.x, y, r.w, { color: v.won ? PAL.gras4 : PAL.ink2, align: 'c' }) * LINE + 6;
@@ -220,16 +280,16 @@ M.tornres = (c) => {
 M.bossres = (c) => {
   const e = G.mdata.e, won = !!e.scroll;
   const hint = e.won ? (won ? (e.rankWin ? L(['You are in the top half of the leaderboard!', 'Du ligger i den övre halvan av topplistan!']) : L(['The goal is reached: the week’s scroll is yours!', 'Målet är nått: veckans rulle är din!'])) : L(['This week’s scroll is already yours.', 'Veckans rulle är redan din.']))
-    : e.left ? L(['{0} attempts left. {1} more damage for the scroll.', '{0} försök kvar. {1} skada till för rullen.'], e.left, fmtN(Math.max(0, e.goal - e.total))) : L(['No attempts left. The top half of the leaderboard still gets the scroll.', 'Inga försök kvar. Den övre halvan av topplistan får ändå rullen.']);
+    : e.left ? L(['{0} attempts left. {1} more damage for the scroll.', '{0} försök kvar. {1} skada till för rullen.'], e.left, fmtG(Math.max(0, e.goal - e.total))) : L(['No attempts left. The top half of the leaderboard still gets the scroll.', 'Inga försök kvar. Den övre halvan av topplistan får ändå rullen.']);
   const mw = Math.min(226, V.cw - 8) - 16, hh = wrap(hint, mw).length * LINE;
   const r = modal(c, 226, 16 + 40 + 26 + hh + 6 + (won ? 30 : 0) + (e.gold ? 34 : 0) + (e.ups || []).length * 14 + 34, L(WEEKLY_NAME), null);
   let y = r.y + 2;
-  const head = L(['{0} damage', '{0} i skada'], fmtN(e.dmg));
+  const head = L(['{0} damage', '{0} i skada'], fmtG(e.dmg));
   text(c, head, r.x + r.w / 2, y, { align: 'c', color: PAL.gul0, scale: textW(head, 2) <= r.w ? 2 : 1, shadow: PAL.kontur });
   y += 24;
   meter(c, r.x, y, r.w, 9, Math.min(1, e.total / Math.max(1, e.goal)), e.total >= e.goal ? 'gul' : 'kri');
   y += 12;
-  text(c, fit(L(['This week: {0} of {1}', 'Veckan: {0} av {1}'], fmtN(e.total), fmtN(e.goal)), r.w), r.x + r.w / 2, y, { align: 'c', color: PAL.ink });
+  text(c, fit(L(['This week: {0} of {1}', 'Veckan: {0} av {1}'], fmtG(e.total), fmtG(e.goal)), r.w), r.x + r.w / 2, y, { align: 'c', color: PAL.ink });
   y += 16;
   y += para(c, hint, r.x, y, r.w, { color: won ? PAL.gras4 : PAL.ink2, align: 'c' }) * LINE + 6;
   if (won && G.resultScroll) y += G.resultScroll(c, r, y + 4, { scroll: e.scroll });
@@ -250,4 +310,3 @@ G.onModeDone = (e) => {
   bumpStreak(); markDay(); persist();
 };
 G.afterMode = (e) => { const sc = [e.scroll, ...(e.chests || []).map((ch) => ch.scroll)].filter(Boolean).sort((a, b) => (b.rar === 'legendary') - (a.rar === 'legendary'))[0]; if (sc) G.scrollFound?.(sc, e.heroes && e.heroes[0]); };
-void REGIONS;

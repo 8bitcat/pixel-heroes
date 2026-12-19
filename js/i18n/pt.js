@@ -89,7 +89,7 @@ export default {
   "Slow": "Lento",
   "Guard": "Defesa",
   "fire": "fogo",
-  "ice": "ice",
+  "ice": "gelo",
   "lightning": "raio",
   "Meadowmarch": "Prados Floridos",
   "Gloomfen": "Charco Sombrio",
