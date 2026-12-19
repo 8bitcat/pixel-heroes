@@ -28,6 +28,7 @@ import { APP_STORE_ID, VERSION, WEB } from './config.js';
 import { moreGames, loadMore, moreIcon, openStore } from './flerspel.js';
 import { trainOpen, MAX_RANK, skillRank, placeLevel, placeOf, PLACES, CLASS_PLACE, buildCost } from './traning.js';
 import { upList } from './traning.js';
+import { knows, loadout, knownSkills, classSkills } from './rullar.js';
 import { scrollTo } from './ui.js';
 
 export const M = {};
@@ -275,8 +276,10 @@ M.hero = (c) => {
   if (h.lvl > (h.seenLvl || 1)) { h.seenLvl = h.lvl; persist(); }
   const mw = Math.min(228, V.cw - 8) - 16;
   const tro = trainOpen(), dw = tro ? 54 : 4;   // med träningen öppen står en «Träna» till höger om varje färdighet (u105)
-  const skRow = (id, lv) => (h.lvl >= lv ? Math.max(tro ? 27 : 0, 10 + wrap(L(SKILLS[id].d), mw - dw).length * LINE + 2) : 12);
-  const skH = CLASSES[h.cls].sk.reduce((a, [id, lv]) => a + skRow(id, lv), 0);
+  // hjälten visar de färdigheter den kan (rullarna, js/rullar.js) och en rad om hur många som återstår att lära
+  const kan = knownSkills(h), alla = classSkills(h.cls).length;
+  const skRow = (id) => Math.max(tro ? 27 : 0, 10 + wrap(L(SKILLS[id].d), mw - dw).length * LINE + 2);
+  const skH = kan.reduce((a, id) => a + skRow(id), 0) + (kan.length < alla ? 12 : 0);
   const r = modal(c, 228, Math.max(376, 18 + 110 + skH + 4 + 99 + 24 + 26), fit(h.name, 160), close);
   let y = r.y + 2;
   well(c, r.x, y, 44, 50, { gold: true });
@@ -303,9 +306,8 @@ M.hero = (c) => {
   // varje färdighet med namn och kostnad på första raden och hela texten under (rapporten u5)
   const hst = heroState(h), plv = placeLevel(placeOf(h));
   delete G.rects.train_btn;
-  for (const [id, lv] of CLASSES[h.cls].sk) {
-    const sk = SKILLS[id], has = h.lvl >= lv, rh = skRow(id, lv), rk = skillRank(h, id);
-    if (!has) { text(c, fit(L(sk.n), r.w - 80), r.x, y, { color: PAL.sten2 }); text(c, L(['At level {0}', 'På nivå {0}'], lv), r.x + r.w, y, { align: 'r', color: PAL.sten2 }); y += rh; continue; }
+  for (const id of kan) {
+    const sk = SKILLS[id], rh = skRow(id), rk = skillRank(h, id);
     const nm = fit(L(sk.n), r.w - (tro ? 122 : 40)), mp = `${sk.mp} ${L(['MP', 'MP'])}`;
     text(c, nm, r.x, y, { color: PAL.ink });
     if (tro) { text(c, mp, r.x + textW(nm) + 5, y, { color: PAL.bla2 }); for (let j = 0; j < MAX_RANK; j++) { rect(c, r.x + r.w - 89 + j * 7, y + 1, 6, 6, '#10122a'); rect(c, r.x + r.w - 88 + j * 7, y + 2, 4, 4, j < rk ? PAL.gul1 : PAL.nat4); if (j < rk) rect(c, r.x + r.w - 88 + j * 7, y + 2, 2, 1, PAL.gul0); } }
@@ -318,6 +320,7 @@ M.hero = (c) => {
     }
     y += rh;
   }
+  if (kan.length < alla) { text(c, fit(L(['{0} of {1} skills learned. Scrolls unlock the rest.', '{0} av {1} färdigheter inlärda. Rullar låser upp resten.'], kan.length, alla), r.w), r.x, y, { color: PAL.sten2 }); y += 12; }
   y += 4;
   // utrustning (syns på figuren och påverkar striden). «Byt» är 44 pt hög (u105)
   ['w', 'a', 't'].forEach((s2, i) => {

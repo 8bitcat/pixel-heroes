@@ -18,6 +18,7 @@ import './strid.js';
 import './traningsvy.js';
 import './sal.js';
 import { tickTraining } from './traning.js';
+import './rullar.js';
 import { unlock, music, play, miljo } from './sound.js';
 import { startShop } from './shop.js';
 import { startNotify, canAsk, tellServer } from './notify.js';

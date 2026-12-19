@@ -6,7 +6,8 @@
 import { S, now, persist, heroState, upgrade, upCost } from './state.js';
 import { CLASSES, SKILLS } from './data.js';
 import { UPGRADES, UP_ORDER } from './data.js';
-import { heroSkills, rankSkill } from './battle.js';
+import { rankSkill } from './battle.js';
+import { hasScroll, needLv, classSkills, learned, spare, takeSpare } from './rullar.js';
 import { L } from './i18n.js';
 import { say1 } from './app.js';
 import { play } from './sound.js';
@@ -37,7 +38,7 @@ export const skillRank = (h, id) => Math.max(0, Math.min(MAX_RANK, (h && h.skr &
 export const roman = (r) => ROMAN[Math.max(0, Math.min(MAX_RANK, r | 0))];
 // « II» efter färdighetens namn (tomt på rang 0). src = hjälten eller stridsenheten (båda har skr)
 export const rankTxt = (src, id) => { const r = skillRank(src, id); return r ? ' ' + ROMAN[r] : ''; };
-export const unlockLv = (cls, id) => (CLASSES[cls]?.sk.find(([k]) => k === id) || [0, 1])[1];
+export const unlockLv = (cls, id) => needLv(id);   // hjältens nivå för att träna färdigheten (sällsyntheten sätter den, js/rullar.js)
 
 // hur lång tid nästa rang tar (ms): 60 s för första rangen av den första färdigheten, längre för svårare
 // färdigheter (högre upplåsningsnivå) och för högre rang
@@ -46,9 +47,10 @@ export function trainMs(h, id) { return Math.round(BASE_MS * (1 + 0.5 * (unlockL
 
 // träningen visas först när guiden är klar och första uppdraget är gjort
 export const trainOpen = () => S.stats.quests > 0 && (S.seen.guide | 0) >= 10;   // från guidens träningssteg (m104)
-// varför det inte går att träna just nu: 'build' = platsen är inte byggd, 'cap' = platsen måste byggas ut för nästa rang
-export const trainBlock = (h, id) => { const lv = placeLevel(placeOf(h)), r = skillRank(h, id); return !lv ? 'build' : r < MAX_RANK && r >= RANK_CAP[lv] ? 'cap' : ''; };
-export const canTrain = (h, id) => !!h && heroState(h) === 'home' && heroSkills(h).includes(id) && skillRank(h, id) < MAX_RANK && !trainBlock(h, id);
+// varför det inte går att träna just nu: 'scroll' = gillet har inte rullen, 'level' = hjälten har för låg nivå,
+// 'build' = platsen är inte byggd, 'cap' = platsen måste byggas ut
+export const trainBlock = (h, id) => { const lv = placeLevel(placeOf(h)), r = skillRank(h, id); return !hasScroll(id) ? 'scroll' : (h.lvl || 1) < needLv(id) ? 'level' : !lv ? 'build' : r < MAX_RANK && r >= RANK_CAP[lv] ? 'cap' : ''; };
+export const canTrain = (h, id) => !!h && heroState(h) === 'home' && classSkills(h.cls).includes(id) && skillRank(h, id) < MAX_RANK && !trainBlock(h, id);
 export function startTraining(h, id) {
   if (!canTrain(h, id)) return false;
   const t0 = now();
@@ -58,19 +60,32 @@ export function startTraining(h, id) {
   return true;
 }
 // bygg (eller bygg ut) platsen om det är det som hindrar, och börja sedan träna: ett tryck i valet (rapporten u102)
-export const buildCost = (h, id) => { const k = placeUp(placeOf(h)); return trainBlock(h, id) && k ? upCost(k) : null; };
+const needsBuild = (h, id) => { const b = trainBlock(h, id); return b === 'build' || b === 'cap'; };
+export const buildCost = (h, id) => { const k = placeUp(placeOf(h)); return needsBuild(h, id) && k ? upCost(k) : null; };
+// ger 2 = byggt och tränar, 1 = byggt men platsen räcker inte än, 0 = ingenting hände
 export function buildAndTrain(h, id) {
-  if (!h || heroState(h) !== 'home') return false;
-  if (trainBlock(h, id)) { const k = placeUp(placeOf(h)); if (!k || !upgrade(k)) return false; }
-  return startTraining(h, id);
+  if (!h || heroState(h) !== 'home') return 0;
+  let built = 0;
+  if (trainBlock(h, id)) { const k = placeUp(placeOf(h)); if (!needsBuild(h, id) || !k || !upgrade(k)) return 0; built = 1; }
+  return startTraining(h, id) ? 2 : built;
+}
+// en dubblett av rullen ger nästa rang direkt, utan väntan (rapporten s101). Hjälten ska kunna träna färdigheten.
+export const canUseSpare = (h, id) => spare(id) > 0 && canTrain(h, id);
+export function useSpare(h, id) {
+  if (!canUseSpare(h, id) || !takeSpare(id)) return false;
+  if (!h.skr) h.skr = {};
+  h.skr[id] = skillRank(h, id) + 1;
+  if (h.skr[id] === 1) learned(h, id);
+  persist();
+  return true;
 }
 // färdighetens sällsynthet. Förberett för rullsystemet: h.rar = { ember: 'rare' } på hjälten går före SKILLS[id].rar,
 // och allt annat är 'common'. Valets kort (traningsvy.js) ritar ramen och namnet ur RARITY.
 export const RARITY = {
-  common: { n: ['Common', 'Vanlig'], col: '' },
-  rare: { n: ['Rare', 'Sällsynt'], col: '#5a90dc', lite: '#b8d8ff' },
-  vrare: { n: ['Very rare', 'Mycket sällsynt'], col: '#a874d0', lite: '#e0b8f0' },
-  legendary: { n: ['Legendary', 'Legendarisk'], col: '#f0843c', lite: '#ffe070' },
+  common: { n: ['Common', 'Vanlig'], col: '#8c96a6', lite: '#d4dae6', dark: '#4a5068', ton: 'steel' },
+  rare: { n: ['Rare', 'Sällsynt'], col: '#5a90dc', lite: '#b8d8ff', dark: '#2c4c8c', ton: 'water' },
+  vrare: { n: ['Very rare', 'Mycket sällsynt'], col: '#a874d0', lite: '#e0b8f0', dark: '#5c3484', ton: 'dark' },
+  legendary: { n: ['Legendary', 'Legendarisk'], col: '#f6d050', lite: '#fff0a0', dark: '#a87020', ton: 'gold' },
 };
 export const RARITY_ORDER = Object.keys(RARITY);
 export const rarityOf = (h, id) => { const r = (h && h.rar && h.rar[id]) || SKILLS[id]?.rar || 'common'; return RARITY[r] ? r : 'common'; };
@@ -86,7 +101,7 @@ export function tickTraining() {
   for (const h of S.heroes) {
     const t = h.train; if (!t || t.t1 > n) continue;
     if (!h.skr) h.skr = {};
-    if (SKILLS[t.id]) h.skr[t.id] = Math.min(MAX_RANK, skillRank(h, t.id) + 1);
+    if (SKILLS[t.id]) { h.skr[t.id] = Math.min(MAX_RANK, skillRank(h, t.id) + 1); if (h.skr[t.id] === 1) learned(h, t.id); }
     delete h.train;
     justDone.set(h.id, { id: t.id, rank: skillRank(h, t.id), t: n });
     done.push([h, t.id]);

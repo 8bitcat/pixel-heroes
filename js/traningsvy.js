@@ -24,7 +24,7 @@ import { fmtTime, fit, heroFrame, clsName } from './screens.js';
 import { fmtN } from './screens.js';
 import { play as play0 } from './sound.js';
 import { PLACES, PLACE_ORDER, placeOf, MAX_RANK, skillRank, roman, trainMs, canTrain, startTraining, cancelTraining, trainLeft, trainFrac, justDone, rankEffect, nextGainRank } from './traning.js';
-import { placeUp, placeLevel, trainBlock, RANK_CAP, RARITY, rarityOf, buildCost, buildAndTrain } from './traning.js';
+import { placeUp, placeLevel, trainBlock, RANK_CAP, RARITY, rarityOf, buildCost, buildAndTrain, unlockLv } from './traning.js';
 // gillesalens valv visar samma scener utan ljud (G.trainPeek längst ner): quiet stänger av scenens ljud så länge
 let quiet = 0;
 const play = (...a) => (quiet ? undefined : play0(...a));
@@ -981,7 +981,7 @@ export const skillIcon = (id) => A.spr('skik:' + id, 16, 16, (P) => {
 });
 // sällsynthetens ram runt ett kort: en färgad linje innanför kanten och en bricka med namnet. Common ritar ingenting.
 function rarityFrame(c, x, y, w, h, rar) {
-  const Q = RARITY[rar]; if (!Q || !Q.col) return;
+  const Q = RARITY[rar]; if (!Q || rar === 'common') return;
   R(c, x + 2, y + 2, w - 4, 1, Q.lite); R(c, x + 2, y + 2, 1, h - 4, Q.lite); R(c, x + 2, y + h - 3, w - 4, 1, Q.col); R(c, x + w - 3, y + 2, 1, h - 4, Q.col);
   const nm = L(Q.n), tw = textW(nm) + 6; R(c, x + w - tw - 4, y + h - 12, tw, 10, '#10122a'); R(c, x + w - tw - 3, y + h - 11, tw - 2, 8, Q.col); text(c, nm, x + w - tw - 1, y + h - 11, { color: '#fff8ec', raw: true });
 }
@@ -992,7 +992,7 @@ M.train = (c) => {
   const d = G.mdata, h = heroById(d.id);
   if (!h) { G.close(); return; }
   const sks = CLASSES[h.cls].sk, pl = placeOf(h), hst = heroState(h), home = hst === 'home', lv = placeLevel(pl), upk = placeUp(pl), plName = L(PLACES[pl].name);
-  const info = sks.map(([id, need]) => { const has = h.lvl >= need, rk = skillRank(h, id), max = rk >= MAX_RANK; return { id, need, has, rk, max, blk: has && !max ? trainBlock(h, id) : '', pick: has && !max && home, lines: wrap(L(SKILLS[id].d), Math.min(228, V.cw - 8) - 16 - 34) }; });
+  const info = sks.map(([id]) => { const b0 = trainBlock(h, id), need = unlockLv(h.cls, id), has = b0 !== 'scroll' && b0 !== 'level', rk = skillRank(h, id), max = rk >= MAX_RANK; return { id, need, has, noScroll: b0 === 'scroll', rk, max, blk: has && !max ? b0 : '', pick: has && !max && home, lines: wrap(L(SKILLS[id].d), Math.min(228, V.cw - 8) - 16 - 34) }; });
   const of = (id) => info.find((q) => q.id === id);
   if (!d.sel || !of(d.sel) || !of(d.sel).pick) d.sel = (info.find((q) => q.pick && !q.blk) || info.find((q) => q.pick) || { id: '' }).id;
   const chOf = (q) => 17 + q.lines.length * LINE + 15;
@@ -1014,7 +1014,7 @@ M.train = (c) => {
     pips(c, x + w - 39, y + 6, q.rk, false);
     q.lines.forEach((l, k) => text(c, l, x + 30, y + 16 + k * LINE, { color: open ? PAL.ink2 : PAL.sten2 }));
     const sy = y + ch - 13, why = sel ? '#7c4a2a' : PAL.gul1;
-    if (!q.has) { A.icon(c, 'lock', x + 5, sy - 5, { alpha: 0.8 }); text(c, fit(L(['Unlocks at level {0} ({1} to go)', 'Låses upp på nivå {0} ({1} kvar)'], q.need, q.need - h.lvl), w - 34), x + 30, sy, { color: PAL.gul2, raw: true }); }
+    if (!q.has) { A.icon(c, 'lock', x + 5, sy - 5, { alpha: 0.8 }); text(c, fit(q.noScroll ? L(['Find the scroll', 'Hitta rullen']) : L(['Unlocks at level {0} ({1} to go)', 'Låses upp på nivå {0} ({1} kvar)'], q.need, q.need - h.lvl), w - 34), x + 30, sy, { color: PAL.gul2, raw: true }); }
     else if (q.max) text(c, fit(L(['Mastered: {0}', 'Fulländad: {0}'], rankEffect(q.id, q.rk)), w - 34), x + 30, sy, { color: PAL.gul1, raw: true });
     else if (!home) text(c, fit(away, w - 34), x + 30, sy, { color: why, raw: true });
     else if (q.blk === 'cap') { const cs = upk ? upCost(upk) : null, cw = cs != null ? textW(fmtN(cs)) + 20 : 0; A.icon(c, 'hammer', x + 5, sy - 5); text(c, fit(L(['Upgrade {0} for rank {1}', 'Bygg ut {0} för rang {1}'], plName, roman(q.rk + 1)), w - 36 - cw), x + 30, sy, { color: why, raw: true }); if (cs != null) { A.icon(c, 'coin', x + w - cw - 2, sy - 4); text(c, fmtN(cs), x + w - 5, sy, { align: 'r', color: sel ? '#3a2620' : PAL.gul0, raw: true }); } }
@@ -1024,7 +1024,7 @@ M.train = (c) => {
       text(c, fit(L(['Rank {0}: {1}', 'Rang {0}: {1}'], roman(g), rankEffect(q.id, g)), w - 40 - textW(tm)), x + w - 5, sy, { align: 'r', color: PAL.tra3 });
     }
     rarityFrame(c, x, y, w, ch, rarityOf(h, q.id));
-    hit(x, y, w, ch, () => { if (q.pick) d.sel = q.id; else say1(!q.has ? L(['Unlocks at level {0} ({1} to go)', 'Låses upp på nivå {0} ({1} kvar)'], q.need, q.need - h.lvl) : q.max ? L(['Mastered: {0}', 'Fulländad: {0}'], rankEffect(q.id, q.rk)) : away, 'bad'); });
+    hit(x, y, w, ch, () => { if (q.pick) d.sel = q.id; else say1(q.noScroll ? L(['Find the scroll', 'Hitta rullen']) : !q.has ? L(['Unlocks at level {0} ({1} to go)', 'Låses upp på nivå {0} ({1} kvar)'], q.need, q.need - h.lvl) : q.max ? L(['Mastered: {0}', 'Fulländad: {0}'], rankEffect(q.id, q.rk)) : away, 'bad'); });
     G.rects['trainsk' + i] = { x, y, w, h: ch };
     y += ch + 3;
   });

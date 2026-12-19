@@ -22,7 +22,11 @@ export function heroStats(h) {
   s.spd = Math.round(s.spd * 10) / 10;
   return s;
 }
-export const heroSkills = (h) => (CLASSES[h.cls]?.sk || []).filter(([, lv]) => (h.lvl || 1) >= lv).map(([id]) => id);
+// vilka färdigheter hjälten har med sig. Rullsystemet (js/rullar.js) anmäler sin regel här: de högst fyra hjälten har
+// lärt sig och valt. Utan den (balansprovet i node) gäller nivålistan i CLASSES.sk.
+let loadoutOf = null;
+export const setLoadout = (fn) => { loadoutOf = fn; };
+export const heroSkills = (h) => (loadoutOf && loadoutOf(h)) || (CLASSES[h.cls]?.sk || []).filter(([, lv]) => (h.lvl || 1) >= lv).map(([id]) => id);
 export const nextSkill = (h) => (CLASSES[h.cls]?.sk || []).find(([, lv]) => (h.lvl || 1) < lv) || null;
 
 // ---------- monstren ----------
