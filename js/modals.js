@@ -9,7 +9,7 @@ import * as A from './art.js';
 import { gcAvailable, gcShow } from './gamecenter.js';
 import { drawHeroAt } from './stridshjalte.js';
 import { monSpr, monSize } from './monster.js';
-import { plan, threat, recLevel, monStats, heroStats } from './battle.js';
+import { plan, threat, recLevel, monStats, heroStats, isBossType } from './battle.js';
 import { MONSTERS, BOSS, ELEMENTS, SKILLS, LIMITS, FAMILY } from './data.js';
 import { CLASSES, CLS_ORDER, REGIONS, QUESTS, CHAINS, ITEM, SLOTS, STORIES, GIFTS, UPGRADES, UP_ORDER, CLIENTS, BARKS, FROST, CURIOS, CURIO_REWARD, BANNERS, PETS, HOW, DAILY, DAILY_GOLD, DAILY_BONUS, ACHS, FEST, FEST_NAME } from './data.js';
 import {
@@ -58,7 +58,7 @@ M.quest = (c) => {
   }
   y += 14;
   // monstren i uppdraget, med svaga punkter
-  const waves = plan(q), foes = [...new Set(waves.flat())], boss = foes.find((f) => BOSS.includes(f));
+  const waves = plan(q), foes = [...new Set(waves.flat())], boss = foes.find((f) => isBossType(f));
   panel(c, r.x, y, r.w, 62, 'dark');
   text(c, q.mode ? G.modeWaves(q) : waves.length > 1 ? L(['{0} waves', '{0} vågor'], waves.length) : L(['1 wave', '1 våg']), r.x + 5, y + 4, { color: PAL.sten1 });
   if (boss) text(c, L(['Boss!', 'Boss!']), r.x + r.w - 5, y + 4, { align: 'r', color: PAL.rod0 });
@@ -70,7 +70,7 @@ M.quest = (c) => {
     c.restore();
     const m = MONSTERS[f];
     text(c, fit(L(m.n), cellW - 2), cx, y + 47, { align: 'c', color: PAL.pap0 });
-    hit(r.x + 4 + i * cellW, y + 14, cellW, 44, () => G.swap('foe', { type: f, lv: recLevel(q) + (BOSS.includes(f) ? 1 : 0) }), { quiet: false });
+    hit(r.x + 4 + i * cellW, y + 14, cellW, 44, () => G.swap('foe', { type: f, lv: recLevel(q) + (isBossType(f) ? 1 : 0) }), { quiet: false });
   });
   y += 64;
   const weak = [...new Set(foes.flatMap((f) => MONSTERS[f].weak))];

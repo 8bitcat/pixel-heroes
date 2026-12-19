@@ -7,7 +7,7 @@ import { G, say1 } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
 import * as KM from './karta.js';
-import { CLASSES, REGIONS, QUESTS, CHAINS, ITEM, UPGRADES, UP_ORDER, FROST, CURIOS, ACHS, FEST_NOTE } from './data.js';
+import { CLASSES, REGIONS, QUESTS, CHAINS, ITEM, UPGRADES, UP_ORDER, FROST, GLOD, CURIOS, ACHS, FEST_NOTE } from './data.js';
 import { recLevel, threat, swarms } from './battle.js';
 import {
   S, now, persist, today, regionOpen, nextUnlock, repFrac, tables, maxHeroes, heroState, power, xpNeed, homeHeroes,
@@ -129,7 +129,7 @@ export function drawTabs(c) {
     const lab = fit(L(name), tw - 4);
     text(c, lab, x + tw / 2, y + 22, { align: 'c', color: on ? PAL.gul0 : '#c4cce8', shadow: '#141830' });
     R('tab_' + id, x, y, tw, TABS);
-    const dot = (id === 'heroes' && S.heroes.some((h) => h.lvl > (h.seenLvl || 1))) || (id === 'shop' && ((offerLeft() > 0 && !owns('startgille')) || !S.seen.shop11)) || (id === 'map' && !S.seen.frost && regionOpen(4));
+    const dot = (id === 'heroes' && S.heroes.some((h) => h.lvl > (h.seenLvl || 1))) || (id === 'shop' && ((offerLeft() > 0 && !owns('startgille')) || !S.seen.shop11)) || (id === 'map' && ((!S.seen.frost && regionOpen(4)) || (!S.seen.glod && regionOpen(GLOD))));
     if (dot) pearl(c, x + tw - 12, y + 6);
   });
 }
@@ -255,7 +255,7 @@ function drawNote(c, q, x, y, w, first) {
   A.icon(c, 'coin', x + w - 40, y + 5);
   text(c, fmtN(q.gold * (goldKey() ? 2 : 1)), x + w - 4, y + 8, { align: 'r', color: PAL.tra3 });
   // området som en färgad flik i kanten (namnet står i lappen och på kartan)
-  const rc = [PAL.gras2, PAL.kri2, PAL.vat2, PAL.glod2, PAL.bla0][q.r] || PAL.gras2;
+  const rc = [PAL.gras2, PAL.kri2, PAL.vat2, PAL.glod2, PAL.bla0, PAL.gul2][q.r] || PAL.gras2;
   rect(c, x + 1, y + 3, 2, 21, rc);
   hit(x, y, w, 27, () => openQuest(q));
   if (first) R('note0', x, y, w, 27);
@@ -306,17 +306,18 @@ SCR.heroes = (c) => {
 export function regionView(c, i, x, y, w, h) {
   x = Math.round(x); y = Math.round(y);
   const { mw, mh } = mapGeom(area()), reg = REGIONS[i], m = A.MAP_REG[reg.id].c, iw = w - 4, ih = h - 4;
-  const im = i === FROST ? KM.frostMapBg(mw, mh) : KM.mapBg(mw, mh);
+  const im = i === FROST ? KM.frostMapBg(mw, mh) : i === GLOD && G.glodMapBg ? G.glodMapBg(mw, mh) : KM.mapBg(mw, mh);
   const sx = Math.max(0, Math.min(mw - iw, Math.round(m[0] * mw - iw / 2))), sy = Math.max(0, Math.min(mh - ih, Math.round(m[1] * mh - ih / 2 - (i === 0 ? 4 : 0))));
   well(c, x, y, w, h, { gold: true });
   c.drawImage(im, sx, sy, iw, ih, x + 2, y + 2, iw, ih);
-  if (!regionOpen(i)) { c.save(); c.globalAlpha = 0.8; c.drawImage(KM.fog(mw, mh, reg.id), sx, sy, iw, ih, x + 2, y + 2, iw, ih); c.restore(); }
+  if (!regionOpen(i) && i === GLOD) rect(c, x + 2, y + 2, iw, ih, 'rgba(14,10,22,0.62)');   // gruvorna: mörker i stället för moln
+  else if (!regionOpen(i)) { c.save(); c.globalAlpha = 0.8; c.drawImage(KM.fog(mw, mh, reg.id), sx, sy, iw, ih, x + 2, y + 2, iw, ih); c.restore(); }
   rect(c, x + 2, y + 2, iw, 1, 'rgba(16,18,42,0.45)'); rect(c, x + 2, y + 2, 1, ih, 'rgba(16,18,42,0.45)');
 }
 const FOG = { fen: [0.0, 0.03, 0.39, 0.56], coast: [0.68, 0.36, 1, 1], cinder: [0.53, 0.0, 1, 0.37] };
 export const spotOf = (q) => { const reg = A.MAP_REG[REGIONS[q.r].id]; return reg.spots[(+q.id || q.qi) % reg.spots.length]; };
 // vägen en grupp går: från stadens port längs områdets väg och sista biten till platsen
-const homePath = (q) => (q.r === FROST ? KM.ROADS.sky.concat([A.FROST_GATE]) : KM.ROADS[REGIONS[q.r].id].concat([spotOf(q)]));
+const homePath = (q) => (q.r === FROST ? KM.ROADS.sky.concat([A.FROST_GATE]) : q.r === GLOD ? [[0.53, 0.56], A.GLOD_GATE] : KM.ROADS[REGIONS[q.r].id].concat([spotOf(q)]));
 function mapGeom(a) {
   const mw = V.W, mh = KM.mapH(a.h), my = a.y + Math.max(2, Math.min(8, Math.floor((a.h - mh - 60) / 2)));
   return { mw, mh, my, X: (f) => Math.round(f * mw), Y: (f) => my + Math.round(f * mh) };
@@ -350,7 +351,7 @@ function repPanel(c, a, py) {
   text(c, L(['Reputation {0}', 'Rykte {0}'], S.rep), x + 24, py + 8, { color: PAL.pap0, shadow: PAL.nat4 });
   if (nu) {
     meter(c, x + 6, py + 24, w - 12, 7, repFrac(), 'kri');
-    text(c, fit(L(['{0} more to {1}, with the {2}', '{0} kvar till {1}, med {2}'], nu.rep - S.rep, regName(nu.r), clsName(nu.cls)), w - 12), x + 6, py + 34, { color: PAL.gul0 });
+    text(c, fit(nu.cls ? L(['{0} more to {1}, with the {2}', '{0} kvar till {1}, med {2}'], nu.rep - S.rep, regName(nu.r), clsName(nu.cls)) : L(['{0} more to {1}', '{0} kvar till {1}'], nu.rep - S.rep, regName(nu.r)), w - 12), x + 6, py + 34, { color: PAL.gul0 });
   } else text(c, L(['Every region is open. The guild is famous!', 'Alla områden är öppna. Gillet är berömt!']), x + 6, py + 24, { color: PAL.gras0 });
 }
 // en skylt i stridspanelens stil: nattblå sten med guldlist (dim = låst)
@@ -383,6 +384,7 @@ function lockMark(c, lx, ly, rep) {
 }
 SCR.map = (c) => {
   if (G.mapPage === 'frost') return frostPage(c);
+  if (G.mapPage === 'glod' && G.glodPage) return G.glodPage(c, { area, mapGeom, mapSign, noteFlag, partyWalk, plaque, lockMark, repPanel });   // Glödgruvorna (js/glod.js)
   const a = area();
   rect(c, 0, a.y, V.W, a.h, PAL.nat3);
   const { mw, mh, my, X, Y } = mapGeom(a);
@@ -390,7 +392,7 @@ SCR.map = (c) => {
   KM.mapLive(c, 0, my, mw, mh, G.t, { fen: regionOpen(1), coast: regionOpen(2), cinder: regionOpen(3) });
   // låsta områden: ett molntäcke som följer områdets form. Hela området är en tryckyta som öppnar rutan.
   REGIONS.forEach((reg, i) => {
-    if (i === 0 || i === FROST) return;
+    if (i === 0 || i >= FROST) return;
     const f = FOG[reg.id];
     if (!regionOpen(i)) blit(c, KM.fog(mw, mh, reg.id), 0, my);
     hit(X(f[0]), Y(f[1]), X(f[2]) - X(f[0]), Y(f[3]) - Y(f[1]), () => G.show('region', { r: i }));
@@ -398,7 +400,7 @@ SCR.map = (c) => {
   KM.mapClouds(c, 0, my, mw, mh, G.t);
   // namnskyltarna är tryckytor (44 pt höga) som öppnar området; de anmäls före flaggorna så att flaggorna vinner
   const signs = REGIONS.map((reg, i) => {
-    if (i === FROST) return null;
+    if (i >= FROST) return null;
     const cxy = A.MAP_REG[reg.id].c, lx = X(cxy[0]), ly = Y(cxy[1]) + (i === 0 ? 30 : 4), n = S.board.notes.filter((q) => q.r === i).length;
     const nm = regName(i), tw = textW(nm) + (n && regionOpen(i) ? textW(String(n)) + 17 : 10);
     hit(lx - tw / 2 - 5, ly - 9, tw + 10, 31, () => G.show('region', { r: i }));
@@ -407,12 +409,12 @@ SCR.map = (c) => {
   });
   // stadens namn
   { const tw = textW('Lanternfall') + 10, tx = X(A.TOWN[0]), ty = Y(A.TOWN[1]) + 21; plaque(c, tx - tw / 2, ty, tw, 12); text(c, 'Lanternfall', tx, ty + 2, { align: 'c', color: PAL.gul0, shadow: PAL.nat4 }); }
-  for (const q of S.board.notes) { if (q.r === FROST) continue; const s = spotOf(q); noteFlag(c, q, X(s[0]), Y(s[1])); }
+  for (const q of S.board.notes) { if (q.r >= FROST) continue; const s = spotOf(q); noteFlag(c, q, X(s[0]), Y(s[1])); }
   // grupperna går ut och hem längs stigarna (grupperna till Himlaruinerna försvinner uppför himlatrappan)
-  for (const p of S.parties) partyWalk(p, homePath(p.q), X, Y, c, p.q.r === FROST ? 'out' : '');
+  for (const p of S.parties) partyWalk(p, homePath(p.q), X, Y, c, p.q.r >= FROST ? 'out' : '');
   // namnen på områdena, med antalet uppdrag i en guldbricka
   REGIONS.forEach((reg, i) => {
-    if (i === FROST) return;
+    if (i >= FROST) return;
     const { lx, ly, nm, tw, n } = signs[i], open = regionOpen(i), x0 = Math.round(lx - tw / 2);
     plaque(c, x0, ly, tw, 13, !open);
     if (n && open) {
@@ -431,6 +433,8 @@ SCR.map = (c) => {
   const sw = mapSign(c, gx - 30, gy, regName(FROST), () => { G.mapPage = 'frost'; G.onMapPage?.('frost'); }, { icon: 'star' });
   if (!S.seen.frost && regionOpen(4)) newBadge(c, gx - 30 + sw - 8, gy - 8);
   R('frostsign', gx - 30, gy, sw, 16);
+  // gruvporten under staden: till Glödgruvorna (js/glod.js ritar porten)
+  if (G.glodPage) { const px = X(A.GLOD_GATE[0]), py = Y(A.GLOD_GATE[1]); G.glodGate?.(c, px, py); const gx0 = px - Math.round((textW(regName(GLOD)) + 22) / 2), gw = mapSign(c, gx0, py + 3, regName(GLOD), () => { G.mapPage = 'glod'; G.onMapPage?.('glod'); }, { icon: 'lantern' }); if (!S.seen.glod && regionOpen(GLOD)) newBadge(c, gx0 + gw - 8, py - 5); R('glodsign', gx0, py + 3, gw, 16); }
   G.mapExtras?.(c, { X, Y, plaque });   // tornet och veckans boss (js/tornvy.js)
   repPanel(c, a, my + mh + 6);
 };

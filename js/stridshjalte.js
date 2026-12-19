@@ -25,15 +25,15 @@ const LOOK = {
   shadow: { cloth: 0x2e2b46, fam: 'light', w: 'daggers' }, tinker: { cloth: 0x8a4e30, fam: 'light', w: 'crossbow' },
 };
 const SCARF = r5(0xb8343c), ROPE = r5(0xc4a878, { mid: 1 }), TOPHAT = r5(0x4a3428), BRASS = r5(0xd0a040, { mid: 1, cool: 20, shift: 18 });
-const LIQ = [0x7cd44c, 0x4fc8b4, 0x5aa4ec, 0xf07a3c, 0xf4d860];             // flaskans innehåll per vapennivå
-const EDGE = [0xc4ccd8, 0xa8d8b0, 0x9cd8dc, 0xe8a070, 0xf4e4a0];            // eggens/spetsens stål per vapennivå
+const LIQ = [0x7cd44c, 0x4fc8b4, 0x5aa4ec, 0xf07a3c, 0xf4d860, 0xffc860];             // flaskans innehåll per vapennivå
+const EDGE = [0xc4ccd8, 0xa8d8b0, 0x9cd8dc, 0xe8a070, 0xf4e4a0, 0xb4c4e4];            // eggens/spetsens stål per vapennivå
 // rustningens färg per familj och nivå (området den kommer från)
 const TIER = {
-  heavy: [0x8c96a6, 0x7c9670, 0x8ab4b0, 0x4e4658, 0xc8a44c], light: [0x8a6240, 0x6c9050, 0xb89a50, 0xa45a42, 0x86a6cc], robe: [0xc4b290, 0x6a9682, 0x5a8cc0, 0x8a4650, 0xa48cd0],
+  heavy: [0x8c96a6, 0x7c9670, 0x8ab4b0, 0x4e4658, 0xc8a44c, 0x66748e], light: [0x8a6240, 0x6c9050, 0xb89a50, 0xa45a42, 0x86a6cc, 0x6e4a3a], robe: [0xc4b290, 0x6a9682, 0x5a8cc0, 0x8a4650, 0xa48cd0, 0x6a3e7a],
 };
 const skinOf = (h) => { const u = C.hud[h.skin % 5]; return A.mix(u[1], u[0], 0.45); };
 const hairOf = (h) => HAIR[(h.cls === 'berserker' && h.hair % HAIR.length === 5 ? 2 : h.hair) % HAIR.length][1];   // bärsärken får inget lila skägg
-const GEM = [0x7cb84c, 0x5cb0a8, 0x5aa0d8, 0xe87a3c, 0xffe890];
+const GEM = [0x7cb84c, 0x5cb0a8, 0x5aa0d8, 0xe87a3c, 0xffe890, 0xffb838];
 export const HERO_W = 28, HERO_H = 40, HERO_OX = 14, HERO_OY = 18;
 const CW = 56, CH = 60, BW = 84, BH = 76, BOX = 32, BOY = 30;
 

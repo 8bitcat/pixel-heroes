@@ -1,7 +1,7 @@
 // Sparläget (pixelheroes.save) och köpen (pixelheroes.kop, för sig så att inget i spelet kan ta bort ett köp).
 // Här bor spelets regler: hjältarna, uppdragstavlan, grupperna på riktiga timers, chansen, bytet och berättelsen,
 // rykte och områden, uppgraderingar, rekryter, marknaden, veckouppdraget, sviten och dagens gåva.
-import { newBattle, setTutCheck } from './battle.js';
+import { newBattle, setTutCheck, isBossType } from './battle.js';
 import { CLASSES, CLS_ORDER, REGIONS, QUESTS, CHAINS, ITEMS, ITEM, STORIES, NAMES, STARTERS, GIFTS, UPGRADES, NICK_A, NICK_B, FROST, CURIOS, CURIO_REWARD, BANNERS, PETS, DAILY, DAILY_GOLD, DAILY_BONUS, FEST } from './data.js';
 
 const KEY = 'pixelheroes.save', KOP_KEY = 'pixelheroes.kop';
@@ -246,7 +246,7 @@ export function finishBattle() {
   // första hemvägen tar 20 s, så att nya spelare hinner se gruppen komma hem (rapporten 17 dec, m6)
   const p = { id: `${t0}`, q, heroes: B.ids.slice(), guest: B.units.some((u) => u.guest) ? { ...guestOf(B) } : null, t0, t1: t0 + (first ? 20000 : travelMin(q) * MIN), res, seed: Math.floor(Math.random() * 1e6), paid: true, first };
   S.parties.push(p);
-  const e = rewards(p, { loot: B.loot - B.stolen, fled: B.over === 'fled', kos: hu.filter((u) => u.ko && u.hid).map((u) => u.hid), boss: B.over === 'win' && B.waves.some((w) => w.some((m) => ['oak', 'mire', 'kraken', 'dragon', 'colossus'].includes(m))) });
+  const e = rewards(p, { loot: B.loot - B.stolen, fled: B.over === 'fled', kos: hu.filter((u) => u.ko && u.hid).map((u) => u.hid), boss: B.over === 'win' && B.waves.some((w) => w.some((m) => isBossType(m))) });
   if (res !== 'fail') bumpDaily('send3');
   return e;
 }

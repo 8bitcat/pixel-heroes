@@ -30,7 +30,9 @@ export const heroSkills = (h) => (loadoutOf && loadoutOf(h)) || (CLASSES[h.cls]?
 export const nextSkill = (h) => (CLASSES[h.cls]?.sk || []).find(([, lv]) => (h.lvl || 1) < lv) || null;
 
 // ---------- monstren ----------
-export const recLevel = (q) => q.rec || Math.max(1, Math.round(q.r * 5 + q.d * 1.2));
+export const recLevel = (q) => q.rec || Math.max(1, Math.min(30, Math.round(q.r * 5 + q.d * 1.2)));   // Glödgruvorna (s211) når taket 30
+// en boss: områdenas bossar och de egna bossarna (hjältarnas berättelser, js/berattelser.js) som har size 'b'
+export const isBossType = (t) => BOSS.includes(t) || MONSTERS[t]?.size === 'b';
 export function monStats(type, lv) {
   const m = MONSTERS[type], st = m.st;
   const T = globalThis.__MT || [12, 4.2, 14, 4.8, 2, 0.9];
@@ -95,7 +97,7 @@ function spawn(B) {
   B.units = B.units.filter((u) => u.side === 'h');
   const rec = modeLevel(B), list = B.waves[B.wave];
   list.forEach((type, i) => {
-    const m = MONSTERS[type], boss = BOSS.includes(type), lv = rec + (boss ? 1 : 0) + (B.wave > 0 && !boss ? 0 : 0);
+    const m = MONSTERS[type], boss = isBossType(type), lv = rec + (boss ? 1 : 0) + (B.wave > 0 && !boss ? 0 : 0);
     // bossen kommer nu i alla uppdrag: på lätta lappar är den svagare (d1 ungefär hälften av en svår boss)
     const s = monStats(type, lv); if (boss) { s.spd = Math.round(s.spd * 1.3 * 10) / 10; s.hp = Math.round(s.hp * (globalThis.__BH || 0.6) * (B.tut ? 0.45 : 0.55 + 0.1 * B.q.d)); if (B.q.d <= 2) { s.atk = Math.round(s.atk * 0.85); s.mag = Math.round(s.mag * 0.85); } modeBoss(B, s); }
     B.units.push({ id: 'm' + B.wave + i, side: 'm', slot: i, type, name: m.n, lvl: lv, boss, hp: s.hp, mhp: s.hp, mp: 0, mmp: 0, atk: s.atk, mag: s.mag, def: s.def, spd: s.spd, crit: 0.05, b: {}, ko: false, t: 0, weak: m.weak, res: m.res });
@@ -398,7 +400,7 @@ function modeBoss(B, s) {
 export function towerWaves(from, n = 5) {
   const out = [], R = { rs: (from * 7919) ^ 0x70e4 }, kinds = Object.keys(FOES);
   for (let f = from; f < from + n; f++) {
-    const blk = Math.floor((f - 1) / 5), reg = blk % BOSS.length, pool = FOES[kinds[(blk * 3 + f) % kinds.length]][reg].split(' ');
+    const blk = Math.floor((f - 1) / 5), reg = blk % 5, pool = FOES[kinds[(blk * 3 + f) % kinds.length]][reg].split(' ');
     if (f % 5 === 0) { const l = [BOSS[reg]]; if (f >= 20) l.push(pickR(R, pool)); if (f >= 40) l.push(pickR(R, pool)); out.push(l); continue; }
     const cnt = Math.min(4, 1 + (f > 1 ? 1 : 0) + (rnd(R) < Math.min(0.8, 0.1 + f * 0.03) ? 1 : 0) + (f > 15 && rnd(R) < 0.3 ? 1 : 0));
     const l = []; for (let i = 0; i < cnt; i++) l.push(pickR(R, pool));

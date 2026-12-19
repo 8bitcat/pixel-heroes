@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#1c1a24}canvas{image-rendering:pixelated}</style></head><body>
+<canvas id="c"></canvas><canvas id="game" style="display:none"></canvas>
+<script src="../js/kit.js"></script>
+<script type="module">
+// Glödgruvorna (s211): stridsbakgrunden, monstren, kartsidan och porten. node tools/glodprov.mjs [port]
+import { monSpr } from '../js/monster.js';
+import { drawMines, glodMapBg, glodPort } from '../js/glod.js';
+import { drawWaste } from '../js/sot.js';
+const S = 2, c = document.getElementById('c'), W = 600, H = 760;
+c.width = W; c.height = H; c.style.width = W * S + 'px'; c.style.height = H * S + 'px';
+const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+drawMines(g, 0, 0, 290, 230, 96, 1.3);
+drawWaste(g, 300, 0, 290, 230, 96, 1.3);
+const keys = ['sparkbat', 'kobold', 'crawler', 'wraith', 'mole', 'lyktorm'];
+g.fillStyle = '#7a9a62'; g.fillRect(0, 236, W, 100);
+let x = 4;
+for (const k of keys.slice(0, 5)) for (const f of [0, 1]) { const im = monSpr(k, f); g.drawImage(im, x, 332 - im.height); x += im.width - 2; }
+// monstren på stridsbakgrunden
+drawMines(g, 0, 340, 290, 230, 96, 2.1);
+[['sparkbat', 20, 440], ['kobold', 70, 520], ['crawler', 150, 470], ['wraith', 220, 430], ['mole', 120, 560]].forEach(([k, xx, yy]) => { const im = monSpr(k, 0); g.drawImage(im, xx - im.width / 2, yy - im.height); });
+for (const f of [0, 1]) { const im = monSpr('lyktorm', f); g.drawImage(im, 300 + f * 148, 340 + 150 - im.height); }
+g.drawImage(glodMapBg(290, 200), 300, 500 + 0);
+g.drawImage(glodPort(), 20, 600);
+window.klar = true;
+</script></body></html>

@@ -8,6 +8,7 @@ import { MYR } from './myrmonster.js';
 import { KUST } from './kustmonster.js';
 import { SOT } from './sotmonster.js';
 import { HIMMEL } from './himmelsmonster.js';
+import { GLODM } from './glodmonster.js';
 
 const A = window.ARK, C = A.PAL, K = C.kontur;
 const TRA = C.tra, STEN = C.sten, GUL = C.gul, ROD = C.rod, GRAS = C.gras, VAT = C.vatten, LILA = C.lila, BLA = C.bla, VIT = C.vitt, JORD = C.jord, SAND = C.sand;
@@ -228,7 +229,7 @@ export const MON = {
     for (const [x, y] of [[4, 50], [50, 8], [44, 52]]) { P.ellips(x, y, 4, 2, VIT[0]); }
   } },
 };
-for (const T of [ANG, MYR, KUST, SOT, HIMMEL]) for (const k in T) MON[k] = { ...T[k], form: true };   // de skulpterade ersätter de gamla
+for (const T of [ANG, MYR, KUST, SOT, HIMMEL, GLODM]) for (const k in T) MON[k] = { ...T[k], form: true };   // de skulpterade ersätter de gamla
 const cache = new Map();
 export function monSpr(type, f = 0) {
   const m = MON[type] || MON.jelly, key = type + ':' + f;

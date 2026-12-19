@@ -15,9 +15,10 @@ import { drawMarsh } from './myr.js';
 import { drawCoast } from './kust.js';
 import { drawWaste } from './sot.js';
 import { drawRuins } from './ruiner.js';
+import { drawMines } from './glod.js';
 import { SKILLS, NEW_SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS, MONSTERS, ITEM, BOSS } from './data.js';
 import { S, persist, bumpDaily, finishBattle } from './state.js';
-import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor, flee } from './battle.js';
+import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor, flee, isBossType } from './battle.js';
 import { SCR, fit, qTitle, fmtN } from './screens.js';
 import { Form, ramp } from './form.js';
 import { play } from './sound.js';
@@ -120,7 +121,7 @@ function clouds(reg) {
   }, false);
 }
 // Målade bakgrunder: Ängsmarken (angsmark.js), Dystermyren (myr.js), Vrakkusten (kust.js), Sotödemarken (sot.js), Himlaruinerna (ruiner.js)
-const MALAD = [drawMeadow, drawMarsh, drawCoast, drawWaste, drawRuins];
+const MALAD = [drawMeadow, drawMarsh, drawCoast, drawWaste, drawRuins, drawMines];   // + Glödgruvorna (glod.js, s211)
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 function drawLand(c, x0, y0, w, reg, h = SH) {
   if (MALAD[reg]) return MALAD[reg](c, x0, y0, w, h, SC.gy, G.t);
@@ -1747,7 +1748,7 @@ const waveTxt = (B, n = B.wave + 1) => (B.q.mode === 'tower' ? L(['Floor {0}', '
 function waveMeter(c, B, x, y, w) {
   const B0 = B;
   if (B.q.mode === 'tower' && B.waves.length > 5) { const k = B.waves.length - 5; B = { ...B, waves: B.waves.slice(k), wave: B.wave - k }; }   // tornet: de fem våningarna fram till nästa kista
-  const n = B.waves.length, bt = B.waves[n - 1][0], isBoss = BOSS.includes(bt), sw = isBoss ? n - 1 : n;
+  const n = B.waves.length, bt = B.waves[n - 1][0], isBoss = isBossType(bt), sw = isBoss ? n - 1 : n;
   const endW = (isBoss ? 22 : 0) + 4 + 22, step = sw > 0 ? Math.max(6, Math.min(16, Math.floor((w - endW) / sw))) : 0, blink = Math.floor(G.t * 4) % 2;
   const cy = y + 10;
   rect(c, x + 3, cy, sw * step + (isBoss ? 14 : 4), 1, PAL.nat4); rect(c, x + 3, cy + 1, sw * step + (isBoss ? 14 : 4), 1, PAL.kontur);
@@ -1768,7 +1769,7 @@ function waveMeter(c, B, x, y, w) {
   }
   if (hasChest(B0)) blit(c, A.chestSpr(false), ex, y + 2);
 }
-const bossOf = (B) => { const t = B.waves[B.waves.length - 1][0]; return BOSS.includes(t) ? t : ''; };
+const bossOf = (B) => { const t = B.waves[B.waves.length - 1][0]; return isBossType(t) ? t : ''; };
 // Har bossen en kista? Bara på tavlans uppdrag och i tornet. Veckans boss har ingen (där ges rullen för skadan, js/torn.js),
 // och i tornet ligger kistan på var femte våning så länge dagens kistor inte är hämtade och våningens kista är kvar.
 function hasChest(B) {

@@ -17,6 +17,7 @@ import { drawModal, drawTips, tipStep } from './modals.js';
 import './strid.js';
 import './traningsvy.js';
 import './sal.js';
+import './glod.js';
 import { tickTraining } from './traning.js';
 import './rullar.js';
 import './rullvy.js';
@@ -129,8 +130,8 @@ G.onBought = (k) => {
   const pack = k === 'larlingspaket' ? packText() : '';
   G.show('reward', { icon, title: productName(k), body: L(['Thank you! Your purchase is ready.', 'Tack! Ditt köp är klart.']) + (extra ? ' ' + L(extra) : '') + (pack ? ' ' + pack : '') });
 };
-const REG_MUSIC = ['vale', 'mistwood', 'saltcoast', 'ashpeaks', 'frostfell'];
-const musicFor = (s) => (s === 'map' ? REG_MUSIC[G.mapPage === 'frost' ? 4 : Math.max(0, Math.min(3, topRegion()))] : s === 'battle' ? REG_MUSIC[S.battle?.q.r | 0] : 'hall');
+const REG_MUSIC = ['vale', 'mistwood', 'saltcoast', 'ashpeaks', 'frostfell', 'ashpeaks'];
+const musicFor = (s) => (s === 'map' ? REG_MUSIC[G.mapPage === 'frost' ? 4 : G.mapPage === 'glod' ? 5 : Math.max(0, Math.min(3, topRegion()))] : s === 'battle' ? REG_MUSIC[S.battle?.q.r | 0] : 'hall');
 // miljöljudet (BESLUT.md 2026-12-17): brasan i salen hela tiden, värdshuset under den när hjältar är hemma (fler
 // hemma = högre), landsbygden i uppdragsvyn i Björnbärsdalen och branden under «En brasa som skenat».
 function miljoFor(s) {
@@ -156,7 +157,7 @@ G.onScreen = (s) => {
 // tipset om lappen följer med när rutan öppnas
 const show0 = G.show;
 G.show = (m, d) => { show0(m, d); if (m === 'quest') tipStep(1); if (m === 'recruit' && (S.seen.guide | 0) === 6) tipStep(7); if (m === 'upgrades' && S.seen.buildTip === 1) { S.seen.buildTip = 2; persist(); } if (m === 'more') loadMore(); if (['daily', 'curios', 'decor', 'ach', 'fest', 'news'].includes(m)) G.st8('ruta_' + m); };
-G.onMapPage = (pg) => { if (pg === 'frost') { if (!S.seen.frost) { S.seen.frost = 1; persist(); } G.st8('frost_kartsida'); music(REG_MUSIC[4]); } };
+G.onMapPage = (pg) => { if (pg === 'glod') { if (!S.seen.glod) { S.seen.glod = 1; persist(); } G.st8('glod_kartsida'); music(REG_MUSIC[5]); } if (pg === 'frost') { if (!S.seen.frost) { S.seen.frost = 1; persist(); } G.st8('frost_kartsida'); music(REG_MUSIC[4]); } };
 
 // 1.1: rutor och toast för det state.js och prestationerna har att säga (dagens uppgifter, nya prestationer)
 let achT = 0;
