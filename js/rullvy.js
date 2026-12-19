@@ -1,20 +1,21 @@
 // Rullarna som man ser dem utanför träningen: rullen i kistan och i resultatet, rullhandlaren på marknaden,
 // hjältens fyra färdigheter i striden och rullalbumet. Reglerna ligger i rullar.js, rullens bild i traningsvy.js.
 // De andra filerna ritar genom G (G.lootScroll, G.resultScroll …), så att ingen av dem behöver importera den här.
-import { V, PAL, panel, rect, text, textW } from './gfx.js';
+import { V, PAL, panel, rect, text, textW, well } from './gfx.js';
 import { wrap, para, LINE } from './font.js';
-import { button } from './ui.js';
+import { hit, button, modal, scroll, endScroll } from './ui.js';
 import * as A from './art.js';
 import { G, say1 } from './app.js';
-import { S, today } from './state.js';
+import { S, today, heroById } from './state.js';
+import { M } from './modals.js';
 import { L } from './i18n.js';
 import { SKILLS, REGIONS } from './data.js';
 import { fit, fmtN, clsName } from './screens.js';
 import { drawFx } from './stridfx.js';
 import { play } from './sound.js';
-import { RARITY } from './traning.js';
-import { scrollSpr, drawScroll, rarTag } from './traningsvy.js';
-import { RARS, classOf, scrollMarket, buyScroll, slot2Open, lanternIn, SLOT2_REGION, allScrolls, rarIx } from './rullar.js';
+import { RARITY, skillRank, roman } from './traning.js';
+import { scrollSpr, drawScroll, rarTag, skillIcon } from './traningsvy.js';
+import { RARS, classOf, scrollMarket, buyScroll, slot2Open, lanternIn, SLOT2_REGION, allScrolls, rarIx, LOAD_MAX, knownSkills, classSkills, loadout, autoLoad, setLoad, setAutoLoad, skillRar } from './rullar.js';
 
 const cl01 = (v) => Math.max(0, Math.min(1, v));
 const Q = (rar) => RARITY[rar] || RARITY.common;
@@ -91,4 +92,65 @@ G.scrollTrader = (c, x, y, w) => {
   const note = traderNote();
   if (note) { A.icon(c, 'lantern', x + 1, y - 2); y += para(c, note, x + 19, y + 1, w - 20, { color: PAL.gul1 }) * LINE + 6; }
   return y - y0;
+};
+
+// ---------- fyra färdigheter med i striden (s110) ----------
+// raden på hjältens kort: hur många hjälten kan, och «Välj» när den kan fler än fyra
+G.loadRowH = (h) => (knownSkills(h).length > LOAD_MAX ? 30 : knownSkills(h).length < classSkills(h.cls).length ? 12 : 0);
+G.loadRow = (c, h, x, y, w) => {
+  const known = knownSkills(h), alla = classSkills(h.cls).length;
+  delete G.rects.loadbtn;
+  if (known.length > LOAD_MAX) {
+    const lab = L(['Choose', 'Välj']), bw = Math.max(48, textW(lab) + 14), fn = () => G.swap('loadout', { id: h.id });
+    panel(c, x, y, w, 27, 'dark');
+    text(c, fit(L(['In battle: {0} of {1} skills', 'Med i striden: {0} av {1} färdigheter'], LOAD_MAX, known.length), w - bw - 12), x + 5, y + 4, { color: PAL.pap0 });
+    text(c, fit(autoLoad(h) ? L(['Auto: the highest ranks', 'Auto: de med högst rang']) : L(['Your own choice', 'Ditt eget val']), w - bw - 12), x + 5, y + 15, { color: PAL.kri0, raw: true });
+    hit(x, y, w, 27, fn); button(c, x + w - bw - 2, y + 1, bw, 25, lab, fn, { kind: 'teal' });
+    G.rects.loadbtn = { x: x + w - bw - 2, y: y + 1, w: bw, h: 25 };
+    return 30;
+  }
+  if (known.length < alla) { text(c, fit(L(['{0} of {1} skills learned. Scrolls unlock the rest.', '{0} av {1} färdigheter inlärda. Rullar låser upp resten.'], known.length, alla), w), x, y, { color: PAL.sten2 }); return 12; }
+  return 0;
+};
+// valet: fyra platser överst, under dem allt hjälten kan. Ett tryck tar med eller plockar bort. Auto tar de fyra med högst rang.
+M.loadout = (c) => {
+  const d = G.mdata, h = heroById(d.id);
+  if (!h) { G.close(); return; }
+  const known = knownSkills(h), cur = loadout(h), auto = autoLoad(h), RH = 31, total = known.length * RH;
+  const r = modal(c, 228, Math.min(18 + 46 + total + 60, V.H - V.top - V.bot - 46), fit(L(['In battle: {0}', 'Med i striden: {0}'], h.name), 170), () => G.close());
+  // de fyra platserna
+  text(c, L(['{0} of {1} places', '{0} av {1} platser'], cur.length, LOAD_MAX), r.x, r.y + 8, { color: PAL.pap0 });
+  for (let i = 0; i < LOAD_MAX; i++) { const sx = r.x + r.w - LOAD_MAX * 25 + i * 25 + 1; well(c, sx, r.y, 22, 22, cur[i] ? { gold: true } : { dim: true }); if (cur[i]) c.drawImage(skillIcon(cur[i]), sx + 3, r.y + 3); }
+  text(c, fit(auto ? L(['Auto: the highest ranks', 'Auto: de med högst rang']) : L(['Your own choice', 'Ditt eget val']), r.w), r.x, r.y + 27, { color: PAL.kri0, raw: true });
+  const ly = r.y + 40, lh = r.h - 40 - 58;
+  for (const k of Object.keys(G.rects)) if (k.startsWith('load_')) delete G.rects[k];
+  const off = scroll(c, 'loadout', r.x - 2, ly, r.w + 4, lh, total);
+  let y = ly - off;
+  known.forEach((id, i) => {
+    const sk = SKILLS[id], on = cur.includes(id), rk = skillRank(h, id), rar = skillRar(id), x = r.x, w = r.w;
+    if (y + RH > ly - 4 && y < ly + lh + 4) {
+      panel(c, x, y, w, RH - 3, on ? 'gold' : 'note');
+      rect(c, x + 2, y + 2, 2, RH - 7, Q(rar).col);
+      well(c, x + 6, y + 3, 22, 22, on ? { gold: true } : {}); c.drawImage(skillIcon(id), x + 9, y + 6);
+      text(c, fit(L(sk.n) + (rk ? ' ' + roman(rk) : ''), w - 88), x + 32, y + 4, { color: PAL.ink });
+      const tw = rarTag(c, x + 32, y + 15, rar);
+      text(c, `${sk.mp} ${L(['MP', 'MP'])}`, x + 36 + tw, y + 16, { color: on ? '#3a2620' : PAL.kri0, raw: true });
+      // bocken till höger: med eller inte
+      rect(c, x + w - 24, y + 5, 18, 18, '#10122a'); rect(c, x + w - 23, y + 6, 16, 16, on ? PAL.gras3 : PAL.nat4); if (on) A.icon(c, 'check', x + w - 23, y + 6);
+      hit(x, y, w, RH - 3, () => {
+        const l = on ? cur.filter((k) => k !== id) : [...cur, id];
+        if (!on && cur.length >= LOAD_MAX) { play('fel'); say1(L(['Four skills at most. Take one out first.', 'Högst fyra färdigheter. Plocka bort en först.']), 'bad'); return; }
+        if (!l.length) { play('fel'); say1(L(['At least one skill has to come along.', 'Minst en färdighet måste följa med.']), 'bad'); return; }
+        setLoad(h, l); play('equip');
+      });
+      G.rects['load_' + i] = { x, y: Math.max(y, ly), w, h: Math.min(y + RH - 3, ly + lh) - Math.max(y, ly) };
+    }
+    y += RH;
+  });
+  endScroll(c);
+  const by = r.y + r.h - 54, bw = r.w - 8;
+  button(c, r.x + 4, by, bw, 25, fit(L(['Auto: take the highest ranks', 'Auto: ta de med högst rang']), bw - 10), () => { setAutoLoad(h); play('equip'); }, { kind: auto ? 'on' : 'wood' });
+  G.rects.loadauto = { x: r.x + 4, y: by, w: bw, h: 25 };
+  button(c, r.x + 4, by + 28, bw, 25, L(['Done', 'Klar']), () => G.close(), { kind: 'go' });
+  G.rects.loaddone = { x: r.x + 4, y: by + 28, w: bw, h: 25 };
 };

@@ -28,7 +28,7 @@ import { APP_STORE_ID, VERSION, WEB } from './config.js';
 import { moreGames, loadMore, moreIcon, openStore } from './flerspel.js';
 import { trainOpen, MAX_RANK, skillRank, placeLevel, placeOf, PLACES, CLASS_PLACE, buildCost } from './traning.js';
 import { upList } from './traning.js';
-import { knows, loadout, knownSkills, classSkills } from './rullar.js';
+import { loadout } from './rullar.js';
 import { scrollTo } from './ui.js';
 
 export const M = {};
@@ -277,10 +277,11 @@ M.hero = (c) => {
   if (h.lvl > (h.seenLvl || 1)) { h.seenLvl = h.lvl; persist(); }
   const mw = Math.min(228, V.cw - 8) - 16;
   const tro = trainOpen(), dw = tro ? 54 : 4;   // med träningen öppen står en «Träna» till höger om varje färdighet (u105)
-  // hjälten visar de färdigheter den kan (rullarna, js/rullar.js) och en rad om hur många som återstår att lära
-  const kan = knownSkills(h), alla = classSkills(h.cls).length;
+  // hjälten visar de färdigheter den tar med i striden, högst fyra (rullarna, js/rullar.js). Raden under säger hur
+  // många den kan, och «Välj» öppnar valet när den kan fler än fyra (js/rullvy.js, rapporten s110)
+  const kan = loadout(h);
   const skRow = (id) => Math.max(tro ? 27 : 0, 10 + wrap(L(SKILLS[id].d), mw - dw).length * LINE + 2);
-  const skH = kan.reduce((a, id) => a + skRow(id), 0) + (kan.length < alla ? 12 : 0);
+  const skH = kan.reduce((a, id) => a + skRow(id), 0) + (G.loadRowH?.(h) || 0);
   const r = modal(c, 228, Math.max(376, 18 + 110 + skH + 4 + 99 + 24 + 26), fit(h.name, 160), close);
   let y = r.y + 2;
   well(c, r.x, y, 44, 50, { gold: true });
@@ -321,7 +322,7 @@ M.hero = (c) => {
     }
     y += rh;
   }
-  if (kan.length < alla) { text(c, fit(L(['{0} of {1} skills learned. Scrolls unlock the rest.', '{0} av {1} färdigheter inlärda. Rullar låser upp resten.'], kan.length, alla), r.w), r.x, y, { color: PAL.sten2 }); y += 12; }
+  if (G.loadRow) y += G.loadRow(c, h, r.x, y, r.w);
   y += 4;
   // utrustning (syns på figuren och påverkar striden). «Byt» är 44 pt hög (u105)
   ['w', 'a', 't'].forEach((s2, i) => {
