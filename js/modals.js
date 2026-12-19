@@ -50,7 +50,7 @@ M.quest = (c) => {
   const cl = L(CLIENTS[q.client] || CLIENTS.farmer);
   text(c, fit(q.mode ? G.modeSub(q) : L(['Pinned by {0} · {1}', 'Uppsatt av {0} · {1}'], cl, regName(q.r)), r.w), r.x, y, { color: PAL.tra3 });
   y += 12;
-  if (q.mode) text(c, L(['Lv {0}', 'Nv {0}'], recLevel(q)) + ' · ' + regName(q.r), r.x, y, { color: PAL.ink2 });   // tornet och veckans boss: ingen lapp, inget pris
+  if (q.mode) text(c, fit(G.modeLine ? G.modeLine(q) : L(['Lv {0}', 'Nv {0}'], recLevel(q)) + ' · ' + regName(q.r), r.w), r.x, y, { color: PAL.ink2 });   // tornet och veckans boss: ingen lapp, inget pris
   else {
   stars(c, r.x, y + 2, diffStars(q)); text(c, L(['Lv {0}', 'Nv {0}'], recLevel(q)), r.x + 33, y, { color: PAL.ink2 });
   A.icon(c, 'coin', r.x + r.w - 92, y - 4); text(c, fmtN(q.gold * (goldKey() ? 2 : 1)), r.x + r.w - 75, y, { color: PAL.tra3 });

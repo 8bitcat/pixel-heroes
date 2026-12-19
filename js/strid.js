@@ -15,6 +15,7 @@ import { drawMarsh } from './myr.js';
 import { drawCoast } from './kust.js';
 import { drawWaste } from './sot.js';
 import { drawRuins } from './ruiner.js';
+import { drawTowerHall, drawClimb, CLIMB } from './tornsal.js';
 import { SKILLS, NEW_SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS, MONSTERS, ITEM, BOSS } from './data.js';
 import { S, persist, bumpDaily, finishBattle } from './state.js';
 import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor, flee } from './battle.js';
@@ -24,7 +25,7 @@ import { play } from './sound.js';
 import { wrap, LINE } from './font.js';
 import { rankTxt, rarityOf, RARITY } from './traning.js';
 import { tower, TOWER_CHESTS } from './torn.js';
-import { CHEST_EVERY } from './lagen.js';
+import { CHEST_EVERY, WEEKLY_NAME, weeklyBoss } from './lagen.js';
 
 const ARK = window.ARK, C = ARK.PAL;
 const STEN = C.sten, GUL = C.gul, ROD = C.rod, GRAS = C.gras, VAT = C.vatten, VIT = C.vitt, TRA = C.tra, JORD = C.jord, SAND = C.sand;
@@ -171,8 +172,9 @@ function vis(B) {
     // Den får sin plats från början, så att scenen inte hoppar när texten kommer.
     VIS.tipAuto = !B.tut && !B.over && !S.seen.autoTip && !VIS.auto && B.waves.length > 3;
     if (VIS.tipAuto) { S.seen.autoTip = 1; persist(); }
-    VIS.strip = B.tut || VIS.tipAuto;
+    VIS.strip = B.tut || VIS.tipAuto || (B.q.mode === 'weekly' && !!G.weeklyStrip);   // veckans boss: skademätaren mot veckans mål (m210, a206)
     VIS.banner = { s: B.waves.length > 1 ? waveTxt(B) : L(['Battle!', 'Strid!']), t: 0 };
+    weeklyEntre(B, VIS);
     // striden var redan slut när appen stängdes eller sidan laddades om (Carl 18 dec: «inget händer»):
     // visa segern/förlusten och knappen Fortsätt direkt i stället för en tom skärm utan kommandon
     if (B.over) {
@@ -185,6 +187,21 @@ function vis(B) {
   // en ny våg syns inte förrän bannern har kommit (händelsen 'wave' nedan låter den gå in)
   for (const u of B.units) if (!VIS.u[u.id]) VIS.u[u.id] = newVu(u, { ko: false, a: 0, appear: u.side === 'm' ? 0 : 1, wait: u.side === 'm', bv: {} });
   return VIS;
+}
+// Veckans boss gör entré (rapporten a205): samma nummer som bossarna i uppdragen (a111) – scenen mörknar, bossen faller
+// ner och landar med skak, damm och stötvåg, och namnskylten säger «Veckans boss · <särdraget>». Sedan kommer «Strid!»
+// under bossens huvud i stället för över det. Bara när striden börjar (inte när en sparad strid laddas igen).
+function weeklyEntre(B, Vs) {
+  const wb = B.q.mode === 'weekly' && !B.over && !B.turns && B.units.find((u) => u.side === 'm' && u.boss);
+  if (!wb) return;
+  const w = V.cw, d0 = 0.35, land = d0 + DROP, f = feet(B, wb, w), hw = Math.round(monSize(wb.type).w / 2), mod = weeklyBoss(B.q.week || '').mod;
+  Vs.banner = null; Vs.wait = land + ENTRE + 1.1; Vs.dim = { t: 0, d: land + ENTRE - 0.2 };
+  Vs.u[wb.id] = newVu(wb, { delay: d0, drop: 1, bv: {} });
+  Vs.q.push({ t: d0, fn: () => play('arrow', 0.4, 0.5) });
+  Vs.q.push({ t: land, fn: () => { Vs.shake = 0.35; play('hit', 0.9, 0.45); play('fail', 0.6); Vs.banner = { s: L(MONSTERS[wb.type].n), sub: L(WEEKLY_NAME) + (mod ? ' · ' + L(mod.n) : ''), t: 0, boss: true, d: ENTRE - 0.1 }; } });
+  Vs.fx.push({ k: 'shock', x: f[0], y: f[1] + 1, ton: 'dust', t: -land, d: 0.5, r: hw + 26 }, { k: 'dust', x: f[0] - hw, y: f[1], ton: 'dust', t: -land, d: 0.45, dir: -1 }, { k: 'dust', x: f[0] + hw, y: f[1], ton: 'dust', t: -land, d: 0.45 },
+    { k: 'smokepuff', x: f[0] - hw * 0.5, y: f[1] - 3, ton: 'dust', t: -land - 0.05, d: 0.5, r: 8 }, { k: 'smokepuff', x: f[0] + hw * 0.5, y: f[1] - 3, ton: 'dust', t: -land - 0.05, d: 0.5, r: 8 });
+  Vs.q.push({ t: land + ENTRE - 0.05, fn: () => { Vs.banner = { s: L(['Battle!', 'Strid!']), t: 0, low: wb.id, d: 1.1 }; play('board_new', 0.6); } });
 }
 // siffror och etiketter över figurerna: ligger det redan en nära (Sköld på tre hjältar samtidigt) hamnar den nya en rad
 // högre och lite senare, i stället för ovanpå (rapporten a2)
@@ -1336,7 +1353,11 @@ function playEvents(B, evs, w, snap = B.units) {
     } else if (e.e === 'miss') {
       at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); addNum(Vs, { x: cx, y: cy - 8, s: L(['Miss', 'Miss']), col: PAL.sten0, t: 0, small: true }); });
     } else if (e.e === 'ko') {
-      at(tt + 0.12, () => {
+      // veckans boss när tiden är ute: den dör inte utan lyfter och flyger bort (rapporten m210)
+      const away = U(e.u)?.boss && B.q.mode === 'weekly' && B.score != null;
+      const ta = away ? Math.max(tt, end) + 0.15 : 0;   // efter att bossens egen handling är klar (annars går den tillbaka till sin plats)
+      if (away) at(ta, () => { const vu = Vs.u[e.u], [fx0, fy0] = F(U(e.u)); vu.bv = {}; vu.tw = { x0: vu.ox, y0: vu.oy, l0: 0, x1: -80, y1: 0, l1: 280, t: 0, d: 1.5, hop: 0, e: 2 }; Vs.soft = 0.3; play('arrow', 0.6, 0.45); Vs.fx.push({ k: 'dust', x: fx0 - 20, y: fy0, ton: 'dust', t: 0, d: 0.5, dir: -1 }, { k: 'dust', x: fx0 + 20, y: fy0, ton: 'dust', t: 0, d: 0.5 }, { k: 'smokepuff', x: fx0, y: fy0 - 4, ton: 'dust', t: -0.05, d: 0.55, r: 10 }); Vs.q.push({ t: Vs.t + 1.55, fn: () => { vu.ko = true; vu.tw = null; } }); });
+      else at(tt + 0.12, () => {
         const vu = Vs.u[e.u], tg = U(e.u); vu.ko = true; vu.hp = 0; vu.bv = {}; vu.pose = 0; vu.run = false;
         if (tg.side === 'm') {   // monstret faller sönder i bitar
           const s = monSize(tg.type), f = F(tg), im = monSpr(tg.type, 0);
@@ -1349,7 +1370,7 @@ function playEvents(B, evs, w, snap = B.units) {
         }
         play(tg.side === 'm' ? 'hit' : 'fail', 0.5, 0.7);
       });
-      t += 0.2;
+      if (away) t = Math.max(t, ta + 1.1); else t += 0.2;
     } else if (e.e === 'revive') {
       at(tt, () => { const vu = Vs.u[e.u]; vu.ko = false; vu.hp = e.n; vu.glow = 0.35; const tg = U(e.u); const [cx, cy] = C(tg); Vs.fx.push({ k: 'healglow', x: cx, y: cy, ton: 'heal', t: 0, d: 0.7 }); addNum(Vs, { x: cx, y: cy - 8, s: L(['Back up!', 'Uppe igen!']), col: PAL.gras0, t: 0, small: true }); play('heal', 0.7, 1.2); });
     } else if (e.e === 'skip') {
@@ -1359,6 +1380,13 @@ function playEvents(B, evs, w, snap = B.units) {
       at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); addNum(Vs, { x: cx, y: cy - 18, s: (e.n > 0 ? '+' : '') + e.n + ' ' + L(['gold', 'guld']), col: PAL.gul0, t: 0, small: true }); if (e.n > 0) Vs.fx.push({ k: 'coins', x: cx - 34, y: cy + 4, x1: cx, y1: cy, t: 0, d: 0.6 }); play('coins', 0.4); });
     } else if (e.e === 'wave') {
       t += 0.5;
+      if (B.q.mode === 'tower') {   // tornet: gruppen springer uppför trappan till nästa våning, med numret på väggen (a204)
+        const n = (B.q.from || 1) + e.n - 1; Vs.hallF = n - 1;
+        at(t, () => { Vs.climb = { t: 0, d: CLIMB, n, boss: !!e.boss }; play('arrow', 0.35, 0.8); });
+        for (let i = 1; i < 6; i++) at(t + i * 0.3, () => play('arrow', 0.18, 1.2 + (i % 2) * 0.2));
+        at(t + CLIMB * 0.5, () => { Vs.hallF = n; });
+        t += CLIMB;
+      }
       at(t, () => {
         Vs.old = null; const big = e.boss && B.units.find((u) => u.side === 'm' && u.boss);
         if (big) Vs.dim = { t: 0, d: ENTRE };   // scenen mörknar kort bakom bossen
@@ -1489,6 +1517,7 @@ export function drawBattle(c, dt) {
   Vs.nums = Vs.nums.filter((n) => (n.t += dt) < 1.1);
   if (Vs.banner) { Vs.banner.t += dt; if (Vs.banner.t > (Vs.banner.d || 1.4)) Vs.banner = null; }
   if (Vs.dim) { Vs.dim.t += dt; if (Vs.dim.t > Vs.dim.d) Vs.dim = null; }
+  if (Vs.climb && (Vs.climb.t += dt) > Vs.climb.d) Vs.climb = null;
   if (Vs.label) { Vs.label.t += dt; if (Vs.label.t > (Vs.label.d || 1.0)) Vs.label = null; }
   if (Vs.shake > 0) Vs.shake -= dt;
   if (Vs.soft > 0) Vs.soft -= dt;
@@ -1509,7 +1538,7 @@ export function drawBattle(c, dt) {
   // ---------- rubrik ----------
   let y = V.top + 2;
   text(c, fit(qTitle(B.q), w - 108), x + 6, y + 5, { color: PAL.pap0 });
-  text(c, L(REGIONS[B.q.r].name) + ' · ' + waveTxt(B), x + 6, y + 16, { color: PAL.kri1 });
+  text(c, (B.q.mode === 'tower' ? (B.q.modN ? L(B.q.modN) + ' · ' : '') : L(REGIONS[B.q.r].name) + ' · ') + waveTxt(B), x + 6, y + 16, { color: PAL.kri1 });
   if (Vs.chest?.e) {   // guldräknaren: räknar upp när mynten från kistan kommer fram, och studsar till (rapporten a104)
     const ch = Vs.chest, s = fmtN(Math.round(ch.g0 + (ch.g1 - ch.g0) * ch.got / COINS)), bump = G.t - (ch.bump ?? -9) < 0.09 ? -2 : 0, tw = textW(s);
     A.icon(c, 'coin', x + w - 8 - tw - 18, y + 6 + bump); text(c, s, x + w - 6 - tw, y + 10 + bump, { color: bump ? PAL.vit : PAL.gul0 });
@@ -1563,7 +1592,8 @@ export function drawBattle(c, dt) {
   const top0 = y, sy = y, sh = Vs.shake > 0 ? Math.round(Math.sin(G.t * 70) * 2) : Vs.soft > 0 ? (Math.floor(G.t * 30) % 2 ? 1 : -1) : 0;
   SC.h = SH + extra; SC.gy = Math.round(Math.min(SC.h * 0.42, 112));
   c.save(); c.beginPath(); c.rect(x, top0, w, SH + extra); c.clip();
-  drawLand(c, x + sh, sy, w, B.q.r, SC.h);
+  if (B.q.mode === 'tower') drawTowerHall(c, x + sh, sy, w, SC.h, SC.gy, G.t, Vs.hallF ?? (B.q.from || 1) + B.wave);   // tornets egen sal (rapporten a203)
+  else drawLand(c, x + sh, sy, w, B.q.r, SC.h);
   if (Vs.dim) { const k = Vs.dim.t / Vs.dim.d, a = k < 0.1 ? 0.2 : k < 0.2 ? 0.4 : k < 0.8 ? 0.55 : k < 0.9 ? 0.4 : 0.2; rect(c, x, top0, w, SH + extra, `rgba(20,14,34,${a})`); }
   if (Vs.lim) rect(c, x, top0, w, SH + extra, `rgba(26,16,34,${(0.6 * limEnv(Vs.lim)).toFixed(2)})`);   // scenen mörknar, figurerna lyser
   if (Vs.tone) { const o = Vs.tone, k = o.t < 0.08 || o.d - o.t < 0.14 ? 0.5 : 1; rect(c, x, top0, w, SH + extra, `rgba(20,14,34,${(o.a * k).toFixed(2)})`); }   // sällsynta färdigheter tonar ner scenen (s111)
@@ -1656,13 +1686,22 @@ export function drawBattle(c, dt) {
   if (Vs.gold > 0) rect(c, x, top0, w, SH + extra, `rgba(255,214,90,${Math.min(0.4, Vs.gold * 2.2).toFixed(2)})`);
   if (Vs.lim) { const me = list.find((e) => e.u.id === Vs.lim.u); if (me) cutIn(c, x, top0 + 22, w, Vs.lim.t, limT, me.u, L(LIMITS[Vs.lim.id].n)); }
   if (Vs.cut) cutIn(c, x, top0 + 22, w, Vs.cut.t * 0.92 / CUT_D, TON[Vs.cut.ton] || TON.gold, Vs.cut.u, Vs.cut.name);   // Legendary: hjältens bild glider in (s111)
+  if (Vs.climb) drawClimb(c, x + sh, top0, w, SC.h, { ...Vs.climb, text: (c2, s, tx, ty, boss) => text(c2, s, tx, ty, { align: 'c', color: boss ? PAL.rod0 : PAL.gul0, scale: 2, shadow: PAL.kontur }) }, B.units.filter((u) => u.side === 'h' && !u.ko), G.t);
   // namnet på det som görs
   if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14, ly = Math.max(top0 + 3, sy + 6 - Math.min(extra, 30)); panel(c, x + w / 2 - bw / 2, ly, bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, ly + 3, { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); rarFrame(c, Math.round(x + w / 2 - bw / 2), ly, bw, 15, Vs.label.rar, Vs.label.t); rankFrame(c, Math.round(x + w / 2 - bw / 2), ly, bw, 15, Vs.label); }
   if (Vs.banner && Vs.banner.sub) {   // bossens namnskylt: namnet stort i guld, och under det vad som står på spel
     const s = Vs.banner.s, sub = Vs.banner.sub, sc = textW(s, 2) + 24 <= w - 8 ? 2 : 1, bw = Math.min(w - 4, Math.max(textW(s, sc), textW(sub)) + 24), bh = (sc === 2 ? 22 : 13) + LINE + 6, by = sy + 26 + (Vs.banner.t < 0.08 ? -3 : 0);
     frame(c, Math.round(x + w / 2 - bw / 2), by, bw, bh); text(c, s, x + w / 2, by + 5, { align: 'c', color: PAL.gul0, scale: sc, shadow: PAL.kontur }); text(c, sub, x + w / 2, by + (sc === 2 ? 24 : 15), { align: 'c', color: PAL.rod0 });
-  } else if (Vs.banner) { const s = Vs.banner.s, sc = textW(s, 2) + 20 <= w - 8 ? 2 : 1, bw = textW(s, sc) + 20; panel(c, x + w / 2 - bw / 2, sy + 30, bw, 24, Vs.banner.boss ? 'dark' : 'pap'); text(c, s, x + w / 2, sy + (sc === 2 ? 34 : 38), { align: 'c', color: Vs.banner.boss ? PAL.rod0 : PAL.ink, scale: sc }); }
-  if (Vs.end && Vs.endT > 0.2) {
+  } else if (Vs.banner) {
+    const s = Vs.banner.s, sc = textW(s, 2) + 20 <= w - 8 ? 2 : 1, bw = textW(s, sc) + 20, lu = Vs.banner.low && unit(B, Vs.banner.low);
+    const by = lu ? Math.min(sy + SC.h - 40, sy + feet(B, lu, w)[1] - Math.round(monSize(lu.type).h * 0.42)) : sy + 30;   // veckans boss: under huvudet (a205)
+    panel(c, x + w / 2 - bw / 2, by, bw, 24, Vs.banner.boss ? 'dark' : 'pap'); text(c, s, x + w / 2, by + (sc === 2 ? 4 : 8), { align: 'c', color: Vs.banner.boss ? PAL.rod0 : PAL.ink, scale: sc });
+  }
+  if (Vs.end === 'lose' && Vs.endT > 0.2 && B.q.mode === 'tower') {   // tornet slutar alltid så: våningen i guld, inte «Besegrade…» (rapporten m208)
+    const top = (B.q.from || 1) - 1 + B.wave, s1 = L(['The party can go no further', 'Gruppen orkar inte mer']), s2 = top > 0 ? L(['Floor {0}!', 'Våning {0}!'], top) : '';
+    const bw = Math.min(w - 8, Math.max(textW(s1), s2 ? textW(s2, 2) : 0) + 24), bh = s2 ? 38 : 20, bx = Math.round(x + w / 2 - bw / 2);
+    panel(c, bx, sy + 36, bw, bh, 'gold'); text(c, fit(s1, bw - 10), x + w / 2, sy + 42, { align: 'c', color: PAL.ink }); if (s2) text(c, s2, x + w / 2, sy + 54, { align: 'c', color: PAL.ink, scale: 2 });
+  } else if (Vs.end && Vs.endT > 0.2) {
     const s = Vs.end === 'win' ? (B.score != null && B.q.mode === 'weekly' ? L(['Time is up!', 'Tiden är ute!']) : L(['Victory!', 'Seger!'])) : Vs.end === 'lose' ? L(['Defeated…', 'Besegrade…']) : L(['You ran away', 'Ni flydde']);
     const up = Vs.chest?.open != null ? Math.round(Math.min(1, ((Vs.endT || 0) - Vs.chest.open) / 0.3) * 34) : 0;   // skylten går upp och ger plats åt bytet (u202)
     const bw = textW(s, 2) + 24; panel(c, x + w / 2 - bw / 2, sy + 40 - up, bw, 26, Vs.end === 'win' ? 'gold' : 'dark'); text(c, s, x + w / 2, sy + 45 - up, { align: 'c', color: Vs.end === 'win' ? PAL.ink : PAL.rod0, scale: 2 });
@@ -1826,8 +1865,9 @@ function drawPanel(c, B, Vs, cur, x, y, w, ph, pickList) {
   panel(c, x + 2, y, w - 4, ph, 'wood');
   const x0 = x + 7, iw = w - 14;
   if (Vs.strip) {
-    const sy = y + ph - STRIP - 3, ls = wrap(stripText(B, Vs), iw - 4).slice(0, 2);
+    const sy = y + ph - STRIP - 3, ls = B.q.mode === 'weekly' ? [] : wrap(stripText(B, Vs), iw - 4).slice(0, 2);
     rect(c, x0, sy, iw, 1, PAL.nat4); rect(c, x0, sy + 1, iw, 1, PAL.gul3);
+    if (B.q.mode === 'weekly') G.weeklyStrip?.(c, B, Vs, x0, sy + 3, iw);   // skadan mot veckans mål (js/tornvy.js)
     ls.forEach((s, i) => text(c, s, x + w / 2, sy + 4 + (ls.length === 1 ? 5 : 0) + i * LINE, { align: 'c', color: PAL.gul0 }));
   }
   // ---------- hjältarna ----------

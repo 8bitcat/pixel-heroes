@@ -97,7 +97,7 @@ function spawn(B) {
   list.forEach((type, i) => {
     const m = MONSTERS[type], boss = BOSS.includes(type), lv = rec + (boss ? 1 : 0) + (B.wave > 0 && !boss ? 0 : 0);
     // bossen kommer nu i alla uppdrag: på lätta lappar är den svagare (d1 ungefär hälften av en svår boss)
-    const s = monStats(type, lv); if (boss) { s.spd = Math.round(s.spd * 1.3 * 10) / 10; s.hp = Math.round(s.hp * (globalThis.__BH || 0.6) * (B.tut ? 0.45 : 0.55 + 0.1 * B.q.d)); if (B.q.d <= 2) { s.atk = Math.round(s.atk * 0.85); s.mag = Math.round(s.mag * 0.85); } modeBoss(B, s); }
+    const s = monStats(type, lv); modeMod(B, s); if (boss) { s.spd = Math.round(s.spd * 1.3 * 10) / 10; s.hp = Math.round(s.hp * (globalThis.__BH || 0.6) * (B.tut ? 0.45 : 0.55 + 0.1 * B.q.d)); if (B.q.d <= 2) { s.atk = Math.round(s.atk * 0.85); s.mag = Math.round(s.mag * 0.85); } modeBoss(B, s); }
     B.units.push({ id: 'm' + B.wave + i, side: 'm', slot: i, type, name: m.n, lvl: lv, boss, hp: s.hp, mhp: s.hp, mp: 0, mmp: 0, atk: s.atk, mag: s.mag, def: s.def, spd: s.spd, crit: 0.05, b: {}, ko: false, t: 0, weak: m.weak, res: m.res });
   });
   const tNow = Math.min(...B.units.filter((u) => u.side === 'h').map((u) => u.t || 0));
@@ -389,10 +389,13 @@ export function flee(B) { B.ev = [{ e: 'flee' }]; B.over = 'fled'; return B.ev; 
 // ---------- egna lägen (js/torn.js): det ändlösa tornet och veckans boss ----------
 // Lägena använder samma strid. Uppdraget q bär det som skiljer: q.mode ('tower' | 'weekly'), q.waves (färdiga vågor),
 // q.rec (nivån som visas), q.lv0 + q.lvStep (monstrens nivå per våg), q.from (tornets första våning),
-// q.boss = { hp, atk, def, spd } (veckobossens faktorer) och q.turns (veckobossen ger sig av efter så många turer).
+// q.boss = { hp, atk, def, spd } (veckobossens faktorer), q.mods (samma sorts faktorer för alla monster i tornet) och q.turns (veckobossen ger sig av efter så många turer).
 function modeLevel(B) { const q = B.q; return q.lv0 != null ? Math.max(1, Math.round(q.lv0 + (q.lvStep || 0) * B.wave)) : recLevel(q); }
-function modeBoss(B, s) {
-  const m = B.q.mode === 'weekly' && B.q.boss; if (!m) return;
+function modeBoss(B, s) { modeFac(s, B.q.mode === 'weekly' && B.q.boss); }
+// tornets särdrag för veckan (q.mods, rapporten s207) gäller varje monster i tornet
+function modeMod(B, s) { modeFac(s, B.q.mode === 'tower' && B.q.mods); }
+function modeFac(s, m) {
+  if (!m) return;
   s.hp = Math.round(s.hp * (m.hp || 1)); s.atk = Math.round(s.atk * (m.atk || 1)); s.mag = Math.round(s.mag * (m.atk || 1));
   s.def = Math.round(s.def * (m.def || 1)); s.spd = Math.round(s.spd * (m.spd || 1) * 10) / 10;
 }
