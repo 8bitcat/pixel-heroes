@@ -7,7 +7,7 @@ import { S, now, persist, heroState, upgrade, upCost } from './state.js';
 import { CLASSES, SKILLS } from './data.js';
 import { UPGRADES, UP_ORDER } from './data.js';
 import { rankSkill } from './battle.js';
-import { hasScroll, needLv, classSkills, learned, spare, takeSpare } from './rullar.js';
+import { hasScroll, needLv, classSkills, learned, spare, takeSpare, rarIx, skillRar, RARS, RAR_MUL } from './rullar.js';
 import { L } from './i18n.js';
 import { say1 } from './app.js';
 import { play } from './sound.js';
@@ -24,11 +24,18 @@ export const CLASS_PLACE = { mage: 'library', cleric: 'library', bard: 'library'
 export const placeOf = (h) => CLASS_PLACE[h.cls] || 'yard';
 
 // platserna byggs i gillet innan någon kan träna där. Uppgraderingen hittas via fältet place i UPGRADES (data.js), eller
-// via up på platsen. En plats utan uppgradering är alltid öppen. Nivån sätter hur högt man kan träna: 1 → II, 2 → IV, 3 → V
-export const RANK_CAP = [0, 2, 4, 5];
+// via up på platsen. En plats utan uppgradering är alltid öppen. Nivån sätter vilken sällsynthet man kan träna där
+// (rapporten s107): 1 Common, 2 Rare, 3 Very rare, 4 Legendary. Rang I–V går alltid att träna; tiden gör resten (trainMs).
+export const PLACE_MAX = 4;
+export const RANK_CAP = [0, 5, 5, 5, 5];   // inget rangtak längre; står kvar för äldre kod som frågar
 export const placeUp = (pl) => PLACES[pl]?.up || Object.keys(UPGRADES).find((k) => UPGRADES[k].place === pl) || '';
-export const placeLevel = (pl) => { const k = placeUp(pl); return k ? Math.max(0, Math.min(3, S.up[k] | 0)) : 3; };
-export const rankCap = (pl) => RANK_CAP[placeLevel(pl)];
+// platsens nivå 0–4 (0 = inte byggd). Hallbilderna och salens valv läser nivån här.
+export const placeLevel = (pl) => { const k = placeUp(pl); return k ? Math.max(0, Math.min(PLACE_MAX, S.up[k] | 0)) : PLACE_MAX; };
+export const rankCap = () => MAX_RANK;
+// sällsyntheten en nivå tränar ('' på nivå 0), och nivån en färdighet kräver
+export const levelRar = (lv) => RARS[Math.max(0, Math.min(PLACE_MAX, lv | 0)) - 1] || '';
+export const placeRar = (pl) => levelRar(placeLevel(pl));
+export const placeNeed = (id) => rarIx(id) + 1;
 // uppgraderingarna som visas: en träningsplats som inte finns än (PLACES) hoppas över
 export const upList = () => UP_ORDER.filter((k) => !UPGRADES[k].place || PLACES[UPGRADES[k].place]);
 
@@ -40,16 +47,16 @@ export const roman = (r) => ROMAN[Math.max(0, Math.min(MAX_RANK, r | 0))];
 export const rankTxt = (src, id) => { const r = skillRank(src, id); return r ? ' ' + ROMAN[r] : ''; };
 export const unlockLv = (cls, id) => needLv(id);   // hjältens nivå för att träna färdigheten (sällsyntheten sätter den, js/rullar.js)
 
-// hur lång tid nästa rang tar (ms): 60 s för första rangen av den första färdigheten, längre för svårare
-// färdigheter (högre upplåsningsnivå) och för högre rang
+// hur lång tid nästa rang tar (ms): 60 s för rang I av en Common, gånger rangen som tränas (rang V = 5 min), gånger
+// sällsynthetens faktor: Common ×1, Rare ×2,5, Very rare ×6, Legendary ×15 (hela vägen I–V: 15 min … 3 tim 45 min)
 export const BASE_MS = 60e3;
-export function trainMs(h, id) { return Math.round(BASE_MS * (1 + 0.5 * (unlockLv(h.cls, id) - 1)) * (1 + skillRank(h, id))); }
+export function trainMs(h, id) { return Math.round(BASE_MS * RAR_MUL[skillRar(id)] * (1 + skillRank(h, id))); }
 
 // träningen visas först när guiden är klar och första uppdraget är gjort
 export const trainOpen = () => S.stats.quests > 0 && (S.seen.guide | 0) >= 10;   // från guidens träningssteg (m104)
 // varför det inte går att träna just nu: 'scroll' = gillet har inte rullen, 'level' = hjälten har för låg nivå,
 // 'build' = platsen är inte byggd, 'cap' = platsen måste byggas ut
-export const trainBlock = (h, id) => { const lv = placeLevel(placeOf(h)), r = skillRank(h, id); return !hasScroll(id) ? 'scroll' : (h.lvl || 1) < needLv(id) ? 'level' : !lv ? 'build' : r < MAX_RANK && r >= RANK_CAP[lv] ? 'cap' : ''; };
+export const trainBlock = (h, id) => { const lv = placeLevel(placeOf(h)); return !hasScroll(id) ? 'scroll' : (h.lvl || 1) < needLv(id) ? 'level' : !lv ? 'build' : placeNeed(id) > lv ? 'cap' : ''; };
 export const canTrain = (h, id) => !!h && heroState(h) === 'home' && classSkills(h.cls).includes(id) && skillRank(h, id) < MAX_RANK && !trainBlock(h, id);
 export function startTraining(h, id) {
   if (!canTrain(h, id)) return false;

@@ -385,12 +385,13 @@ export const UPGRADES = {
   barracks: { name: ['Bunk Beds', 'Våningssängar'], desc: ['Room for two more heroes.', 'Plats för två hjältar till.'], cost: [200, 900, 2800], icon: 'bed' },
 };
 // träningsplatserna byggs som allt annat i gillet (Carl 18 dec: «det är först efter man har köpt dessa det ska gå att träna de
-// färdigheterna»). place = platsen i traning.js (PLACES). Nivå 1 → rang II, nivå 2 → rang IV, nivå 3 → rang V (RANK_CAP där).
+// färdigheterna»). place = platsen i traning.js (PLACES). Nivån sätter sällsyntheten som går att träna där (rapporten s107):
+// 1 Common, 2 Rare, 3 Very rare, 4 Legendary. De tre första priserna är oförändrade, nivå 4 är ny.
 Object.assign(UPGRADES, {
-  library: { name: ['The Library', 'Biblioteket'], desc: ['Train here. Level 1: rank II, 2: IV, 3: V.', 'Träna här. Nivå 1: rang II, 2: IV, 3: V.'], cost: [200, 900, 2400], icon: 'book', place: 'library' },
-  weaponyard: { name: ['The Weapon Yard', 'Vapengården'], desc: ['Train here. Level 1: rank II, 2: IV, 3: V.', 'Träna här. Nivå 1: rang II, 2: IV, 3: V.'], cost: [200, 900, 2400], icon: 'sword', place: 'yard' },
-  range: { name: ['The Archery Range', 'Skjutbanan'], desc: ['Train here. Level 1: rank II, 2: IV, 3: V.', 'Träna här. Nivå 1: rang II, 2: IV, 3: V.'], cost: [200, 900, 2400], icon: 'bow', place: 'range' },
-  workshop: { name: ['The Alchemy Workshop', 'Alkemistverkstaden'], desc: ['Train here. Level 1: rank II, 2: IV, 3: V.', 'Träna här. Nivå 1: rang II, 2: IV, 3: V.'], cost: [200, 900, 2400], icon: 'potion', place: 'workshop' },
+  library: { name: ['The Library', 'Biblioteket'], desc: ['Train here. Higher levels train rarer skills.', 'Träna här. Högre nivå tränar sällsyntare färdigheter.'], cost: [200, 900, 2400, 6000], icon: 'book', place: 'library' },
+  weaponyard: { name: ['The Weapon Yard', 'Vapengården'], desc: ['Train here. Higher levels train rarer skills.', 'Träna här. Högre nivå tränar sällsyntare färdigheter.'], cost: [200, 900, 2400, 6000], icon: 'sword', place: 'yard' },
+  range: { name: ['The Archery Range', 'Skjutbanan'], desc: ['Train here. Higher levels train rarer skills.', 'Träna här. Högre nivå tränar sällsyntare färdigheter.'], cost: [200, 900, 2400, 6000], icon: 'bow', place: 'range' },
+  workshop: { name: ['The Alchemy Workshop', 'Alkemistverkstaden'], desc: ['Train here. Higher levels train rarer skills.', 'Träna här. Högre nivå tränar sällsyntare färdigheter.'], cost: [200, 900, 2400, 6000], icon: 'potion', place: 'workshop' },
 });
 export const UP_ORDER = ['library', 'weaponyard', 'range', 'workshop', 'board', 'stable', 'yard', 'barracks', 'infirmary'];
 
