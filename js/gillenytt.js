@@ -14,9 +14,9 @@ import { MONSTERS } from './data.js';
 import { fit } from './screens.js';
 import { TOWER_NAME, WEEKLY_NAME } from './lagen.js';
 import { TOWER_CHESTS, tower, towerOpen, towerChestsLeft, weeklyOpen, weeklyLeft, weeklyInfo } from './torn.js';
-import { scrollMarket, classSkills, skillRar, hasScroll, needLv } from './rullar.js';
-import { PLACES, PLACE_ORDER, placeUp, placeLevel, levelRar, placeOf, skillRank, MAX_RANK, RARITY } from './traning.js';
-import { SKILLS } from './data.js';
+import { scrollMarket, classSkills } from './rullar.js';
+import { PLACES, placeLevel, levelRar, placeOf, skillRank, MAX_RANK, RARITY, placeNeed, trainBlock } from './traning.js';
+import { SKILLS, UPGRADES } from './data.js';
 
 const guideDone = () => (S.seen.guide | 0) >= 99;
 
@@ -92,3 +92,60 @@ G.modeTip = (c) => {
 // röd prick på KARTA när tornets kistor eller veckans försök väntar och kartan inte har öppnats i dag
 G.mapDot = () => guideDone() && S.seen.mapDay !== today() && ((towerOpen() && towerChestsLeft() > 0) || (weeklyOpen() && weeklyLeft() > 0));
 G.mapSeen = () => { if (S.seen.mapDay !== today()) { S.seen.mapDay = today(); persist(); } };
+
+// ---------- «Nytt i dag» överst i gillets lista, första gången på dagen (rapporten m212) ----------
+// En rad per sak som väntar i dag: tornets kistor, handlarens rullar och veckans bossförsök. Ett tryck på en rad går dit
+// och lägger undan rutan för dagen, liksom «Dölj».
+function newsLines() {
+  if (!guideDone() || S.seen.newsDay === today()) return [];
+  const out = [], seen = () => { S.seen.newsDay = today(); persist(); };
+  if (towerOpen() && towerChestsLeft() > 0) out.push({ k: 'tower', ico: towerIco, txt: L(['The tower: {0} chests left today', 'Tornet: {0} kistor kvar i dag'], towerChestsLeft()), go: () => { seen(); G.show('torn'); } });
+  const sc = scrollMarket().filter((x) => !x.sold && !x.locked);
+  if (sc.length) {
+    const mine = sc.filter((x) => S.heroes.some((h) => classSkills(h.cls).includes(x.id)));
+    const nm = (mine.length ? mine : sc).map((x) => L(SKILLS[x.id].n)).join(', ');
+    out.push({ k: 'trader', icon: 'bag', txt: L(['The trader has new scrolls: {0}', 'Handlaren har nya rullar: {0}'], nm), go: () => { seen(); G.shopTab = 'marknad'; G.go('shop'); } });
+  }
+  if (weeklyOpen() && weeklyLeft() > 0) out.push({ k: 'weekly', ico: bossIco, txt: L(['Boss of the week: {0} attempts left', 'Veckans boss: {0} försök kvar'], weeklyLeft()), go: () => { seen(); G.show('veckoboss'); } });
+  return out.length ? out : [];
+}
+const NL = 30;   // en rad: 44 punkter
+G.newsH = () => { const n = newsLines().length; return n ? 28 + n * NL + 6 : 0; };
+G.newsRow = (c, x, y, w) => {
+  const lines = newsLines(); if (!lines.length) return;
+  const hh = 28 + lines.length * NL;
+  panel(c, x, y, w, hh, 'gold');
+  text(c, L(['New today', 'Nytt i dag']), x + 6, y + 8, { color: PAL.ink });
+  const hl = L(['Hide', 'Dölj']), hw = Math.max(44, textW(hl) + 14);
+  button(c, x + w - hw - 3, y + 2, hw, 23, hl, () => { S.seen.newsDay = today(); persist(); }, { kind: 'wood' });
+  G.rects.news_hide = { x: x + w - hw - 3, y: y + 2, w: hw, h: 23 };
+  lines.forEach((l, i) => {
+    const ly = y + 27 + i * NL;
+    panel(c, x + 3, ly, w - 6, NL - 3, 'note');
+    if (l.ico) c.drawImage(l.ico(), x + 7, ly + 5); else A.icon(c, l.icon, x + 7, ly + 5);
+    text(c, fit(l.txt, w - 46), x + 27, ly + 9, { color: PAL.ink });
+    for (let j = 0; j < 4; j++) rect(c, x + w - 14 + j, ly + 9 + j, 1, 9 - j * 2, PAL.tra3);   // en liten pil åt höger
+    hit(x + 3, ly - 1, w - 6, NL, l.go, { quiet: false });
+    G.rects['news_' + l.k] = { x: x + 3, y: ly, w: w - 6, h: NL - 3 };
+  });
+};
+
+// ---------- vad en ny nivå på en träningsplats öppnar (rapporten m213) ----------
+// «Vapengården uppgraderad!» följs av en ruta: «Nu kan Brannock och Vide träna Sköldkast.» Ingen ruta under guiden.
+const andJoin = (a) => (a.length < 2 ? a.join('') : L(['{0} and {1}', '{0} och {1}'], a.slice(0, -1).join(', '), a[a.length - 1]));
+G.upNews = (k) => {
+  const u = UPGRADES[k], pl = u && u.place; if (!pl || !guideDone()) return false;
+  const lv = placeLevel(pl), by = new Map();
+  for (const h of S.heroes) {
+    if (placeOf(h) !== pl) continue;
+    for (const id of classSkills(h.cls)) if (placeNeed(id) === lv && !trainBlock(h, id) && skillRank(h, id) < MAX_RANK) { if (!by.has(id)) by.set(id, []); by.get(id).push(h.name); }
+  }
+  const title = L(['{0} upgraded!', '{0} uppgraderad!'], L(u.name)), rar = levelRar(lv);
+  const grp = new Map();   // samma hjältar samlas: «Nu kan Brannock träna Sköldkast och Utmana.»
+  for (const [id, who] of by) { const key = who.join('|'); if (!grp.has(key)) grp.set(key, { who, ids: [] }); grp.get(key).ids.push(L(SKILLS[id].n)); }
+  let body = [...grp.values()].slice(0, 3).map((g) => L(['Now {0} can train {1}.', 'Nu kan {0} träna {1}.'], andJoin(g.who), andJoin(g.ids))).join(' ');
+  if (grp.size > 3) body += ' ' + L(['And {0} more.', 'Och {0} till.'], grp.size - 3);
+  if (!body) body = L(['It now teaches skills up to {0}. Find the scrolls to train them.', 'Nu lärs färdigheter ut upp till {0}. Hitta rullarna för att träna dem.'], L(RARITY[rar]?.n || ['Common', 'Vanlig']));
+  G.swap('reward', { icon: PLACES[pl].icon, title, body });
+  return true;
+};

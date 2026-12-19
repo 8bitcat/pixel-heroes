@@ -187,6 +187,7 @@ function drawList(c, a, ly) {
   rect(c, 0, ly, V.W, 1, PAL.kontur);
   const out = S.parties.slice().sort((p, q) => p.t1 - q.t1), notes = specialNotes().concat(S.board.notes);
   const rows = [];
+  const nh = G.newsH?.() || 0; if (nh) rows.push({ t: 'news', nh });   // «Nytt i dag» (js/gillenytt.js, m212)
   rows.push({ t: 'head', label: L(['Resting by the fire  {0}/{1}', 'Vilar vid brasan  {0}/{1}'], out.length + (S.battle ? 1 : 0), tables()) });
   if (S.battle) rows.push({ t: 'battle' });
   if (!out.length && !S.battle) rows.push({ t: 'empty' });
@@ -200,7 +201,7 @@ function drawList(c, a, ly) {
   rows.push({ t: 'head', label: L(['Quest board', 'Uppdragstavlan']) });
   notes.forEach((q) => rows.push({ t: 'note', q }));
   if (S.board.refill.length) rows.push({ t: 'refill' });
-  const hOf = (r) => (r.t === 'head' ? 14 : r.t === 'empty' || r.t === 'refill' ? 16 : r.t === 'wait' ? 58 : 30);   // battle/party/note = 30
+  const hOf = (r) => (r.t === 'news' ? r.nh : r.t === 'head' ? 14 : r.t === 'empty' || r.t === 'refill' ? 16 : r.t === 'wait' ? 58 : 30);   // battle/party/note = 30
   const total = rows.reduce((s, r) => s + hOf(r), 0) + 6;
   const off = scroll(c, 'guildlist', a.x, ly + 1, a.w, lh - 1, total);
   let y = ly + 4 - off;
@@ -208,6 +209,7 @@ function drawList(c, a, ly) {
   for (const r of rows) {
     const h = hOf(r);
     if (y + h > ly - 30 && y < ly + lh + 30) {
+      if (r.t === 'news') G.newsRow?.(c, x, y, w); else
       if (r.t === 'train') G.trainRow?.(c, r.h, x, y, w); else
       if (r.t === 'chal') G.challengeRow?.(c, r.k, x, y, w); else
       if (r.t === 'head') text(c, r.label, x + 2, y + 3, { color: PAL.tra0 });
