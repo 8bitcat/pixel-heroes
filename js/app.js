@@ -19,8 +19,13 @@ export const G = {
 // ---------- små meddelanden överst ----------
 let toast = null;
 const TOAST_T = 2.6;
-export function say1(msg, kind = 'info') { toast = { msg, kind, t: G.t }; }
+// Under striden väntar vanliga lappar (träning klar m.m.) tills striden är slut, så att de aldrig ligger över «Seger!»,
+// vågskylten eller genombrottets bildremsa (rapporten a202). Fel ('bad') visas direkt.
+const held = [];
+const holdNow = (kind) => kind !== 'bad' && G.screen === 'battle' && !G.modal;
+export function say1(msg, kind = 'info') { if (holdNow(kind)) { if (held.length < 4) held.push([msg, kind]); return; } toast = { msg, kind, t: G.t }; }
 export function drawToast(c) {
+  if (!toast && held.length && !holdNow('info')) { const [msg, kind] = held.shift(); toast = { msg, kind, t: G.t }; }
   if (!toast) return;
   const age = G.t - toast.t;
   if (age > TOAST_T) { toast = null; return; }

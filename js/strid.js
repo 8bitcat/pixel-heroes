@@ -1539,6 +1539,7 @@ export function drawBattle(c, dt) {
   if (Vs.tone) { const o = Vs.tone, k = o.t < 0.08 || o.d - o.t < 0.14 ? 0.5 : 1; rect(c, x, top0, w, SH + extra, `rgba(20,14,34,${(o.a * k).toFixed(2)})`); }   // sällsynta färdigheter tonar ner scenen (s111)
   const ENV = { top: top0, w, h: SC.h };
   G.toastY = top0 + 21;   // prestationer och dagens uppgifter visas under turordningen och färdighetens namn (rapporten a109)
+  G.stridScen = { x, w, top: top0, bot: pTop - 2 };   // scenens ruta för bytet ur kistan (js/rullvy.js)
   if (window.__tl) { window.__tl.scene = { top: top0, bot: pTop - 2 }; window.__tl.cmd = (cmd) => doCmd(B, cmd, w); window.__tl.idle = !Vs.busy && !Vs.q.length; }   // för proven: var scenen ligger, och ett kommando utan tryck (tools/rullprov.mjs)
   for (const e of Vs.fx) if (e.under) drawFx(c, e, x + sh, sy, ENV);   // cirklar och sprickor ligger på marken, under figurerna
   // allt sorteras efter fötterna (där figuren står just nu) så att de främre ritas över de bakre
@@ -1611,7 +1612,7 @@ export function drawBattle(c, dt) {
   if (Vs.chest && Vs.end === 'win') {
     const ch = Vs.chest, hx = ch.x + x + sh, hy = ch.y + sy;
     drawChest(c, hx, hy, Vs.endT || 0, ch);
-    if (ch.open == null && Vs.endT > 0.9 && !G.modal) { hit(hx - 22, hy - 40, 44, 46, () => openChest(B, Vs)); G.rects.chest = { x: hx - 22, y: hy - 40, w: 44, h: 46 }; }
+    if (ch.open == null && Vs.endT > 0.4 && !G.modal) { hit(hx - 22, hy - 40, 44, 46, () => openChest(B, Vs)); G.rects.chest = { x: hx - 22, y: hy - 40, w: 44, h: 46 }; }
   }
   // effekter
   for (const e of Vs.fx) if (!e.under) drawFx(c, e, x + sh, sy, ENV);
@@ -1633,7 +1634,8 @@ export function drawBattle(c, dt) {
   } else if (Vs.banner) { const s = Vs.banner.s, sc = textW(s, 2) + 20 <= w - 8 ? 2 : 1, bw = textW(s, sc) + 20; panel(c, x + w / 2 - bw / 2, sy + 30, bw, 24, Vs.banner.boss ? 'dark' : 'pap'); text(c, s, x + w / 2, sy + (sc === 2 ? 34 : 38), { align: 'c', color: Vs.banner.boss ? PAL.rod0 : PAL.ink, scale: sc }); }
   if (Vs.end && Vs.endT > 0.2) {
     const s = Vs.end === 'win' ? (B.score != null && B.q.mode === 'weekly' ? L(['Time is up!', 'Tiden är ute!']) : L(['Victory!', 'Seger!'])) : Vs.end === 'lose' ? L(['Defeated…', 'Besegrade…']) : L(['You ran away', 'Ni flydde']);
-    const bw = textW(s, 2) + 24; panel(c, x + w / 2 - bw / 2, sy + 40, bw, 26, Vs.end === 'win' ? 'gold' : 'dark'); text(c, s, x + w / 2, sy + 45, { align: 'c', color: Vs.end === 'win' ? PAL.ink : PAL.rod0, scale: 2 });
+    const up = Vs.chest?.open != null ? Math.round(Math.min(1, ((Vs.endT || 0) - Vs.chest.open) / 0.3) * 34) : 0;   // skylten går upp och ger plats åt bytet (u202)
+    const bw = textW(s, 2) + 24; panel(c, x + w / 2 - bw / 2, sy + 40 - up, bw, 26, Vs.end === 'win' ? 'gold' : 'dark'); text(c, s, x + w / 2, sy + 45 - up, { align: 'c', color: Vs.end === 'win' ? PAL.ink : PAL.rod0, scale: 2 });
   }
   c.restore();
   // förklaringen till genombrottet syns ovanför panelen
@@ -1712,10 +1714,13 @@ function drawLoot(c, Vs, sx, sy, x, w, top) {
   const ch = Vs.chest, e = ch.e, k = (Vs.endT || 0) - ch.open, it = e.item && ITEM[e.item];
   const name = it ? L(it.n) : e.potion ? L(['Potion', 'Dryck']) : '';
   if (name && k > 0.12) {
-    const q = cl01((k - 0.12) / 0.5), up = 1 - (1 - q) * (1 - q), ix = sx, iy = Math.round(sy - 30 - up * 40 + (q >= 1 ? Math.sin(G.t * 3) * 1.5 : 0));
+    // föremålet flyger till sin rad i bytets kolumn ovanför kistan, och namnet står bredvid (rapporten u202, m201)
+    const lay = G.lootLayout?.(ch, e, sx, sy, x, w, name), q = cl01((k - 0.12) / 0.5), up = 1 - (1 - q) * (1 - q);
+    const ix = lay ? Math.round(sx + (lay.ix - sx) * up) : sx, iy = Math.round(lay ? sy - 30 + (lay.iy - sy + 30) * up : sy - 30 - up * 40) + (q >= 1 ? Math.round(Math.sin(G.t * 3) * 1.5) : 0);
     drawFx(c, { k: 'lootglow', x: ix, y: iy, t: k - 0.12, d: 99, ton: ch.ton || 'gold', lvl: ch.lvl | 0 }, 0, 0, null);
     spinIcon(c, it ? A.itemIcon(it) : 'potion', ix, iy, q < 1 ? q : 1);
-    if (q >= 1) { const tw = textW(name), tx = Math.round(Math.max(x + 4 + tw / 2, Math.min(x + w - 4 - tw / 2, ix))); text(c, name, tx, iy - 22, { align: 'c', color: PAL.gul0, outline: PAL.kontur }); }
+    if (q >= 1 && lay) text(c, name, lay.nx, lay.ny, { color: PAL.gul0, outline: PAL.kontur });
+    else if (q >= 1) { const tw = textW(name), tx = Math.round(Math.max(x + 4 + tw / 2, Math.min(x + w - 4 - tw / 2, ix))); text(c, name, tx, iy - 22, { align: 'c', color: PAL.gul0, outline: PAL.kontur }); }
   }
   if (e.scroll) G.lootScroll?.(c, ch, e.scroll, sx, sy, k, x, w);   // rullen stiger efter föremålet (js/rullvy.js)
   const tx = x + w - 16 - textW(fmtN(ch.g1)), ty = top + 14, x0 = sx, y0 = sy - 22; let got = 0;   // mynten landar på räknarens mynt
@@ -1833,8 +1838,9 @@ function drawPanel(c, B, Vs, cur, x, y, w, ph, pickList) {
   const rx = x0 + 57, rw = x0 + iw - rx;
   if (B.over) {
     const ch = Vs.end === 'win' ? Vs.chest : null;
-    if (ch && ch.open == null) { if (Vs.endT > 0.9 && Math.floor(G.t * 2.5) % 4) text(c, L(['Tap the chest!', 'Tryck på kistan!']), rx + rw / 2, cy + 46, { align: 'c', color: PAL.gul0 }); return; }
-    if (ch && Vs.endT - ch.open < 1.9) return;
+    // «Tryck på kistan!» står kvar från att kistan landar tills den öppnas (rapporten m203: förut var panelen tom en stund)
+    if ((ch && ch.open == null) || (!ch && B.over === 'win' && hasChest(B))) { text(c, L(['Tap the chest!', 'Tryck på kistan!']), rx + rw / 2, cy + 46, { align: 'c', color: Math.floor(G.t * 2.5) % 4 ? PAL.gul0 : PAL.gul1 }); return; }
+    if (ch && Vs.endT - ch.open < (G.lootWait?.(ch) ?? 1.9)) return;   // en sällsynt rulle får sin stund först (js/rullvy.js)
     if (Vs.end && Vs.endT > 1.2 && !Vs.busy) { button(c, rx, cy + 40, rw, TAP, L(['Continue', 'Fortsätt']), () => endBattle(B), { kind: 'go' }); G.rects.cont = { x: rx, y: cy + 40, w: rw, h: TAP }; }
     return;
   }

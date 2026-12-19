@@ -1,7 +1,7 @@
 // Rullarna som man ser dem utanför träningen: rullen i kistan och i resultatet, rullhandlaren på marknaden,
 // hjältens fyra färdigheter i striden och rullalbumet. Reglerna ligger i rullar.js, rullens bild i traningsvy.js.
 // De andra filerna ritar genom G (G.lootScroll, G.resultScroll …), så att ingen av dem behöver importera den här.
-import { V, PAL, panel, rect, text, textW, well } from './gfx.js';
+import { V, PAL, panel, rect, text, textW, well, frame } from './gfx.js';
 import { wrap, para, LINE } from './font.js';
 import { hit, button, modal, scroll, endScroll } from './ui.js';
 import * as A from './art.js';
@@ -16,30 +16,105 @@ import { drawFx } from './stridfx.js';
 import { play } from './sound.js';
 import { RARITY, skillRank, roman } from './traning.js';
 import { scrollSpr, drawScroll, rarTag, skillIcon } from './traningsvy.js';
+import { bigScroll, rays, goldRain, shine } from './rullfynd.js';
 import { RARS, classOf, scrollMarket, buyScroll, slot2Open, lanternIn, SLOT2_REGION, allScrolls, rarIx, LOAD_MAX, knownSkills, classSkills, loadout, autoLoad, setLoad, setAutoLoad, skillRar, ALBUM_GOLD, RAR_FROM, newScrolls, seenScrolls, classScrolls, classFound, classDone, pennant, albumCount, albumTotal, spare, sellSpare, scrollSell, scrollPrice } from './rullar.js';
 
 const cl01 = (v) => Math.max(0, Math.min(1, v));
 const Q = (rar) => RARITY[rar] || RARITY.common;
 export const scrollLine = (sc) => (sc.dup ? L(['Spare scroll: {0}', 'Extra rulle: {0}'], L(SKILLS[sc.id].n)) : L(['Scroll: {0}', 'Rulle: {0}'], L(SKILLS[sc.id].n)));
 
-// ---------- kistan i striden (s105) ----------
-// kistan öppnas: glöden får rullens färg och styrka (stridfx lootglow läser ch.ton och ch.lvl)
-G.chestScroll = (ch, e) => { const sc = e && e.scroll; if (!sc) return; ch.ton = Q(sc.rar).ton; ch.lvl = RARS.indexOf(sc.rar) + 1; };
-// rullen stiger ur kistan efter föremålet, snurrar ett varv och stannar ovanför det med namn och sällsynthet
-G.lootScroll = (c, ch, sc, sx, sy, k, x, w) => {
-  const t0 = 0.95; if (!sc || !SKILLS[sc.id] || k < t0) return;
-  if (!ch.rullLjud) { ch.rullLjud = 1; play(sc.rar === 'common' ? 'blip' : 'levelup', 0.5, sc.rar === 'legendary' ? 0.8 : 1.1); }
-  const q = cl01((k - t0) / 0.6), up = 1 - (1 - q) * (1 - q), ix = sx, iy = Math.round(sy - 34 - up * 86 + (q >= 1 ? Math.sin(G.t * 3 + 1) * 1.5 : 0));
-  drawFx(c, { k: 'lootglow', x: ix, y: iy, t: k - t0, d: 99, ton: Q(sc.rar).ton, lvl: RARS.indexOf(sc.rar) + 1 }, 0, 0, null);
-  const im = scrollSpr(sc.rar), cs = Math.cos(Math.min(1, q) * Math.PI * 2), wd = Math.max(1, Math.round(Math.abs(cs) * 24));
-  if (q >= 1) drawScroll(c, ix - 12, iy - 12, sc.rar);
-  else for (let i = 0; i < wd; i++) { const s0 = Math.min(23, Math.floor((i + 0.5) * 24 / wd)); c.drawImage(im, cs < 0 ? 23 - s0 : s0, 0, 1, 24, Math.round(ix - wd / 2) + i, iy - 12, 1, 24); }
-  if (q >= 1) {
-    const nm = scrollLine(sc), tw = textW(nm), tx = Math.round(Math.max(x + 4 + tw / 2, Math.min(x + w - 4 - tw / 2, ix)));
-    text(c, nm, tx, iy - 25, { align: 'c', color: Q(sc.rar).lite, outline: PAL.kontur });
-    const rw = textW(L(Q(sc.rar).n)) + 6; rarTag(c, Math.round(Math.max(x + 4, Math.min(x + w - 4 - rw, ix - rw / 2))), iy - 39, sc.rar);
-  }
+// ---------- kistan i striden (s105, rapporten 19 dec u202, m201, m203, a201) ----------
+// kistan öppnas: glöden får rullens färg och styrka (stridfx lootglow läser ch.ton och ch.lvl). Den allra första
+// rullen får en egen stor skylt (m203).
+G.chestScroll = (ch, e) => {
+  const sc = e && e.scroll; if (!sc) return;
+  ch.ton = Q(sc.rar).ton; ch.lvl = RARS.indexOf(sc.rar) + 1;
+  ch.first = !sc.dup && Object.values(S.scrolls || {}).reduce((a, b) => a + (b | 0), 0) === 1;
 };
+// Bytet står i en kolumn ovanför kistan, under «Seger!» (som går upp när kistan öppnas): rullen överst med namnet och
+// brickan bredvid, föremålet under. Allt ligger inne i scenen. Ger raderna en gång per kista.
+const ROW_IT = 18, FIRST = ['Your first scroll!', 'Din första rulle!'];
+G.lootLayout = (ch, e, sx, sy, x, w, name) => {
+  if (ch.lay) return ch.lay;
+  const sc = e && e.scroll && SKILLS[e.scroll.id] ? e.scroll : null, scn = G.stridScen || { top: sy - 140 };
+  const tagW = sc ? textW(L(Q(sc.rar).n)) + 6 : 0, big = sc && ch.first && 28 + textW(L(FIRST), 2) <= w - 16;
+  const scW = !sc ? 0 : ch.first ? 28 + Math.max(textW(L(FIRST), big ? 2 : 1), tagW + 4 + textW(firstTo(sc))) : 28 + Math.max(textW(scrollLine(sc)), tagW);
+  const rs = !sc ? 0 : ch.first ? (big ? 34 : 30) : 28, itW = name ? 20 + textW(name) : 0, bw = Math.min(w - 16, Math.max(scW, itW));
+  const hh = rs + (name ? ROW_IT : 0) + (ch.first ? 4 : 0);
+  const top = Math.max(scn.top + 38, Math.round(sy - 32 - hh));
+  const bx = Math.round(Math.max(x + 8, Math.min(x + w - 8 - bw, sx - bw / 2)));
+  return (ch.lay = { bx, bw, top, rs, big, sc: sc ? { x: bx + 12, y: top + Math.round(rs / 2) - 1 } : null, ix: bx + 8, iy: top + rs + (ch.first ? 4 : 0) + 8, nx: bx + 20, ny: top + rs + (ch.first ? 4 : 0) + 4 });
+};
+const firstTo = (sc) => { const h = S.heroes.find((x) => x.cls === classOf(sc.id)); return h ? L(['{0} for {1}', '{0} till {1}'], L(SKILLS[sc.id].n), h.name) : L(SKILLS[sc.id].n); };
+// en sällsynt rulle får en egen stund innan den går till sin rad (a201): Legendary i guld, Very rare kortare i lila
+const MOM = { legendary: { d: 2.6, dark: 0.55, c0: '#fff0a0', c1: '#f6d050' }, vrare: { d: 1.4, dark: 0.3, c0: '#e0b8f0', c1: '#a874d0' } };
+const T0 = 0.95, RISE = 0.5, BACK = 0.65;
+G.lootWait = (ch) => { const sc = ch.e && ch.e.scroll, m = sc && MOM[sc.rar]; return m ? T0 + RISE + m.d + BACK + 0.3 : 1.9; };
+// en liten rulle som snurrar ett varv kring sin lodräta axel (kolumner faller bort, ingen omskalning)
+function spinScroll(c, rar, ix, iy, q) {
+  const im = scrollSpr(rar), cs = Math.cos(Math.min(1, q) * Math.PI * 2), wd = Math.max(1, Math.round(Math.abs(cs) * 24));
+  if (q >= 1) { drawScroll(c, ix - 12, iy - 12, rar); return; }
+  for (let i = 0; i < wd; i++) { const s0 = Math.min(23, Math.floor((i + 0.5) * 24 / wd)); c.drawImage(im, cs < 0 ? 23 - s0 : s0, 0, 1, 24, Math.round(ix - wd / 2) + i, iy - 12, 1, 24); }
+}
+const ease = (q) => 1 - (1 - q) * (1 - q);
+G.lootScroll = (c, ch, sc, sx, sy, k, x, w) => {
+  if (!sc || !SKILLS[sc.id] || k < T0) return;
+  if (!ch.rullLjud) { ch.rullLjud = 1; play(sc.rar === 'common' ? 'blip' : 'levelup', 0.5, sc.rar === 'legendary' ? 0.8 : 1.1); }
+  const lay = G.lootLayout(ch, ch.e, sx, sy, x, w, ''), m = MOM[sc.rar], scn = G.stridScen || { x, w, top: sy - 140, bot: sy + 60 };
+  const tx = lay.sc.x, ty = lay.sc.y, ton = Q(sc.rar).ton, lvl = RARS.indexOf(sc.rar) + 1;
+  let ix, iy, q;
+  if (m) {
+    // stunden: rullen stiger till scenens mitt, allt mörknar, strålar slår ut och den rullar upp sig med namnet under
+    const mx = Math.round(x + w / 2), my = Math.round(scn.top + (scn.bot - scn.top) * 0.36), t = k - T0;
+    const tm = t - RISE, tb = tm - m.d;
+    if (tm < 0 || tb >= 0) {
+      if (tm < 0) { q = cl01(t / RISE); ix = Math.round(sx + (mx - sx) * ease(q)); iy = Math.round(sy - 30 + (my - sy + 30) * ease(q)); }
+      else { q = cl01(tb / BACK); ix = Math.round(mx + (tx - mx) * ease(q)); iy = Math.round(my + (ty - my) * ease(q)); }
+      if (tb >= 0 && q >= 1) { landed(c, ch, sc, lay, k); return; }
+      drawFx(c, { k: 'lootglow', x: ix, y: iy, t, d: 99, ton, lvl }, 0, 0, null);
+      spinScroll(c, sc.rar, ix, iy, tm < 0 ? q : 1);
+      return;
+    }
+    if (!ch.momLjud) { ch.momLjud = 1; play('levelup', 0.8, sc.rar === 'legendary' ? 0.7 : 0.95); if (sc.rar === 'legendary') play('chest', 0.6, 0.8); }
+    const fin = m.d - tm, a = Math.min(tm, fin) < 0.08 ? m.dark * 0.33 : Math.min(tm, fin) < 0.16 ? m.dark * 0.66 : m.dark;   // mörkret kommer och går i tre steg
+    c.save(); c.beginPath(); c.rect(scn.x ?? x, scn.top, scn.w ?? w, scn.bot - scn.top); c.clip();
+    rect(c, x, scn.top, w, scn.bot - scn.top, `rgba(16,10,28,${a.toFixed(2)})`);
+    const op = cl01((tm - 0.25) / 0.5) * cl01(fin / 0.25);
+    rays(c, mx, my, G.t, m.c0, m.c1, sc.rar === 'legendary' ? 16 : 10, 14, Math.round(26 + (sc.rar === 'legendary' ? 46 : 28) * cl01(tm / 0.4)));
+    if (sc.rar === 'legendary' && tm > 0.3 && tm < 1.6) goldRain(c, x, scn.top, w, scn.bot - scn.top, tm, 24);
+    if (op <= 0) spinScroll(c, sc.rar, mx, my, 1); else bigScroll(c, mx, my, sc.rar, op);
+    if (op >= 1) {   // namnet och brickan inne i scenen, under rullen
+      const nm = L(SKILLS[sc.id].n), big = textW(nm, 2) <= w - 12, ns = big ? nm : fit(nm, w - 12), s2 = big ? 2 : 1, ny = my + 25;
+      text(c, ns, mx, ny, { align: 'c', scale: s2, color: Q(sc.rar).lite, shadow: PAL.kontur, outline: PAL.kontur });
+      shine(c, ns, mx, ny, s2, (tm - 0.8) / 0.6);
+      const rw = textW(L(Q(sc.rar).n)) + 6; rarTag(c, Math.round(mx - rw / 2), ny + (big ? 20 : 13), sc.rar);
+    }
+    c.restore();
+    return;
+  }
+  q = cl01((k - T0) / 0.6);
+  if (q >= 1) { landed(c, ch, sc, lay, k); return; }
+  ix = Math.round(sx + (tx - sx) * ease(q)); iy = Math.round(sy - 30 + (ty - sy + 30) * ease(q));
+  drawFx(c, { k: 'lootglow', x: ix, y: iy, t: k - T0, d: 99, ton, lvl }, 0, 0, null);
+  spinScroll(c, sc.rar, ix, iy, q);
+};
+// rullen har landat på sin rad: rullen, namnet och brickan bredvid. Den första rullen får skylten «Din första rulle!».
+function landed(c, ch, sc, lay, k) {
+  const { x: ix, y: iy } = lay.sc, bob = Math.round(Math.sin(G.t * 3 + 1) * 1.5);
+  if (ch.first) frame(c, lay.bx - 5, lay.top - 4, lay.bw + 10, lay.rs + 6);
+  drawFx(c, { k: 'lootglow', x: ix, y: iy + bob, t: k - T0, d: 99, ton: Q(sc.rar).ton, lvl: RARS.indexOf(sc.rar) + 1 }, 0, 0, null);
+  drawScroll(c, ix - 12, iy - 12 + bob, sc.rar);
+  const nx = lay.bx + 28, top = lay.top;
+  if (ch.first) {   // skylten: en ram runt raden, rubriken stor i guld
+    const ty = top + (lay.big ? 18 : 14);
+    if (lay.big) text(c, L(FIRST), nx, top + 1, { color: PAL.gul0, scale: 2, shadow: PAL.kontur }); else text(c, fit(L(FIRST), lay.bw - 28), nx, top + 1, { color: PAL.gul0, outline: PAL.kontur });
+    const tw = rarTag(c, nx, ty, sc.rar);
+    text(c, fit(firstTo(sc), lay.bw - 32 - tw), nx + tw + 4, ty + 1, { color: '#fff8ec', outline: PAL.kontur });
+  } else {
+    text(c, fit(scrollLine(sc), lay.bw - 28), nx, top + 1, { color: Q(sc.rar).lite, outline: PAL.kontur });
+    rarTag(c, nx, top + 14, sc.rar);
+  }
+}
 
 // ---------- resultatet (s105) ----------
 const rows = (e) => [e.scroll, e.swarm && e.swarm.scroll].filter((sc) => sc && SKILLS[sc.id]);
