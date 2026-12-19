@@ -714,7 +714,6 @@ export default {
   "Tap a fallen hero": "Trykk på en falt helt",
   "Tap a hero": "Trykk på en helt",
   "The Library": "Biblioteket",
-  "Mages, clerics and bards study spells here and try them on a straw dummy.": "Her leser magikere, prester og barder formlene sine og prøver dem på en halmdukke.",
   "The Weapon Yard": "Våpengården",
   "The Archery Range": "Skytebanen",
   "{0} finished training: {1} is now rank {2}!": "{0} er ferdig med treningen: {1} har nå rang {2}!",
@@ -1100,4 +1099,9 @@ export default {
   "This week: {0} of {1}": "Uka: {0} av {1}",
   "{0} teaches {1}: half the time.": "{0} lærer {1}: halve tiden.",
   "{0} and {1} train together: 15% faster.": "{0} og {1} trener sammen: 15 % raskere.",
+  // ---------- musiksalen för barden (s116) ----------
+  "The Music Hall": "Musikksalen",
+  "Bards read the notes at the stand and sing to a straw dummy. The chime of bells rings along and the echo answers.": "Her leser bardene notene ved notestativet og synger for en halmdukke. Klokkespillet ringer med, og ekkoet svarer.",
+  "Mages and clerics study spells here and try them on a straw dummy.": "Her leser magikere og prester formlene sine og prøver dem på en halmdukke.",
+  "Reading the notes on the stand …": "Leser notene på notestativet …",
 };

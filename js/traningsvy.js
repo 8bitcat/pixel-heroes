@@ -291,6 +291,7 @@ function buildTry0(st, h, id, pl, sk) {
   } else if (sk.type === 'song') {
     const R0 = 0.9, I = 1.5, mx = hx - 8, my = FY - 28;
     PS(st, 0, 4); for (let i = 0; i < (lvl >= 3 ? 6 : 3); i++) FXP(st, 0.1 + i * 0.16, { k: 'bignote', x: hx + 2, y: FY - 30, ton: lvl ? ton : 'ink', d: 0.8, a: i * 2.1, i }); snd(0.1, 'bark_archer', 0.35, lvl ? 1 : 0.7); snd(0.4, 'bark_archer', 0.35, lvl ? 1.25 : 0.6);
+    if (pl === 'music') for (let i = 0; i < 3; i++) snd(0.3 + i * 0.15, 'equip', 0.2, lvl ? 1.7 + i * 0.25 : 1.2 - i * 0.15);   // klockspelet ringer med
     if (!lvl) {
       if (v === 1) { FXP(st, R0, { k: 'crackle', x: hx + 4, y: FY - 22, ton: 'bolt', d: 0.4, r: 8 }); PS(st, R0, 5); DX(st, R0, 3); snd(R0, 'fel', 0.4, 1.8); }   // en sträng går av
       else { FXP(st, R0, { k: 'notes', x: mx, y: my, x1: (mx + D.x) / 2, y1: FY + 6, ton: 'ink', d: 0.7 }); FXP(st, R0 + 0.65, { k: 'dust', x: (mx + D.x) / 2, y: FY, ton: 'ink', d: 0.5 }); snd(R0, 'fel', 0.3, 1.1); PS(st, R0 + 0.4, 0); }
@@ -299,6 +300,7 @@ function buildTry0(st, h, id, pl, sk) {
     FXP(st, R0, { k: 'notes', x: mx, y: my, x1: D.x, y1: D.y - 6, ton, d: 0.6 }); PS(st, 1.9, 0);
     if (sk.b === 'sleep') FXP(st, I, { k: 'sleepz', x: D.x, y: FY - 40, ton, d: 0.9 }); else if (sk.b === 'regen') FXP(st, I, { k: 'healglow', x: D.x, y: D.y, ton, d: 0.9 });
     FXP(st, I, { k: 'buffburst', x: D.x, y: D.y, ton, d: 0.6 }); snd(I, 'heal', 0.35, 1.4);
+    if (pl === 'music' && lvl >= 2) { FXP(st, I + 0.3, { k: 'notes', x: D.x + 6, y: D.y - 12, x1: hx - 10, y1: FY - 32, ton, d: 0.6 }); snd(I + 0.3, 'bark_archer', 0.16, 1.25); snd(I + 0.45, 'bark_archer', 0.1, 1.25); }   // ekot svarar
     if (lvl >= 2) { dAura(I + 0.1, sk.b, lvl === 3 ? 2.6 : 1.8); if (sk.b === 'haste' || sk.b === 'brave') shake(I, 0.8); }
     if (lvl === 3) { FXP(st, I, { k: 'ringwave', x: D.x, y: FY, ton, d: 0.6, r: 70 }); hAura(I + 0.2, sk.b === 'sleep' ? '' : sk.b, 2.2); }
   } else if (sk.type === 'melee') {
@@ -666,6 +668,18 @@ function drawBook(c, x0, y0, t, fast, ton) {
   // tecken som stiger ur boken i färdighetens färg
   for (let i = 0; i < 3; i++) { const p2 = (t * 0.45 + i * 0.33) % 1, px = bx + 4 + i * 5 + Math.round(Math.sin(p2 * 7 + i) * 2), py = by - 8 - p2 * 16; if (p2 < 0.85) { R(c, px, py, 1, 1, T[p2 < 0.5 ? 1 : 2]); if (i === 1 && p2 < 0.5) { R(c, px - 1, py, 3, 1, T[1]); R(c, px, py - 1, 1, 3, T[0]); } } }
 }
+// notbladet på notstället (musiksalen): två sidor med notrader, en not i taget lyser där barden läser, och toner stiger
+function drawSheet(c, x0, y0, t, fast, ton) {
+  const bx = x0 + 172, by = y0 + FY - 21, T = TON[ton] || TON.gold, per = fast ? 0.7 : 3, cur = Math.floor(((t % per) / per) * 6);
+  for (let i = 0; i < 18; i++) {
+    const yy = by - Math.round(i * 0.4);
+    R(c, bx + i, yy - 11, 1, 12, '#2a1c1e'); if (i === 0 || i === 17) continue;
+    R(c, bx + i, yy - 10, 1, 10, i === 9 ? '#d8ceb6' : '#f4ecd8');
+    if (i > 1 && i < 16 && i !== 8 && i !== 9) for (const dy of [8, 6, 3]) R(c, bx + i, yy - dy, 1, 1, '#b8ac90');
+  }
+  [[3, 9], [5, 7], [7, 8], [11, 4], [13, 6], [15, 3]].forEach(([i, dy], k) => R(c, bx + i, by - Math.round(i * 0.4) - dy, 1, 2, k === cur ? T[2] : '#3a2622'));
+  for (let i = 0; i < 2; i++) { const p2 = (t * 0.4 + i * 0.5) % 1, px = bx + 5 + i * 8 + Math.round(Math.sin(p2 * 7 + i) * 2), py = by - 16 - p2 * 14; if (p2 < 0.8) { R(c, px - 1, py + 3, 4, 3, '#2a1c1e'); R(c, px + 1, py - 1, 3, 5, '#2a1c1e'); R(c, px, py + 4, 2, 1, T[p2 < 0.4 ? 1 : 2]); R(c, px + 2, py, 1, 4, T[p2 < 0.4 ? 1 : 2]); } }
+}
 // märket ovanför huvudet: «?», tre punkter, «!», glödlampan, stjärnan
 function drawMark(c, kind, x, y, t) {
   x = Math.round(x); y = Math.round(y);
@@ -704,6 +718,7 @@ function heroPose(st, pl) {
   if (st.ph === 'study') {
     if (pl === 'yard') { const k = (t + 0.4) % 2.6; return k < 0.4 ? 0 : k < 1.3 ? 11 : k < 1.6 ? 12 : k < 2.4 ? 13 : 0; }   // härmar tavlans rörelser långsamt
     if (pl === 'range' || pl === 'workshop') { const k = t % 3.2; return k > 1.5 && k < 2.6 ? 4 : 0; }      // känner på vinden, eller håller upp flaskan mot ljuset                                           // känner på vinden
+    if (pl === 'music') { const k = t % 3.4; return k > 1.7 && k < 2.7 ? 3 : 0; }   // nynnar på en rad ur notbladet
     return 0;
   }
   let p = 0; for (const [tt, pp] of st.poses) if (tt <= t) p = pp;
@@ -717,6 +732,7 @@ function drawScene(c, x0, y0, h, id, st, o = {}) {
   drawAmbient(c, x0, y0, pl, t, st);
   const ph = st ? st.ph : 'study', tt = st ? st.t : t;
   if (pl === 'library') drawBook(c, x0, y0, t, ph === 'think', sk.ton);
+  else if (pl === 'music') drawSheet(c, x0, y0, t, ph === 'think', sk.ton);
   drawDummy(c, x0, y0, pl, st, h, t);
   if (o.empty) { c.restore(); return; }   // bara rummet (salens valv när ingen tränar där)
   if (o.done) {   // träningen är klar: hjälten mitt i scenen med segerpose och gnistor
@@ -762,7 +778,7 @@ function drawScene(c, x0, y0, h, id, st, o = {}) {
 // ======================================================================= RUTORNA
 const close = () => G.close();
 const CAP = {
-  study: { library: ['Reading the book …', 'Läser i boken …'], yard: ['Studying the moves on the board …', 'Studerar rörelserna på tavlan …'], range: ['Checking the arrows and the wind …', 'Synar pilarna och vinden …'], workshop: ['Stirring the cauldron …', 'Rör i kitteln …'] },
+  study: { library: ['Reading the book …', 'Läser i boken …'], yard: ['Studying the moves on the board …', 'Studerar rörelserna på tavlan …'], range: ['Checking the arrows and the wind …', 'Synar pilarna och vinden …'], workshop: ['Stirring the cauldron …', 'Rör i kitteln …'], music: ['Reading the notes on the stand …', 'Läser noterna på notstället …'] },
   go: ['Off to try it …', 'Går för att prova …'], try: ['Trying it out …', 'Provar …'], back: ['Back to think it over.', 'Tillbaka för att tänka.'],
   think: ['Hmm. What went wrong?', 'Hm. Vad gick fel?'], idea: ['An idea!', 'En idé!'], rush: ['Now it has to work!', 'Nu måste det gå!'],
   react: [['That did not work …', 'Det där fungerade inte …'], ['Almost!', 'Nästan!'], ['It works!', 'Det fungerar!'], ['A new, bigger trick!', 'Ett nytt, större trick!']],
@@ -968,7 +984,7 @@ M.place = (c) => {
   const iw = Math.min(228, V.cw - 8) - 16, blurb = wrap(L(PLACES[pl].blurb), iw - 4), RH = 34;
   const r = modal(c, 228, 18 + 38 + 13 + (cost != null ? 30 : 0) + blurb.length * LINE + 5 + Math.max(1, list.length) * RH + 2, L(PLACES[pl].name), close);
   const w = Math.min(r.w, SW), bx = Math.round(r.x + (r.w - w) / 2), busy = list.find((h) => heroState(h) === 'train');
-  const who = busy || list[0] || { id: 0, cls: pl === 'library' ? 'mage' : pl === 'yard' ? 'guardian' : pl === 'workshop' ? 'alchemist' : 'ranger', skin: 1, hair: 2, gear: {} };
+  const who = busy || list[0] || { id: 0, cls: pl === 'library' ? 'mage' : pl === 'yard' ? 'guardian' : pl === 'workshop' ? 'alchemist' : pl === 'music' ? 'bard' : 'ranger', skin: 1, hair: 2, gear: {} };
   let y = r.y;
   rect(c, bx - 1, y - 1, w + 2, 36, PAL.kontur);
   drawScene(c, bx - Math.round((SW - w) / 2), y - (FY - 26), who, (busy && busy.train.id) || CLASSES[who.cls].sk[0][0], null, { cx: Math.round((SW - w) / 2), cy: FY - 26, cw: w, ch: 34 });
@@ -1017,7 +1033,7 @@ M.trainhall = (c) => {
   const off = scroll(c, 'trainhall', r.x - 2, r.y, r.w + 4, r.h, total);
   let y = r.y - off;
   for (const pl of PLACE_ORDER) {
-    const built = placeLevel(pl) > 0, upk = placeUp(pl), list = of(pl), w = Math.min(r.w, SW), bx = Math.round(r.x + (r.w - w) / 2), who = list[0] || { id: 0, cls: pl === 'library' ? 'mage' : pl === 'yard' ? 'guardian' : pl === 'workshop' ? 'alchemist' : 'ranger', skin: 1, hair: 2, gear: {} };
+    const built = placeLevel(pl) > 0, upk = placeUp(pl), list = of(pl), w = Math.min(r.w, SW), bx = Math.round(r.x + (r.w - w) / 2), who = list[0] || { id: 0, cls: pl === 'library' ? 'mage' : pl === 'yard' ? 'guardian' : pl === 'workshop' ? 'alchemist' : pl === 'music' ? 'bard' : 'ranger', skin: 1, hair: 2, gear: {} };
     if (y > r.y - 140 && y < r.y + r.h) {
       rect(c, bx - 1, y - 1, w + 2, 36, PAL.kontur);
       const busy = list.find((h) => heroState(h) === 'train');
@@ -1090,6 +1106,7 @@ G.trainRow = (c, h, x, y, w) => {
   const ox = bx - cx0, oy = by - cy0;
   c.drawImage(placeBg(pl), ox, oy); drawAmbient(c, ox, oy, pl, G.t);
   if (pl === 'library') drawBook(c, ox, oy, G.t, false, sk.ton);
+  else if (pl === 'music') drawSheet(c, ox, oy, G.t, false, sk.ton);
   const pose = pr ? (sk.type === 'shot' ? (sk.proj === 'knife' || sk.proj === 'harp' || sk.proj === 'net' ? 11 : sk.proj && sk.proj !== 'bult' ? 4 : 3) : sk.type === 'melee' || sk.type === 'guard' || sk.type === 'blink' ? 12 : 4) : pl === 'library' && (G.t * 1.1) % 1.6 < 0.25 ? 0 : 0;
   drawHeroAt(c, h, ox + DESK - (pl === 'range' ? 8 : 0), oy + FY + (!pr && pl === 'library' && (G.t * 1.1) % 1.6 < 0.25 ? 1 : 0), { pose, flip: !pr || sk.type !== 'shot', blink: Math.floor(G.t + h.id) % 5 === 0 && G.t % 1 < 0.14 });
   if (pr) drawFx(c, { k: 'twinkle', x: DESK - 8, y: FY - 26, ton: sk.ton, t: G.t % 50, d: 999 }, ox, oy);

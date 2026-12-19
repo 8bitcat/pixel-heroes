@@ -714,7 +714,6 @@ export default {
   "Tap a fallen hero": "Düşen kahramana dokun",
   "Tap a hero": "Kahramana dokun",
   "The Library": "Kütüphane",
-  "Mages, clerics and bards study spells here and try them on a straw dummy.": "Büyücüler, rahipler ve ozanlar burada büyü çalışır ve saman kuklada dener.",
   "The Weapon Yard": "Silah Avlusu",
   "The Archery Range": "Okçuluk Alanı",
   "{0} finished training: {1} is now rank {2}!": "{0} antrenmanı bitirdi: {1} artık {2}. rütbe!",
@@ -1100,4 +1099,9 @@ export default {
   "This week: {0} of {1}": "Bu hafta: {0} / {1}",
   "{0} teaches {1}: half the time.": "{0}, {1} adlı kahramana öğretiyor: yarı süre.",
   "{0} and {1} train together: 15% faster.": "{0} ve {1} birlikte çalışıyor: %15 daha hızlı.",
+  // ---------- musiksalen för barden (s116) ----------
+  "The Music Hall": "Müzik Salonu",
+  "Bards read the notes at the stand and sing to a straw dummy. The chime of bells rings along and the echo answers.": "Ozanlar burada notaları sehpadan okur ve saman kuklaya şarkı söyler. Çanlar eşlik eder, yankı da cevap verir.",
+  "Mages and clerics study spells here and try them on a straw dummy.": "Büyücüler ve rahipler burada büyü çalışır ve saman kuklada dener.",
+  "Reading the notes on the stand …": "Sehpadaki notaları okuyor …",
 };

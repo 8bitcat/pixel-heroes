@@ -2,7 +2,7 @@
 // en miljö för de olika klasserna, magi, melee, ranged»). Här bor reglerna: vilken plats en klass tränar på, hur lång
 // tid en rang tar och vad rangen ger. Det som ritas (platserna, scenen, rutorna) ligger i traningsvy.js.
 //   h.skr = { ember: 2 }            färdighetens rang 0–5, sparad på hjälten
-//   h.train = { id, t0, t1 }        hjälten tränar färdigheten id fram till t1 (heroState ger då 'train')
+//   h.train = { id, t0, t1, pl }    hjälten tränar färdigheten id fram till t1 på platsen pl (heroState ger då 'train')
 import { S, now, persist, heroState, upgrade, upCost } from './state.js';
 import { CLASSES, SKILLS } from './data.js';
 import { UPGRADES, UP_ORDER } from './data.js';
@@ -14,14 +14,17 @@ import { play } from './sound.js';
 
 // platserna. En ny plats (t.ex. en musiksal för barden) = en rad här, en rad i CLASS_PLACE och en bakgrund i traningsvy.js
 export const PLACES = {
-  library: { name: ['The Library', 'Biblioteket'], icon: 'book', blurb: ['Mages, clerics and bards study spells here and try them on a straw dummy.', 'Här läser magiker, präster och barder in sina formler och provar dem på en halmdocka.'] },
+  library: { name: ['The Library', 'Biblioteket'], icon: 'book', blurb: ['Mages and clerics study spells here and try them on a straw dummy.', 'Här läser magiker och präster in sina formler och provar dem på en halmdocka.'] },
   yard: { name: ['The Weapon Yard', 'Vapengården'], icon: 'sword', blurb: ['Guardians, berserkers and shadow dancers drill their moves against the quintain.', 'Här nöter väktare, bärsärkar och skuggdansare sina hugg mot den snurrande dockan.'] },
   range: { name: ['The Archery Range', 'Skjutbanan'], icon: 'bow', blurb: ['Rangers, rogues, harpooners and crossbow tinkers shoot and throw at targets near and far.', 'Här skjuter och kastar jägare, skälmar, harpunerare och armborstskyttar på tavlor nära och långt bort.'] },
   workshop: { name: ['The Alchemy Workshop', 'Alkemistverkstaden'], icon: 'flask', blurb: ['Alchemists brew by the cauldron and throw their flasks at a straw dummy. It often goes off in their face.', 'Här brygger alkemisterna vid kitteln och kastar sina flaskor på en halmdocka. Ofta smäller det i ansiktet.'] },
+  music: { name: ['The Music Hall', 'Musiksalen'], icon: 'music', blurb: ['Bards read the notes at the stand and sing to a straw dummy. The chime of bells rings along and the echo answers.', 'Här läser barderna noterna vid notstället och sjunger för en halmdocka. Klockspelet ringer med och ekot svarar.'] },
 };
 export const PLACE_ORDER = Object.keys(PLACES);
-export const CLASS_PLACE = { mage: 'library', cleric: 'library', bard: 'library', guardian: 'yard', berserker: 'yard', rogue: 'range', ranger: 'range', alchemist: 'workshop', harpooner: 'range', shadow: 'yard', tinker: 'range' };
-export const placeOf = (h) => CLASS_PLACE[h.cls] || 'yard';
+export const CLASS_PLACE = { mage: 'library', cleric: 'library', bard: 'music', guardian: 'yard', berserker: 'yard', rogue: 'range', ranger: 'range', alchemist: 'workshop', harpooner: 'range', shadow: 'yard', tinker: 'range' };
+// Platsen står i h.train medan hjälten tränar. Barden tränade i biblioteket innan musiksalen fanns (s116): en bard som
+// redan tränar utan sparad plats (en äldre sparfil) tränar klart i biblioteket.
+export const placeOf = (h) => (h.train && (PLACES[h.train.pl] ? h.train.pl : h.cls === 'bard' ? 'library' : '')) || CLASS_PLACE[h.cls] || 'yard';
 
 // platserna byggs i gillet innan någon kan träna där. Uppgraderingen hittas via fältet place i UPGRADES (data.js), eller
 // via up på platsen. En plats utan uppgradering är alltid öppen. Nivån sätter vilken sällsynthet man kan träna där
@@ -67,7 +70,7 @@ export const trainTime = (h, id) => Math.round(trainMs(h, id) * (duoPartner(h) ?
 export function startTraining(h, id) {
   if (!canTrain(h, id)) return false;
   const t0 = now(), duo = duoPartner(h), master = masterOf(h, id);
-  h.train = { id, t0, t1: t0 + trainTime(h, id) };
+  h.train = { id, t0, t1: t0 + trainTime(h, id), pl: placeOf(h) };
   if (master) h.train.by = master.id;
   // den som redan tränade här får också sin tid kortad, en gång: 15 % av det som är kvar
   if (duo) { h.train.duo = duo.id; if (!duo.train.duo) { duo.train.t1 = t0 + Math.round(Math.max(0, duo.train.t1 - t0) * DUO); duo.train.duo = h.id; } }

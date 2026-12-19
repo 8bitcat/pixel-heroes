@@ -392,8 +392,9 @@ Object.assign(UPGRADES, {
   weaponyard: { name: ['The Weapon Yard', 'Vapengården'], desc: ['Train here. Higher levels train rarer skills.', 'Träna här. Högre nivå tränar sällsyntare färdigheter.'], cost: [200, 900, 2400, 6000], icon: 'sword', place: 'yard' },
   range: { name: ['The Archery Range', 'Skjutbanan'], desc: ['Train here. Higher levels train rarer skills.', 'Träna här. Högre nivå tränar sällsyntare färdigheter.'], cost: [200, 900, 2400, 6000], icon: 'bow', place: 'range' },
   workshop: { name: ['The Alchemy Workshop', 'Alkemistverkstaden'], desc: ['Train here. Higher levels train rarer skills.', 'Träna här. Högre nivå tränar sällsyntare färdigheter.'], cost: [200, 900, 2400, 6000], icon: 'potion', place: 'workshop' },
+  musichall: { name: ['The Music Hall', 'Musiksalen'], desc: ['Train here. Higher levels train rarer skills.', 'Träna här. Högre nivå tränar sällsyntare färdigheter.'], cost: [200, 900, 2400, 6000], icon: 'music', place: 'music' },
 });
-export const UP_ORDER = ['library', 'weaponyard', 'range', 'workshop', 'board', 'stable', 'yard', 'barracks', 'infirmary'];
+export const UP_ORDER = ['library', 'weaponyard', 'range', 'workshop', 'musichall', 'board', 'stable', 'yard', 'barracks', 'infirmary'];
 
 // ---------- kuriosahyllan: två saker per område, hittas efter segrar. Hela hyllan ger stjärnräven och guld ----------
 export const CURIOS = [

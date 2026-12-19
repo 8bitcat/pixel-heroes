@@ -714,7 +714,6 @@ export default {
   "Tap a fallen hero": "Ketuk yang tumbang",
   "Tap a hero": "Ketuk pahlawan",
   "The Library": "Perpustakaan",
-  "Mages, clerics and bards study spells here and try them on a straw dummy.": "Di sini penyihir, pendeta, dan penyair mempelajari mantra dan mencobanya pada boneka jerami.",
   "The Weapon Yard": "Halaman Senjata",
   "The Archery Range": "Lapangan Panah",
   "{0} finished training: {1} is now rank {2}!": "{0} selesai berlatih: {1} kini peringkat {2}!",
@@ -1100,4 +1099,9 @@ export default {
   "This week: {0} of {1}": "Minggu ini: {0} dari {1}",
   "{0} teaches {1}: half the time.": "{0} mengajari {1}: separuh waktu.",
   "{0} and {1} train together: 15% faster.": "{0} dan {1} berlatih bersama: 15% lebih cepat.",
+  // ---------- musiksalen för barden (s116) ----------
+  "The Music Hall": "Aula Musik",
+  "Bards read the notes at the stand and sing to a straw dummy. The chime of bells rings along and the echo answers.": "Di sini para penyair membaca not di penyangga dan bernyanyi untuk boneka jerami. Lonceng ikut berdenting dan gema menjawab.",
+  "Mages and clerics study spells here and try them on a straw dummy.": "Di sini penyihir dan pendeta mempelajari mantra dan mencobanya pada boneka jerami.",
+  "Reading the notes on the stand …": "Membaca not di penyangga …",
 };
