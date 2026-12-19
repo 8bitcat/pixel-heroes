@@ -603,7 +603,7 @@ SCR.friends = (c) => {
     rect(c, x + 7, yy + 10, 4, 6, '#10122a'); rect(c, x + 6, yy + 11, 6, 4, '#10122a'); rect(c, x + 7, yy + 11, 4, 4, f.inne ? PAL.gras1 : PAL.nat2); if (f.inne) rect(c, x + 7, yy + 11, 2, 1, PAL.gras0);
     text(c, fit(f.namn || '?', w - 110), x + 18, yy + 5, { color: PAL.ink });
     text(c, L(['Reputation {0}', 'Rykte {0}'], f.rang | 0) + (f.streak ? ` · ${f.streak} ` + L(['days', 'dagar']) : ''), x + 18, yy + 15, { color: PAL.tra3 });
-    if (f.lanad && CLASSES[f.lanad.klass]) { A.icon(c, A.CLS_ICON[f.lanad.klass], x + w - 70, yy + 5); text(c, fit(`${f.lanad.namn} ${L(['Lv {0}', 'Nv {0}'], f.lanad.niva)}`, 50), x + w - 6, yy + 9, { align: 'r', color: PAL.kri3 }); }
+    if (f.lanad && CLASSES[f.lanad.klass]) { const full = `${f.lanad.namn} ${L(['Lv {0}', 'Nv {0}'], f.lanad.niva)}`, lab = textW(full) <= 62 ? full : fit(f.lanad.namn, 62), lw = textW(lab); A.icon(c, A.CLS_ICON[f.lanad.klass], x + w - 24 - lw, yy + 5); text(c, lab, x + w - 6, yy + 9, { align: 'r', color: PAL.kri3 }); }   // namnet hellre än nivån (u208)
   });
   endScroll(c);
 };

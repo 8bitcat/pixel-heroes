@@ -403,14 +403,17 @@ M.upgrades = (c) => {
   const r = modal(c, 228, 290, L(['Guild upgrades', 'Gillets uppgraderingar']), close);
   // listan rullar (träningsplatserna kom till 18 dec). Tipset om första bygget rullar fram den billigaste raden
   const list = upList(), tip = S.seen.buildTip === 2 ? list.filter((x) => upCost(x) != null && S.gold >= upCost(x)).sort((x, y) => upCost(x) - upCost(y))[0] : '';
-  if (tip) scrollTo('upgrades', Math.max(0, Math.min(list.length * 52 - r.h, list.indexOf(tip) * 52 - 104)));
+  // raderna växer med texten, så att tredje raden på finska inte går ut under kanten (rapporten u208)
+  const rh = list.map((k) => Math.max(52, 25 + wrap(L(UPGRADES[k].desc), r.w - 76).length * LINE + 6)), at = []; let sum = 0;
+  for (const h of rh) { at.push(sum); sum += h; }
+  if (tip) scrollTo('upgrades', Math.max(0, Math.min(sum - r.h, at[list.indexOf(tip)] - 104)));
   for (const k of UP_ORDER) delete G.rects['up_' + k];
-  const off = scroll(c, 'upgrades', r.x - 2, r.y, r.w + 4, r.h, list.length * 52);
+  const off = scroll(c, 'upgrades', r.x - 2, r.y, r.w + 4, r.h, sum);
   list.forEach((k, i) => {
-    const u = UPGRADES[k], y = r.y + 2 + i * 52 - off, lvl = S.up[k], cost = upCost(k);
-    if (y < r.y - 52 || y > r.y + r.h) return;
+    const u = UPGRADES[k], y = r.y + 2 + at[i] - off, lvl = S.up[k], cost = upCost(k);
+    if (y < r.y - rh[i] || y > r.y + r.h) return;
     const vis = y + 14 >= r.y && y + 33 <= r.y + r.h;
-    panel(c, r.x, y, r.w, 48, 'note');
+    panel(c, r.x, y, r.w, rh[i] - 4, 'note');
     well(c, r.x + 3, y + 3, 20, 20, { gold: true });
     A.icon(c, u.icon, r.x + 5, y + 5);
     text(c, fit(L(u.name), r.w - 96), r.x + 27, y + 4, { color: PAL.ink });

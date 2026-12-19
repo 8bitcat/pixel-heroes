@@ -114,8 +114,9 @@ function go(q) {
 M.torn = (c) => {
   const t = tower(), cp = towerCheckpoint(), left = towerChestsLeft();
   const body = L(['Swarm after swarm, and they grow stronger for every floor. Every fifth floor a boss guards a chest, with a better chance of a scroll than the quest board gives.', 'Svärm efter svärm, och de blir starkare för varje våning. Var femte våning vaktar en boss en kista, med bättre chans till en rulle än uppdragstavlan ger.']);
-  const mw = Math.min(226, V.cw - 8) - 16, bh = wrap(body, mw).length * LINE;
-  const r = modal(c, 226, 128 + bh + (cp > 1 ? 30 : 0), L(TOWER_NAME), close);
+  const rule = L(['The party keeps what it has won when it falls.', 'Gruppen behåller det den vunnit när den faller.']);
+  const mw = Math.min(226, V.cw - 8) - 16, bh = wrap(body, mw).length * LINE, rl = wrap(rule, mw).length;   // regeln får två rader på tyska (u208)
+  const r = modal(c, 226, 128 + bh + (rl - 1) * LINE + (cp > 1 ? 30 : 0), L(TOWER_NAME), close);
   let y = r.y + 2;
   well(c, r.x, y, 44, 48, { gold: true }); blit(c, towerSpr(false), r.x + 12, y + 7);
   text(c, L(['Best floor', 'Bästa våningen']), r.x + 52, y + 4, { color: PAL.ink2 });
@@ -123,8 +124,7 @@ M.torn = (c) => {
   text(c, fit(L(['Chests today: {0} of {1} left', 'Kistor i dag: {0} av {1} kvar'], left, TOWER_CHESTS), r.w - 54), r.x + 52, y + 37, { color: left ? PAL.gras4 : PAL.ink2 });
   y += 54;
   y += para(c, body, r.x, y, r.w, { color: PAL.ink }) * LINE + 4;
-  text(c, fit(L(['The party keeps what it has won when it falls.', 'Gruppen behåller det den vunnit när den faller.']), r.w), r.x, y, { color: PAL.kri3 });
-  y += 14;
+  y += para(c, rule, r.x, y, r.w, { color: PAL.kri3 }) * LINE + 3;
   button(c, r.x, y, r.w, 26, L(['Climb from floor 1', 'Klättra från våning 1']), () => go(towerNew(1)), { kind: cp > 1 ? 'wood' : 'go', icon: 'sword' });
   G.rects.torn_1 = { x: r.x, y, w: r.w, h: 26 };
   y += 30;
