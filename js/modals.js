@@ -19,6 +19,7 @@ import {
   dailyList, festActive, festDaysLeft, festNote, festGiftReady, takeFestGift, bannerOwned, petOwned, banner, pet, setBanner, setPet, curioCount, topRegion,
 } from './state.js';
 import { achDone, achCount, seeAch } from './mal.js';
+import { HURRY_MIN, hurryLab, partyRest } from './screens.js';
 import { fmtTime, fmtMin, fmtN, fit, qTitle, clsName, regName, stars, diffStars, heroFrame, productName, productDesc, doBuy, friends, openQuest, newBadge, itemIcon, regionView } from './screens.js';
 import { priceText, restore, hasProduct } from './shop.js';
 import { notisOn, setNotis, askOnce, declineAsk } from './notify.js';
@@ -195,11 +196,11 @@ M.party = (c) => {
   y += 38;
   meter(c, r.x, y, r.w, 9, 1 - Math.max(0, left) / (p.t1 - p.t0), 'kri');
   y += 14;
-  text(c, left > 0 ? L(['Resting {0}', 'Vilar {0}'], fmtTime(left)) : L(['They are rested!', 'De är utvilade!']), r.x + r.w / 2, y, { align: 'c', color: PAL.ink });
+  text(c, left > 0 ? partyRest(p).txt : L(['They are rested!', 'De är utvilade!']), r.x + r.w / 2, y, { align: 'c', color: PAL.ink });   // den längsta vilotiden (m206)
   y += 14;
   para(c, L(['After the battle the party rests by the fire, even when the app is closed. You will get a note when they are ready.', 'Efter striden vilar gruppen vid brasan, även när appen är stängd. Du får en notis när de är redo.']), r.x, y, r.w, { color: PAL.ink2 });
   const by = r.y + r.h - 24;
-  if (left > 0) button(c, r.x, by, r.w, 22, S.horses > 0 ? L(['Done now ({0})', 'Klar nu ({0})'], S.horses) : L(['Done now {0}', 'Klar nu {0}'], priceText('hastar')), () => G.hurry(), { kind: 'gold', icon: 'hourglass' });
+  if (left > HURRY_MIN) { button(c, r.x, by, r.w, 22, hurryLab(), () => G.hurry(), { kind: 'gold', icon: 'hourglass' }); G.rects.partynow = { x: r.x, y: by, w: r.w, h: 22 }; } else delete G.rects.partynow;   // bara med mer än 2 minuter kvar (m216)
 };
 
 // ---------- hemkomsten: kistan, berättelsen och bytet ----------
@@ -837,6 +838,9 @@ function trainTip(c, g) {
   if (G.modal === 'train' && G.mdata.id === h.id) {
     if (g !== 13) set(13);
     const cost = G.mdata.sel ? buildCost(h, G.mdata.sel) : null;
+    // först raden med rullarna (rapporten m202): färdigheterna finns på rullar, och var man hittar dem
+    const SR = G.rects.trainscrolls;
+    if (!S.seen.rullTip && SR && SR.h > 20) { pointAt(c, SR, P(L(['Skills come on scrolls. Boss chests give scrolls, and the market sells two a day. Tap to see them.', 'Färdigheterna finns på rullar. Bossarnas kistor ger rullar, och marknaden säljer två om dagen. Tryck för att se dem.']))); return; }
     if (cost != null && S.gold < cost) { S.gold = cost; persist(); say1(L(['The guild chips in for your first training ground.', 'Gillet lägger till det som saknas för första träningsplatsen.'])); }
     if (G.rects.trainstart) pointAt(c, G.rects.trainstart, P(cost != null ? L(['Tap Build and train: the place is built and {0} starts training.', 'Tryck på Bygg och träna: platsen byggs och {0} börjar träna.'], h.name) : L(['Tap Train: {0} starts training.', 'Tryck på Träna: {0} börjar träna.'], h.name)));
   } else if (G.modal === 'place' && G.mdata.pl === pl) {

@@ -29,6 +29,15 @@ G.rects = {};
 const R = (name, x, y, w, h) => { G.rects[name] = { x, y, w, h }; };
 
 // ---------- små hjälpare ----------
+// «Klar nu» visar priset (eller hur många timglas som finns) och syns bara när det är mer än 2 minuter kvar (rapporten m216)
+export const HURRY_MIN = 2 * 60 * 1000;
+export const hurryLab = () => (S.horses > 0 ? L(['Done now ({0})', 'Klar nu ({0})'], S.horses) : L(['Done now {0}', 'Klar nu {0}'], priceText('hastar')));
+// gruppens vilotid: den längsta, som i resultatet efter en förlust («Kip läker 17:57», rapporten m206)
+export function partyRest(p) {
+  const t = now(); let end = p.t1, who = null;
+  for (const id of p.heroes) { const h = S.heroes.find((x) => x.id === id); if (h && (h.hurt || 0) > end) { end = h.hurt; who = h; } }
+  return { left: Math.max(0, p.t1 - t), who, txt: who ? L(['{0} heals {1}', '{0} läker {1}'], who.name, fmtTime(end - t)) : L(['Resting {0}', 'Vilar {0}'], fmtTime(Math.max(0, p.t1 - t))) };
+}
 export function fmtTime(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`;
@@ -182,6 +191,7 @@ function drawList(c, a, ly) {
   if (S.battle) rows.push({ t: 'battle' });
   if (!out.length && !S.battle) rows.push({ t: 'empty' });
   out.forEach((p) => rows.push({ t: 'party', p }));
+  S.heroes.filter((h) => heroState(h) === 'hurt').forEach((h) => rows.push({ t: 'hurt', h }));   // de som läker efter en förlust (m206)
   if ((out.length || S.battle) && !S.battle && !homeHeroes().length) rows.push({ t: 'wait' });
   const tr = S.heroes.filter((h) => heroState(h) === 'train');   // tränande hjältar får en egen rad med bild (js/traningsvy.js)
   if (tr.length) { rows.push({ t: 'head', label: L(['Training  {0}', 'Tränar  {0}'], tr.length) }); tr.forEach((h) => rows.push({ t: 'train', h })); }
@@ -206,6 +216,7 @@ function drawList(c, a, ly) {
       else if (r.t === 'wait') drawWait(c, out, x, y, w);
       else if (r.t === 'refill') text(c, L(['New note in {0}', 'Ny lapp om {0}'], fmtTime(nextRefill())), x + 2, y + 3, { color: PAL.tra1 });
       else if (r.t === 'party') { drawParty(c, r.p, x, y, w, firstParty); firstParty = false; }
+      else if (r.t === 'hurt') { panel(c, x, y, w, 27, 'pap'); blit(c, A.mini(r.h.cls, 0), x + 4, y + 8); A.icon(c, 'heart', x + 15, y + 5); text(c, fit(L(['{0} heals {1}', '{0} läker {1}'], r.h.name, fmtTime(Math.max(0, r.h.hurt - now()))), w - 40), x + 34, y + 9, { color: PAL.rod2 }); hit(x, y - 1, w, 30, () => G.show('hero', { id: r.h.id }), { quiet: false }); R('hurt_' + r.h.id, x, y, w, 27); }
       else if (r.t === 'note') { drawNote(c, r.q, x, y, w, firstNote); if (!r.q.chain && !r.q.fest) firstNote = false; }
     }
     y += h;
@@ -233,12 +244,11 @@ function drawParty(c, p, x, y, w, first) {
   if (p.guest) blit(c, A.mini(p.guest.klass, 0), x + 4 + ids.length * 9, y + 8);
   const tx = x + 8 + Math.max(3, ids.length + (p.guest ? 1 : 0)) * 9;
   text(c, fit(qTitle(p.q), w - (tx - x) - 52), tx, y + 4, { color: PAL.ink });
-  const now1 = L(['Done now', 'Klar nu']), bw = textW(now1) + 10, rest = L(['Resting {0}', 'Vilar {0}'], fmtTime(left));
+  const hurry = left > HURRY_MIN, now1 = hurryLab(), bw = hurry ? textW(now1) + 10 : 0, pr = partyRest(p), rest = pr.txt;
   const f = 1 - left / (p.t1 - p.t0), rx = x + w - bw - 6;
   meter(c, tx, y + 16, Math.max(20, rx - tx - textW(rest) - 8), 6, f, 'kri');
-  text(c, rest, rx - 2, y + 15, { align: 'r', color: PAL.ink2 });
-  button(c, x + w - bw - 3, y + 3, bw, 21, now1, () => G.hurry(), { kind: 'gold' });
-  R('party_now', x + w - bw - 3, y + 3, bw, 21);
+  text(c, rest, rx - 2, y + 15, { align: 'r', color: pr.who ? PAL.rod2 : PAL.ink2 });
+  if (hurry) { button(c, x + w - bw - 3, y + 3, bw, 21, now1, () => G.hurry(), { kind: 'gold' }); R('party_now', x + w - bw - 3, y + 3, bw, 21); } else delete G.rects.party_now;
   hit(x, y - 1, w - bw - 6, 30, () => G.show('party', { id: p.id }), { quiet: false });   // hela radens höjd, 44 pt (u104)
   if (first) R('party0', x, y, w, 27);
 }

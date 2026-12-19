@@ -922,7 +922,7 @@ export default {
   "Spare ×{0}": "Ylim. ×{0}",
   "Find the scroll": "Etsi käärö",
   "Upgrade {0} to level {1}": "Laajenna {0} tasolle {1}",
-  "Use spare scroll: rank {0} now": "Käytä ylimääräinen käärö: taitotaso {0} heti",
+  "Use spare scroll: rank {0} now": "Ylimääräinen käärö: taso {0} heti",
   "{0}: {1} is now rank {2}!": "{0}: {1} on nyt taitotasolla {2}!",
   "Build {0}": "Rakenna {0}",
   "Upgrade {0}": "Laajenna {0}",
