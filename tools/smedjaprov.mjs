@@ -31,7 +31,7 @@ const tryck = async (key) => {
 // ---------- ställ upp: en spelare med extra rullar i alla sällsyntheter ----------
 const fore = await pg.evaluate(async () => {
   const { S, G, persist } = window.__sh, R = await import('/js/rullar.js');
-  S.seen.guide = 99; S.stats.quests = 12; S.gold = 5000; G.queue.length = 0; G.close();
+  S.seen.guide = 99; S.seen.towerNews = 1; S.seen.weeklyNews = 1; S.stats.quests = 12; S.gold = 5000; G.queue.length = 0; G.close();
   S.scrolls = {};
   const by = (rar) => R.allScrolls().filter((id) => R.skillRar(id) === rar);
   const [c1, c2] = by('common'); S.scrolls[c1] = 3; S.scrolls[c2] = 3;          // 4 extra Common

@@ -37,7 +37,7 @@ async function open(dag, fester, handelse) {
   await pg.route('**/pixelheroes.8bitcat.io/handelse', (r) => (handelse ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(handelse) }) : r.abort()));
   await pg.goto(`http://127.0.0.1:${PORT}/?lang=${lang}&notch=1&dag=${dag}`);
   await pg.waitForFunction(() => window.__sh?.ready, null, { timeout: 20000 });
-  await pg.evaluate(() => { const { S, ST, persist } = window.__sh; S.seen.guide = 99; S.seen.buildTip = 3; S.stats.quests = 6; S.gold = 500; if (S.heroes.length < 3) ST.addHero('rogue', 3, 'Wren'); persist(); });
+  await pg.evaluate(() => { const { S, ST, persist } = window.__sh; S.seen.guide = 99; S.seen.towerNews = 1; S.seen.weeklyNews = 1; S.seen.buildTip = 3; S.stats.quests = 6; S.gold = 500; if (S.heroes.length < 3) ST.addHero('rogue', 3, 'Wren'); persist(); });
   await pg.waitForTimeout(1500);   // svaren från servern hinner fram
   const ev = (f, a) => pg.evaluate(f, a);
   const shot = async (name) => { await pg.waitForTimeout(400); await pg.screenshot({ path: `shots/fest-${lang}-${String(++n).padStart(2, '0')}-${name}.png` }); };

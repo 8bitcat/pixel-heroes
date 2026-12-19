@@ -30,7 +30,7 @@ const tryck = async (key) => {
 // ---------- 1. reglerna ----------
 const regler = await pg.evaluate(async () => {
   const { S, G } = window.__sh, B = await import('/js/bestiarium.js'), ST = await import('/js/state.js'), D = await import('/js/data.js');
-  S.seen.guide = 99; S.stats.quests = 12; G.queue.length = 0; G.close();
+  S.seen.guide = 99; S.seen.towerNews = 1; S.seen.weeklyNews = 1; S.stats.quests = 12; G.queue.length = 0; G.close();
   S.kills = {}; S.bestSeen = 0;
   const o = {};
   o.alla = B.CHAP.flat().length; o.finns = B.CHAP.flat().every((t) => D.MONSTERS[t]); o.bossar = D.BOSS.every((t) => B.CHAP.flat().includes(t));

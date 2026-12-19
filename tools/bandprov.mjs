@@ -83,7 +83,7 @@ const tryck = async (key) => {
 };
 const ids = await pg.evaluate(() => {
   const { S, G, persist } = window.__sh;
-  S.seen.guide = 99; S.stats.quests = 12; G.queue.length = 0; G.close();
+  S.seen.guide = 99; S.seen.towerNews = 1; S.seen.weeklyNews = 1; S.stats.quests = 12; G.queue.length = 0; G.close();
   const names = ['Bror', 'Alva', 'Tore', 'Vide', 'Saga', 'Ebbe'], cls = ['guardian', 'cleric', 'mage', 'rogue', 'bard', 'berserker'];
   S.heroes = cls.map((c, i) => ({ ...S.heroes[0], id: 800 + i, name: names[i], cls: c, lvl: 8, gear: {}, hp: undefined }));
   for (const h of S.heroes) delete h.hurt;

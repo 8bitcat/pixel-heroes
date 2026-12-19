@@ -38,7 +38,7 @@ async function playAuto(tag) {
 }
 
 // gåtan är stängd för en ny spelare och öppnas efter tre uppdrag
-ok(await ev(() => { const s = window.__sh; s.S.seen.guide = 99; return !s.G.rects.gata; }), 'ingen gåta för en ny spelare');
+ok(await ev(() => { const s = window.__sh; s.S.seen.guide = 99; s.S.seen.towerNews = 1; s.S.seen.weeklyNews = 1; return !s.G.rects.gata; }), 'ingen gåta för en ny spelare');
 await ev(() => { const { S, persist } = window.__sh; S.stats.quests = 5; S.gold = 300; S.potions = 0; persist(); });
 await pg.waitForTimeout(500);
 await shot('salen');
