@@ -1,20 +1,24 @@
 // Det ändlösa tornet och veckans boss (rapporten s114, s115): reglerna som rör sparfilen. Det som ritas ligger i
 // tornvy.js, och striden är den vanliga (battle.js läser q.mode, q.waves, q.lv0 …; uppdragen byggs i lagen.js).
-//   S.torn  = { best, day, got: [5, 10], runs }        bästa våningen, och dagens öppnade kistvåningar
+//   S.torn  = { best, day, got: [5, 10], runs, wk }    bästa våningen, dagens öppnade kistvåningar och veckans bästa
+//                                                       wk = { w: '2026-W51', best } (topplistan för veckan, s207)
 //   S.vecka = { w, tries, dmg, best, lv, goal, won }   veckans försök, skadan sammanlagt och om rullen är hämtad
 import { S, persist, now, today, weekOf, heroById, gainXp, goldKey, openRegions, setModeHook, freeTables, bumpDaily } from './state.js';
 import { give, rollRar, pickScroll } from './rullar.js';
 import { bossDamage } from './battle.js';
-import { towerQuest, weeklyQuest, weeklyBoss, weeklyGoal, CHEST_EVERY } from './lagen.js';
+import { towerQuest, towerMod, weeklyQuest, weeklyBoss, weeklyGoal, CHEST_EVERY } from './lagen.js';
 
 export const TOWER_OPEN = 3, WEEKLY_OPEN = 8;      // antal klarade uppdrag innan läget öppnas
 export const WEEKLY_TRIES = 3, TOWER_CHESTS = 3;   // försök per vecka, tornkistor per dag
 export const GC_WEEKLY = 'pixelheroes.lb.weekboss';   // Game Center-topplistan (veckovis, skapas i App Store Connect)
+export const GC_TOWER = 'pixelheroes.lb.towerweek';   // veckans bästa våning i tornet (veckovis, rapporten s207)
 
 // ---------- tornet ----------
 export function tower() {
   if (!S.torn || typeof S.torn !== 'object') S.torn = { best: 0, day: '', got: [], runs: 0 };
   if (S.torn.day !== today()) { S.torn.day = today(); S.torn.got = []; }
+  const w = weekOf(today());
+  if (!S.torn.wk || S.torn.wk.w !== w) S.torn.wk = { w, best: 0 };
   return S.torn;
 }
 export const towerOpen = () => S.stats.quests >= TOWER_OPEN;
@@ -26,8 +30,9 @@ export const towerChestsLeft = () => Math.max(0, TOWER_CHESTS - tower().got.leng
 export const towerScrollP = (f) => Math.min(0.75, 0.35 + f * 0.01);
 export function towerNew(from) {
   const f = from === towerCheckpoint() ? from : 1, open = openRegions(), blk = Math.floor((f - 1) / CHEST_EVERY);
-  return towerQuest(f, open[blk % open.length], Date.now());
+  return towerQuest(f, open[blk % open.length], Date.now(), weekOf(today()));
 }
+export const towerWeekMod = () => towerMod(weekOf(today()));
 function towerFinish(B) {
   const q = B.q, t = tower(), cleared = B.wave + (B.over === 'win' ? 1 : 0), top = q.from - 1 + cleared, k = goldKey() ? 2 : 1;
   const hs = (B.ids || []).map(heroById).filter(Boolean);
@@ -44,6 +49,8 @@ function towerFinish(B) {
   }
   const newBest = top > (t.best | 0);
   if (newBest) t.best = top;
+  const wkBest = (!q.week || q.week === t.wk.w) && top > (t.wk.best | 0);   // räknas på veckan klättringen började
+  if (wkBest) t.wk.best = top;
   t.runs = (t.runs | 0) + 1;
   S.gold += gold;
   const ups = gainXp(hs, xp);
@@ -52,7 +59,7 @@ function towerFinish(B) {
   const slim = { ...q, waves: [], top };
   if (hs.length) S.parties.push({ id: `${t0}`, q: slim, heroes: B.ids.slice(), guest: g ? { namn: g.name, klass: g.cls, niva: g.lvl, kod: B.guestKod || '' } : null, t0, t1: t0 + rest, res: 'ok', seed: 0, paid: true });
   if (cleared > 0) bumpDaily('send3');
-  return { mode: 'tower', t: t0, from: q.from, top, cleared, best: t.best, newBest, gold, xp, ups, chests, heroes: (B.ids || []).slice(), fled: B.over === 'fled', r: q.r, res: cleared > 0 ? 'ok' : 'fail', scroll: chests.map((c) => c.scroll).filter(Boolean)[0] || null, left: towerChestsLeft() };
+  return { mode: 'tower', t: t0, from: q.from, top, cleared, best: t.best, newBest, wkBest, wk: t.wk.best, gold, xp, ups, chests, heroes: (B.ids || []).slice(), fled: B.over === 'fled', r: q.r, res: cleared > 0 ? 'ok' : 'fail', scroll: chests.map((c) => c.scroll).filter(Boolean)[0] || null, left: towerChestsLeft() };
 }
 
 // ---------- veckans boss ----------
@@ -106,3 +113,4 @@ setModeHook((B) => (B.q.mode === 'tower' ? towerFinish(B) : weeklyFinish(B)));
 export const modeBlock = (mode) => (S.battle ? 'battle' : freeTables() <= 0 ? 'tables' : mode === 'weekly' && weeklyLeft() <= 0 ? 'tries' : '');
 // Game Center: veckans sammanlagda skada (js/gamecenter.js skickar den när den har blivit högre)
 export const gcWeekly = () => { const v = weekly(); return { id: GC_WEEKLY, week: v.w, score: v.dmg | 0 }; };
+export const gcTowerWeek = () => { const t = tower(); return { id: GC_TOWER, week: t.wk.w, score: t.wk.best | 0 }; };

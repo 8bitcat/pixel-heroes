@@ -208,13 +208,13 @@ export function drawClimb(c, x0, y0, w, h, cl, heroes, t) {
   for (let x = 0; x < w; x++) {
     const ty = top(x), tl = top(x - 1);
     if (ty >= h) continue;
-    c.fillStyle = hex(R[5]); c.fillRect(x0 + x, y0 + ty + 2, 1, h - ty - 2);
+    c.fillStyle = hex(ARK.mix(R[4], R[5], 0.45)); c.fillRect(x0 + x, y0 + ty + 2, 1, h - ty - 2);
     c.fillStyle = hex(R[0]); c.fillRect(x0 + x, y0 + ty, 1, 1);
     c.fillStyle = hex(R[1]); c.fillRect(x0 + x, y0 + ty + 1, 1, 1);
     c.fillStyle = hex(R[3]); c.fillRect(x0 + x, y0 + ty + 2, 1, 1);
     if (tl > ty) { c.fillStyle = hex(R[2]); c.fillRect(x0 + x, y0 + ty, 1, Math.min(h, tl + 2) - ty); }   // stegets framsida
     // fogar i massan: rader var 9:e, stötfogar förskjutna varannan rad
-    c.fillStyle = hex(ARK.mix(R[5], 0x1c1622, 0.5));
+    c.fillStyle = hex(R[5]);
     const sx2 = x + ox;
     for (let yy = ty + 4 + ((((Math.round(dy) - ty - 4) % 9) + 9) % 9); yy < h; yy += 9) c.fillRect(x0 + x, y0 + yy, 1, 1);
     for (let yy = ty + 4; yy < h; yy++) {

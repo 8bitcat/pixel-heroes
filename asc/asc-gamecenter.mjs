@@ -213,6 +213,15 @@ export const TOPPLISTOR = [
     da: ['Ugens boss', ' skade', ' skade'], no: ['Ukens boss', ' skade', ' skade'],
     fi: ['Viikon pomo', ' vahinkoa', ' vahinko'], pl: ['Boss tygodnia', ' obrażeń', ' obrażenie'],
     tr: ['Haftanın Patronu', ' hasar', ' hasar'], id: ['Bos Minggu Ini', ' kerusakan', ' kerusakan'], ms: ['Bos Minggu Ini', ' kerosakan', ' kerosakan'] } },
+  // Veckans torn (rapporten s207): veckans bästa våning, börjar om varje måndag som veckobossens. Samma id som GC_TOWER i js/torn.js.
+  { id: 'pixelheroes.lb.towerweek', ref: 'Veckans torn', attrs: { recurrenceStartDate: '2026-12-21T00:00:00Z', recurrenceDuration: 'PT168H', recurrenceRule: 'FREQ=DAILY;INTERVAL=7' }, text: {
+    'en-US': ['Tower of the Week', ' floors', ' floor'], sv: ['Veckans torn', ' våningar', ' våning'],
+    'de-DE': ['Turm der Woche', ' Etagen', ' Etage'], 'fr-FR': ['Tour de la semaine', ' étages', ' étage'],
+    'es-ES': ['Torre de la semana', ' pisos', ' piso'], it: ['Torre della settimana', ' piani', ' piano'],
+    'pt-BR': ['Torre da semana', ' andares', ' andar'], 'nl-NL': ['Toren van de week', ' verdiepingen', ' verdieping'],
+    da: ['Ugens tårn', ' etager', ' etage'], no: ['Ukens tårn', ' etasjer', ' etasje'],
+    fi: ['Viikon torni', ' kerrosta', ' kerros'], pl: ['Wieża tygodnia', ' pięter', ' piętro'],
+    tr: ['Haftanın Kulesi', ' kat', ' kat'], id: ['Menara Minggu Ini', ' lantai', ' lantai'], ms: ['Menara Minggu Ini', ' tingkat', ' tingkat'] } },
 ];
 
 // Pixel Heroes (2026-12-17): engelska och svenska tas ur spelets egen lista (js/data.js ACHS), så att Game Center och

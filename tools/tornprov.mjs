@@ -57,6 +57,7 @@ if (DELAR.includes('rutor')) {
   for (const l of ['sv', 'de', 'fi']) {
     if (l !== lang) { await open(l); await setup(12, 9); }
     await ev(() => window.__sh.G.show('veckoboss')); await shot('veckoboss', 600);
+    if (l === 'de') { await ev(() => { window.__sh.G.close(); window.__sh.G.show('torn'); }); await shot('tornet', 600); }
   }
   await open('sv'); await setup(12, 9);
   await ev(() => window.__sh.G.show('torn')); await shot('tornet', 600);

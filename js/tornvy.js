@@ -18,7 +18,7 @@ import { play } from './sound.js';
 import { gcAvailable, gcShow, gcWeeklyScore, gcRank, gcCheck } from './gamecenter.js';
 import { TOWER_NAME, WEEKLY_NAME, CHEST_EVERY, WEEKLY_TURNS } from './lagen.js';
 import {
-  TOWER_OPEN, WEEKLY_OPEN, WEEKLY_TRIES, TOWER_CHESTS, GC_WEEKLY, tower, towerOpen, towerCheckpoint, towerChestsLeft, towerNew,
+  TOWER_OPEN, WEEKLY_OPEN, WEEKLY_TRIES, TOWER_CHESTS, GC_WEEKLY, gcTowerWeek, towerWeekMod, tower, towerOpen, towerCheckpoint, towerChestsLeft, towerNew,
   weeklyOpen, weeklyLeft, weeklyInfo, weeklyNew, claimByRank, gcWeekly, modeBlock,
 } from './torn.js';
 
@@ -180,23 +180,29 @@ function go(q) {
 
 // ---------- tornets ruta ----------
 M.torn = (c) => {
-  const t = tower(), cp = towerCheckpoint(), left = towerChestsLeft();
+  const t = tower(), cp = towerCheckpoint(), left = towerChestsLeft(), md = towerWeekMod(), gc = gcAvailable();
   const body = L(['Swarm after swarm, and they grow stronger for every floor. Every fifth floor a boss guards a chest, with a better chance of a scroll than the quest board gives.', 'Svärm efter svärm, och de blir starkare för varje våning. Var femte våning vaktar en boss en kista, med bättre chans till en rulle än uppdragstavlan ger.']);
-  const mw = Math.min(226, V.cw - 8) - 16, bh = wrap(body, mw).length * LINE;
-  const r = modal(c, 226, 128 + bh + (cp > 1 ? 30 : 0), L(TOWER_NAME), close);
+  // veckans särdrag (s207): samma för alla den veckan, som veckobossens
+  const modTxt = L(['Trait of the week: {0}', 'Veckans särdrag: {0}'], L(md.n)) + '. ' + L(md.d);
+  const mw = Math.min(226, V.cw - 8) - 16, bh = wrap(body, mw).length * LINE, dh = wrap(modTxt, mw).length * LINE;
+  const r = modal(c, 226, 128 + bh + dh + 4 + (cp > 1 ? 30 : 0) + (gc ? 28 : 0), L(TOWER_NAME), close);
   let y = r.y + 2;
-  well(c, r.x, y, 44, 48, { gold: true }); blit(c, towerSpr(false), r.x + 12, y + 7);
+  well(c, r.x, y, 44, 48, { gold: true }); blit(c, towerSpr(false, left > 0, left > 0 ? Math.floor(G.t * 5) % 6 : 0), r.x + 12, y + 7);
   text(c, L(['Best floor', 'Bästa våningen']), r.x + 52, y + 4, { color: PAL.ink2 });
-  text(c, String(t.best | 0), r.x + 52, y + 16, { color: PAL.gul0, scale: 2, shadow: PAL.kontur });
+  const bs = String(t.best | 0);
+  text(c, bs, r.x + 52, y + 16, { color: PAL.gul0, scale: 2, shadow: PAL.kontur });
+  text(c, fit(L(['This week: {0}', 'I veckan: {0}'], t.wk.best | 0), r.w - 62 - textW(bs, 2)), r.x + 60 + textW(bs, 2), y + 21, { color: PAL.ink2 });
   text(c, fit(L(['Chests today: {0} of {1} left', 'Kistor i dag: {0} av {1} kvar'], left, TOWER_CHESTS), r.w - 54), r.x + 52, y + 37, { color: left ? PAL.gras4 : PAL.ink2 });
   y += 54;
   y += para(c, body, r.x, y, r.w, { color: PAL.ink }) * LINE + 4;
+  y += para(c, modTxt, r.x, y, r.w, { color: PAL.rod0 }) * LINE + 4;
   text(c, fit(L(['The party keeps what it has won when it falls.', 'Gruppen behåller det den vunnit när den faller.']), r.w), r.x, y, { color: PAL.kri3 });
   y += 14;
   button(c, r.x, y, r.w, 26, L(['Climb from floor 1', 'Klättra från våning 1']), () => go(towerNew(1)), { kind: cp > 1 ? 'wood' : 'go', icon: 'sword' });
   G.rects.torn_1 = { x: r.x, y, w: r.w, h: 26 };
   y += 30;
-  if (cp > 1) { button(c, r.x, y, r.w, 26, L(['Climb from floor {0}', 'Klättra från våning {0}'], cp), () => go(towerNew(cp)), { kind: 'go', icon: 'sword' }); G.rects.torn_cp = { x: r.x, y, w: r.w, h: 26 }; }
+  if (cp > 1) { button(c, r.x, y, r.w, 26, L(['Climb from floor {0}', 'Klättra från våning {0}'], cp), () => go(towerNew(cp)), { kind: 'go', icon: 'sword' }); G.rects.torn_cp = { x: r.x, y, w: r.w, h: 26 }; y += 30; }
+  if (gc) button(c, r.x, y, r.w, 24, L(['Leaderboard', 'Topplista']), async () => { await gcWeeklyScore(gcTowerWeek()); const res = await gcShow(); if (res === 'login') say1(L(['Sign in to Game Center in Settings.', 'Logga in i Game Center under Inställningar.']), 'bad'); }, { kind: 'teal', icon: 'medal' });
 };
 
 // ---------- veckans boss ----------
@@ -238,7 +244,7 @@ M.veckoboss = (c) => {
   // försöken och skadan mot målet
   text(c, L(['Attempts', 'Försök']), r.x, y + 1, { color: PAL.ink });
   for (let i = 0; i < WEEKLY_TRIES; i++) { const px = r.x + textW(L(['Attempts', 'Försök'])) + 6 + i * 10, on = i < left; rect(c, px, y, 8, 8, PAL.kontur); rect(c, px + 1, y + 1, 6, 6, on ? PAL.gul1 : PAL.nat3); if (on) rect(c, px + 1, y + 1, 3, 2, PAL.gul0); }
-  text(c, L(['New boss on Monday', 'Ny boss på måndag']), r.x + r.w, y + 1, { align: 'r', color: PAL.ink2 });
+  text(c, fit(L(['New boss on Monday', 'Ny boss på måndag']), r.w - textW(L(['Attempts', 'Försök'])) - 6 - WEEKLY_TRIES * 10 - 6), r.x + r.w, y + 1, { align: 'r', color: PAL.ink2 });
   y += 13;
   meter(c, r.x, y, r.w, 9, Math.min(1, v.dmg / Math.max(1, v.goal)), v.won ? 'gul' : 'kri');
   y += 12;
@@ -280,7 +286,7 @@ M.tornres = (c) => {
   const head = e.cleared ? L(['Floor {0} cleared', 'Våning {0} klarad'], e.top) : L(['The first floor was too much', 'Första våningen blev för svår']);
   text(c, head, r.x + r.w / 2, y, { align: 'c', color: PAL.gul0, scale: textW(head, 2) <= r.w ? 2 : 1, shadow: PAL.kontur });
   y += 22;
-  text(c, e.newBest ? L(['A new record!', 'Nytt rekord!']) : L(['Best floor: {0}', 'Bästa våningen: {0}'], e.best), r.x + r.w / 2, y, { align: 'c', color: e.newBest ? PAL.glod2 : PAL.ink2 });
+  text(c, e.newBest ? L(['A new record!', 'Nytt rekord!']) : e.wkBest ? L(['Best floor this week!', 'Veckans bästa våning!']) : L(['Best floor: {0}', 'Bästa våningen: {0}'], e.best), r.x + r.w / 2, y, { align: 'c', color: e.newBest || e.wkBest ? PAL.glod2 : PAL.ink2 });
   y += 18;
   y += tiles(c, r, y, [['coin', e.gold, goldLab()], ['up', e.xp, L(['experience', 'erfarenhet'])]]);
   for (const ch of e.chests) {
@@ -346,7 +352,7 @@ G.onModeDone = (e) => {
   if ((e.ups || []).length) setTimeout(() => play('levelup'), 900);
   G.show(e.mode === 'tower' ? 'tornres' : 'bossres', { e });
   G.st8('strid_slut'); G.st8('strid_slut_' + e.mode);
-  if (e.mode === 'tower') { G.st8('torn_klart'); if (e.newBest) G.st8('torn_rekord'); if (e.top >= 10) G.st8('torn_vaning_' + Math.min(50, Math.floor(e.top / 10) * 10)); }
+  if (e.mode === 'tower') { G.st8('torn_klart'); if (e.newBest) G.st8('torn_rekord'); if (e.top >= 10) G.st8('torn_vaning_' + Math.min(50, Math.floor(e.top / 10) * 10)); if (e.wkBest) gcWeeklyScore(gcTowerWeek()).then(() => gcCheck()).catch(() => {}); }
   else { G.st8('veckoboss_forsok_' + e.tries); if (e.scroll) G.st8('veckoboss_rulle'); gcWeeklyScore(gcWeekly()).then(() => gcCheck()).catch(() => {}); }
   for (const sc of e.mode === 'tower' ? e.chests.map((ch) => ch.scroll) : [e.scroll]) if (sc) { G.st8('rulle_hittad'); G.st8('rulle_hittad_' + sc.rar); }
   bumpStreak(); markDay(); persist();

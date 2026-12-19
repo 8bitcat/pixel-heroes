@@ -10,9 +10,21 @@ export const TOWER_NAME = ['The Endless Tower', 'Det ändlösa tornet'];
 export const TOWER_STEP = 0.75, CHEST_EVERY = 5;
 // monstrens nivå på en våning: våning 1 = nivå 1, våning 20 = nivå 15, våning 40 = nivå 30
 export const floorLevel = (f) => 1 + (f - 1) * TOWER_STEP;
-export function towerQuest(from, reg, id) {
+// veckans särdrag i tornet (rapporten s207): samma för alla den veckan, bestämt av veckans namn som veckobossens. Det
+// gäller alla monster i tornet, så det är hälften så starkt som veckobossens (namnen är samma).
+export const TOWER_MODS = [
+  { id: 'enraged', n: ['Enraged', 'Rasande'], d: ['Monsters hit 10% harder.', 'Monstren slår 10 % hårdare.'], atk: 1.1 },
+  { id: 'ironclad', n: ['Ironclad', 'Järnklädd'], d: ['Monsters have 25% more defence. Magic helps.', 'Monstren har 25 % mer försvar. Magi hjälper.'], def: 1.25 },
+  { id: 'swift', n: ['Swift', 'Kvick'], d: ['Monsters act 15% more often.', 'Monstren agerar 15 % oftare.'], spd: 1.15 },
+  { id: 'giant', n: ['Giant', 'Jättelik'], d: ['Monsters have 15% more life.', 'Monstren har 15 % mer liv.'], hp: 1.15 },
+];
+export const towerMod = (week) => TOWER_MODS[hash('torn ' + week) % TOWER_MODS.length];
+// week = veckans namn ('2026-W51'); utan vecka (balansprovet) blir det inget särdrag
+export function towerQuest(from, reg, id, week) {
+  const m = week ? towerMod(week) : null;
   return { id: String(id), qi: 0, mode: 'tower', name: TOWER_NAME, r: reg | 0, d: 2, kind: 'slime', client: '', min: 0, gold: 0, xp: 0, rep: 0,
-    from, waves: towerWaves(from, CHEST_EVERY), lv0: floorLevel(from), lvStep: TOWER_STEP, rec: Math.max(1, Math.round(floorLevel(from + 2))) };
+    from, waves: towerWaves(from, CHEST_EVERY), lv0: floorLevel(from), lvStep: TOWER_STEP, rec: Math.max(1, Math.round(floorLevel(from + 2))),
+    ...(m ? { week, mods: { hp: m.hp || 1, atk: m.atk || 1, def: m.def || 1, spd: m.spd || 1 }, modN: m.n } : {}) };
 }
 
 // ---------- veckans boss ----------
