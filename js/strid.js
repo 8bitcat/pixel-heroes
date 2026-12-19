@@ -15,7 +15,7 @@ import { drawMarsh } from './myr.js';
 import { drawCoast } from './kust.js';
 import { drawWaste } from './sot.js';
 import { drawRuins } from './ruiner.js';
-import { drawTowerHall } from './tornsal.js';
+import { drawTowerHall, drawClimb, CLIMB } from './tornsal.js';
 import { SKILLS, NEW_SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS, MONSTERS, ITEM, BOSS } from './data.js';
 import { S, persist, bumpDaily, finishBattle } from './state.js';
 import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor, flee } from './battle.js';
@@ -1360,6 +1360,13 @@ function playEvents(B, evs, w, snap = B.units) {
       at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); addNum(Vs, { x: cx, y: cy - 18, s: (e.n > 0 ? '+' : '') + e.n + ' ' + L(['gold', 'guld']), col: PAL.gul0, t: 0, small: true }); if (e.n > 0) Vs.fx.push({ k: 'coins', x: cx - 34, y: cy + 4, x1: cx, y1: cy, t: 0, d: 0.6 }); play('coins', 0.4); });
     } else if (e.e === 'wave') {
       t += 0.5;
+      if (B.q.mode === 'tower') {   // tornet: gruppen springer uppför trappan till nästa våning, med numret på väggen (a204)
+        const n = (B.q.from || 1) + e.n - 1; Vs.hallF = n - 1;
+        at(t, () => { Vs.climb = { t: 0, d: CLIMB, n, boss: !!e.boss }; play('arrow', 0.35, 0.8); });
+        for (let i = 1; i < 6; i++) at(t + i * 0.3, () => play('arrow', 0.18, 1.2 + (i % 2) * 0.2));
+        at(t + CLIMB * 0.5, () => { Vs.hallF = n; });
+        t += CLIMB;
+      }
       at(t, () => {
         Vs.old = null; const big = e.boss && B.units.find((u) => u.side === 'm' && u.boss);
         if (big) Vs.dim = { t: 0, d: ENTRE };   // scenen mörknar kort bakom bossen
@@ -1480,6 +1487,7 @@ export function drawBattle(c, dt) {
   Vs.nums = Vs.nums.filter((n) => (n.t += dt) < 1.1);
   if (Vs.banner) { Vs.banner.t += dt; if (Vs.banner.t > (Vs.banner.d || 1.4)) Vs.banner = null; }
   if (Vs.dim) { Vs.dim.t += dt; if (Vs.dim.t > Vs.dim.d) Vs.dim = null; }
+  if (Vs.climb && (Vs.climb.t += dt) > Vs.climb.d) Vs.climb = null;
   if (Vs.label) { Vs.label.t += dt; if (Vs.label.t > (Vs.label.d || 1.0)) Vs.label = null; }
   if (Vs.shake > 0) Vs.shake -= dt;
   if (Vs.soft > 0) Vs.soft -= dt;
@@ -1647,6 +1655,7 @@ export function drawBattle(c, dt) {
   if (Vs.gold > 0) rect(c, x, top0, w, SH + extra, `rgba(255,214,90,${Math.min(0.4, Vs.gold * 2.2).toFixed(2)})`);
   if (Vs.lim) { const me = list.find((e) => e.u.id === Vs.lim.u); if (me) cutIn(c, x, top0 + 22, w, Vs.lim.t, limT, me.u, L(LIMITS[Vs.lim.id].n)); }
   if (Vs.cut) cutIn(c, x, top0 + 22, w, Vs.cut.t * 0.92 / CUT_D, TON[Vs.cut.ton] || TON.gold, Vs.cut.u, Vs.cut.name);   // Legendary: hjältens bild glider in (s111)
+  if (Vs.climb) drawClimb(c, x + sh, top0, w, SC.h, { ...Vs.climb, text: (c2, s, tx, ty, boss) => text(c2, s, tx, ty, { align: 'c', color: boss ? PAL.rod0 : PAL.gul0, scale: 2, shadow: PAL.kontur }) }, B.units.filter((u) => u.side === 'h' && !u.ko), G.t);
   // namnet på det som görs
   if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14, ly = Math.max(top0 + 3, sy + 6 - Math.min(extra, 30)); panel(c, x + w / 2 - bw / 2, ly, bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, ly + 3, { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); rarFrame(c, Math.round(x + w / 2 - bw / 2), ly, bw, 15, Vs.label.rar, Vs.label.t); }
   if (Vs.banner && Vs.banner.sub) {   // bossens namnskylt: namnet stort i guld, och under det vad som står på spel

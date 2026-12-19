@@ -8,6 +8,7 @@
 import * as ART from './art.js';
 import { ramp } from './form.js';
 import { MW, lager } from './land.js';
+import { drawHeroAt } from './stridshjalte.js';
 
 const ARK = window.ARK;
 export const hallTier = (floor) => Math.max(0, Math.min(4, Math.floor(((floor | 0) - 1) / 10)));
@@ -161,3 +162,72 @@ export function drawTowerHall(c, x0, y0, w, h, gy, t, floorNo) {
   const ty = torchY(H); let i = 0;
   for (const p of PEL) for (const o of [0, MW]) { const x = p + o; if (x >= -4 && x <= w + 4) flame(c, x0 + x, y0 + ty, t, i++); }
 }
+
+// ---------- gruppen klättrar till nästa våning (rapporten a204) ----------
+// Två sekunder i trapphuset: gruppen springer uppför en stentrappa som glider förbi (kameran följer med), väggen
+// glider ner till vänster, och våningens nummer kommer in på en skylt i väggen. Före bossvåningen (var femte) är trapphuset mörkare
+// och facklan röd. In och ut med jalusier (band som växer), inte med en tonad övertoning.
+export const CLIMB = 2.0;
+const STEP_W = 8, STEP_H = 5, SPS = 6;   // trappsteg: djup och höjd i bildpunkter, steg per sekund
+export function drawClimb(c, x0, y0, w, h, cl, heroes, t) {
+  const k = cl.t, tier = hallTier(cl.n), boss = cl.boss;
+  window.__klattring = { n: cl.n, k };   // proven (tools/tornprov.mjs) väntar på klättringen
+  const R = ramp(boss ? ARK.mix(TIER[tier].sten, 0x2a1c2e, 0.45) : ARK.mix(TIER[tier].sten, 0x2a2438, 0.2), 6, { cool: 262, mid: 2 });
+  const ph = k * SPS * STEP_W, dy = ph * STEP_H / STEP_W;   // hur långt kameran har gått (trappan glider ner åt höger)
+  // jalusier in och ut: band på 6 bildpunkter som växer
+  const inK = Math.min(1, k / 0.16), outK = Math.min(1, Math.max(0, (cl.d - k) / 0.18)), open = Math.min(inK, outK);
+  c.save(); c.beginPath();
+  for (let by = 0; by < h; by += 6) c.rect(x0, y0 + by, w, Math.ceil(6 * open));
+  c.clip();
+  // väggen: block 22 × 9 som glider med kameran (kameran går uppåt till höger, så väggen glider ner till vänster)
+  const ox = Math.round(ph), oy = Math.round(dy);
+  for (let y = 0; y < h; y++) {
+    const wy = y - oy, row = Math.floor(wy / 9), yy = ((wy % 9) + 9) % 9, off = (((row % 2) + 2) % 2) * 11;
+    let run = -1, x1 = 0; const flush = (xe) => { if (run >= 0) { c.fillStyle = hex(R[run]); c.fillRect(x0 + x1, y0 + y, xe - x1, 1); } };
+    for (let x = 0; x <= w; x++) {
+      let k2 = -1;
+      if (x < w) { const wx = x + ox + off, xx = ((wx % 22) + 22) % 22, v = ARK.hash(Math.floor(wx / 22), row, 71); k2 = yy === 8 || xx === 21 ? 5 : yy === 0 || xx === 0 ? 2 : v < 0.25 ? 4 : 3; }
+      if (k2 !== run) { flush(x); run = k2; x1 = x; }
+    }
+  }
+  // skylten med våningens nummer: står högt på väggen till höger och glider med väggen
+  const s = String(cl.n), sw = 30 + s.length * 18, sx = Math.round(w * 0.62 - sw / 2 + 24 - ph * 0.5), sy = Math.round(h * 0.26 - 16 + dy * 0.5);
+  c.fillStyle = hex(0x1c1622); c.fillRect(x0 + sx - 1, y0 + sy - 1, sw + 2, 34);
+  c.fillStyle = hex(R[1]); c.fillRect(x0 + sx, y0 + sy, sw, 32); c.fillStyle = hex(R[2]); c.fillRect(x0 + sx + 2, y0 + sy + 2, sw - 4, 28);
+  c.fillStyle = hex(R[4]); c.fillRect(x0 + sx + 2, y0 + sy + 29, sw - 4, 1); c.fillRect(x0 + sx + sw - 3, y0 + sy + 2, 1, 28);
+  c.fillStyle = hex(R[0]); c.fillRect(x0 + sx + 2, y0 + sy + 2, sw - 5, 1); c.fillRect(x0 + sx + 2, y0 + sy + 2, 1, 27);
+  cl.text?.(c, s, x0 + sx + sw / 2, y0 + sy + 5, boss);
+  // facklan till vänster om skylten
+  const fx = sx - 12, fy = sy + 16;
+  c.fillStyle = hex(0x3a3038); c.fillRect(x0 + fx - 2, y0 + fy + 3, 5, 1); c.fillRect(x0 + fx, y0 + fy + 4, 1, 4);
+  flame(c, x0 + fx, y0 + fy, t, 3);
+  if (boss) { c.fillStyle = hex(0xe8604c); c.fillRect(x0 + fx, y0 + fy - 1, 1, 1); }
+  // trappan i profil: stiger åt höger, ljus kant på varje steg, en fast stenmassa med fogar under
+  const base = h - 6;
+  const top = (x) => Math.round(base - Math.floor((x + ph) / STEP_W) * STEP_H + dy);
+  for (let x = 0; x < w; x++) {
+    const ty = top(x), tl = top(x - 1);
+    if (ty >= h) continue;
+    c.fillStyle = hex(R[5]); c.fillRect(x0 + x, y0 + ty + 2, 1, h - ty - 2);
+    c.fillStyle = hex(R[0]); c.fillRect(x0 + x, y0 + ty, 1, 1);
+    c.fillStyle = hex(R[1]); c.fillRect(x0 + x, y0 + ty + 1, 1, 1);
+    c.fillStyle = hex(R[3]); c.fillRect(x0 + x, y0 + ty + 2, 1, 1);
+    if (tl > ty) { c.fillStyle = hex(R[2]); c.fillRect(x0 + x, y0 + ty, 1, Math.min(h, tl + 2) - ty); }   // stegets framsida
+    // fogar i massan: rader var 9:e, stötfogar förskjutna varannan rad
+    c.fillStyle = hex(ARK.mix(R[5], 0x1c1622, 0.5));
+    const sx2 = x + ox;
+    for (let yy = ty + 4 + ((((Math.round(dy) - ty - 4) % 9) + 9) % 9); yy < h; yy += 9) c.fillRect(x0 + x, y0 + yy, 1, 1);
+    for (let yy = ty + 4; yy < h; yy++) {
+      const rr = Math.floor((yy - Math.round(dy)) / 9);
+      if (((sx2 + (((rr % 2) + 2) % 2) * 8) % 16) === 0) { c.fillRect(x0 + x, y0 + yy, 1, 1); }
+    }
+  }
+  // gruppen springer uppför trappan åt höger, ledaren först, och foten står på steget
+  heroes.forEach((u, i) => {
+    const hx = Math.round(w * 0.5 - i * 19), fy2 = top(hx), pose = Math.floor(t * 13 + i) % 2 ? 10 : 9;
+    c.fillStyle = 'rgba(20,14,30,0.35)'; c.fillRect(x0 + hx - 6, y0 + fy2 - 1, 12, 2);
+    drawHeroAt(c, u, x0 + hx, y0 + fy2, { pose });
+  });
+  c.restore();
+}
+const hex = (n) => '#' + n.toString(16).padStart(6, '0');

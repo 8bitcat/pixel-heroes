@@ -78,9 +78,9 @@ if (DELAR.includes('torn')) {
   await ev(() => { const B = window.__sh.S.battle; B.q.from = 1; B.units.filter((u) => u.side === 'h').forEach((u) => { u.mhp *= 10; u.hp = u.mhp; u.def *= 3; u.atk *= 4; u.mag *= 4; }); window.__fart = 3; });
   // klättringen: bilder när gruppen går upp till våning 2, 5 och 11
   for (const f of [1, 4, 10]) {
-    await waitB((f) => { const B = window.__sh.S.battle; return B && B.wave >= f; }, 3000, f);
-    await ev(() => { window.__fart = 0.5; });
-    for (let i = 1; i <= 5; i++) await shot(`trappa-${f + 1}-${i}`, 260);
+    await waitB((n) => { const k = window.__klattring; return k && k.n >= n && k.k < 1.2; }, 3000, f + 1);
+    await ev(() => { window.__fart = 0.4; });
+    for (let i = 1; i <= 5; i++) await shot(`trappa-${f + 1}-${i}`, 380);
     await ev(() => { window.__fart = 3; });
   }
   await waitB(() => { const B = window.__sh.S.battle; return B && B.wave >= 11; }, 4000);
