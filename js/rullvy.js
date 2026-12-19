@@ -61,7 +61,7 @@ G.resultScroll = (c, r, y, e) => {
 };
 
 // ---------- rullhandlaren på marknaden (s106) ----------
-const TR = 42;
+const TR = 53;   // fyra rader: namnet, sällsyntheten, vad den gör och vem i gillet som kan lära sig den (m211)
 const traderNote = () => { const d = lanternIn(today()); return !slot2Open() || !allScrolls().some((id) => rarIx(id) === 3) ? '' : d === 0 ? L(['Lantern night: a Legendary scroll today.', 'Lyktnatten: en legendarisk rulle i dag.']) : d === 1 ? L(['Lantern night tomorrow: a Legendary scroll. Save your gold!', 'Lyktnatten i morgon: en legendarisk rulle. Spara guldet!']) : L(['Lantern night in {0} days: a Legendary scroll.', 'Lyktnatten om {0} dagar: en legendarisk rulle.'], d); };
 // Hjältekronan vid den legendariska rullen (rapporten p103), och Lärlingens rullpaket (p107)
 const CROWN_TXT = ['With the Hero’s Crown you save up for it in half the time.', 'Med Hjältekronan sparar du ihop den på halva tiden.'];
@@ -88,6 +88,9 @@ G.scrollTrader = (c, x, y, w) => {
       const tw = rarTag(c, x + 34, y + 15, it.rar);
       text(c, fit(clsName(cls), w - 116 - tw), x + 38 + tw, y + 16, { color: it.sold ? PAL.sten2 : PAL.pap1, raw: true });
       text(c, fit(have ? L(['You have it: a spare gives a rank at once', 'Du har den: en extra ger en rang direkt']) : L(sk.d), w - 42), x + 34, y + 27, { color: it.sold ? PAL.sten2 : PAL.ink2, raw: !!have });
+      // vem i gillet som kan använda rullen (rapporten m211): grönt med namnen, grått om ingen har klassen
+      const who = S.heroes.filter((h) => h.cls === cls).map((h) => h.name), wl = who.length > 2 ? who.slice(0, 2).join(', ') + ' +' + (who.length - 2) : who.join(', ');
+      text(c, fit(who.length ? L(['{0} can learn it', '{0} kan lära sig den'], wl) : L(['{0}: nobody in the guild', '{0}: ingen i gillet'], clsName(cls)), w - 42), x + 34, y + 38, { color: it.sold ? PAL.sten2 : who.length ? PAL.gras4 : PAL.sten1, raw: true });
       if (it.sold) text(c, L(['Sold', 'Såld']), x + w - 8, y + 9, { align: 'r', color: PAL.gras4 });
       else {
         button(c, x + w - 72, y + 2, 68, 25, fmtN(it.price), () => { const g = buyScroll(it.slot); if (g) { G.scrollFound?.({ ...g, src: 'shop' }); play('coins'); say1(g.dup ? L(['A spare scroll: {0}. Use it at the training ground.', 'En extra rulle: {0}. Använd den på träningsplatsen.'], L(sk.n)) : L(['New scroll: {0}. Train it in the guild!', 'Ny rulle: {0}. Träna den i gillet!'], L(sk.n))); G.st8('rulle_kopt'); G.st8('rulle_kopt_' + it.rar); } }, { kind: it.rar === 'legendary' ? 'gold' : 'wood', icon: 'coin', disabled: S.gold < it.price, onDisabled: () => { play('fel'); say1(L(['Not enough gold: {0} to go.', 'Guldet räcker inte: {0} kvar.'], fmtN(it.price - S.gold)), 'bad'); } });
