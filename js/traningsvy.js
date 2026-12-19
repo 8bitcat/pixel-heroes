@@ -20,10 +20,10 @@ import { S, persist, heroById, heroState, now } from './state.js';
 import { upCost, upgrade } from './state.js';
 import { UPGRADES } from './data.js';
 import { M } from './modals.js';
-import { fmtTime, fit, heroFrame, clsName } from './screens.js';
+import { fmtTime, fit, heroFrame, heroBust, clsName } from './screens.js';
 import { fmtN, newBadge } from './screens.js';
 import { play as play0 } from './sound.js';
-import { PLACES, PLACE_ORDER, placeOf, MAX_RANK, skillRank, roman, trainMs, canTrain, startTraining, cancelTraining, trainLeft, trainFrac, justDone, rankEffect, nextGainRank } from './traning.js';
+import { PLACES, PLACE_ORDER, placeOf, MAX_RANK, skillRank, roman, trainMs, trainTime, duoPartner, masterOf, canTrain, startTraining, cancelTraining, trainLeft, trainFrac, justDone, rankEffect, nextGainRank } from './traning.js';
 import { placeUp, placeLevel, trainBlock, RARITY, RARITY_ORDER, rarityOf, buildAndTrain, unlockLv, PLACE_MAX, levelRar, placeNeed, canUseSpare, useSpare } from './traning.js';
 import { classSorted, hasScroll, spare, newScrolls, seenScrolls, scrollPrice, RAR_FROM } from './rullar.js';
 // gillesalens valv visar samma scener utan ljud (G.trainPeek längst ner): quiet stänger av scenens ljud så länge
@@ -949,6 +949,15 @@ M.trainscene = (c) => {
   const rk = skillRank(h, id);
   // färdighetens namn står i scenen, med en list i färdighetens färg (Carl 18 dec: den vi tränar är den vi visar)
   { const nm = fit(L(SKILLS[id].n) + (rk ? ' ' + roman(rk) : ''), SW - 20), T2 = TON[(SKX[id] || SKX.ember).ton] || TON.gold, tw = textW(nm); rect(c, sx + 2, sy + 2, tw + 11, 13, PAL.kontur); rect(c, sx + 3, sy + 3, 2, 11, T2[2]); rect(c, sx + 3, sy + 3, 2, 3, T2[1]); text(c, nm, sx + 8, sy + 5, { color: '#fff8ec' }); }
+  if (tr) {   // träna tillsammans (s117): den som tränar på samma plats, och mästaren som lär ut
+    const duo = tr.duo && heroById(tr.duo), ms = tr.by && heroById(tr.by); let px = sx + SW - 3;
+    for (const [o, lab] of [[ms, '1/2'], [duo && heroState(duo) === 'train' && placeOf(duo) === pl ? duo : null, '-15%']]) {
+      if (!o) continue;
+      px -= 26; heroBust(c, o, px, sy + 3, 24, 24, { blink: Math.floor(G.t * 0.7 + px) % 5 === 0 });
+      const tw = textW(lab) + 4; rect(c, px + 12 - (tw >> 1) - 1, sy + 25, tw + 2, 10, PAL.kontur); rect(c, px + 12 - (tw >> 1), sy + 26, tw, 8, o === ms ? PAL.gul1 : PAL.gras2); text(c, lab, px + 12, sy + 26, { align: 'c', color: PAL.ink, raw: true });
+      px -= 2;
+    }
+  }
   text(c, fit(`${h.name} · ${L(SKILLS[id].n)}`, r.w - 44), r.x, y, { color: PAL.pap0 });
   pips(c, r.x + r.w - 35, y + 1, rk, !done);
   y += 13;
@@ -1080,8 +1089,8 @@ M.train = (c) => {
     else if (!home) text(c, fit(away, w - 36), x + 32, sy, { color: why, raw: true });
     else if (k.blk === 'build' || k.blk === 'cap') { const cw = cost != null ? textW(fmtN(cost)) + 20 : 0; A.icon(c, 'hammer', x + 8, sy - 5); text(c, fit(k.blk === 'build' ? L(['Build {0} first', 'Bygg {0} först'], plName) : L(['Upgrade {0} to level {1}', 'Bygg ut {0} till nivå {1}'], plName, placeNeed(k.id)), w - 38 - cw), x + 32, sy, { color: why, raw: true }); if (cost != null) { A.icon(c, 'coin', x + w - cw - 2, sy - 4); text(c, fmtN(cost), x + w - 5, sy, { align: 'r', color: sel ? '#3a2620' : PAL.gul0, raw: true }); } }
     else {
-      const g = nextGainRank(k.id, k.rk) || k.rk + 1, tm = fmtTime(trainMs(h, k.id));
-      A.icon(c, 'clock', x + 8, sy - 5); text(c, tm, x + 32, sy, { color: PAL.ink });
+      const g = nextGainRank(k.id, k.rk) || k.rk + 1, tm = fmtTime(trainTime(h, k.id)), fast = trainTime(h, k.id) < trainMs(h, k.id);   // kortare med sällskap eller en mästare (s117)
+      A.icon(c, 'clock', x + 8, sy - 5); text(c, tm, x + 32, sy, { color: fast ? PAL.gras4 : PAL.ink });
       text(c, fit(L(['Rank {0}: {1}', 'Rang {0}: {1}'], roman(g), rankEffect(k.id, g)), w - 42 - textW(tm)), x + w - 5, sy, { align: 'r', color: PAL.tra3 });
     }
     hit(x, y, w, ch, () => { if (k.pick) d.sel = k.id; else say1(whyOf(k), 'bad'); });
@@ -1105,7 +1114,7 @@ M.train = (c) => {
     G.rects.trainbuild = { x: bx, y: by, w: bw, h: 24 };
   } else if (q && q.blk === 'scroll') button(c, bx, by, bw, 24, fit(L(['Find the scroll: to the map', 'Hitta rullen: till kartan']), bw - 26), () => { say1(whyOf(q)); G.queue.length = 0; G.close(); G.go('map'); }, { kind: 'wood', icon: 'map' });
   else if (q && q.blk === 'level') button(c, bx, by, bw, 24, fit(L(['Unlocks at level {0} ({1} to go)', 'Låses upp på nivå {0} ({1} kvar)'], unlockLv(h.cls, q.id), unlockLv(h.cls, q.id) - h.lvl), bw - 10), null, { disabled: true, onDisabled: bad(whyOf(q)) });
-  else button(c, bx, by, bw, 24, q ? fit(L(['Train {0} · {1}', 'Träna {0} · {1}'], nm, fmtTime(trainMs(h, q.id))), bw - 26) : L(['Start training', 'Börja träna']), () => { if (startTraining(h, q.id)) go(); }, { kind: 'go', icon: PLACES[pl].icon, disabled: !q, onDisabled: bad(home ? L(['Every skill is mastered.', 'Alla färdigheter är fulländade.']) : away) });
+  else button(c, bx, by, bw, 24, q ? fit(L(['Train {0} · {1}', 'Träna {0} · {1}'], nm, fmtTime(trainTime(h, q.id))), bw - 26) : L(['Start training', 'Börja träna']), () => { const duo = duoPartner(h), ms = masterOf(h, q.id); if (startTraining(h, q.id)) { go(); if (ms) say1(L(['{0} teaches {1}: half the time.', '{0} lär {1}: halva tiden.'], ms.name, h.name)); else if (duo) say1(L(['{0} and {1} train together: 15% faster.', '{0} och {1} tränar tillsammans: 15 % fortare.'], h.name, duo.name)); if (duo || ms) G.st8(ms ? 'traning_mastare' : 'traning_tillsammans'); } }, { kind: 'go', icon: PLACES[pl].icon, disabled: !q, onDisabled: bad(home ? L(['Every skill is mastered.', 'Alla färdigheter är fulländade.']) : away) });
   G.rects.trainstart = { x: bx, y: by, w: bw, h: 24 };
 };
 

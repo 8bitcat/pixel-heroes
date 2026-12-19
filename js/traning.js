@@ -58,10 +58,19 @@ export const trainOpen = () => S.stats.quests > 0 && (S.seen.guide | 0) >= 10;  
 // 'build' = platsen är inte byggd, 'cap' = platsen måste byggas ut
 export const trainBlock = (h, id) => { const lv = placeLevel(placeOf(h)); return !hasScroll(id) ? 'scroll' : (h.lvl || 1) < needLv(id) ? 'level' : !lv ? 'build' : placeNeed(id) > lv ? 'cap' : ''; };
 export const canTrain = (h, id) => !!h && heroState(h) === 'home' && classSkills(h.cls).includes(id) && skillRank(h, id) < MAX_RANK && !trainBlock(h, id);
+// Träna tillsammans (rapporten s117): tränar en annan hjälte på samma plats går det 15 % fortare för båda, och finns
+// en mästare (rang V i färdigheten) av samma klass hemma lär den ut färdigheten på halva tiden.
+export const DUO = 0.85, MASTER = 0.5;
+export const duoPartner = (h) => S.heroes.find((x) => x !== h && heroState(x) === 'train' && placeOf(x) === placeOf(h)) || null;
+export const masterOf = (h, id) => S.heroes.find((x) => x !== h && x.cls === h.cls && skillRank(x, id) >= MAX_RANK && ['home', 'train'].includes(heroState(x))) || null;
+export const trainTime = (h, id) => Math.round(trainMs(h, id) * (duoPartner(h) ? DUO : 1) * (masterOf(h, id) ? MASTER : 1));
 export function startTraining(h, id) {
   if (!canTrain(h, id)) return false;
-  const t0 = now();
-  h.train = { id, t0, t1: t0 + trainMs(h, id) };
+  const t0 = now(), duo = duoPartner(h), master = masterOf(h, id);
+  h.train = { id, t0, t1: t0 + trainTime(h, id) };
+  if (master) h.train.by = master.id;
+  // den som redan tränade här får också sin tid kortad, en gång: 15 % av det som är kvar
+  if (duo) { h.train.duo = duo.id; if (!duo.train.duo) { duo.train.t1 = t0 + Math.round(Math.max(0, duo.train.t1 - t0) * DUO); duo.train.duo = h.id; } }
   if (!S.seen.train) S.seen.train = 1;
   persist();
   return true;
