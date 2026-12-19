@@ -162,14 +162,18 @@ G.onMapPage = (pg) => { if (pg === 'frost') { if (!S.seen.frost) { S.seen.frost 
 // 1.1: rutor och toast för det state.js och prestationerna har att säga (dagens uppgifter, nya prestationer)
 let achT = 0;
 function drainNews() {
+  // under guiden väntar rutorna «Första gruppen har vilat klart!» och prestationerna tills guiden är klar (rapporten u205)
+  const guide = (S.seen.guide | 0) < 99, later = [];
   while (pending.length) {
     const n = pending.shift();
+    if (guide && n.t === 'home') { later.push(n); continue; }
     if (n.t === 'daily') { play('coins'); say1(L(['Daily task done: {0} (+{1} gold)', 'Dagens uppgift klar: {0} (+{1} guld)'], L(DAILY[n.k].t), n.gold)); G.st8('daglig'); }
     if (n.t === 'home') { play('return'); say1(L(['Your first party is rested! Pick the next quest on the board.', 'Första gruppen har vilat klart! Välj nästa lapp på tavlan.'])); G.st8('forsta_hemma'); }
     if (n.t === 'album' || n.t === 'albumAll') G.albumNews?.(n);   // rullalbumet (js/rullvy.js)
     if (n.t === 'dailyAll') { play('gift'); say1(L(['All three daily tasks done! +{0} gold and a potion', 'Alla tre dagens uppgifter klara! +{0} guld och en dryck'], n.gold)); G.st8('daglig_alla'); }
   }
-  if (G.t - achT > 2) {
+  pending.push(...later);
+  if (G.t - achT > 2 && !guide) {
     achT = G.t;
     const got = checkAch();
     if (got.length === 1) { const a = ACHS.find((x) => x.id === got[0].id); play('levelup', 0.7); say1(L(['Achievement: {0} (+{1} gold)', 'Prestation: {0} (+{1} guld)'], L(a.n), got[0].gold)); }

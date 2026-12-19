@@ -2,7 +2,7 @@
 // utrustningen, värvning, uppgraderingar, loggen, dagens gåva, erbjudanden, kartområden, Mer, guiden och Fler spel.
 import { V, PAL, rect, panel, meter, blit, shadow, text, textW, well, tag, plate } from './gfx.js';
 import { para, wrap, LINE } from './font.js';
-import { hit, button, iconButton, modal, scroll, endScroll, focusOnly } from './ui.js';
+import { hit, button, iconButton, modal, scroll, endScroll, focusOnly, MBOX } from './ui.js';
 import { G, say1 } from './app.js';
 import { L, LANG, LANGS, langName, setLang } from './i18n.js';
 import * as A from './art.js';
@@ -392,7 +392,7 @@ M.recruit = (c) => {
     { const pl = CLASS_PLACE[cand.cls] || 'yard', ok = placeLevel(pl) > 0; text(c, fit(L(['Trains at: {0}', 'Tränar i {0}'], L(PLACES[pl].name)) + (ok ? '' : ' ' + L(['(not built)', '(inte byggd)'])), r.w - 48), r.x + 43, y + 28, { color: ok ? PAL.kri0 : PAL.gul1, raw: true }); }
     para(c, L(CLASSES[cand.cls].trait), r.x + 43, y + 40, r.w - 48, { color: PAL.ink2 });
     if (i === 0) G.rects.hire0 = { x: r.x + r.w - 64, y: y + 2, w: 60, h: 20 };
-    button(c, r.x + r.w - 64, y + 4, 60, 18, fmtN(cost), () => { const h = hire(i); if (h) { tipStep(8); play('door'); say1(L(['{0} joined the guild!', '{0} gick med i gillet!'], h.name)); G.st8('rekryt'); } else say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); }, { kind: 'gold', icon: 'coin', disabled: full || S.gold < cost, onDisabled: () => say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+    button(c, r.x + r.w - 64, y + 4, 60, 18, fmtN(cost), () => { const g7 = (S.seen.guide | 0) === 7, h = hire(i); if (h) { tipStep(8); play('door'); say1(L(['{0} joined the guild!', '{0} gick med i gillet!'], h.name)); G.st8('rekryt'); if (g7) G.close(); } else say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); }, { kind: 'gold', icon: 'coin', disabled: full || S.gold < cost, onDisabled: () => say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
     y += 76;
   });
 };
@@ -871,8 +871,10 @@ export function pointAt(c, R2, msg, onSkip) {
   c.fillRect(0, 0, V.W, ty); c.fillRect(0, ty + th, V.W, V.H - ty - th); c.fillRect(0, ty, tx, th); c.fillRect(tx + tw, ty, V.W - tx - tw, th);
   c.restore();
   const lines = wrap(L(msg), Math.min(190, V.cw - 30)), sk = L(['Skip guide', 'Hoppa över']), sw = textW(sk) + 16, w = Math.max(sw + 10, ...lines.map((l) => textW(l) + 14)), h = lines.length * LINE + 37;
-  const above = R2.y > V.H / 2;
-  const x = Math.round(Math.max(V.cx + 4, Math.min(V.cx + V.cw - w - 4, R2.x + R2.w / 2 - w / 2))), y = Math.round(above ? R2.y - h - 14 : R2.y + R2.h + 14);
+  // ligger målet i en ruta står bubblan ovanför rutan när den får plats där, så att den inte täcker rutans innehåll (u205)
+  const overBox = !!G.modal && MBOX.w > 0 && MBOX.y - 14 - h >= V.top + 4 && R2.y >= MBOX.y;
+  const above = overBox || R2.y > V.H / 2;
+  const x = Math.round(Math.max(V.cx + 4, Math.min(V.cx + V.cw - w - 4, R2.x + R2.w / 2 - w / 2))), y = Math.round(overBox ? MBOX.y - 14 - h : above ? R2.y - h - 14 : R2.y + R2.h + 14);
   // målet lyser och pulserar, med en hand som pekar
   const p = Math.floor(G.t * 4) % 2;
   c.save(); c.strokeStyle = p ? PAL.gul0 : PAL.glod1; c.lineWidth = 2; c.strokeRect(tx - 0.5, ty - 0.5, tw + 1, th + 1); c.restore();

@@ -354,7 +354,8 @@ export function recruits() {
     const r = rng(dayNum(t) * 31 + S.heroes.length), open = CLS_ORDER.filter(classOpen);
     const missing = open.filter((c) => !S.heroes.some((h) => h.cls === c));
     const list = [];
-    for (let i = 0; i < 2; i++) { const cls = missing[i] || pick(r, open); list.push({ cls, name: newName(r, list.map((x) => x.name)), skin: Math.floor(r() * 5), hair: Math.floor(r() * 5), lvl: Math.max(1, avgLevel() - 1) }); }
+    // två olika klasser när det går, så att valet är ett riktigt val (rapporten u205)
+    for (let i = 0; i < 2; i++) { const other = open.filter((c) => !list.some((x) => x.cls === c)), cls = missing[i] || pick(r, other.length ? other : open); list.push({ cls, name: newName(r, list.map((x) => x.name)), skin: Math.floor(r() * 5), hair: Math.floor(r() * 5), lvl: Math.max(1, avgLevel() - 1) }); }
     S.recruits = { day: t, list }; persist();
   }
   return S.recruits.list;
