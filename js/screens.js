@@ -501,13 +501,13 @@ SCR.shop = (c) => {
   const off = scroll(c, 'shop_' + tab, a.x, top, a.w, a.y + a.h - top, total);
   let y = top + 6 - off;
   if (tab === 'kista') list.forEach((k) => {
-    const rowH = hOf(k), own = PRODUCTS[k].once && owns(k), best = k === 'guldnyckel', pop = k === 'bord3';
+    const rowH = hOf(k), own = PRODUCTS[k].once && owns(k), best = k === 'guldnyckel', pop = k === 'larlingspaket' && !own;   // p206: «Nytt» på rullpaketet i stället för «Populärast» på tredje fanan
     panel(c, x, y, w, rowH - 5, best ? 'teal' : 'pap');
     well(c, x + 5, y + 8, 26, 26, { gold: true }); A.icon(c, PRODUCTS[k].icon, x + 10, y + 13);
     text(c, fit(productName(k), w - 110), x + 37, y + 5, { color: own ? PAL.pap0 : PAL.gul0, shadow: '#141830' });
     para(c, productDesc(k), x + 37, y + 15, w - 108, { color: PAL.ink2 });
-    if (PRODUCTS[k].nytt && !own && !S.seen.shop11) newBadge(c, x + 4, y - 4);
-    if (best || pop) flag(c, x + w - 4, y - 5, best ? L(['Best value', 'Bäst värde']) : L(['Most popular', 'Populärast']));
+    if (PRODUCTS[k].nytt && !own && !pop && !S.seen.shop11) newBadge(c, x + 4, y - 4);
+    if (best || pop) flag(c, x + w - 4, y - 5, best ? L(['Best value', 'Bäst värde']) : L(['NEW', 'NY']));
     if (k === 'startgille' && offerLeft() > 0 && !own) text(c, L(['Offer ends in {0}', 'Erbjudandet slutar om {0}'], fmtTime(offerLeft())), x + 37, y + rowH - 16, { color: PAL.rod2 });
     if (own) { A.icon(c, 'check', x + w - 28 - textW(L(['Owned', 'Köpt'])), y + 12); text(c, L(['Owned', 'Köpt']), x + w - 10, y + 16, { align: 'r', color: PAL.gras4 }); }
     else button(c, x + w - 66, y + 12, 60, 20, priceText(k), () => doBuy(k), { kind: best ? 'go' : 'gold' });
