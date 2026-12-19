@@ -22,7 +22,7 @@ import { SCR, fit, qTitle, fmtN } from './screens.js';
 import { Form, ramp } from './form.js';
 import { play } from './sound.js';
 import { wrap, LINE } from './font.js';
-import { rankTxt } from './traning.js';
+import { rankTxt, rarityOf, RARITY } from './traning.js';
 
 const ARK = window.ARK, C = ARK.PAL;
 const STEN = C.sten, GUL = C.gul, ROD = C.rod, GRAS = C.gras, VAT = C.vatten, VIT = C.vitt, TRA = C.tra, JORD = C.jord, SAND = C.sand;
@@ -1186,6 +1186,44 @@ function playEvents(B, evs, w, snap = B.units) {
     // okänt genombrott (eller inget att träffa): som en vanlig besvärjelse
     return start(Math.max(1.2, spell(LIMITS[id]?.el || '', hits)));
   };
+  // ---------- sällsyntheten klär på numret (s111) ----------
+  // Rare: ljusspår, 1 bildpunkts skak i två bildrutor, en vit blixt och en dammpuff.
+  // Very rare: laddar upp med virvlande partiklar och tre efterbilder i klassens färg, scenen tonas ner 20 %, ring på marken
+  //   under målen och tre bildrutors paus i träffen.
+  // Legendary: hjältens bild glider in, partiklar i tre färger, scenen mörknar 40 %, guldblixt, sex bildrutors paus, skak i
+  //   åtta bildrutor, sista siffran stor i guld, gnistor som faller en sekund och ett spår på marken som ligger kvar en runda.
+  // Alla tider här är räknade från handlingens början (förspelet är redan inlagt).
+  const dressa = (e, rar, lead, hits) => {
+    const [ax, ay] = F(actor), ton = CLS_TON[actor.cls] || 'gold', fx0 = dressa.fx0;
+    const dm = hits.filter((h) => h.e === 'dmg' && T.has(h)), ts = dm.map((h) => T.get(h));
+    const first = ts.length ? Math.min(...ts) : lead + 0.35, final = ts.length ? Math.max(...ts) : Math.max(lead + 0.4, end - 0.45);
+    const tgs = [...new Set(hits.map((h) => h.u))].map(U).filter((m) => m.side !== actor.side);
+    const fs = (tgs.length ? tgs : B.units.filter((u) => u.side === 'h' && !u.ko)).map(F), mx = Math.round(fs.reduce((a, f) => a + f[0], 0) / Math.max(1, fs.length)), my = Math.round(fs.reduce((a, f) => a + f[1], 0) / Math.max(1, fs.length));
+    if (rar === 'rare') {
+      if (tgs[0] && !Vs.fx.slice(fx0).some((f) => f.k === 'trail')) { const [tx, ty] = tip(actor), [cx, cy] = C(tgs[0]); FX(Math.max(0, first - 0.14), { k: 'trail', x: tx, y: ty, x1: cx + 4, y1: cy, d: 0.32, ton }); }
+      at(first, () => { Vs.soft = 0.07; Vs.flash = Math.max(Vs.flash || 0, 0.07); });
+      (tgs.length ? tgs.map(F) : [[ax, ay]]).forEach((f) => FX(first, { k: 'dust', x: f[0] + 6, y: f[1], ton: 'dust', d: 0.3 }));
+      return;
+    }
+    const leg = rar === 'legendary';
+    Vs.tone = { t: 0, d: end, a: leg ? 0.4 : 0.2 };
+    FX(0, { k: 'charge', x: ax, y: ay - 22, ton, d: lead + 0.05, r: 26, n: leg ? 20 : 26, g: 0 });
+    if (!leg) {
+      at(0, () => play('zap', 0.35, 0.7));
+      for (let i = 0; i < 3; i++) FX(0.04 + i * 0.09, { k: 'ghost', u: actor, pose: 7, x: ax + 7 + i * 6, y: ay, col: TON[ton][2], d: 0.34 });
+      tgs.forEach((m) => { const f = F(m); FX(lead * 0.4, { k: 'circle', x: f[0], y: f[1] + 1, ton: 'dark', d: Math.max(0.4, first - lead * 0.4 + 0.25), under: 1, r: Math.max(14, Math.round(mhalf(m)) + 5) }); });
+      at(first + 0.002, () => { Vs.stop = Math.max(Vs.stop || 0, 0.05); });
+      return;
+    }
+    Vs.cut = { u: actor, t: 0, d: CUT_D, ton, name: L(SKILLS[e.id].n) };
+    at(0, () => { Vs.flash = Math.max(Vs.flash || 0, 0.15); play('levelup', 0.5, 1.4); });
+    FX(0.08, { k: 'charge', x: ax, y: ay - 22, ton: 'gold', d: lead, r: 32, n: 14, g: 0 }); FX(0.16, { k: 'charge', x: ax, y: ay - 22, ton: 'steel', d: lead - 0.1, r: 18, n: 10, g: 0 });
+    at(final + 0.002, () => { Vs.stop = Math.max(Vs.stop || 0, 0.1); Vs.gold = 0.3; Vs.shake = Math.max(Vs.shake || 0, 0.27); });
+    FX(final, { k: 'emberfall', x: mx, y: my, ton, ton2: 'gold', n: 44, w: 150, d: 1.15 });
+    const lastHit = dm.find((h) => T.get(h) === final && U(h.u).side !== actor.side); if (lastHit) lastHit.gold = true;
+    if (!scarred) at(final, () => { Vs.fx = Vs.fx.filter((f) => f.k !== 'scar'); Vs.fx.push({ k: 'scar', s: 'light', x: mx, y: my + 2, r: 42, ton, under: 1, t: 0, d: 9999, until: B.turns + B.units.filter((u) => !u.ko).length, wave: B.wave }); });
+    end = Math.max(end, final + 0.55);
+  };
   // ---------- vem gör vad ----------
   const choreo = (e, rest, hits) => {
     const vu = Vs.u[actor.id], [ax, ay] = F(actor);
@@ -1211,10 +1249,14 @@ function playEvents(B, evs, w, snap = B.units) {
     if (e.e === 'act') {
       actor = U(e.u);
       const name = e.k === 'skill' ? L(SKILLS[e.id].n) : e.k === 'special' ? specialName(e.id) : e.k === 'item' ? L(['Potion', 'Dryck']) : e.k === 'defend' ? L(['Guard', 'Försvar']) : '';
-      if (name) Vs.label = { s: name, t: 0, side: actor.side };
-      const rest = evs.slice(i + 1);
-      plan = null; end = choreo(e, rest, rest.filter((x) => (x.e === 'dmg' && !x.recoil && !AUX.has(x.tag)) || x.e === 'dodge'));
-      t = 0.2;
+      const rar = e.k === 'skill' && actor.side === 'h' ? rarityOf(S.heroes.find((h) => h.id === actor.hid), e.id) : 'common', lead = LEAD[rar] || 0;
+      if (name) Vs.label = { s: name, t: 0, side: actor.side, rar, d: 1 + lead };
+      const rest = evs.slice(i + 1), hits = rest.filter((x) => (x.e === 'dmg' && !x.recoil && !AUX.has(x.tag)) || x.e === 'dodge');
+      dressa.fx0 = Vs.fx.length;
+      plan = null; base = lead; end = choreo(e, rest, hits) + lead; base = 0;
+      if (lead) for (const [k, v] of T) T.set(k, v + lead);
+      if (rar !== 'common') dressa(e, rar, lead, hits);
+      t = 0.2 + lead;
       return;
     }
     if (POST.has(e.e) && !post) { post = true; t = Math.max(t, end); }
@@ -1369,6 +1411,17 @@ const limEnv = (L0) => Math.min(1, L0.t / 0.15) * Math.min(1, Math.max(0, (L0.d 
 const limFlash = (id, f) => `rgba(${LIM_RGB[id] || '255,248,236'},${Math.min(0.7, f * 2.4).toFixed(2)})`;
 const HS = { w: 22, h: 40 };   // hjältens storlek, för auror
 
+// etikettens kant i sällsynthetens färg (s111): blå, lila som pulserar, guld med en glimt som vandrar runt
+function rarFrame(c, x, y, w, h, rar, t) {
+  const R0 = RARITY[rar]; if (!R0 || !R0.col) return;
+  const pulse = rar !== 'rare' && Math.floor(t * 6) % 2 === 0, col = pulse ? R0.lite || R0.col : R0.col;
+  rect(c, x - 1, y - 1, w + 2, 1, col); rect(c, x - 1, y + h, w + 2, 1, col); rect(c, x - 1, y, 1, h, col); rect(c, x + w, y, 1, h, col);
+  if (rar === 'rare') return;
+  rect(c, x - 2, y, 1, h, R0.col); rect(c, x + w + 1, y, 1, h, R0.col); rect(c, x, y - 2, w, 1, R0.col); rect(c, x, y + h + 1, w, 1, R0.col);
+  if (rar !== 'legendary') return;
+  const per = 2 * (w + h), p = Math.floor(t * 90) % per;   // glimten: tre vita bildpunkter som går runt kanten
+  for (let i = 0; i < 4; i++) { const q = (p + i) % per; const [gx, gy] = q < w ? [x + q, y - 1] : q < w + h ? [x + w, y + q - w] : q < 2 * w + h ? [x + w - (q - w - h), y + h] : [x - 1, y + h - (q - 2 * w - h)]; rect(c, gx, gy, 1, 1, '#ffffff'); }
+}
 // pekande pil över ett mål
 function arrow(c, x, y) {
   const b = Math.round(Math.sin(G.t * 8) * 2);
@@ -1404,8 +1457,12 @@ export function drawBattle(c, dt) {
   Vs.nums = Vs.nums.filter((n) => (n.t += dt) < 1.1);
   if (Vs.banner) { Vs.banner.t += dt; if (Vs.banner.t > (Vs.banner.d || 1.4)) Vs.banner = null; }
   if (Vs.dim) { Vs.dim.t += dt; if (Vs.dim.t > Vs.dim.d) Vs.dim = null; }
-  if (Vs.label) { Vs.label.t += dt; if (Vs.label.t > 1.0) Vs.label = null; }
+  if (Vs.label) { Vs.label.t += dt; if (Vs.label.t > (Vs.label.d || 1.0)) Vs.label = null; }
   if (Vs.shake > 0) Vs.shake -= dt;
+  if (Vs.soft > 0) Vs.soft -= dt;
+  if (Vs.gold > 0) Vs.gold -= dt;
+  if (Vs.tone && (Vs.tone.t += dt) > Vs.tone.d) Vs.tone = null;
+  if (Vs.cut && (Vs.cut.t += dt) > Vs.cut.d) Vs.cut = null;
   if (Vs.flash > 0) Vs.flash -= dt;
   if (Vs.lim && (Vs.lim.t += dt) > Vs.lim.d) Vs.lim = null;
   if (Vs.wait > 0) Vs.wait -= dt;
@@ -1471,12 +1528,13 @@ export function drawBattle(c, dt) {
   const nH = B.units.filter((u) => u.side === 'h').length;
   const PH = panelH(nH) + (Vs.strip ? STRIP : 0), pTop = Math.max(y + SH + 2, V.H - V.bot - PH - 2);
   const extra = pTop - 2 - y - SH;
-  const top0 = y, sy = y, sh = Vs.shake > 0 ? Math.round(Math.sin(G.t * 70) * 2) : 0;
+  const top0 = y, sy = y, sh = Vs.shake > 0 ? Math.round(Math.sin(G.t * 70) * 2) : Vs.soft > 0 ? (Math.floor(G.t * 30) % 2 ? 1 : -1) : 0;
   SC.h = SH + extra; SC.gy = Math.round(Math.min(SC.h * 0.42, 112));
   c.save(); c.beginPath(); c.rect(x, top0, w, SH + extra); c.clip();
   drawLand(c, x + sh, sy, w, B.q.r, SC.h);
   if (Vs.dim) { const k = Vs.dim.t / Vs.dim.d, a = k < 0.1 ? 0.2 : k < 0.2 ? 0.4 : k < 0.8 ? 0.55 : k < 0.9 ? 0.4 : 0.2; rect(c, x, top0, w, SH + extra, `rgba(20,14,34,${a})`); }
   if (Vs.lim) rect(c, x, top0, w, SH + extra, `rgba(26,16,34,${(0.6 * limEnv(Vs.lim)).toFixed(2)})`);   // scenen mörknar, figurerna lyser
+  if (Vs.tone) { const o = Vs.tone, k = o.t < 0.08 || o.d - o.t < 0.14 ? 0.5 : 1; rect(c, x, top0, w, SH + extra, `rgba(20,14,34,${(o.a * k).toFixed(2)})`); }   // sällsynta färdigheter tonar ner scenen (s111)
   const ENV = { top: top0, w, h: SC.h };
   G.toastY = top0 + 21;   // prestationer och dagens uppgifter visas under turordningen och färdighetens namn (rapporten a109)
   if (window.__tl) window.__tl.scene = { top: top0, bot: pTop - 2 };   // för proven: var scenen ligger
@@ -1562,9 +1620,11 @@ export function drawBattle(c, dt) {
     if (n.sub) text(c, n.sub, x + sh + n.x, yy - 10, { align: 'c', color: PAL.gul0, outline: PAL.kontur });
   }
   if (Vs.flash > 0) rect(c, x, top0, w, SH + extra, Vs.lim ? limFlash(Vs.lim.id, Vs.flash) : `rgba(255,248,236,${Math.min(0.8, Vs.flash * 1.2).toFixed(2)})`);
+  if (Vs.gold > 0) rect(c, x, top0, w, SH + extra, `rgba(255,214,90,${Math.min(0.55, Vs.gold * 2.2).toFixed(2)})`);
   if (Vs.lim) { const me = list.find((e) => e.u.id === Vs.lim.u); if (me) cutIn(c, x, top0 + 22, w, Vs.lim.t, limT, me.u, L(LIMITS[Vs.lim.id].n)); }
+  if (Vs.cut) cutIn(c, x, top0 + 22, w, Vs.cut.t * 0.92 / CUT_D, TON[Vs.cut.ton] || TON.gold, Vs.cut.u, Vs.cut.name);   // Legendary: hjältens bild glider in (s111)
   // namnet på det som görs
-  if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14, ly = Math.max(top0 + 3, sy + 6 - Math.min(extra, 30)); panel(c, x + w / 2 - bw / 2, ly, bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, ly + 3, { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); }
+  if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14, ly = Math.max(top0 + 3, sy + 6 - Math.min(extra, 30)); panel(c, x + w / 2 - bw / 2, ly, bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, ly + 3, { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); rarFrame(c, Math.round(x + w / 2 - bw / 2), ly, bw, 15, Vs.label.rar, Vs.label.t); }
   if (Vs.banner && Vs.banner.sub) {   // bossens namnskylt: namnet stort i guld, och under det vad som står på spel
     const s = Vs.banner.s, sub = Vs.banner.sub, sc = textW(s, 2) + 24 <= w - 8 ? 2 : 1, bw = Math.min(w - 4, Math.max(textW(s, sc), textW(sub)) + 24), bh = (sc === 2 ? 22 : 13) + LINE + 6, by = sy + 26 + (Vs.banner.t < 0.08 ? -3 : 0);
     frame(c, Math.round(x + w / 2 - bw / 2), by, bw, bh); text(c, s, x + w / 2, by + 5, { align: 'c', color: PAL.gul0, scale: sc, shadow: PAL.kontur }); text(c, sub, x + w / 2, by + (sc === 2 ? 24 : 15), { align: 'c', color: PAL.rod0 });
