@@ -37,7 +37,7 @@ async function tapR(k) {
   await pg.mouse.click(box.l + (r.x + r.w / 2) * box.w / V.W, box.t + (r.y + r.h / 2) * box.h / V.H); await pg.waitForTimeout(200);
 }
 const setup = (q, lvl) => ev(([q, lvl]) => {
-  const { S } = window.__sh; S.stats.quests = q; S.parties = []; S.battle = null;
+  const { S } = window.__sh; S.stats.quests = q; S.parties = []; S.battle = null; S.seen.towerNews = 1; S.seen.weeklyNews = 1;   // rutorna om tornet och veckans boss (m207) skulle ligga över provet
   S.heroes.forEach((h) => { h.lvl = lvl; h.hurt = 0; h.train = null; });
   while (S.heroes.length < 3) S.heroes.push({ ...S.heroes[0], id: 900 + S.heroes.length, name: 'Prov' + S.heroes.length });
 }, [q, lvl]);

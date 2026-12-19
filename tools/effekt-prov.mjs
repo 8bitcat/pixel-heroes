@@ -33,17 +33,17 @@ const r = await pg.evaluate(async () => {
   const { _sound, play, blip } = await import('/js/sound.js');
   const info = {};
   for (const n of _sound.SFX) {
-    const bb = _sound.bufs.get(`audio/sfx/${n}.m4a`);
+    const bb = _sound.bufs.get(`audio/sfx/${n}_1.m4a`) || _sound.bufs.get(`audio/sfx/${n}.m4a`);   // variant 1 om ljudet har varianter (19 dec)
     if (!bb) { info[n] = null; continue; }
     const d = bb.getChannelData(0); let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v));
     let i = 0; while (i < d.length && Math.abs(d[i]) < pk * 0.01) i++;
-    info[n] = { langd: +bb.duration.toFixed(3), lead: +(i / bb.sampleRate * 1000).toFixed(1) };
+    info[n] = { langd: +bb.duration.toFixed(3), lead: +(i / bb.sampleRate * 1000).toFixed(1), ai: _sound.bufs.has(`audio/sfx/${n}_1.m4a`) };
   }
   const fore = window.__osc;
   for (const n of _sound.SFX) { play(n, 0.5); await new Promise((ok) => setTimeout(ok, 30)); }
   play('klick'); for (const p of ['lag', 'mellan', 'hog']) { blip(p); await new Promise((ok) => setTimeout(ok, 80)); }
   const reserv = {};
-  for (const n of Object.keys(_sound.ALT)) { let k = n; while (k && !_sound.bufs.get(`audio/sfx/${k}.m4a`)) k = _sound.ALT[k]; reserv[n] = k || null; }
+  for (const n of Object.keys(_sound.ALT)) { let k = n; while (k && !_sound.bufs.get(`audio/sfx/${k}_1.m4a`) && !_sound.bufs.get(`audio/sfx/${k}.m4a`)) k = _sound.ALT[k]; reserv[n] = k || null; }
   return { info, reserv, alt: Object.keys(_sound.ALT), missing: [..._sound.missing], osc: window.__osc - fore, fore };
 });
 // spelet självt: öppna och stäng en ruta (oppna/stang), gå mellan skärmar (tap)
@@ -56,7 +56,7 @@ const nytt = new Set(r.alt), fil = (p) => p.split('/').pop().replace(/\.m4a$/, '
 for (const [n, x] of Object.entries(r.info)) {
   if (!x && nytt.has(n)) { (r.reserv[n] ? ok : fel).push(`${n}: saknas ännu, spelas som ${r.reserv[n] || 'syntljud'}`); nyaSaknas.push(n); continue; }
   if (!x) { fel.push(`${n}: laddades inte`); continue; }
-  const max = n === 'tap' ? 0.15 : nytt.has(n) ? 3.5 : 1.5;
+  const max = n === 'tap' ? 0.15 : nytt.has(n) || x.ai ? 3.5 : 1.5;   // AI-varianterna (19 dec) får vara längre än de gamla CC0-ljuden
   (x.langd <= max && x.lead <= 15 ? ok : fel).push(`${n}: ${x.langd} s, ${x.lead} ms tystnad i början`);
 }
 const mfx = r.missing.filter((p) => p.includes('/sfx/') && !nytt.has(fil(p)));

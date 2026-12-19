@@ -22,7 +22,7 @@ import { S, persist, bumpDaily, finishBattle } from './state.js';
 import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor, flee, isBossType, limOf } from './battle.js';
 import { SCR, fit, qTitle, fmtN } from './screens.js';
 import { Form, ramp } from './form.js';
-import { play } from './sound.js';
+import { play, dodsljud } from './sound.js';
 import { wrap, LINE } from './font.js';
 import { rankTxt, rarityOf, RARITY } from './traning.js';
 import { tower, TOWER_CHESTS } from './torn.js';
@@ -1379,7 +1379,7 @@ function playEvents(B, evs, w, snap = B.units) {
           Vs.fx.push({ k: 'dust', x: f[0] - 10, y: f[1], ton: 'dust', t: -FALL * 4, d: 0.4 }, { k: 'dust', x: f[0] - 22, y: f[1] + 1, ton: 'dust', t: -FALL * 4 - 0.03, d: 0.4, dir: -1 }, { k: 'smokepuff', x: f[0] - 16, y: f[1] - 2, ton: 'dust', t: -FALL * 4, d: 0.45, r: 7, n: 5 });
           Vs.q.push({ t: Vs.t + FALL * 4, fn: () => { play('hero_down', 0.6, 1, 0.5); Vs.shake = Math.max(Vs.shake || 0, 0.08); } });
         }
-        if (tg.side === 'm') play('monster_die', tg.boss ? 0.8 : 0.55, tg.boss ? 0.8 : 1, 0.7); else play('fail', 0.5, 0.7);
+        if (tg.side === 'm') { const dn = dodsljud(tg.type); play(dn, tg.boss ? 0.8 : 0.55, tg.boss && dn === 'monster_die' ? 0.8 : 1, 0.7, dn === 'monster_die' ? undefined : 'monster_die'); }   // varje monster sitt eget dödsljud (Carl 19 dec) else play('fail', 0.5, 0.7);
       });
       if (away) t = Math.max(t, ta + 1.1); else t += 0.2;
     } else if (e.e === 'revive') {

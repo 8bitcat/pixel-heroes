@@ -1,6 +1,7 @@
 // Ljudet. Effekterna i audio/sfx är inspelade CC0-ljud ur ljudbiblioteket (tools/effekter.py, valen i BESLUT.md 17 dec).
 // Musiken i audio/music görs av vår lokala AI (gpu:45). Saknas en fil (404) spelas en enkel syntton i stället, så att
 // varje tryck alltid hörs. Medan en fil fortfarande laddas spelas den när den kommit, inte syntljudet.
+import { VAR } from './ljudvar.js';
 const KEY = 'pixelheroes.ljud';
 const S = (() => { try { return { music: true, sfx: true, amb: true, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { music: true, sfx: true, amb: true }; } })();
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ok */ } };
@@ -39,20 +40,37 @@ function ctxOk() {
   if (ac.state === 'suspended') ac.resume().catch(() => {});
   return true;
 }
-async function loadBuf(path) {
-  if (bufs.has(path)) return bufs.get(path);
-  if (missing.has(path)) return null;
+const laddar = new Map();   // filer som hämtas just nu: samma löfte till alla som frågar
+function loadBuf(path) {
+  if (bufs.has(path)) return Promise.resolve(bufs.get(path));
+  if (missing.has(path)) return Promise.resolve(null);
+  if (!laddar.has(path)) laddar.set(path, hamta(path).finally(() => laddar.delete(path)));
+  return laddar.get(path);
+}
+async function hamta(path) {
   try {
     const r = await fetch(path);
     // iPhone: Capacitors filserver svarar ljudfiler med status 0 (ok = false) fast filen kom (APPLE-FEL.md, Beacon Beat 5c97e93).
     if ((!r.ok && r.status !== 0)) throw 0;
     const b = await ac.decodeAudioData(await r.arrayBuffer());
     bufs.set(path, b);
-    if (path === 'audio/sfx/tap.m4a' && lager.size) miljo(miljoVill);   // AI-effekterna kom: miljön till sin vanliga nivå
+    if ((path === 'audio/sfx/tap.m4a' || path === 'audio/sfx/tap_1.m4a') && lager.size) miljo(miljoVill);   // AI-effekterna kom: miljön till sin vanliga nivå
     return b;
   } catch { missing.add(path); return null; }
 }
-export function preload() { if (!ctxOk()) return; for (const n of SFX) loadBuf(`audio/sfx/${n}.m4a`); }
+// Varianterna (Carl 19 dec: «lägg på alla ljudeffekterna som du har och cirkla mellan dem»): ett ljud med varianter i
+// js/ljudvar.js spelas i tur och ordning, audio/sfx/<namn>_1.m4a, _2, _3 … Vid start laddas bara den första av varje,
+// resten första gången ljudet hörs, så att minnet inte fylls av ljud som aldrig spelas. Saknas alla varianter spelas
+// den vanliga filen <namn>.m4a och sedan reserverna som förut.
+const vp = (n, k) => `audio/sfx/${n}_${k}.m4a`, rund = new Map();
+const allaBorta = (n) => { for (let k = 1; k <= VAR[n]; k++) if (!missing.has(vp(n, k))) return false; return true; };
+// dödsljudet för ett monster (md_<typ>, ett eget per monster), annars det allmänna
+export const dodsljud = (typ) => (VAR['md_' + typ] ? 'md_' + typ : 'monster_die');
+export function preload() {
+  if (!ctxOk()) return;
+  for (const n of SFX) loadBuf(VAR[n] ? vp(n, 1) : `audio/sfx/${n}.m4a`);
+  for (const n in VAR) if (!SFX.includes(n)) loadBuf(vp(n, 1));
+}
 
 // reservljud: korta synttoner. [vågform, frekvenser, längd per ton, styrka]
 const SYN = {
@@ -96,7 +114,7 @@ function spela(b, vol, rate) {
   src.buffer = b; src.playbackRate.value = rate; g.gain.value = vol;
   src.connect(g); g.connect(master); src.start();
 }
-const logga = (namn, fil, vol, rate) => { spelat.push({ namn, fil, vol, rate: +rate.toFixed(3) }); if (spelat.length > 40) spelat.shift(); };
+const logga = (namn, fil, vol, rate, v) => { spelat.push({ namn, fil, vol, rate: +rate.toFixed(3), ...(v ? { v } : {}) }); if (spelat.length > 40) spelat.shift(); };
 // play(namn, styrka, fart, reservfart, reserv):
 //   reservfart = farten om reservljudet spelas (standard samma som fart). Ett ställe som förut spelade t.ex. zap med
 //   fart 0,4 kan på så sätt spela den nya filen i normal fart, men låta exakt som förut när filen saknas.
@@ -111,18 +129,29 @@ export function play(name, vol = 1, rate = 1, ar = rate, an = ALT[name]) {
   const v = VARIERA[name] ? 1 + (Math.random() * 2 - 1) * VARIERA[name] : 1;
   const kedja = [name];
   for (let n = an; n && !kedja.includes(n); n = ALT[n]) kedja.push(n);
-  const ut = (n, b) => {
+  const ut = (n, b, k) => {
     if (n !== name) {   // reserven: hördes samma ljud alldeles nyss (slaget som spelades samtidigt) läggs det inte ovanpå
       const t = performance.now();
       if (t - (senast.get(n) || -1e9) < (GAP[n] || 25)) return;
       senast.set(n, t);
     }
     const r = (n === name ? rate : ar) * v;
-    spela(b, vol, r); logga(name, n, vol, r);
+    spela(b, vol, r); logga(name, n, vol, r, k);
   };
   const steg = (i) => {
     if (i >= kedja.length) { const s = kedja.find((n) => SYN[n]); if (s) { synth(s, vol); logga(name, 'synt:' + s, vol, 1); } return; }
-    const n = kedja[i], path = `audio/sfx/${n}.m4a`, b = bufs.get(path);
+    const n = kedja[i];
+    if (VAR[n] && !allaBorta(n)) {   // nästa variant i tur; är den inte laddad än tas nästa som är det
+      const k = VAR[n], s0 = rund.get(n) || 0;
+      for (let j = 1; j <= k; j++) loadBuf(vp(n, j));
+      for (let j = 0; j < k; j++) { const bv = bufs.get(vp(n, (s0 + j) % k + 1)); if (bv) { rund.set(n, (s0 + j + 1) % k); ut(n, bv, (s0 + j) % k + 1); return; } }
+      // ingen variant laddad än (första gången): spela den som kommer först, om det går fort
+      Promise.race(Array.from({ length: k }, (_, j) => loadBuf(vp(n, j + 1)).then((bv) => bv || new Promise(() => {}))))
+        .then(() => { if (performance.now() - now < 350) steg(i); });
+      Promise.all(Array.from({ length: k }, (_, j) => loadBuf(vp(n, j + 1)))).then(() => { if (allaBorta(n)) steg(i); });
+      return;
+    }
+    const path = `audio/sfx/${n}.m4a`, b = bufs.get(path);
     if (b) { ut(n, b); return; }
     if (missing.has(path)) { steg(i + 1); return; }
     // filen laddas fortfarande (första trycket): spela den när den kommit, om det går fort, annars nästa reserv vid 404
@@ -137,8 +166,12 @@ export function blip(pitch = 'mellan') {
   if (!S.sfx || !ctxOk()) return;
   const now = performance.now();
   if (now - lastBlip < 70) return;
+  if (VAR.blip && now - lastBlip > 600) rund.set('blip', ((rund.get('blip') || 0) + 1) % VAR.blip);   // ny replik: nästa röst
   lastBlip = now;
-  const b = bufs.get('audio/sfx/blip.m4a');
+  const vb = VAR.blip && bufs.get(vp('blip', (rund.get('blip') || 0) + 1));
+  if (VAR.blip && !vb) for (let k = 1; k <= VAR.blip; k++) loadBuf(vp('blip', k));
+  const b = vb || bufs.get('audio/sfx/blip.m4a');
+  if (!b && VAR.blip && !allaBorta('blip')) return;   // rösterna laddas fortfarande: hellre tyst än den gamla rösten
   if (b) { spela(b, 0.8, (({ lag: 0.75, mellan: 1, hog: 1.3 })[pitch] || 1) * (0.88 + Math.random() * 0.24)); return; }
   if (!missing.has('audio/sfx/blip.m4a')) { loadBuf('audio/sfx/blip.m4a'); return; }
   const f = ({ lag: 150, mellan: 250, hog: 380 })[pitch] || 250;

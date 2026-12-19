@@ -1,4 +1,4 @@
-// Prov för reservljuden (de nya AI-ljuden 19 dec): ett nytt ljud som Carl inte valt saknas i audio/sfx/, och då ska
+// Prov för reservljuden (de nya AI-ljuden 19 dec; varianterna <namn>_<k>.m4a svarar också 404 här): ett nytt ljud som Carl inte valt saknas i audio/sfx/, och då ska
 // spelet spela reserven i ALT (sound.js) i stället, inte bli tyst och inte syntljud. Här låtsas servern att crit.m4a,
 // bark_guardian.m4a, skill_up.m4a och page.m4a saknas (404), och provet kollar vad som hördes via _sound.spelat:
 //   crit → hit, bark_guardian → bark_knight, skill_up → levelup, page med reserv tap → tap,
@@ -16,7 +16,7 @@ const fel = [], ok = [];
 pg.on('pageerror', (e) => fel.push('pageerror: ' + e.message));
 await pg.route('**/pixelheroes.8bitcat.io/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
 await pg.route('**/stats.8bitcat.io/**', (r) => r.fulfill({ status: 204, body: '' }));
-for (const n of SAKNAS) await pg.route(`**/audio/sfx/${n}.m4a`, (r) => r.fulfill({ status: 404, body: '' }));
+for (const n of SAKNAS) { await pg.route(`**/audio/sfx/${n}.m4a`, (r) => r.fulfill({ status: 404, body: '' })); await pg.route(`**/audio/sfx/${n}_*.m4a`, (r) => r.fulfill({ status: 404, body: '' })); }   // också varianterna (19 dec)
 await pg.addInitScript(() => {
   window.__osc = 0;
   const C = window.AudioContext || window.webkitAudioContext;
@@ -57,7 +57,7 @@ vant('bark_guardian', ['bark_knight'], "play('bark_guardian') (väktarens rop, f
 vant('skill_up', ['levelup'], "play('skill_up') utan skill_up.m4a");
 vant('page', ['tap'], "play('page', …, 'tap') utan page.m4a (bladet i guiden låter som trycket förut)");
 vant('monster_hit', [], "play('monster_hit', …, null) utan fil (lager ovanpå slaget, tyst)");
-vant('hit', ['hit'], "play('hit') när filen finns");
+vant('hit', ['hit'], "play('hit') när filerna finns");
 const m = SAKNAS.filter((n) => r.missing.includes(`audio/sfx/${n}.m4a`));
 (m.length === SAKNAS.length ? ok : fel).push(`404-filerna hamnade i missing: ${JSON.stringify(m)}`);
 (r.osc === 0 ? ok : fel).push(`syntljud: ${r.osc} oscillatorer`);
