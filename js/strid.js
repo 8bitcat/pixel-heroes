@@ -204,6 +204,10 @@ const AUX = new Set(['clone', 'cover', 'turret']);
 // Sällsyntheten syns i striden (rapporten s111): klassens färg i uppladdningen, och hur långt förspelet är.
 const CLS_TON = { guardian: 'gold', mage: 'fire', cleric: 'holy', rogue: 'venom', ranger: 'heal', berserker: 'blood', bard: 'water', alchemist: 'acid', harpooner: 'water', shadow: 'shade', tinker: 'brass' };
 const LEAD = { vrare: 0.4, legendary: 0.7 }, CUT_D = 0.7;
+// a209: ljusspåret, uppladdningen och efterbilderna tar färdighetens element när den har ett (is blå, eld orange, blixt gul,
+// helig guld), annars klassens färg. Frostflaskan drog förut alkemistens syragröna spår fast den slår med is.
+const EL_TON = { fire: 'fire', ice: 'ice', bolt: 'bolt', holy: 'holy' };
+const skillTon = (id, cls) => EL_TON[SKILLS[id]?.el] || CLS_TON[cls] || 'gold';
 const BEHIND_MIN = 26, ECHO = 0.5;   // a208: minsta avstånd från vänsterkanten bakom en fiende. a207: skuggkopian hugger 0,5 s efter
 // en handlings händelser blir en tidslinje
 // snap = enheterna före handlingen: när sista fienden i en våg dör byter motorn ut B.units (spawn)
@@ -1201,7 +1205,7 @@ function playEvents(B, evs, w, snap = B.units) {
   //   åtta bildrutor, sista siffran stor i guld, gnistor som faller en sekund och ett spår på marken som ligger kvar en runda.
   // Alla tider här är räknade från handlingens början (förspelet är redan inlagt).
   const dressa = (e, rar, lead, hits) => {
-    const [ax, ay] = F(actor), ton = CLS_TON[actor.cls] || 'gold', fx0 = dressa.fx0;
+    const [ax, ay] = F(actor), ton = skillTon(e.id, actor.cls), fx0 = dressa.fx0;
     const dm = hits.filter((h) => h.e === 'dmg' && T.has(h)), ts = dm.map((h) => T.get(h));
     const first = ts.length ? Math.min(...ts) : lead + 0.35, final = ts.length ? Math.max(...ts) : Math.max(lead + 0.4, end - 0.45);
     const tgs = [...new Set(hits.map((h) => h.u))].map(U).filter((m) => m.side !== actor.side);
