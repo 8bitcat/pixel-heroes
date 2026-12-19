@@ -197,7 +197,7 @@ export const TOPPLISTOR = [
     fi: ['Suoritetut tehtävät', ' tehtävää', ' tehtävä'], pl: ['Ukończone zadania', ' zadań', ' zadanie'],
     tr: ['Tamamlanan görevler', ' görev', ' görev'], id: ['Misi selesai', ' misi', ' misi'], ms: ['Misi selesai', ' misi', ' misi'] } },
   { id: 'pixelheroes.lb.great', ref: 'Felfria segrar', text: {
-    'en-US': ['Flawless Victories', ' flawless victories', ' flawless victory'], sv: ['Felfria segrar', ' segrar', ' seger'],
+    'en-US': ['Flawless Victories', ' victories', ' victory'], sv: ['Felfria segrar', ' segrar', ' seger'],
     'de-DE': ['Makellose Siege', ' Siege', ' Sieg'], 'fr-FR': ['Victoires parfaites', ' victoires', ' victoire'],
     'es-ES': ['Victorias perfectas', ' victorias', ' victoria'], it: ['Vittorie perfette', ' vittorie', ' vittoria'],
     'pt-BR': ['Vitórias perfeitas', ' vitórias', ' vitória'], 'nl-NL': ['Foutloze overwinningen', ' overwinningen', ' overwinning'],
@@ -205,7 +205,7 @@ export const TOPPLISTOR = [
     fi: ['Virheettömät voitot', ' voittoa', ' voitto'], pl: ['Bezbłędne zwycięstwa', ' zwycięstw', ' zwycięstwo'],
     tr: ['Kusursuz zaferler', ' zafer', ' zafer'], id: ['Kemenangan sempurna', ' kemenangan', ' kemenangan'], ms: ['Kemenangan sempurna', ' kemenangan', ' kemenangan'] } },
   // Veckans boss (rapporten s115): en lista som börjar om varje måndag. Samma id som GC_WEEKLY i js/torn.js.
-  { id: 'pixelheroes.lb.weekboss', ref: 'Veckans boss', attrs: { recurrenceStartDate: '2026-12-21T00:00:00Z', recurrenceDuration: 'P7D', recurrenceRule: 'FREQ=WEEKLY;INTERVAL=1' }, text: {
+  { id: 'pixelheroes.lb.weekboss', ref: 'Veckans boss', attrs: { recurrenceStartDate: '2026-12-21T00:00:00Z', recurrenceDuration: 'PT168H', recurrenceRule: 'FREQ=DAILY;INTERVAL=7' }, text: {
     'en-US': ['Boss of the Week', ' damage', ' damage'], sv: ['Veckans boss', ' i skada', ' i skada'],
     'de-DE': ['Boss der Woche', ' Schaden', ' Schaden'], 'fr-FR': ['Boss de la semaine', ' dégâts', ' dégât'],
     'es-ES': ['Jefe de la semana', ' de daño', ' de daño'], it: ['Boss della settimana', ' danni', ' danno'],
@@ -308,6 +308,7 @@ if (cmd === 'skapa') {
   if (!d) throw new Error('inget gameCenterDetail');
   const harLb = await alla(`/v1/gameCenterDetails/${d.id}/gameCenterLeaderboards?limit=200`);
   for (const t of TOPPLISTOR) {
+    if (process.env.BARA && !t.id.includes(process.env.BARA)) continue;   // BARA=weekboss: bara den topplistan
     let lb = harLb.find((x) => x.attributes.vendorIdentifier === t.id);
     const attrs = { referenceName: t.ref, defaultFormatter: 'INTEGER', submissionType: 'BEST_SCORE', scoreSortType: 'DESC' };
     await steg(`topplista ${t.id}`, async () => {
@@ -330,6 +331,7 @@ if (cmd === 'skapa') {
   }
   const harA = await alla(`/v1/gameCenterDetails/${d.id}/gameCenterAchievements?limit=200`);
   for (const p of PRESTATIONER) {
+    if (process.env.BARA) continue;   // BARA=…: bara topplistan, inga prestationer
     let a = harA.find((x) => x.attributes.vendorIdentifier === p.id);
     await steg(`prestation ${p.id}`, async () => {
       if (a) { await call('PATCH', `/v1/gameCenterAchievements/${a.id}`, { data: { type: 'gameCenterAchievements', id: a.id, attributes: { referenceName: p.ref, points: p.poang, showBeforeEarned: true, repeatable: false } } }); return 'finns'; }
