@@ -674,6 +674,7 @@ function drawRoom(c, lay, vx, y0, vw, ox, dt, live) {
     } else if (s.kind === 'door') {
       CURIOS.forEach((cu, i) => { const [x, y] = s.curio(i), has = !!S.curios[cu.id]; if (has) blit(c, A.curioSpr(cu.id), sx + x, y0 + y); else { c.save(); c.globalAlpha = 0.28; blit(c, A.curioSpr(cu.id, true), sx + x, y0 + y); c.restore(); } });
       tap(s, 1, 8, 78, 38, () => G.show('curios'));
+      G.bookOnShelf?.(c, sx, y0, live);   // bestiariet står på hyllan (bestiarium.js, s206)
       if (goldKey()) A.icon(c, 'crown', sx + 32, y0 + 44);
     } else if (s.kind === 'trophy') {
       S.trophies.slice(-24).forEach((k, i) => { const [x, y] = s.slot(i); c.drawImage(trophySpr(k), sx + x, y0 + y); });

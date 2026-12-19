@@ -671,6 +671,7 @@ M.daily = (c) => {
 M.curios = (c) => {
   S.seen.curio = curioCount();
   const r = modal(c, 226, 296, L(['The Curio Shelf', 'Kuriosahyllan']), close);
+  G.bestBtn?.(c, r);   // bestiariet (bestiarium.js, s206)
   para(c, L(['Odd treasures turn up on quests, two in each region. Fill the shelf for {0} gold and the Snow Fox.', 'Konstiga skatter dyker upp på uppdragen, två i varje område. Fyll hyllan så får du {0} guld och snöräven.'], CURIO_REWARD), r.x, r.y + 2, r.w, { color: PAL.ink2, align: 'c' });
   const cw = Math.floor(r.w / 2);
   CURIOS.forEach((cu, i) => {
@@ -697,7 +698,7 @@ function cellLabel(c, s, x, y, cw, own) {
 M.decor = (c) => {
   if (!S.seen.decor) { S.seen.decor = 1; persist(); }
   const bCols = BANNERS.length > 9 ? 4 : 3, bRows = Math.ceil(BANNERS.length / bCols);   // fyra i bredd när fanorna är fler än nio (smedjan och bestiariet)
-  const r = modal(c, 228, 230 + bRows * 50, L(['Guild looks', 'Gillets utseende']), close);
+  const r = modal(c, 228, 230 + bRows * 50 - Math.max(0, bRows - 3) * 30, L(['Guild looks', 'Gillets utseende']), close);   // fjärde raden fanor tar luften under husdjuren
   text(c, L(['Banner over the fire', 'Fanan över brasan']), r.x, r.y + 2, { color: PAL.ink });
   const cw = Math.floor(r.w / 3), bw = Math.floor(r.w / bCols);
   BANNERS.forEach((b, i) => {

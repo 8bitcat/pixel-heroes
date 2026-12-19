@@ -16,7 +16,7 @@ const fresh = () => ({
   // 1.1
   curios: {}, cos: { banner: 'teal', pet: '' }, daily: { day: '', list: [], prog: {}, done: [], bonus: false }, fest: { n: 0, day: '', gift: '' }, ach: [], news: '',
   // rapport 19 dec: segrar per monster (bestiariet, js/bestiarium.js) och rullsmedjan (js/smedja.js)
-  kills: {}, smedja: { n: 0, ban: 0 },
+  kills: {}, smedja: { n: 0, ban: 0 }, bestSeen: 0,
 });
 function read() {
   try { const s = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; s.up = { ...fresh().up, ...s.up }; s.stats = { ...fresh().stats, ...s.stats }; return s; }
