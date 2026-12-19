@@ -133,8 +133,11 @@ function hurt(B, src, tgt, p, kind, el, opt = {}) {
   let D = tgt.def * (tgt.b.weak ? 0.6 : 1); if (kind === 'mag') D *= 0.7;
   if (opt.pierce) D *= opt.pierce;   // genomborrande: bara en del av försvaret räknas
   let dmg = p * A * A / (A + D) * 0.95 * (0.9 + rnd(B) * 0.2);
-  const crit = kind !== 'mag' && rnd(B) < (src.crit || 0.05) + (opt.crit || 0);
+  const crit = kind !== 'mag' && (rnd(B) < (src.crit || 0.05) + (opt.crit || 0) || !!opt.forceCrit);
   if (crit) dmg *= 1.6;
+  if (opt.mult) dmg *= opt.mult;   // kombinationer: mer mot en fiende som redan har en status, bärsärkens vrede
+  const bunch = opt.aoe && tgt.b.bunch;   // hopdragna fiender (Kedjeharpun): nästa slag mot alla gör +30 %
+  if (bunch) dmg *= 1.3;
   let weak = false, res = false;
   if (el && tgt.weak?.includes(el)) { dmg *= 1.6; weak = true; }
   if (el && tgt.res?.includes(el)) { dmg *= 0.5; res = true; }
@@ -144,14 +147,33 @@ function hurt(B, src, tgt, p, kind, el, opt = {}) {
   // guidens första strid: monstren slår lösare och ingen hjälte faller
   if (B.tut && tgt.side === 'h') dmg *= 0.6;
   dmg = Math.max(1, Math.round(dmg));
+  // Järnfästning: väktaren tar halva skadan åt den vän som har minst liv
+  let cov = null, half = 0;
+  if (tgt.side === 'h' && src.side === 'm' && !tgt.b.cover) {
+    cov = B.units.find((x) => x.side === 'h' && !x.ko && x.b.cover && x !== tgt);
+    if (cov && dmg > 1 && !B.units.some((x) => x.side === 'h' && !x.ko && !x.b.cover && x.hp < tgt.hp)) { half = Math.floor(dmg / 2); dmg -= half; } else cov = null;
+  }
+  // Skyddsängeln: nästa dödliga slag lämnar 1 liv
+  let saved = false;
+  if (tgt.side === 'h' && tgt.b.angel && tgt.hp - dmg <= 0) { dmg = Math.max(0, tgt.hp - 1); saved = true; delete tgt.b.angel; }
   tgt.hp = Math.max(B.tut && tgt.side === 'h' ? 1 : 0, tgt.hp - dmg);
   B.ev.push({ e: 'dmg', u: tgt.id, src: src.id, n: dmg, crit, weak, res, el: el || '', ...(opt.tag ? { tag: opt.tag } : null) });
+  if (saved) B.ev.push({ e: 'saved', u: tgt.id });
+  if (bunch) { delete tgt.b.bunch; B.ev.push({ e: 'unbuff', u: tgt.id, b: 'bunch' }); }
+  if (cov) { cov.hp = Math.max(1, cov.hp - half); B.ev.push({ e: 'dmg', u: cov.id, src: src.id, n: half, tag: 'cover' }); charge(cov, half / cov.mhp * 90); }
   if (tgt.b.sleep) { delete tgt.b.sleep; }
   if (src.side === 'h') { src.dmg += dmg; charge(src, 4 + (crit ? 3 : 0) + (weak ? 3 : 0)); }
   if (tgt.side === 'h') charge(tgt, dmg / tgt.mhp * 90);
   if (tgt.hp <= 0) down(B, tgt);
+  // Skuggkopia: en skugga upprepar varje hugg med halv skada
+  if (src.b.clone && src.side === 'h' && !tgt.ko && !AUX.has(opt.tag)) {
+    const n = Math.max(1, Math.round(dmg / 2)); tgt.hp = Math.max(0, tgt.hp - n); src.dmg += n;
+    B.ev.push({ e: 'dmg', u: tgt.id, src: src.id, n, tag: 'clone' });
+    if (tgt.hp <= 0) down(B, tgt);
+  }
   return dmg;
 }
+const AUX = new Set(['clone', 'cover', 'turret']);   // skada som följer med av sig själv (ingen egen koreografi)
 function charge(u, n) { if (u.side !== 'h' || u.ko) return; u.lim = Math.min(100, u.lim + n * (u.chg || 1)); }
 function down(B, u) {
   u.ko = true; u.hp = 0; u.b = {};
@@ -183,6 +205,8 @@ export function rankSkill(s, r) {
   r = Math.max(0, Math.min(5, r | 0)); if (!r || !s) return s;
   const o = { ...s };
   if (s.p) o.p = s.p * (1 + 0.1 * r); else if (s.turns) o.turns = s.turns + (r >= 3 ? 1 : 0) + (r >= 5 ? 1 : 0);
+  if (s.then) o.then = { ...s.then, p: s.then.p * (1 + 0.1 * r) };
+  if (s.echo) o.echo = s.echo * (1 + 0.1 * r);
   if (s.chance) o.chance = Math.min(0.95, s.chance + 0.05 * r);
   return o;
 }
@@ -198,7 +222,7 @@ export function targetsFor(B, src, t) {
 }
 export function canUse(B, u, cmd) {
   if (B.over || u.id !== B.cur || u.side !== 'h') return false;
-  if (cmd.k === 'skill') { const s = SKILLS[cmd.id]; return !!s && u.sk.includes(cmd.id) && u.mp >= s.mp && targetsFor(B, u, s.t).length > 0; }
+  if (cmd.k === 'skill') { const s = SKILLS[cmd.id]; return !!s && u.sk.includes(cmd.id) && u.mp >= s.mp && !(s.once && u.used?.[cmd.id]) && targetsFor(B, u, s.t).length > 0; }
   if (cmd.k === 'limit') return u.lim >= 100;
   if (cmd.k === 'item') return B.pot - B.potUsed > 0;
   return true;
@@ -220,7 +244,7 @@ export function heroAct(B, cmd) {
     B.ev.push({ e: 'act', u: u.id, k: 'item', tgt: tg.id });
     if (tg.ko) revive(B, tg, 0.35); else heal(B, tg, tg.mhp * 0.5);
   } else if (cmd.k === 'skill') {
-    const s = SKILLS[cmd.id]; u.mp -= s.mp;
+    const s = SKILLS[cmd.id]; u.mp -= s.mp; if (s.once) (u.used ||= {})[cmd.id] = 1;
     B.ev.push({ e: 'act', u: u.id, k: 'skill', id: cmd.id, tgt: cmd.tgt || '' });
     useSkill(B, u, rankSkill(s, u.skr?.[cmd.id]), cmd.tgt);
   } else if (cmd.k === 'limit') {
@@ -239,27 +263,60 @@ function useSkill(B, u, s, want, isLimit) {
   const foes = alive(B, u.side === 'h' ? 'm' : 'h'), friends = alive(B, u.side);
   const kind = s.k;
   if (kind === 'phys' || kind === 'mag') {
-    const hits = s.hits || 1;
-    if (s.t === 'foes') { for (const f of foes) { hurt(B, u, f, s.p, kind, s.el, s); after(B, u, f, s); } }
-    else if (s.t === 'rand') { const got = new Set(); for (let i = 0; i < hits; i++) { const l = alive(B, 'm'); if (!l.length) break; const f = pickR(B, l); hurt(B, u, f, s.p, kind, s.el, s); got.add(f); } if (s.stun || s.poison || s.slow) for (const f of got) after(B, u, f, s); }
-    else {
-      const tg = pickTarget(B, u, 'foe', want); for (let i = 0; i < hits && tg && !tg.ko; i++) hurt(B, u, tg, s.p, kind, s.el, s); if (tg) after(B, u, tg, s);
-      if (s.splash && tg) for (const f of foes) if (f !== tg && !f.ko) hurt(B, u, f, s.p * s.splash, kind, s.el, { tag: 'splash' });   // stänket träffar de andra
+    const hits = s.hits || 1, rage = s.rage ? 1 + s.rage * (1 - u.hp / u.mhp) : 1;
+    // X = det som gäller just det här slaget: kombinationen (mer mot en fiende med status), vreden och säker fullträff
+    const X = (f, o) => ({ ...s, mult: (s.combo && s.combo.some((b) => f.b[b]) ? s.comboMul || 2 : 1) * rage, forceCrit: (s.critIf && !!f.b[s.critIf]) || (s.critSelf && !!u.b[s.critSelf]), ...o });
+    const strike = (f, p, o) => { const d = hurt(B, u, f, p, kind, s.el, X(f, o)); if (d && s.leech) heal(B, u, d * s.leech); return d; };
+    let total = 0, knives = 0;
+    if (s.t === 'foes') {
+      const R = (s.rounds || 1) + (s.roundIf && u.b[s.roundIf] ? 1 : 0);   // Virvelvind: flera varv
+      for (let r = 0; r < R; r++) for (const f of foes) { if (f.ko) continue; total += strike(f, s.p, { aoe: true }); if (r === R - 1) after(B, u, f, s); }
     }
+    else if (s.t === 'rand') {
+      const got = new Set(); let n = hits;
+      for (let i = 0; i < n; i++) {
+        const l = alive(B, 'm'); if (!l.length) break; const f = pickR(B, l), e0 = B.ev.length; total += strike(f, s.p); got.add(f); knives++;
+        if (s.critMore && n < s.critMore && B.ev.slice(e0).some((e) => e.e === 'dmg' && e.crit)) n++;   // Tusen knivar: en fullträff ger en kniv till
+      }
+      if (s.stun || s.poison || s.slow) for (const f of got) after(B, u, f, s);
+    }
+    else {
+      const tg = pickTarget(B, u, 'foe', want); for (let i = 0; i < hits && tg && !tg.ko; i++) total += strike(tg, s.p); if (tg) after(B, u, tg, s);
+      if (s.splash && tg) for (const f of foes) if (f !== tg && !f.ko) { hurt(B, u, f, s.p * s.splash, kind, s.el, { tag: 'splash', mult: rage }); if (s.splashAfter) after(B, u, f, s); }   // stänket träffar de andra
+      if (s.bounce && tg) {   // studsen: vidare till fiender som inte är träffade, svagare för varje studs
+        const seen = new Set([tg]); let p = s.p;
+        for (let i = 0; i < s.bounce; i++) {
+          const l = foes.filter((f) => !f.ko && !seen.has(f)); p *= 1 - (s.decay || 0);
+          if (!l.length) { if (s.back && i === 0 && !tg.ko) total += strike(tg, p * s.back, { tag: 'bounce' }); break; }   // ingen annan: skölden går igenom samma fiende på vägen hem
+          const f = pickR(B, l); seen.add(f); total += strike(f, p, { tag: 'bounce' }); after(B, u, f, s);
+        }
+      }
+      if (s.echo && tg) for (const f of foes) if (!f.ko && s.echoIf.some((b) => f.b[b])) total += hurt(B, u, f, s.echo, kind, s.el, { tag: 'echo' });   // Kedjereaktion
+    }
+    if (s.then) for (let i = 0; i < s.then.hits; i++) { const l = alive(B, 'm'); if (!l.length) break; total += hurt(B, u, pickR(B, l), s.then.p, kind, s.then.el || '', { crit: s.then.crit, tag: 'then' }); }   // följdslagen
     if (s.recoil) { const r = Math.max(1, Math.round(u.mhp * s.recoil)); u.hp = Math.max(1, u.hp - r); B.ev.push({ e: 'dmg', u: u.id, src: u.id, n: r, recoil: true }); }
-    if (s.steal) { const g = 3 + (u.lvl || 1) * 2; B.loot += g; B.ev.push({ e: 'steal', u: u.id, n: g }); }
+    if (s.steal) { const g = s.stealEach ? Math.max(1, Math.round((3 + (u.lvl || 1) * 2) * 0.4 * knives)) : 3 + (u.lvl || 1) * 2; B.loot += g; B.ev.push({ e: 'steal', u: u.id, n: g }); }
+    if (s.groupHeal && total) for (const f of friends) heal(B, f, total * s.groupHeal);   // Ljuspelare: gruppen helas med en del av skadan
+    if (s.partyHeal) for (const f of friends) heal(B, f, u.mag * s.partyHeal * (0.95 + rnd(B) * 0.1));
     if (s.buff) for (const f of friends) buff(B, f, s.buff, s.turns);
+    if (s.selfBuff && !u.ko) buff(B, u, s.selfBuff, s.selfTurns || 2);
   } else if (kind === 'heal') {
     const list = s.t === 'allies' ? B.units.filter((x) => x.side === u.side && (!x.ko || s.revive)) : [pickTarget(B, u, 'ally', want)];
-    for (const f of list) { if (!f) continue; if (f.ko && s.revive) revive(B, f, 0.5); else heal(B, f, u.mag * s.p * (0.95 + rnd(B) * 0.1)); }
+    for (const f of list) { if (!f) continue; if (f.ko && s.revive) revive(B, f, typeof s.revive === 'number' ? s.revive : 0.5); else if (s.p) heal(B, f, u.mag * s.p * (0.95 + rnd(B) * 0.1)); }
+    if (s.cleanse) for (const f of list) if (f && !f.ko) for (const b of s.cleanse) if (f.b[b]) { delete f.b[b]; B.ev.push({ e: 'unbuff', u: f.id, b, clean: true }); }   // Rena
     if (s.buff) for (const f of alive(B, u.side)) buff(B, f, s.buff, s.turns);
     if (s.buffs) for (const f of alive(B, u.side)) for (const b of s.buffs) buff(B, f, b, s.turns);
   } else if (kind === 'revive') {
     const tg = B.units.find((x) => x.id === want && x.ko) || B.units.find((x) => x.side === u.side && x.ko);
     if (tg) revive(B, tg, s.p);
   } else if (kind === 'buff') {
-    const list = s.t === 'allies' ? friends : s.t === 'self' ? [u] : [pickTarget(B, u, 'ally', want)];
-    for (const f of list) if (f) buff(B, f, s.buff, s.turns);
+    let list = s.t === 'allies' ? friends : s.t === 'self' ? [u] : [pickTarget(B, u, 'ally', want)];
+    // Extranummer ges alltid till någon annan: valde man sig själv går det till den som slår hårdast
+    if (s.extra && list[0] === u) list = [friends.filter((f) => f !== u).sort((a, b) => Math.max(b.atk, b.mag) - Math.max(a.atk, a.mag))[0]];
+    for (const f of list) if (f) for (const b of s.buffs || [s.buff]) buff(B, f, b, s.turns);
+    if (s.self) buff(B, u, s.self, s.turns);   // Järnfästning: väktaren själv står i vägen
+    if (s.extra) for (const f of list) if (f) { f.t = Math.min(...B.units.filter((x) => !x.ko).map((x) => x.t)) - 1; B.ev.push({ e: 'extra', u: f.id }); }   // en tur till, direkt
+    if (s.foeDebuff) for (const f of foes) { if (rnd(B) > s.chance * (f.boss ? 0.4 : 1)) B.ev.push({ e: 'miss', u: f.id }); else buff(B, f, s.foeDebuff, s.dturns || 2); }   // Molnens symfoni
   } else if (kind === 'debuff') {
     const list = s.t === 'foes' ? foes : [pickTarget(B, u, 'foe', want)];
     for (const f of list) { if (!f) continue; if (s.chance && (rnd(B) > s.chance * (f.boss ? 0.4 : 1))) { B.ev.push({ e: 'miss', u: f.id }); continue; } buff(B, f, s.debuff, s.turns); }
@@ -272,11 +329,18 @@ function after(B, u, f, s) {
   if (s.slow && (s.slow === true || rnd(B) < s.slow * (f.boss ? 0.7 : 1))) buff(B, f, 'slow', 3);
   if (s.poison && (s.poison === true || rnd(B) < s.poison)) buff(B, f, 'poison', 4);
   if (s.weaken) buff(B, f, 'weak', s.weaken);
+  if (s.freeze) { if (f.b.slow && rnd(B) < s.freeze * (f.boss ? 0.5 : 1)) buff(B, f, 'stun', 1); else buff(B, f, 'slow', 3); }   // Isstorm: den som redan är långsam fryser fast
+  if (s.burn && (s.burn === true || rnd(B) < s.burn)) buff(B, f, 'burn', 3);
+  if (s.mark) buff(B, f, s.mark, s.markTurns || 2);
 }
 
 // ---------- turens slut: buffar räknas ner, gift och läkning, nästa i tur ----------
 function endTurn(B, u) {
   B.turns++;
+  if (!u.ko && u.side === 'h' && u.b.turret) { const l = alive(B, 'm'); if (l.length) { const f = pickR(B, l); B.ev.push({ e: 'turret', u: u.id, tgt: f.id }); hurt(B, u, f, 0.6, 'phys', '', { tag: 'turret' }); } }
+  if (!u.ko) {
+    if (u.b.burn) { const n = Math.max(1, Math.round(u.mhp * 0.05)); u.hp = Math.max(u.side === 'h' ? 1 : 0, u.hp - n); B.ev.push({ e: 'tick', u: u.id, n, b: 'burn' }); if (u.hp <= 0) down(B, u); }
+  }
   if (!u.ko) {
     if (u.b.poison) { const n = Math.max(1, Math.round(u.mhp * 0.07)); u.hp = Math.max(u.side === 'h' ? 1 : 0, u.hp - n); B.ev.push({ e: 'tick', u: u.id, n, b: 'poison' }); if (u.hp <= 0) down(B, u); }
     if (!u.ko && u.b.regen) { const n = Math.round(u.mhp * 0.08); if (u.hp < u.mhp) { u.hp = Math.min(u.mhp, u.hp + n); B.ev.push({ e: 'tick', u: u.id, n, b: 'regen' }); } }
@@ -361,7 +425,7 @@ export function monsterAct(B) {
 export function autoCmd(B) {
   const u = current(B); if (!u || u.side !== 'h') return null;
   const foes = alive(B, 'm'), hs = alive(B, 'h'), dead = B.units.filter((x) => x.side === 'h' && x.ko);
-  const can = (id) => u.sk.includes(id) && u.mp >= SKILLS[id].mp;
+  const can = (id) => u.sk.includes(id) && u.mp >= SKILLS[id].mp && !(SKILLS[id].once && u.used?.[id]);
   const low = hs.filter((h) => h.hp / h.mhp < 0.45).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp);
   const weakest = foes.slice().sort((a, b) => a.hp - b.hp)[0];
   const boss = foes.find((f) => f.boss);
@@ -369,10 +433,26 @@ export function autoCmd(B) {
     const L = LIMITS[CLASSES[u.cls].lim];
     if (L.k !== 'heal' || low.length || dead.length || hs.some((h) => h.hp / h.mhp < 0.7)) return { k: 'limit', tgt: (boss || weakest)?.id };
   }
+  const many = foes.length >= 3, some = foes.length >= 2, big = boss || weakest, stat = (f, ...bs) => bs.some((b) => f.b[b]);
+  { // de nya färdigheterna (rullarna): Legendary när det lönar sig, kombinationerna när fienden redan har en status
+    const c = u.cls, go = (id, tgt) => ({ k: 'skill', id, ...(tgt ? { tgt: tgt.id } : null) });
+    if (c === 'guardian') { if (can('titan') && (boss || many)) return go('titan'); if (can('fortress') && !u.b.cover && hs.length > 1 && (boss || many)) return go('fortress'); }
+    if (c === 'mage') { if (can('meteor') && (boss || many)) return go('meteor', boss || foes.slice().sort((a, b) => b.hp - a.hp)[0]); if (can('blizzard') && (many || (some && foes.some((f) => f.b.slow)))) return go('blizzard'); if (can('firewall') && many && !foes.some((f) => f.b.burn)) return go('firewall'); }
+    if (c === 'cleric') { if (can('angel') && (dead.length || low.length >= 2)) return go('angel'); const sick = hs.find((h) => stat(h, 'poison', 'sleep', 'stun')); if (sick && can('cleanse') && !low.length) return go('cleanse', sick); }
+    if (c === 'rogue') { if (can('thousand') && (boss || many)) return go('thousand'); const p = foes.filter((f) => stat(f, 'poison', 'sleep')).sort((a, b) => b.hp - a.hp)[0]; if (p && can('ambush')) return go('ambush', p); if (can('knifefan') && many) return go('knifefan'); }
+    if (c === 'ranger') { if (can('starshot') && (many || (boss && boss.b.weak))) return go('starshot'); if (can('ricochet') && some) return go('ricochet', foes.find((f) => f.b.weak) || big); if (can('snare') && boss && !boss.b.slow) return go('snare', boss); }
+    if (c === 'berserker') { if (can('mountain') && (boss || some)) return go('mountain', boss || foes.slice().sort((a, b) => b.hp - a.hp)[0]); if (can('whirlwind') && some) return go('whirlwind'); if (can('bloodthirst') && u.hp / u.mhp < 0.65) return go('bloodthirst', big); }
+    if (c === 'bard') { if (can('symphony') && (boss || many)) return go('symphony'); const best = hs.filter((h) => h !== u).sort((a, b) => Math.max(b.atk, b.mag) - Math.max(a.atk, a.mag))[0]; if (can('encore') && best && boss && hs.some((h) => h.b.brave || h.b.haste)) return go('encore', best); }
+    if (c === 'alchemist') { if (can('sageflask') && (boss || many)) return go('sageflask'); const n = foes.filter((f) => stat(f, 'poison', 'weak', 'slow', 'burn')).length; if (can('chainreact') && n >= 2 && !low.length) return go('chainreact', foes.find((f) => stat(f, 'poison', 'weak', 'slow', 'burn'))); if (can('frostflask') && some && !low.length && !foes.some((f) => f.b.slow)) { const f = foes.filter((x) => !x.res.includes('ice')).sort((a, b) => b.hp - a.hp)[0]; if (f) return go('frostflask', f); } }
+    if (c === 'harpooner') { if (can('maelstrom') && (boss || many)) return go('maelstrom'); if (can('chainharpoon') && some) return go('chainharpoon', big); if (can('anchor') && boss && boss.b.slow && !boss.b.stun) return go('anchor', boss); }
+    if (c === 'shadow') { if (can('midnight') && (boss || many)) return go('midnight'); if (can('shadowclone') && !u.b.clone && boss) return go('shadowclone'); if (can('needle') && boss && !boss.b.weak) return go('needle', boss); }
+    if (c === 'tinker') { if (can('masterwork') && (boss || many)) return go('masterwork'); if (can('turret') && !u.b.turret && boss) return go('turret'); if (can('blastbolt') && many) return go('blastbolt', foes.slice().sort((a, b) => b.hp - a.hp)[0]); }
+  }
   if (u.cls === 'cleric') {
     if (dead.length && can('rekindle')) return { k: 'skill', id: 'rekindle', tgt: dead[0].id };
     if (hs.filter((h) => h.hp / h.mhp < 0.6).length >= 2 && can('glow')) return { k: 'skill', id: 'glow' };
     if (low.length && can('mend')) return { k: 'skill', id: 'mend', tgt: low[0].id };
+    if (can('lightpillar') && !low.length && hs.some((h) => h.hp / h.mhp < 0.8) && u.mp >= 17) return { k: 'skill', id: 'lightpillar', tgt: (boss || weakest).id };
     if (boss && can('ward')) { const t = hs.find((h) => !h.b.protect && h.slot === 0); if (t) return { k: 'skill', id: 'ward', tgt: t.id }; }
   }
   const healer = hs.some((h) => h.cls === 'cleric' && h.mp >= 4) ;
@@ -422,6 +502,9 @@ export function autoCmd(B) {
     if (can('hymn') && !hs.some((h) => h.b.brave)) return { k: 'skill', id: 'hymn' };
     if (can('lull') && foes.length >= 3 && !foes.some((f) => f.b.sleep)) return { k: 'skill', id: 'lull' };
   }
+  // de Rare som ersätter ett vanligt anfall när klassens egna val är gjorda
+  if (u.cls === 'guardian' && can('shieldtoss') && some) return { k: 'skill', id: 'shieldtoss', tgt: weakest.id };
+  if (u.cls === 'bard' && can('offkey') && (boss ? !boss.b.weak : many && !foes.some((f) => f.b.weak))) return { k: 'skill', id: 'offkey' };
   if (u.mp < u.mmp * 0.15 && u.mmp > 12 && (u.cls === 'mage' || u.cls === 'cleric') && !low.length) return { k: 'defend' };
   return { k: 'attack', tgt: (boss && foes.length === 1 ? boss : weakest).id };
 }

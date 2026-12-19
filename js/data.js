@@ -471,3 +471,36 @@ export const ACHS = [
 export const FEST = { id: 'lyktfest', start: '2099-01-01', end: '2099-01-10', notes: 5, gift: 150 };
 export const FEST_NAME = ['Lantern Festival', 'Lyktfesten'];
 export const FEST_NOTE = ['Festival note: {0}', 'Festlapp: {0}'];
+
+// ======================================================================= RULLARNAS FÄRDIGHETER (s102–s104)
+// 33 nya färdigheter, tre per klass: en Rare, en Very rare och en Legendary. rar = sällsyntheten, cls = klassen.
+// Rullsystemet (S.scrolls) låser upp dem; nivån i CLASSES[k].sk är hjältens lägsta nivå (4, 8 och 12).
+// Nya fält som stridsmotorn (battle.js useSkill/after/hurt) förstår:
+//   bounce/decay/back  studsar vidare till fler fiender, svagare för varje studs (back = ensam fiende träffas igen)
+//   burn               fienden brinner i 3 turer (5 % av livet per tur)        freeze  redan långsam → fryser fast en tur
+//   combo/comboMul     mer skada mot en fiende som har någon av statusarna     critIf/critSelf  säker fullträff
+//   leech, groupHeal, partyHeal  läker av skadan                               cleanse  tar bort statusar
+//   rounds/roundIf     flera varv mot alla                                     rage    mer skada ju mindre liv
+//   echo/echoIf        en smäll till på alla som har en status                 then    följdslag mot slumpade
+//   mark               sätter en egen status (bunch = hopdragna, +30 % från nästa slag mot alla)
+//   self, selfBuff, extra, foeDebuff, critMore, stealEach, splashAfter, once (en gång per strid)
+export const NEW_SKILLS = {
+  // ---------- Rare: två saker på en gång ----------
+  shieldtoss: { cls: 'guardian', rar: 'rare', n: ['Shield Toss', 'Sköldkast'], d: ['Throws the shield. It bounces on to a second enemy.', 'Kastar skölden. Den studsar vidare till en fiende till.'], t: 'foe', k: 'phys', p: 0.9, bounce: 1, back: 0.6, mp: 4 },
+  firewall: { cls: 'mage', rar: 'rare', n: ['Wall of Fire', 'Eldvägg'], d: ['Fire on every enemy, and they burn for 3 turns.', 'Eld mot alla fiender, och de brinner i 3 turer.'], t: 'foes', k: 'mag', p: 0.7, el: 'fire', burn: true, mp: 6 },
+  cleanse: { cls: 'cleric', rar: 'rare', n: ['Cleanse', 'Rena'], d: ['Removes poison, sleep and stun from a friend and heals a little.', 'Tar bort gift, sömn och bedövning från en vän och helar lite.'], t: 'ally', k: 'heal', p: 1.0, cleanse: ['poison', 'sleep', 'stun'], mp: 4 },
+  knifefan: { cls: 'rogue', rar: 'rare', n: ['Fan of Knives', 'Knivsolfjäder'], d: ['Knives at every enemy. Each may poison.', 'Knivar mot alla fiender. Var och en kan förgifta.'], t: 'foes', k: 'phys', p: 0.6, poison: 0.3, mp: 5 },
+  snare: { cls: 'ranger', rar: 'rare', n: ['Snare Arrow', 'Snärjpil'], d: ['Slows one enemy and lowers its defence.', 'Saktar ner en fiende och sänker försvaret.'], t: 'foe', k: 'phys', p: 1.0, slow: true, weaken: 2, mp: 4 },
+  bloodthirst: { cls: 'berserker', rar: 'rare', n: ['Bloodthirst', 'Blodtörst'], d: ['A hard blow that heals the Berserker by half the damage.', 'Ett hårt slag som helar bärsärken med halva skadan.'], t: 'foe', k: 'phys', p: 1.4, leech: 0.5, mp: 4 },
+  offkey: { cls: 'bard', rar: 'rare', n: ['Sour Note', 'Falsk ton'], d: ['May weaken every enemy for 2 turns.', 'Kan göra alla fiender svaga i 2 turer.'], t: 'foes', k: 'debuff', debuff: 'weak', turns: 2, chance: 0.7, mp: 5 },
+  frostflask: { cls: 'alchemist', rar: 'rare', n: ['Frost Flask', 'Frostflaska'], d: ['Ice that splashes and slows the enemy.', 'Is som stänker och saktar ner fienden.'], t: 'foe', k: 'mag', p: 1.3, el: 'ice', splash: 0.4, slow: true, mp: 5 },
+  anchor: { cls: 'harpooner', rar: 'rare', n: ['Anchor Blow', 'Ankarslag'], d: ['Swings an anchor on a chain. May stun.', 'Svingar ett ankare i kedja. Kan bedöva.'], t: 'foe', k: 'phys', p: 1.7, stun: 0.3, mp: 4 },
+  needle: { cls: 'shadow', rar: 'rare', n: ['Shadow Needle', 'Skuggnål'], d: ['Lowers defence. A critical hit when hidden.', 'Sänker försvaret. Fullträff om man är gömd.'], t: 'foe', k: 'phys', p: 1.1, weaken: 2, critSelf: 'shadow', mp: 4 },
+  blastbolt: { cls: 'tinker', rar: 'rare', n: ['Blast Bolt', 'Sprängbult'], d: ['A bolt that explodes and splashes the rest.', 'En bult som smäller och stänker på de andra.'], t: 'foe', k: 'phys', p: 1.3, splash: 0.4, mp: 4 },
+};
+export const NEW_SKILL_LV = { rare: 4, vrare: 8, legendary: 12 };
+Object.assign(SKILLS, NEW_SKILLS);
+for (const [id, s] of Object.entries(NEW_SKILLS)) CLASSES[s.cls].sk.push([id, NEW_SKILL_LV[s.rar]]);
+for (const k of Object.keys(CLASSES)) CLASSES[k].sk.sort((a, b) => a[1] - b[1]);
+// statusarna som de nya färdigheterna sätter
+Object.assign(BUFFS, { burn: ['Burning', 'Brinner'], cover: ['Bulwark', 'Bålverk'], angel: ['Angel', 'Ängel'], bunch: ['Bunched', 'Hopdragen'], clone: ['Shadow', 'Skugga'], turret: ['Turret', 'Torn'] });

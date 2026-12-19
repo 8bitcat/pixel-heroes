@@ -28,7 +28,7 @@ export const TON = {
   shade: ['#e8e0ff', '#b0a0e8', '#7460c0', '#48388c', '#2a2058', '#140e2a'],
   brass: ['#ffffff', '#ffe8a0', '#e8b850', '#b88030', '#7c5020', '#40280c'],
 };
-export const BUFF_TON = { protect: 'water', brave: 'blood', haste: 'gold', regen: 'heal', taunt: 'fire', guard: 'steel', weak: 'dark', sleep: 'ice', poison: 'venom', stun: 'bolt', slow: 'steel', shadow: 'shade' };
+export const BUFF_TON = { protect: 'water', brave: 'blood', haste: 'gold', regen: 'heal', taunt: 'fire', guard: 'steel', weak: 'dark', sleep: 'ice', poison: 'venom', stun: 'bolt', slow: 'steel', shadow: 'shade', burn: 'fire', cover: 'steel', angel: 'holy', bunch: 'dust', clone: 'shade', turret: 'brass' };
 const PI = Math.PI, TAU = PI * 2;
 const R = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
 const hs = (i, s = 0) => { let n = (Math.imul(i | 0, 374761393) + Math.imul(s | 0, 668265263)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -719,6 +719,91 @@ export function drawFx(c, e, x0, y0, E) {
       for (let i = Math.floor(q * n); i <= n; i++) { const s = i / n, px = x + (X1 - x) * s, py = y + (Y1 - y) * s; if (q < 0.4) R(c, px, py - 1, 2, 3, T[3]); R(c, px, py, 2, 1, s > q + 0.3 ? T[0] : T[1]); }
       break;
     }
+    // ---------- rullarnas färdigheter (s102–s104) och sällsyntheternas påbyggnad (s111) ----------
+    case 'shieldspin': {   // väktarens sköld snurrar i en båge (Sköldkast)
+      const [ax, ay] = arcPos(e, k), px = x0 + ax, py = y0 + ay, w = [6, 4, 2, 4][Math.floor(t * 24) % 4];
+      for (let i = 1; i <= 4; i++) { const [qx, qy] = arcPos(e, Math.max(0, k - i * 0.07)); R(c, x0 + qx - 2, y0 + qy, 5, 1, T[Math.min(4, i)]); }
+      ell(c, px, py, w + 1, 8, T[5]); ell(c, px, py, w, 7, T[3]); ell(c, px - 1, py - 1, Math.max(1, w - 2), 5, T[2]); R(c, px - 1, py - 1, 2, 2, TON.gold[2]); R(c, px - 1, py - 5, 1, 3, T[0]);
+      break;
+    }
+    case 'flamewall': {   // eldvägg: lågor slår upp i rad längs marken
+      const n = Math.max(3, Math.round(Math.abs(e.x1 - e.x) / 7)), H = e.h || 22;
+      for (let i = 0; i < n; i++) { const q = i / (n - 1), up = cl((t - q * 0.25) / 0.12), dn = cl((d - t) / 0.3), h = Math.round(H * Math.min(up, dn) * (0.7 + hs(i, 3) * 0.5)); if (h > 2) flame(c, Math.round(x + (e.x1 - e.x) * q), Math.round(y + (hs(i, 5) - 0.5) * 6), h, T, i * 2, t); }
+      break;
+    }
+    case 'meteor': {   // meteoren faller snett över hela bilden med eldsvans
+      const fall = e.fall || 0.45, q = cl(t / fall), sx = x + 150, sy = y - 190, r = e.r || 8; if (t > fall) break;
+      const px = sx + (x - sx) * q * q, py = sy + (y - sy) * q * q;
+      for (let i = 14; i >= 1; i--) { const qq = Math.max(0, q - i * 0.035), tx = sx + (x - sx) * qq * qq, ty = sy + (y - sy) * qq * qq, rr = Math.max(1, Math.round(r * (1 - i / 16))); if (i > 8) { al(c, 0.4); smoke(c, tx, ty, rr + 1, T[4], i); c.globalAlpha = 1; } else disc(c, tx + (hs(i, Math.floor(t * 30)) - 0.5) * 4, ty, rr, i > 5 ? T[3] : i > 2 ? T[2] : T[1]); }
+      disc(c, px, py, r + 2, T[5]); disc(c, px, py, r + 1, T[3]); disc(c, px - 1, py - 1, r - 1, '#6c4a3c'); disc(c, px - 2, py - 2, r - 3, '#8c6850'); R(c, px + 1, py + 2, 3, 2, '#3c2a26'); R(c, px - 4, py + 1, 2, 2, '#3c2a26');
+      disc(c, px - r + 1, py + r - 2, 3, T[1]); R(c, px - r, py + r - 2, 2, 2, T[0]);
+      break;
+    }
+    case 'blizz': {   // isstorm: snö och isflisor far snett över hela scenen
+      if (!E) break; const g = Math.min(cl(t / 0.15), cl((d - t) / 0.25)), n = Math.round((e.n || 40) * g);
+      for (let i = 0; i < n; i++) { const ph = (t * (0.9 + hs(i, 1) * 0.8) + hs(i, 2)) % 1, px = x0 + E.w * (1.1 - ph * 1.3) + hs(i, 3) * 30, py = E.top + hs(i, 4) * E.h * 0.9 + ph * 40; if (i % 5 === 0) shard(c, px, py, -2, 1, 5, 1.2, T); else { R(c, px, py, i % 3 ? 1 : 2, 1, T[i % 2]); if (i % 4 === 0) R(c, px + 2, py - 1, 3, 1, T[2]); } }
+      break;
+    }
+    case 'vortex': {   // virvel på marken: ringar som snurrar, skum i kanten (Malströmmen)
+      const g = Math.min(eo(cl(t / 0.25)), cl((d - t) / 0.3)), rx = Math.round((e.r || 40) * g), ry = Math.round(rx * 0.3); if (rx < 4) break;
+      ell(c, x, y, rx, ry, T[5]); ell(c, x, y, rx - 1, Math.max(1, ry - 1), T[4]);
+      for (let j = 0; j < 4; j++) { const r1 = rx * (1 - j * 0.22), a0 = t * (5 + j * 2) + j; ring(c, x, y, r1, r1 * 0.3, T[j % 2 ? 2 : 3], { a0, a1: a0 + PI * 1.3, sz: j ? 1 : 2 }); ring(c, x, y, r1 - 2, (r1 - 2) * 0.3, T[0], { a0: a0 + PI * 1.1, a1: a0 + PI * 1.3 }); }
+      ell(c, x, y, Math.max(1, rx * 0.14), Math.max(1, ry * 0.2), T[5]);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * TAU - t * 3, ph = (t * 2 + i * 0.3) % 1; R(c, x + Math.cos(a) * rx, y + Math.sin(a) * ry - ph * 7, 1, 2, T[0]); }
+      break;
+    }
+    case 'tornado': {   // virvelvind kring hjälten: band som snurrar runt och stiger
+      const g = Math.min(cl(t / 0.1), cl((d - t) / 0.2)), H = e.h || 44, R0 = e.r || 20;
+      for (let j = 0; j < 6; j++) { const yy = y - j * (H / 6), rr = R0 * (0.5 + j * 0.12) * g, a0 = t * 16 + j * 1.1; if (rr < 2) continue; ring(c, x, yy, rr, rr * 0.28, T[j % 2 ? 1 : 2], { a0, a1: a0 + PI * 1.2, sz: 2 }); ring(c, x, yy, rr, rr * 0.28, T[0], { a0: a0 + PI, a1: a0 + PI * 1.25, sz: 2 }); }
+      break;
+    }
+    case 'seraph': {   // skyddsängeln: en gestalt av ljus med vingar sänker sig över gruppen
+      const g = Math.min(eo(cl(t / 0.35)), cl((d - t) / 0.4)), yy = Math.round(y - (1 - eo(cl(t / 0.5))) * 40 + Math.sin(t * 3) * 2), fl = Math.sin(t * 5) * 3;
+      al(c, g);
+      for (const sd of [-1, 1]) for (let i = 0; i < 5; i++) { const L = 22 - i * 3, wy = yy - 6 + i * 4 + (i < 2 ? -fl : fl * 0.3) * (1 - i / 5); for (let q = 0; q < L; q++) { const px = x + sd * (5 + q), py = wy - Math.sin(q / L * PI) * (5 - i) + q * 0.25; R(c, px, py, 1, 3, q > L - 4 ? T[2] : i % 2 ? T[1] : T[0]); if (q === L - 1) R(c, px + sd, py + 1, 1, 2, T[3]); } }
+      disc(c, x, yy - 12, 4, T[0]); R(c, x - 4, yy - 8, 9, 16, T[0]); R(c, x - 5, yy, 11, 10, T[1]); R(c, x - 6, yy + 8, 13, 4, T[1]); R(c, x - 3, yy - 6, 2, 12, '#ffffff');
+      ring(c, x, yy - 19, 5, 2, T[2], { sz: 1 }); ring(c, x, yy - 19, 5, 2, T[0], { gap: 2 });
+      c.globalAlpha = 1;
+      for (let i = 0; i < 6; i++) { const ph = (t * 0.9 + i * 0.17) % 1; R(c, x - 26 + i * 10 + Math.sin(ph * 6 + i) * 3, yy + 6 + ph * 40, 2, 1, T[1]); }
+      break;
+    }
+    case 'anchor': {   // ankaret i kedja: svingas i en hög båge och slår ner (Ankarslag)
+      const q = cl(t / (e.fly || 0.3)), [ax, ay] = arcPos(e, q * q), px = Math.round(x0 + ax), py = Math.round(y0 + ay);
+      const n = Math.ceil(Math.hypot(px - x, py - y) / 4); for (let i = 0; i <= n; i++) { const u = i / Math.max(1, n), cx = x + (px - x) * u, cy = y + (py - y) * u + Math.sin(u * PI) * (q < 1 ? -6 : 4); R(c, cx - 1, cy - 1, 3, 3, T[5]); R(c, cx, cy, 1, 1, i % 2 ? T[1] : T[3]); }
+      R(c, px - 2, py - 9, 5, 17, T[5]); R(c, px - 7, py + 3, 15, 5, T[5]); R(c, px - 5, py - 7, 11, 3, T[5]);
+      R(c, px - 1, py - 8, 3, 15, T[3]); R(c, px - 1, py - 8, 1, 15, T[1]); R(c, px - 4, py - 6, 9, 1, T[2]); R(c, px - 6, py + 4, 13, 2, T[3]); R(c, px - 6, py + 4, 13, 1, T[1]); R(c, px - 7, py + 2, 2, 3, T[2]); R(c, px + 6, py + 2, 2, 3, T[3]); ring(c, px, py - 10, 2, 2, T[1], { n: 8 });
+      break;
+    }
+    case 'chain': {   // kedja genom flera punkter (Kedjeharpun): växer fram länk för länk och dras åt
+      const P = e.pts, tot = P.length - 1, g = cl(t / (e.grow || 0.25)) * tot, fade = cl((d - t) / 0.2);
+      for (let sg = 0; sg < tot; sg++) { const q = cl(g - sg); if (q <= 0) break; const [xa, ya] = P[sg], [xb, yb] = P[sg + 1], N = Math.max(1, Math.ceil(Math.hypot(xb - xa, yb - ya) / 3)), n = Math.ceil(N * q); for (let i = 0; i <= n; i++) { const u = i / N, cx = x0 + xa + (xb - xa) * u, cy = y0 + ya + (yb - ya) * u + Math.sin(u * PI) * (e.sag || 3) * fade; if (fade < 0.5 && i % 2) continue; R(c, cx - 1, cy - 1, 3, 3, T[5]); R(c, cx, cy, 1, 1, i % 2 ? T[1] : T[3]); } }
+      break;
+    }
+    case 'dragon': {   // mässingsdraken (Mästerverket): hals i leder, huvud med käke som öppnas, ånga ur nacken
+      const g = Math.min(eo(cl(t / 0.35)), cl((d - t) / 0.3)), hx = Math.round(x + (1 - g) * 110), hy = Math.round(y - (1 - g) * 30 + Math.sin(t * 4) * 2), open = e.open && t > e.open && t < d - 0.35 ? 4 : 1;
+      for (let i = 7; i >= 1; i--) { const sx = hx + 6 + i * 9 + Math.sin(t * 3 + i * 0.7) * 2, sy = hy - i * i * 0.9 + 3; disc(c, sx, sy, 6, T[5]); disc(c, sx, sy, 5, T[3]); disc(c, sx - 1, sy - 1, 3, T[2]); R(c, sx - 1, sy - 6, 2, 2, T[1]); R(c, sx - 1, sy + 3, 3, 1, T[4]); }
+      R(c, hx - 14, hy - 7, 26, 9, T[5]); R(c, hx - 13, hy - 6, 24, 7, T[3]); R(c, hx - 13, hy - 6, 24, 2, T[2]); R(c, hx - 12, hy - 6, 8, 1, T[1]); R(c, hx - 15, hy - 3, 3, 3, T[5]); R(c, hx - 14, hy - 2, 2, 1, T[4]);
+      R(c, hx - 12, hy + 1 + open, 20, 4, T[5]); R(c, hx - 11, hy + 1 + open, 18, 2, T[4]); for (let i = 0; i < 4; i++) { R(c, hx - 11 + i * 4, hy + 1, 1, 2, '#fff8ec'); R(c, hx - 9 + i * 4, hy + open, 1, 2, '#fff8ec'); }
+      R(c, hx + 1, hy - 5, 3, 3, OUT); R(c, hx + 2, hy - 4, 1, 1, open > 1 ? '#ff6a3c' : '#ffe070');
+      R(c, hx + 6, hy - 11, 3, 5, T[5]); R(c, hx + 10, hy - 12, 3, 6, T[5]); R(c, hx + 7, hy - 10, 1, 3, T[1]); R(c, hx + 11, hy - 11, 1, 4, T[1]);
+      for (let i = 0; i < 3; i++) { const ph = (t * 1.5 + i * 0.33) % 1; al(c, ph < 0.5 ? 0.65 : 0.4); smoke(c, hx + 16 + i * 3, hy - 12 - ph * 16, 2 + Math.round(ph * 3), '#f0ece8', i); } c.globalAlpha = 1;
+      break;
+    }
+    case 'emberfall': {   // gnistor som faller kvar efter en Legendary (tre färger)
+      const n = e.n || 26, W = e.w || 120, T2 = TON[e.ton2] || TON.gold;
+      for (let i = 0; i < n; i++) { const st = hs(i, 1) * 0.3, life = 0.5 + hs(i, 2) * 0.5, q = (t - st) / life; if (q <= 0 || q >= 1) continue; if (q > 0.7 && (i + Math.floor(t * 20)) % 2) continue; R(c, x + (hs(i, 3) - 0.5) * W + Math.sin(q * 5 + i) * 3, y - 50 + hs(i, 4) * 30 + q * q * 60, 1, q < 0.4 ? 2 : 1, i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? T[1] : T2[2]); }
+      break;
+    }
+    case 'scar': {   // spåret som ligger kvar en tur efter en Legendary: sprucken mark, brinnande ring, is, ljus eller mörker
+      const g = Math.min(cl(t / 0.2), cl((d - t) / 0.4)), rx = Math.round(e.r || 30), ry = Math.round(rx * 0.26), sk = e.s; if (g <= 0) break;
+      al(c, g);
+      if (sk === 'crack') { for (let j = 0; j < 6; j++) { let px = x, py = y; const a = j / 6 * TAU + 0.4; for (let i = 1; i <= 5; i++) { const qx = x + Math.cos(a + (hs(i, j) - 0.5) * 0.5) * rx * i / 5, qy = y + Math.sin(a) * ry * i / 5 + (hs(i, j + 9) - 0.5) * 2; line(c, px, py, qx, qy, T[5], i < 3 ? 2 : 1); if (i < 3 && Math.floor(t * 3 + j) % 3 === 0) R(c, qx, qy, 1, 1, T[2]); px = qx; py = qy; } } }
+      else if (sk === 'fire') { ring(c, x, y, rx, ry, T[4], { sz: 2 }); ring(c, x, y, rx, ry, T[2], { gap: 2, ph: t }); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3, h = 4 + Math.round(hs(i, Math.floor(t * 8)) * 4); if (Math.sin(a) > -0.4) flame(c, Math.round(x + Math.cos(a) * rx), Math.round(y + Math.sin(a) * ry), h, T, i, t); } }
+      else if (sk === 'ice') { ell(c, x, y, rx, ry, T[4]); ell(c, x - 2, y - 1, rx - 3, Math.max(1, ry - 2), T[3]); ell(c, x - 4, y - 1, rx * 0.5, Math.max(1, ry * 0.4), T[2]); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.5; shard(c, x + Math.cos(a) * rx * 0.8, y + Math.sin(a) * ry * 0.8, Math.cos(a) * 0.4, -1, 5 + (i % 2) * 3, 1.5, T); } if (Math.floor(t * 2) % 3 === 0) spark(c, x - rx * 0.3, y - 1, 2, T[0]); }
+      else { const D = sk === 'dark'; ring(c, x, y, rx, ry, T[D ? 4 : 2], { sz: 1 }); ring(c, x, y, rx - 4, Math.max(1, ry - 1), T[D ? 3 : 1], { gap: 2, ph: -t * 0.8 }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + t * (D ? -0.6 : 0.6), px = x + Math.cos(a) * (rx - 2), py = y + Math.sin(a) * (ry - 0.5); if (D) smoke(c, px, py - 2, 2, T[4], i); else spark(c, px, py, i % 2 ? 2 : 1, T[1]); } for (let i = 0; i < 4; i++) { const ph = (t * 0.6 + i * 0.25) % 1; R(c, x - rx * 0.6 + i * rx * 0.4, y - ph * 14, 1, 2, T[D ? 2 : 0]); } }
+      c.globalAlpha = 1;
+      break;
+    }
     case 'sleepz': {   // Z som stiger (vaggvisa, sporer)
       for (let i = 0; i < 3; i++) { const ph = cl((t - i * 0.12) / (d - 0.3)); if (ph <= 0 || ph >= 1) continue; zed(c, x + 4 + i * 4 + Math.sin(ph * 6) * 2, y - 8 - ph * 20, i === 2 ? 2 : 1, T); }
       break;
@@ -745,6 +830,8 @@ const BUFF_GLYPH = {
   weak: ['..#..', '..#..', '#####', '.###.', '..#..'], slow: ['#####', '.###.', '..#..', '.###.', '#####'],
   sleep: ['#####', '...#.', '..#..', '.#...', '#####'], poison: ['..#..', '.###.', '#####', '#####', '.###.'],
   stun: ['..#..', '.###.', '#####', '.###.', '#.#.#'], shadow: ['.###.', '##...', '#....', '##...', '.###.'],
+  burn: ['..#..', '.##..', '.###.', '#####', '.###.'], cover: ['#.#.#', '#####', '#####', '.###.', '..#..'], angel: ['.###.', '#...#', '.###.', '.....', '..#..'],
+  bunch: ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'], clone: ['##.##', '##.##', '.....', '##.##', '##.##'], turret: ['#####', '..###', '.###.', '.###.', '#####'],
 };
 export const BUFF_W = 8;   // en ikon är 7 bred, plus 1 i mellanrum
 export function buffIcon(c, b, x, y) {
@@ -816,6 +903,19 @@ export function auraFront(c, b, x, y, s, t) {
   } else if (b === 'slow') {   // blå pilar nedåt och tunga droppar
     for (let i = 0; i < 2; i++) { const ph = (t * 0.8 + i * 0.5) % 1, px = Math.round(x - s.w * 0.45 + i * s.w * 0.9), py = Math.round(cy - 6 + ph * 12); al(c, ph > 0.7 ? 0.5 : 1); R(c, px - 3, py - 1, 7, 3, T[5]); R(c, px - 2, py, 5, 3, T[5]); R(c, px - 1, py + 2, 3, 2, T[5]); R(c, px - 2, py, 5, 1, T[2]); R(c, px - 1, py + 1, 3, 1, T[2]); R(c, px, py + 2, 1, 1, T[1]); c.globalAlpha = 1; }
     const p = Math.floor(t * 2) % 2; R(c, x - 5, y + p, 3, 1, T[3]); R(c, x + 3, y + 1 - p, 3, 1, T[3]);
+  } else if (b === 'burn') {   // brinner: två små lågor som slickar figuren
+    flame(c, Math.round(x - s.w * 0.25), Math.round(y - s.h * 0.25), 7, T, 1, t); flame(c, Math.round(x + s.w * 0.2), Math.round(y - s.h * 0.55), 6, T, 4, t);
+    const ph = (t * 1.3) % 1; R(c, x + Math.sin(t * 5) * 3, top + 2 - ph * 8, 1, 1, ph < 0.5 ? T[1] : T[3]);
+  } else if (b === 'angel') {   // skyddsängeln: en gloria som svävar över huvudet
+    const hy = Math.round(top - 4 + Math.sin(t * 3) * 1.5); ring(c, x, hy + 1, 6, 2, T[4], { sz: 1 }); ring(c, x, hy, 6, 2, T[1], { sz: 1 }); ring(c, x, hy, 6, 2, T[0], { gap: 3, ph: t * 2 });
+  } else if (b === 'bunch') {   // hopdragna: en kedja runt fötterna
+    const rx = s.w * 0.55, n = 14; for (let i = 0; i < n; i++) { const a = i / n * TAU + t * 0.8, px = x + Math.cos(a) * rx, py = y + Math.sin(a) * rx * 0.28; if (Math.sin(a) < -0.5) continue; R(c, px - 1, py - 1, 3, 3, OUT); R(c, px, py, 1, 1, i % 2 ? TON.steel[1] : TON.steel[3]); }
+  } else if (b === 'turret') {   // urverkstornet står bredvid skytten: fot, kropp, pipa åt vänster och ett kugghjul som tickar
+    const tx = Math.round(x + s.w * 0.75), ty = Math.round(y), fr = Math.floor(t * 6) % 2;
+    R(c, tx - 5, ty - 3, 11, 4, OUT); R(c, tx - 4, ty - 10, 9, 8, OUT); R(c, tx - 10, ty - 9, 7, 4, OUT);
+    R(c, tx - 4, ty - 2, 9, 2, T[4]); R(c, tx - 4, ty - 2, 9, 1, T[3]); R(c, tx - 3, ty - 9, 7, 7, T[3]); R(c, tx - 3, ty - 9, 7, 2, T[2]); R(c, tx - 3, ty - 9, 2, 7, T[2]); R(c, tx - 2, ty - 8, 1, 1, T[0]);
+    R(c, tx - 9, ty - 8, 6, 2, T[4]); R(c, tx - 9, ty - 8, 6, 1, TON.steel[1]);
+    R(c, tx, ty - 6, 3, 3, OUT); R(c, tx + (fr ? 0 : 1), ty - 6 + (fr ? 1 : 0), fr ? 3 : 1, fr ? 1 : 3, T[1]); R(c, tx + 1, ty - 5, 1, 1, T[0]);
   } else if (b === 'weak') {   // sprucken sköld och lila pil ner
     const px = Math.round(x - s.w * 0.4), py = Math.round(top + 5 + Math.sin(t * 4) * 1.5);
     R(c, px - 4, py - 4, 9, 7, T[5]); R(c, px - 3, py + 3, 7, 2, T[5]); R(c, px - 2, py + 5, 5, 1, T[5]); R(c, px - 1, py + 6, 3, 1, T[5]);
