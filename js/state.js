@@ -2,6 +2,7 @@
 // Här bor spelets regler: hjältarna, uppdragstavlan, grupperna på riktiga timers, chansen, bytet och berättelsen,
 // rykte och områden, uppgraderingar, rekryter, marknaden, veckouppdraget, sviten och dagens gåva.
 import { newBattle, setTutCheck } from './battle.js';
+import { festOn, festWindow, festOf, setFestList } from './fester.js';   // fyra fester om året (rapporten s208)
 import { CLASSES, CLS_ORDER, REGIONS, QUESTS, CHAINS, ITEMS, ITEM, STORIES, NAMES, STARTERS, GIFTS, UPGRADES, NICK_A, NICK_B, FROST, CURIOS, CURIO_REWARD, BANNERS, PETS, DAILY, DAILY_GOLD, DAILY_BONUS, FEST, BOSS } from './data.js';
 
 const KEY = 'pixelheroes.save', KOP_KEY = 'pixelheroes.kop';
@@ -113,6 +114,7 @@ export function heroState(h) {
   if (S.parties.some((p) => p.heroes.includes(h.id) && p.t1 > now())) return 'out';
   if (h.hurt > now()) return 'hurt';
   if (h.train && h.train.t1 > now()) return 'train';   // tränar hemma (js/traning.js)
+  if (S.exp && Array.isArray(S.exp.list) && S.exp.list.some((e) => e.hid === h.id)) return 'exp';   // på expedition tills den är hemtagen (js/expedition.js)
   return 'home';
 }
 export const homeHeroes = () => S.heroes.filter((h) => heroState(h) === 'home');
@@ -146,7 +148,7 @@ export function heal(h) {
   h.hurt = 0; persist(); return true;
 }
 export function dismiss(h) {
-  if (S.heroes.length <= 3 || heroState(h) === 'out') return false;
+  if (S.heroes.length <= 3 || heroState(h) === 'out' || heroState(h) === 'exp') return false;
   for (const s of ['w', 'a', 't']) if (h.gear[s]) S.inv.push(h.gear[s]);
   S.heroes = S.heroes.filter((x) => x !== h); if (S.lend === h.id) S.lend = 0; persist(); return true;
 }
@@ -243,7 +245,8 @@ export function finishBattle() {
   S.battle = null;
   S.potions = Math.max(0, S.potions - B.potUsed);
   countKills(B);
-  if (B.q.mode && modeHook) { const e = modeHook(B); persist(); return e; }   // tornet och veckans boss (js/torn.js)
+  const mh = (B.q.mode && modeHooks[B.q.mode]) || (B.q.mode && modeHook);   // tornet och veckans boss (js/torn.js), taktikgåtan (js/gata.js)
+  if (mh) { const e = mh(B); persist(); return e; }
   const hu = B.units.filter((u) => u.side === 'h');
   const res = B.over === 'win' ? (hu.every((u) => !u.ko) ? 'great' : 'ok') : 'fail';
   const t0 = now(), q = B.q, first = !S.stats.quests;
@@ -278,16 +281,18 @@ export const guestUsed = (kod) => S.guests.day === today() && S.guests.used.incl
 // Mästarens timglas (köpet hastar, hette Hemfärdsrullen till rapporten p102): alla grupper som är ute kommer hem
 // direkt, och all träning som pågår blir klar (traning.js delar ut rangen som vanligt när tiden är inne)
 const trainingNow = () => S.heroes.filter((h) => h.train && h.train.t1 > now());
-export const canHurry = () => partiesOut().length > 0 || trainingNow().length > 0;
+const expNow = () => ((S.exp && S.exp.list) || []).filter((e) => e.t1 > now());   // expeditionerna (rapporten s203) blir också klara
+export const canHurry = () => partiesOut().length > 0 || trainingNow().length > 0 || expNow().length > 0;
 export function useHorse() {
-  const out = partiesOut(), tr = trainingNow(); if ((!out.length && !tr.length) || S.horses <= 0) return false;
+  const out = partiesOut(), tr = trainingNow(), ex = expNow(); if ((!out.length && !tr.length && !ex.length) || S.horses <= 0) return false;
   S.horses--; for (const p of out) p.t1 = now() - 1;
   for (const h of tr) h.train.t1 = now() - 1;
+  for (const e of ex) e.t1 = now() - 1;
   persist(); return true;
 }
 // egna lägen (js/torn.js): tornet och veckans boss delar ut sin egen belöning när striden är slut
-let modeHook = null;
-export const setModeHook = (fn) => { modeHook = fn; };
+let modeHook = null; const modeHooks = {};
+export const setModeHook = (fn, mode) => { if (mode) modeHooks[mode] = fn; else modeHook = fn; };
 // erfarenhet till hjältarna → id för dem som gick upp en nivå
 export function gainXp(hs, xp) { const ups = []; for (const h of hs) { h.xp += xp; h.done++; while (h.lvl < 30 && h.xp >= xpNeed(h.lvl)) { h.xp -= xpNeed(h.lvl); h.lvl++; ups.push(h.id); } } return ups; }
 // rullarna ur kistorna: js/rullar.js lägger sina regler här (så att state.js inte behöver importera den)
@@ -342,7 +347,11 @@ function rewards(p, x = {}) {
   const curiosDone = !!curio && CURIOS.every((x) => S.curios[x.id]);
   if (curiosDone) { S.gold += CURIO_REWARD; gold += CURIO_REWARD; S.cos.pet = 'fox'; }
   let fest = 0;
-  if (q.fest && ok && S.fest.day !== today()) { S.fest.n++; S.fest.day = today(); fest = S.fest.n; if (fest === FEST.notes) S.cos.banner = 'lantern'; }
+  if (q.fest && ok && S.fest.day !== today()) {   // Lyktfesten räknar i S.fest.n, de andra festerna i S.fest.f[id] (js/fester.js)
+    const f = festOf(q.festId); S.fest.day = today();
+    if (f.id === 'lyktfest') { S.fest.n++; fest = S.fest.n; } else { if (!S.fest.f) S.fest.f = {}; fest = S.fest.f[f.id] = (S.fest.f[f.id] | 0) + 1; }
+    if (fest === f.bannerAt) S.cos.banner = f.banner; if (f.pet && fest === f.petAt) S.cos.pet = f.pet;
+  }
   if (ok && q.r === FROST) { S.stats.frost++; bumpDaily('frost1'); }
   if (great) bumpDaily('great1');
   if (ok && q.d >= 3) bumpDaily('hard1');
@@ -350,7 +359,7 @@ function rewards(p, x = {}) {
   const names = hs.map((h) => h.name).concat(p.guest ? [p.guest.namn] : []);
   while (names.length < 3) names.push(names[names.length - 1] || '?');
   const list = STORIES[p.res], si = Math.floor(r() * list.length);
-  const entry = { t: now(), qi: q.qi, chain: q.chain || null, fest: q.fest ? 1 : 0, r: q.r, d: q.d, res: p.res, si, names, gold, rep, item, potion, trophy, ups, chainDone, curio, curiosDone, festN: fest, heroes: p.heroes.slice(), guest: p.guest, scroll, swarm };
+  const entry = { t: now(), qi: q.qi, chain: q.chain || null, fest: q.fest ? 1 : 0, r: q.r, d: q.d, res: p.res, si, names, gold, rep, item, potion, trophy, ups, chainDone, curio, curiosDone, festN: fest, festId: q.fest ? festOf(q.festId).id : '', heroes: p.heroes.slice(), guest: p.guest, scroll, swarm };
   S.log.unshift(entry); if (S.log.length > 60) S.log.pop();
   S.stats.quests++; if (great) S.stats.great++; if (!ok) S.stats.fails++;
   if (S.stats.today.d !== today()) S.stats.today = { d: today(), n: 0 };
@@ -469,12 +478,15 @@ export function bumpDaily(k, n = 1) {
 }
 export const dailyLeft = () => { dailyList(); return S.daily.list.length - S.daily.done.length; };
 
-// ---------- Frostlyktefesten (datumen kan bytas från servern: setFestDates) ----------
-let festD = { start: FEST.start, end: FEST.end };
-export function setFestDates(o) { if (o && /^\d{4}-\d\d-\d\d$/.test(o.start || '') && /^\d{4}-\d\d-\d\d$/.test(o.end || '')) festD = { start: o.start, end: o.end }; }
-export const festDates = () => festD;
-export const festActive = () => { const t = today(); return t >= festD.start && t <= festD.end; };
-export const festDaysLeft = () => Math.max(0, dayNum(festD.end) - dayNum(today()) + 1);
+// ---------- festerna: Lyktfesten, Vårfesten, Midsommarnatten, Skördefesten (js/fester.js, rapporten s208) ----------
+// Datumen kan bytas från servern: /fester ger {fester:[{id,start,end}]}, /handelse ger Lyktfestens {id,start,end}.
+export function setFestDates(o) { if (!o) return; if (Array.isArray(o.fester)) setFestList(o.fester); else setFestList([{ id: 'lyktfest', start: o.start, end: o.end }]); }
+export const festNow = () => festOn(today());
+export const festDates = () => festWindow(festNow() || festOf('lyktfest'), today());
+export const festActive = () => !!festNow();
+export const festDaysLeft = () => (festActive() ? Math.max(0, dayNum(festDates().end) - dayNum(today()) + 1) : 0);
+// lapparna festen har gett hittills
+export const festCount = (id = (festNow() || {}).id) => (festOf(id).id === 'lyktfest' ? S.fest.n | 0 : ((S.fest.f || {})[id] | 0));
 // en festlapp om dagen, från det högsta öppna området
 export function festNote() {
   if (!festActive() || S.fest.day === today() || S.stats.quests < 1) return null;
@@ -483,13 +495,13 @@ export function festNote() {
   const pool = QUESTS.map((q, i) => [q, i]).filter(([q]) => q[3] === r);
   const qi = pool[dayNum(today()) % pool.length][1];
   const q = makeQuest(dayNum(today()) * 13 + 777, r, d, qi, { min: 15, fest: 1 });
-  q.gold = Math.round(q.gold * 1.5); q.rep += 1;
+  q.gold = Math.round(q.gold * 1.5); q.rep += 1; q.festId = festNow().id;
   return q;
 }
 export const festGiftReady = () => festActive() && S.fest.gift !== today();
 export function takeFestGift() {
   if (!festGiftReady()) return null;
-  const gold = Math.round(FEST.gift * (1 + topRegion() * 0.5));
+  const gold = Math.round(festOf(festNow().id).gift * (1 + topRegion() * 0.5));
   S.gold += gold; S.potions++; S.fest.gift = today(); persist();
   return { gold, potion: 1 };
 }
@@ -508,7 +520,7 @@ function howOk(how) {
     case 'frost10': return (S.stats.frost | 0) >= 10;
     case 'curios': return CURIOS.every((x) => S.curios[x.id]);
     case 'album': return !!(S.rull && S.rull.all);
-    default: return !!howHooks[how]?.();   // fanor som en annan fil delar ut (smedja.js, bestiarium.js)
+    default: { const m = /^fest:(\w+):(\d+)$/.exec(how); if (m) return festCount(m[1]) >= +m[2]; return !!howHooks[how]?.(); }   // festernas fanor och husdjur, fanor som en annan fil delar ut (smedja.js, bestiarium.js)
   }
 }
 const howHooks = {};

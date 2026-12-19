@@ -7,13 +7,14 @@ import { G, say1 } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
 import * as KM from './karta.js';
-import { CLASSES, REGIONS, QUESTS, CHAINS, ITEM, UPGRADES, UP_ORDER, FROST, CURIOS, ACHS, FEST_NOTE } from './data.js';
+import { CLASSES, REGIONS, QUESTS, CHAINS, ITEM, UPGRADES, UP_ORDER, FROST, CURIOS, ACHS } from './data.js';
+import { festOf } from './fester.js';   // festernas lappar och ikoner (rapporten s208)
 import { recLevel, threat, swarms } from './battle.js';
 import {
   S, now, persist, today, regionOpen, nextUnlock, repFrac, tables, maxHeroes, heroState, power, xpNeed, homeHeroes,
   refreshBoard, chainNote, nextRefill, partiesOut, partiesHome, freeTables, travelMin, recruitCost, upCost,
   market, itemPrice, buyItem, PRODUCTS, ORDER, owns, offerLeft, goldKey, giftReady, heal, healCost, nick,
-  festNote, festActive, festGiftReady, dailyList, dailyLeft, banner, pet, curioCount,
+  festNote, festActive, festNow, festGiftReady, dailyList, dailyLeft, banner, pet, curioCount,
 } from './state.js';
 import { albumCount, newScrolls } from './rullar.js';
 import { priceText, buy, restore, canBuy, hasProduct } from './shop.js';
@@ -36,7 +37,7 @@ export function fmtTime(ms) {
 export const fmtMin = (min) => (min < 1 ? `${Math.round(min * 60)} ${L(['s', 's'])}` : min >= 60 ? (min % 60 ? `${Math.floor(min / 60)}${L(['h', 'h'])} ${Math.round(min % 60)}${L(['m', 'm'])}` : `${min / 60}${L(['h', 'h'])}`) : `${Math.round(min)} ${L(['min', 'min'])}`);
 export const fmtN = (n) => { const s = String(Math.round(n)); return s.length > 4 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : s; };
 export function fit(s, w) { s = String(s); if (textW(s) <= w) return s; while (s.length > 1 && textW(s + '…') > w) s = s.slice(0, -1); return s + '…'; }
-export const qTitle = (q) => (q.name ? L(q.name) : q.chain ? L(CHAINS[q.chain.c].parts[q.chain.p]) : q.fest ? L(FEST_NOTE, L(QUESTS[q.qi][0])) : L(QUESTS[q.qi][0]));
+export const qTitle = (q) => (q.name ? L(q.name) : q.chain ? L(CHAINS[q.chain.c].parts[q.chain.p]) : q.fest ? L(festOf(q.festId).note, L(QUESTS[q.qi][0])) : L(QUESTS[q.qi][0]));
 export const specialNotes = () => [chainNote(), festNote()].filter(Boolean);
 // «NY» på det som kom i 1.1 tills spelaren har sett det
 export function newBadge(c, x, y) { const lab = L(['NEW', 'NY']), tw = textW(lab) + 6; rect(c, x, y, tw, 11, '#10122a'); rect(c, x + 1, y + 1, tw - 2, 9, PAL.rod1); rect(c, x + 1, y + 1, tw - 2, 1, PAL.rod0); rect(c, x + 1, y + 9, tw - 2, 1, PAL.rod3); text(c, lab, x + 3, y + 2, { color: PAL.vit, raw: true }); return tw; }
@@ -157,7 +158,7 @@ function drawHallBar(c, y) {
   ];
   // rullalbumet (js/rullar.js, js/rullvy.js): syns när träningen är öppen eller första rullen är hittad
   if ((S.stats.quests > 0 && (S.seen.guide | 0) >= 10) || albumCount() > 0) items.push(['scroll', festActive() ? '' : String(albumCount()), () => G.show('album'), newScrolls().length > 0, 'album', ['Album', 'Album']]);
-  if (festActive()) items.push(['lantern', '', () => G.show('fest'), festGiftReady() || (!!festNote() && !S.parties.some((p) => p.q.fest)), 'fest', ['Festival', 'Fest']]);
+  if (festActive()) items.push([festOf((festNow() || {}).id).icon, '', () => G.show('fest'), festGiftReady() || (!!festNote() && !S.parties.some((p) => p.q.fest)), 'fest', ['Festival', 'Fest']]);
   const bw = Math.floor((V.cw - 4) / items.length);
   items.forEach(([ic, lab, fn, dot, id, name], i) => {
     const x = V.cx + 2 + i * bw;
@@ -240,7 +241,7 @@ function drawParty(c, p, x, y, w, first) {
 }
 function drawNote(c, q, x, y, w, first) {
   panel(c, x, y, w, 27, q.chain || q.fest ? 'gold' : 'note');
-  A.icon(c, q.fest ? 'lantern' : 'note', x + 3, y + 5);
+  A.icon(c, q.fest ? festOf(q.festId).icon : 'note', x + 3, y + 5);
   const tx = x + 22;
   const title = q.chain ? L(['Week quest {0}/3', 'Veckouppdrag {0}/3'], q.chain.p + 1) + ': ' + qTitle(q) : qTitle(q);
   text(c, fit(title, w - 26 - 46), tx, y + 4, { color: PAL.ink });
@@ -291,8 +292,8 @@ SCR.heroes = (c) => {
     const gx = x + w - 104;
     ['w', 'a', 't'].forEach((s, k) => { well(c, gx + k * 18, yy + 3, 17, 18, { dim: !h.gear[s] }); A.icon(c, itemIcon(h.gear[s], s), gx + k * 18, yy + 4, h.gear[s] ? {} : { alpha: 0.3 }); });
     A.icon(c, 'sword', x + w - 48, yy + 4); text(c, String(power(h)), x + w - 31, yy + 8, { color: PAL.gul0, shadow: '#141830' });
-    const stTxt = st === 'train' ? L(['Training {0}', 'Tränar {0}'], fmtTime(h.train.t1 - now())) : st === 'fight' ? L(['In battle', 'I strid']) : st === 'out' ? L(['Resting by the fire', 'Vilar vid brasan']) : st === 'hurt' ? L(['Resting {0}', 'Vilar {0}'], fmtTime(h.hurt - now())) : (S.lend === h.id ? L(['Lent to friends', 'Utlånad']) : L(['At home', 'Hemma']));
-    text(c, fit(stTxt, 100), x + w - 4, yy + 22, { align: 'r', color: st === 'hurt' ? PAL.rod2 : st === 'out' ? PAL.kri3 : st === 'train' ? PAL.lila2 : PAL.gras4 });
+    const stTxt = st === 'exp' ? G.expTxt?.(h) || '' : st === 'train' ? L(['Training {0}', 'Tränar {0}'], fmtTime(h.train.t1 - now())) : st === 'fight' ? L(['In battle', 'I strid']) : st === 'out' ? L(['Resting by the fire', 'Vilar vid brasan']) : st === 'hurt' ? L(['Resting {0}', 'Vilar {0}'], fmtTime(h.hurt - now())) : (S.lend === h.id ? L(['Lent to friends', 'Utlånad']) : L(['At home', 'Hemma']));
+    text(c, fit(stTxt, 100), x + w - 4, yy + 22, { align: 'r', color: st === 'hurt' ? PAL.rod2 : st === 'out' || st === 'exp' ? PAL.kri3 : st === 'train' ? PAL.lila2 : PAL.gras4 });
     hit(x, yy, w, rowH - 4, () => G.show('hero', { id: h.id }));
     R('hero_' + h.id, x, yy, w, rowH - 4);
   });

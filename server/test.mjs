@@ -219,6 +219,10 @@ try {
   const hr = await fetch(URL_ + '/handelse', { headers: { origin: 'capacitor://localhost' } }), hj = await hr.json().catch(() => ({}));
   check(hr.status === 200 && hj.id === 'lyktfest-2026' && /^\d{4}-\d{2}-\d{2}$/.test(hj.start) && /^\d{4}-\d{2}-\d{2}$/.test(hj.end) && hj.start <= hj.end, `GET /handelse: ${JSON.stringify(hj)}`);
   check(hr.headers.get('access-control-allow-origin') === 'capacitor://localhost', 'GET /handelse: CORS för appen');
+  // ---- de fyra festerna (rapporten s208) ----
+  const fr = await fetch(URL_ + '/fester', { headers: { origin: 'capacitor://localhost' } }), fj = await fr.json().catch(() => ({}));
+  const fl = Array.isArray(fj.fester) ? fj.fester : [];
+  check(fr.status === 200 && ['lyktfest', 'varfest', 'midsommar', 'skord'].every((id) => fl.some((x) => x.id === id && /^\d{4}-\d{2}-\d{2}$/.test(x.start) && /^\d{4}-\d{2}-\d{2}$/.test(x.end) && x.start <= x.end)), `GET /fester: ${JSON.stringify(fj)}`);
 
   // ---- APNs på riktigt (påhittad pushkod) ----
   const a = (await post('/test/skicka', { nyckel, token: tok() })).apple || {};

@@ -1817,7 +1817,7 @@ const panelH = (n) => 10 + n * ROW + 4 + CMD_H;
 function setAuto(Vs, on) { Vs.auto = !!on; Vs.tipAuto = false; S.seen.autoOn = Vs.auto ? 1 : 0; Vs.pick = null; Vs.skillOpen = false; persist(); G.st8(Vs.auto ? 'auto_pa' : 'auto_av'); }
 // vågmätaren: en bricka per svärm, sedan bossens ansikte och kistan. Det som är klart är guld, där man är blinkar.
 // vågens namn: i tornet räknas våningar, mot veckans boss turerna som är kvar (js/torn.js)
-const waveTxt = (B, n = B.wave + 1) => (B.q.mode === 'tower' ? L(['Floor {0}', 'Våning {0}'], (B.q.from || 1) + n - 1) : B.q.mode === 'weekly' ? L(['{0} turns left', '{0} turer kvar'], Math.max(0, (B.q.turns | 0) - B.turns)) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], n, B.waves.length));
+const waveTxt = (B, n = B.wave + 1) => G.waveTxt?.(B, n) || (B.q.mode === 'tower' ? L(['Floor {0}', 'Våning {0}'], (B.q.from || 1) + n - 1) : B.q.mode === 'weekly' ? L(['{0} turns left', '{0} turer kvar'], Math.max(0, (B.q.turns | 0) - B.turns)) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], n, B.waves.length));
 function waveMeter(c, B, x, y, w) {
   const B0 = B;
   if (B.q.mode === 'tower' && B.waves.length > 5) { const k = B.waves.length - 5; B = { ...B, waves: B.waves.slice(k), wave: B.wave - k }; }   // tornet: de fem våningarna fram till nästa kista

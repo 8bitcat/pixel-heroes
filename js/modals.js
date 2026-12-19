@@ -113,10 +113,12 @@ M.quest = (c) => {
     if (st === 'hurt') A.icon(c, 'heart', cx + 14, cy + 12);
     if (st === 'out' || st === 'fight') A.icon(c, 'clock', cx + 14, cy + 12);
     if (st === 'train') A.icon(c, 'book', cx + 14, cy + 12);
+    if (st === 'exp') A.icon(c, 'map', cx + 14, cy + 12);   // på expedition (js/expedition.js)
     hit(cx, cy, cw - 3, 43, () => {
       if (st === 'out' || st === 'fight') { say1(st === 'fight' ? L(['{0} is in battle.', '{0} är i strid.'], h.name) : L(['{0} is resting by the fire.', '{0} vilar vid brasan.'], h.name), 'bad'); return; }
       if (st === 'hurt') { G.swap('hero', { id: h.id }); return; }
       if (st === 'train') { say1(L(['{0} is training.', '{0} tränar.'], h.name), 'bad'); return; }
+      if (st === 'exp') { say1(L(['{0} is out exploring.', '{0} är ute och utforskar.'], h.name), 'bad'); return; }
       if (d.ids.length + (d.guest ? 1 : 0) >= 3) { say1(L(['A party has three heroes at most.', 'En grupp har högst tre hjältar.']), 'bad'); return; }
       d.ids.push(h.id); play('equip', 0.5);
     });
@@ -255,7 +257,7 @@ M.result = (c) => {
   for (const id of e.ups) { const h = heroById(id); if (h) { A.icon(c, 'up', r.x, y - 3); text(c, fit(L(['{0} reached level {1}!', '{0} nådde nivå {1}!'], h.name, h.lvl), r.w - 20), r.x + 18, y + 1, { color: PAL.gras4 }); y += 14; } }
   if (e.chainDone) { text(c, L(['The week quest is complete!', 'Veckouppdraget är klart!']), r.x, y + 1, { color: PAL.glod2 }); y += 14; }
   if (e.curio) { const cu = CURIOS.find((x) => x.id === e.curio); blit(c, A.curioSpr(e.curio), r.x + 1, y - 3); text(c, fit(L(['A curio for the shelf: {0}', 'Kuriosa till hyllan: {0}'], L(cu.n)), r.w - 20), r.x + 18, y + 1, { color: PAL.lila2 }); y += 16; }
-  if (e.festN) { A.icon(c, 'lantern', r.x, y - 3); text(c, fit(e.festN >= FEST.notes ? L(['Festival notes {0}/{1}: the Lantern banner is yours!', 'Festlappar {0}/{1}: Lyktfanan är din!'], Math.min(e.festN, FEST.notes), FEST.notes) : L(['Festival notes {0}/{1}', 'Festlappar {0}/{1}'], Math.min(e.festN, FEST.notes), FEST.notes), r.w - 20), r.x + 18, y + 1, { color: PAL.glod2 }); y += 14; }
+  if (e.festN) { A.icon(c, G.festIcon?.(e.festId) || 'lantern', r.x, y - 3); text(c, fit(G.festRow?.(e) || (e.festN >= FEST.notes ? L(['Festival notes {0}/{1}: the Lantern banner is yours!', 'Festlappar {0}/{1}: Lyktfanan är din!'], Math.min(e.festN, FEST.notes), FEST.notes) : L(['Festival notes {0}/{1}', 'Festlappar {0}/{1}'], Math.min(e.festN, FEST.notes), FEST.notes)), r.w - 20), r.x + 18, y + 1, { color: PAL.glod2 }); y += 14; }
   if (fail) y += para(c, failTxt, r.x, y, r.w, { color: PAL.ink2 }) * LINE + 4;
   if (infCost != null) {
     panel(c, r.x, y, r.w, 26, 'pap');
@@ -691,27 +693,28 @@ M.curios = (c) => {
 // rutans text på en eller två rader (villkoren är längre än namnen)
 function cellLabel(c, s, x, y, cw, own) {
   const ln = wrap(s, cw - 6), o = { align: 'c', color: own ? PAL.ink : PAL.pap4 };
-  if (ln.length < 2) { text(c, s, x + cw / 2, y + 26, o); return; }
+  if (ln.length < 2) { text(c, fit(s, cw - 4), x + cw / 2, y + 26, o); return; }   // fyra i bredd: ett långt namn kortas
   text(c, ln[0], x + cw / 2, y + 22, o);
   text(c, fit(ln.slice(1).join(' '), cw - 6), x + cw / 2, y + 33, o);
 }
 M.decor = (c) => {
   if (!S.seen.decor) { S.seen.decor = 1; persist(); }
-  const bCols = BANNERS.length > 9 ? 4 : 3, bRows = Math.ceil(BANNERS.length / bCols);   // fyra i bredd när fanorna är fler än nio (smedjan och bestiariet)
-  const r = modal(c, 228, 230 + bRows * 50 - Math.max(0, bRows - 3) * 30, L(['Guild looks', 'Gillets utseende']), close);   // fjärde raden fanor tar luften under husdjuren
+  const K = BANNERS.length > 9 || PETS.length > 6 ? 4 : 3;   // fyra i bredd sedan festernas fanor och husdjur kom (rapporten s208)
+  const bRows = Math.ceil(BANNERS.length / K);   // tre rader sedan fanan Rullmästaren kom (rullalbumet)
+  const r = modal(c, 228, 230 + bRows * 50 - Math.max(0, bRows - 3) * 30 + Math.max(0, Math.ceil(PETS.length / K) - 2) * 50, L(['Guild looks', 'Gillets utseende']), close);
   text(c, L(['Banner over the fire', 'Fanan över brasan']), r.x, r.y + 2, { color: PAL.ink });
-  const cw = Math.floor(r.w / 3), bw = Math.floor(r.w / bCols);
+  const cw = Math.floor(r.w / K);
   BANNERS.forEach((b, i) => {
-    const x = r.x + (i % bCols) * bw, y = r.y + 14 + Math.floor(i / bCols) * 50, own = bannerOwned(b.id), on = banner() === b.id;
-    panel(c, x + 1, y, bw - 3, 46, on ? 'gold' : own ? 'pap' : 'note');
-    if (own) blit(c, A.bannerIcon(b.id), x + bw / 2 - 8, y + 4); else { c.save(); c.globalAlpha = 0.35; blit(c, A.bannerIcon(b.id), x + bw / 2 - 8, y + 4); c.restore(); A.icon(c, 'lock', x + bw / 2 - 8, y + 6, { alpha: 0.8 }); }
-    cellLabel(c, own ? L(b.n) : L(HOW[b.how]), x, y, bw, own);
-    hit(x + 1, y, bw - 3, 46, () => { if (setBanner(b.id)) { play('equip', 0.6); G.st8('fana_' + b.id); } else say1(L(HOW[b.how]), 'bad'); });
+    const x = r.x + (i % K) * cw, y = r.y + 14 + Math.floor(i / K) * 50, own = bannerOwned(b.id), on = banner() === b.id;
+    panel(c, x + 1, y, cw - 3, 46, on ? 'gold' : own ? 'pap' : 'note');
+    if (own) blit(c, A.bannerIcon(b.id), x + cw / 2 - 8, y + 4); else { c.save(); c.globalAlpha = 0.35; blit(c, A.bannerIcon(b.id), x + cw / 2 - 8, y + 4); c.restore(); A.icon(c, 'lock', x + cw / 2 - 8, y + 6, { alpha: 0.8 }); }
+    cellLabel(c, own ? L(b.n) : L(HOW[b.how]), x, y, cw, own);
+    hit(x + 1, y, cw - 3, 46, () => { if (setBanner(b.id)) { play('equip', 0.6); G.st8('fana_' + b.id); } else say1(L(HOW[b.how]), 'bad'); });
   });
   const py = r.y + 20 + bRows * 50;
   text(c, L(['A pet by the fire', 'Ett husdjur vid brasan']), r.x, py, { color: PAL.ink });
   PETS.forEach((pp, i) => {
-    const x = r.x + (i % 3) * cw, y = py + 12 + Math.floor(i / 3) * 50, own = petOwned(pp.id), on = pet() === pp.id;
+    const x = r.x + (i % K) * cw, y = py + 12 + Math.floor(i / K) * 50, own = petOwned(pp.id), on = pet() === pp.id;
     panel(c, x + 1, y, cw - 3, 46, on ? 'gold' : own ? 'pap' : 'note');
     if (own) blit(c, A.petSpr(pp.id, 0), x + cw / 2 - 8, y + 6); else { c.save(); c.globalAlpha = 0.3; blit(c, A.petSpr(pp.id, 0), x + cw / 2 - 8, y + 6); c.restore(); A.icon(c, 'lock', x + cw / 2 - 8, y + 4, { alpha: 0.8 }); }
     cellLabel(c, own ? L(pp.n) : L(HOW[pp.how]), x, y, cw, own);

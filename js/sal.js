@@ -458,7 +458,7 @@ const BANNER = {
 };
 export const HALL_BANNER = BANNER;   // fler fanor läggs till från egna filer (smedja.js, bestiarium.js): id: [färg, (F) => emblem]
 const bannerSpr = (id) => spr('fana:' + id, 26, 34, (F) => {
-  const [col, em] = BANNER[id] || BANNER.teal, C = ramp(col, 5);
+  const [col, em] = BANNER[id] || G.festBanners?.[id] || BANNER.teal, C = ramp(col, 5);   // festernas fanor (js/festvy.js)
   F.part(); F.poly([[1, 0], [25, 0], [25, 26], [13, 33], [1, 26]], C, { l: 0.3, bev: 0.25, f: (x) => [0.18, 0, -0.22, 0.04, 0.1, -0.1][(x + 2) % 6] });
   for (let y = 2; y < 25; y++) { F.t(3, y, GOLD, 1); F.t(22, y, GOLD, 3); } for (let x = 3; x < 23; x++) F.t(x, 2, GOLD, 1);
   for (let i = 0; i <= 10; i++) { F.t(3 + i, 25 + Math.round(i * 0.55), GOLD, 2); F.t(22 - i, 25 + Math.round(i * 0.55), GOLD, 3); }
@@ -725,7 +725,7 @@ G.hall = (c, y0, dt) => {
   stepActors(lay, dt);
   const ox = stepScroll(y0, vw, lay.w, lay, dt), max = Math.max(0, lay.w - vw);
   drawRoom(c, lay, 0, y0, vw, ox, dt, true);
-  if (festActive()) blit(c, A.garlandSpr(vw, Math.floor(G.t * 1.5) % 4), 0, y0 + 2);
+  if (festActive()) blit(c, G.festGarland?.(vw, Math.floor(G.t * 1.5) % 4) || A.garlandSpr(vw, Math.floor(G.t * 1.5) % 4), 0, y0 + 2);   // varje fest har sin girlang (js/festvy.js)
   // pratbubblan från en hjälte som kommit hem
   if (G.bark && !G.modal && G.t >= G.bark.t && G.t - G.bark.t < 3.5) {
     const a = AC.get(G.bark.id);
@@ -760,13 +760,16 @@ G.hall = (c, y0, dt) => {
   }
   G.rects.hall = { x: 0, y: y0, w: vw, h: HH };
   // knapparna: Bygg och Träna med text (loggen ligger under Mer), och dagens gåva. Röd prick bara när något nytt går att bygga
-  const bx = V.cx + 3, tro = trainOpen(), labs = [L(['Build', 'Bygg']), L(['Train', 'Träna'])], bw = Math.max(textW(labs[0]), tro ? textW(labs[1]) : 0) + 26;
+  const exo = !!G.expOpen?.(), exl = exo ? G.expLabel() : '';   // Utforska: expeditionerna (js/expvy.js, rapporten s203)
+  const bx = V.cx + 3, tro = trainOpen(), labs = [L(['Build', 'Bygg']), L(['Train', 'Träna'])], bw = Math.max(textW(labs[0]), tro ? textW(labs[1]) : 0, textW(exl)) + 26;
   const aff = S.stats.quests > 0 ? upList().filter((k) => upCost(k) != null && S.gold >= upCost(k)) : [], seenUp = (S.seen.upSeen || '').split(',');
-  plate(c, bx - 2, y0 + 5, bw + 4, (tro ? 2 : 1) * 29 + 3);
+  plate(c, bx - 2, y0 + 5, bw + 4, ((tro ? 2 : 1) + (exo ? 1 : 0)) * 29 + 3);
+  if (exo) G.expBtn(c, bx, y0 + 8 + (tro ? 2 : 1) * 29, bw);
   button(c, bx, y0 + 8, bw, 26, labs[0], () => { S.seen.upSeen = aff.join(','); persist(); G.show('upgrades'); }, { kind: 'wood', icon: 'hammer', dot: aff.some((k) => !seenUp.includes(k)) });
   G.rects.hammer = { x: bx, y: y0 + 8, w: bw, h: 26 };
   if (tro) G.trainBtn?.(c, bx, y0 + 37, bw, labs[1]); else delete G.rects.train;
   if (giftReady() && S.stats.quests > 0) { plate(c, V.cx + V.cw - 29, y0 + 8, 28, 30); iconButton(c, V.cx + V.cw - 26, y0 + 12, 'gift', () => G.show('gift'), { size: 22, on: true, dot: true }); }
+  G.hallExtra?.(c, y0, giftReady() && S.stats.quests > 0);   // dagens taktikgåta under gåvan (js/gatavy.js, rapporten s204)
 };
 const STICON = { infirmary: 'potion', barracks: 'bed', fire: 'lantern', board: 'note', door: 'curio', trophy: 'trophy', yard: 'star', stable: 'horse' };
 const goTo = (cx, vw, max) => { SC.to = cl(cx - vw / 2, 0, max); SC.v = 0; if (!S.seen.hallDrag) { S.seen.hallDrag = 1; persist(); } };

@@ -25,6 +25,9 @@ import './rullfynd.js';
 import './smedja.js';
 import './bandvy.js';
 import './bestiarium.js';
+import './expvy.js';     // expeditionerna (rapporten s203)
+import './gatavy.js';    // dagens taktikgåta (rapporten s204)
+import './festvy.js';    // de fyra festerna (rapporten s208)
 import { fetchGifts } from './rullgava.js';
 import { packText, packPending } from './paket.js';
 import { unlock, music, play, miljo } from './sound.js';
@@ -214,6 +217,7 @@ function boot() {
   gcStart();
   // händelsens datum kan styras från servern (grundregel G4)
   fetch(SERVER + '/handelse', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setFestDates(j); }).catch(() => {});
+  fetch(SERVER + '/fester', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && Array.isArray(j.fester)) setFestDates(j); }).catch(() => {});   // alla fyra festerna (rapporten s208); utan svar gäller de inbyggda datumen
   if (festActive()) G.st8('fest_aktiv');
   thanks(); fetchGifts();
   loadMore();
@@ -262,6 +266,7 @@ function frame(t) {
   ctx.imageSmoothingEnabled = false;
   begin();
   tickTraining();
+  G.expTick?.();
   drainNews();
   drawScreen(ctx, G.modal ? 0 : dt);
   if (G.modal) drawModal(ctx);
