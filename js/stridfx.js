@@ -318,8 +318,11 @@ export function drawFx(c, e, x0, y0, E) {
       break;
     }
     case 'eclipse': {   // förmörkelsen: scenen mörknar och en svart skiva glider över solen, bara kransen lyser
+      // e.dark = hur mörk scenen blir som mest (0–1). Den får aldrig bli helt svart: marken, figurerna och siffrorna ska
+      // synas. al() rundar 0,7 upp till 1, så mörkret sätts här i egna platta steg. Striden tonar redan ner scenen för
+      // Legendary och genombrott, och skickar därför ett lägre värde.
       const r = e.r || 15, q = eo(cl(t / 0.5)), fade = cl((d - t) / 0.35);
-      if (E) { al(c, Math.min(q, fade) * 0.7); R(c, x0 - 4, E.top, E.w + 8, E.h, '#120c1e'); }
+      if (E) { const k = Math.min(q, fade); c.globalAlpha = (e.dark ?? 0.6) * (k < 0.3 ? 0.35 : k < 0.7 ? 0.7 : 1); R(c, x0 - 4, E.top, E.w + 8, E.h, '#120c1e'); }
       al(c, fade); disc(c, x, y, r + 3, T[3]); disc(c, x, y, r + 1, T[1]); disc(c, x, y, r, '#fff8d0');
       if (q > 0.6) for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + t * 0.6, L = r + 5 + (i % 3) * 3 + Math.sin(t * 8 + i) * 2; R(c, x + Math.cos(a) * L, y + Math.sin(a) * L, i % 2 ? 2 : 1, i % 2 ? 2 : 1, i % 3 ? T[1] : T[0]); }
       disc(c, x + (1 - q) * (r * 2 + 4), y - (1 - q) * 6, r, '#120c1e'); c.globalAlpha = 1;

@@ -714,7 +714,6 @@ export default {
   "Tap a fallen hero": "Napauta kaatunutta",
   "Tap a hero": "Napauta sankaria",
   "The Library": "Kirjasto",
-  "Mages, clerics and bards study spells here and try them on a straw dummy.": "Täällä velhot, papit ja bardit opiskelevat loitsuja ja kokeilevat niitä olkinukkeen.",
   "The Weapon Yard": "Asepiha",
   "The Archery Range": "Ampumarata",
   "{0} finished training: {1} is now rank {2}!": "{0} sai harjoituksen valmiiksi: {1} on nyt tasoa {2}!",
@@ -1100,4 +1099,9 @@ export default {
   "This week: {0} of {1}": "Tämä viikko: {0}/{1}",
   "{0} teaches {1}: half the time.": "{0} opettaa: {1} oppii puolessa ajassa.",
   "{0} and {1} train together: 15% faster.": "{0} ja {1} harjoittelevat yhdessä: 15 % nopeammin.",
+  // ---------- musiksalen för barden (s116) ----------
+  "The Music Hall": "Musiikkisali",
+  "Bards read the notes at the stand and sing to a straw dummy. The chime of bells rings along and the echo answers.": "Täällä bardit lukevat nuotteja telineeltä ja laulavat olkinukelle. Kellopeli soi mukana ja kaiku vastaa.",
+  "Mages and clerics study spells here and try them on a straw dummy.": "Täällä velhot ja papit opiskelevat loitsuja ja kokeilevat niitä olkinukkeen.",
+  "Reading the notes on the stand …": "Lukee nuotteja telineeltä …",
 };

@@ -40,7 +40,7 @@ koll(await ev(() => !window.__sh.G.rects.train && !(window.__sh.S.stats.quests >
 // 2. en spelare som kommit en bit: tre hjältar, en per plats
 const ids = await ev(() => {
   const { S, G } = window.__sh; G.close?.(); G.queue.length = 0; S.seen.guide = 99; S.seen.buildTip = 3; S.stats.quests = 3; S.parties = []; S.battle = null; S.gold = 100;
-  for (const k of ['library', 'weaponyard', 'range', 'workshop']) S.up[k] = 0;
+  for (const k of ['library', 'weaponyard', 'range', 'workshop', 'musichall']) S.up[k] = 0;
   const K = [['mage', 'w0b'], ['guardian', 'w0a'], ['ranger', 'w0c']];
   while (S.heroes.length < 3) S.heroes.push({ ...S.heroes[0], id: 900 + S.heroes.length, name: ['Vide', 'Alva', 'Tore'][S.heroes.length], gear: {} });
   K.forEach(([cls, w], i) => { const h = S.heroes[i]; h.cls = cls; h.lvl = 6; h.hurt = 0; h.gear = { w, a: '', t: '' }; h.skin = i; h.hair = i * 2 + 1; delete h.train; delete h.skr; });
@@ -70,7 +70,7 @@ await ev((id) => { const { S, G } = window.__sh; delete S.heroes.find((h) => h.i
 koll(await ev(() => !!window.__sh.G.rects.up_library), 'Biblioteket finns i Bygg-rutan'); await shot('bygg-rutan');
 await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); }); await clear(); await wait(300);
 await tap('train'); await tap('hallbuild_yard'); koll(await ev(() => window.__sh.S.up.weaponyard === 1), 'Vapengården byggs med knappen bland träningsplatserna');
-await ev(() => { const { S, G } = window.__sh; for (const k of ['range', 'workshop']) S.up[k] = 1; G.queue.length = 0; G.close(); }); await clear(); await wait(300);
+await ev(() => { const { S, G } = window.__sh; for (const k of ['range', 'workshop', 'musichall']) S.up[k] = 1; G.queue.length = 0; G.close(); }); await clear(); await wait(300);
 koll(await ev(() => { const st = window.__sh.G.hallInfo().st.filter((x) => x.kind === 'place'); return st.length >= 3 && st.every((x) => x.lvl === 1); }), 'salen visar platserna som byggda');
 
 // 3. hjälte 1 (biblioteket) via salens knapp → platserna → välj färdighet → börja
@@ -198,11 +198,12 @@ await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); });
 const nya = await ev(async () => {
   const { S, G, now } = window.__sh, T = await import('/js/traning.js'), D = await import('/js/data.js'), { M } = await import('/js/modals.js');
   const c = document.querySelector('canvas').getContext('2d'), fel = []; let n = 0;
-  const VANTAT = { alchemist: 'workshop', harpooner: 'range', shadow: 'yard', tinker: 'range', rogue: 'range', ranger: 'range', guardian: 'yard', mage: 'library' };
+  const VANTAT = { alchemist: 'workshop', harpooner: 'range', shadow: 'yard', tinker: 'range', rogue: 'range', ranger: 'range', guardian: 'yard', mage: 'library', cleric: 'library', bard: 'music' };
   const h = S.heroes[0], spar = { cls: h.cls, gear: h.gear, lvl: h.lvl };
   G.queue.length = 0; G.close();
   for (const cls of Object.keys(VANTAT)) {
-    h.cls = cls; h.lvl = 12; h.gear = { w: cls === 'alchemist' || cls === 'mage' ? 'w0b' : cls === 'shadow' || cls === 'rogue' || cls === 'guardian' ? 'w0a' : 'w0c', a: '', t: '' };
+    h.cls = cls; h.lvl = 12; h.gear = { w: cls === 'alchemist' || cls === 'mage' || cls === 'cleric' || cls === 'bard' ? 'w0b' : cls === 'shadow' || cls === 'rogue' || cls === 'guardian' ? 'w0a' : 'w0c', a: '', t: '' };
+    delete h.train;   // platsen står i h.train medan hjälten tränar
     if (T.placeOf(h) !== VANTAT[cls]) fel.push(cls + ' tränar på ' + T.placeOf(h) + ', väntat ' + VANTAT[cls]);
     for (const [id] of D.CLASSES[cls].sk) for (let lvl = 0; lvl < 4; lvl++) for (let v = 0; v < (lvl ? 1 : 3); v++) {
       const t = now(); h.train = { id, t0: t - 5e6, t1: t + 5e6 };
@@ -215,10 +216,34 @@ const nya = await ev(async () => {
 });
 for (const x of nya.fel) koll(false, x);
 koll(nya.n > 100 && !nya.fel.length, `${nya.n} träningsförsök spelade utan fel (alla klasser på nya platser, alla nivåer)`);
-koll(nya.platser.includes('workshop') && nya.platser.length === 4, 'fyra platser: ' + nya.platser.join(', '));
+koll(nya.platser.includes('workshop') && nya.platser.includes('music') && nya.platser.length === 5, 'fem platser: ' + nya.platser.join(', '));
 await ev(() => { const { S, G, now } = window.__sh, h = S.heroes[0]; h._cls = h.cls; h.cls = 'alchemist'; h.gear = { w: 'w0b', a: '', t: '' }; h.train = { id: 'firebomb', t0: now() - 5e6, t1: now() + 5e6 }; G.queue.length = 0; G.close(); G.show('trainscene', { id: h.id, force: { lvl: 2, v: 0 } }); });
 await wait(6500); koll(await modalNu() === 'trainscene', 'alkemisten tränar i verkstaden'); await shot('scen-verkstaden');
 await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); G.show('trainhall'); }); await shot('platserna-fyra');
+// 10. musiksalen för barden (s116): egen plats, rad i Bygg med samma priser, valv i salen, och en bard som redan tränar
+//     i biblioteket (äldre sparfil, ingen sparad plats) tränar klart där
+const mus = await ev(async () => {
+  const { S, ST, now } = window.__sh, T = await import('/js/traning.js'), D = await import('/js/data.js'), R = await import('/js/rullar.js');
+  const h = S.heroes[1]; window.__musSpar = { cls: h.cls, gear: h.gear, lvl: h.lvl, train: h.train, skr: h.skr };
+  h.cls = 'bard'; h.lvl = 12; h.hurt = 0; h.gear = { w: 'w0b', a: '', t: '' }; h.skr = {}; delete h.train;
+  const id = D.CLASSES.bard.sk[0][0]; if (!R.hasScroll(id)) R.addScroll(id);
+  const ut = { id: h.id, plats: T.placeOf(h), upk: T.placeUp('music'), pris: D.UPGRADES.musichall.cost.join(','), bygg: T.upList().includes('musichall'), ikon: T.PLACES.music.icon };
+  h.train = { id, t0: now() - 1000, t1: now() + 60e3 }; ut.gammal = T.placeOf(h) + ' ' + ST.heroState(h); delete h.train;
+  S.up.musichall = 0; ut.hinder = T.trainBlock(h, id); S.gold = 5000; ut.start = T.buildAndTrain(h, id); ut.niva = S.up.musichall; ut.guld = S.gold; ut.pl = h.train && h.train.pl; ut.nu = T.placeOf(h) + ' ' + ST.heroState(h);
+  return ut;
+});
+koll(mus.plats === 'music' && mus.upk === 'musichall' && mus.ikon === 'music', `barden tränar i musiksalen (${mus.plats}, bygget ${mus.upk})`);
+koll(mus.pris === '200,900,2400,6000' && mus.bygg, `Musiksalen kostar som de andra platserna (${mus.pris})`);
+koll(mus.gammal === 'library train', `en bard som redan tränar utan sparad plats tränar klart i biblioteket (${mus.gammal})`);
+koll(mus.hinder === 'build' && mus.start === 2 && mus.niva === 1 && mus.guld === 4800 && mus.pl === 'music' && mus.nu === 'music train', `Musiksalen byggs för 200 guld och barden börjar träna där (${mus.hinder}, ${mus.start}, nivå ${mus.niva}, ${mus.guld} guld, ${mus.nu})`);
+await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); G.show('upgrades'); }); await wait(300);
+koll(await ev(() => !!window.__sh.G.rects.up_musichall), 'Musiksalen har en rad i Bygg'); await shot('bygg-musiksalen');
+await clear(); await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); G.go('guild'); G.hallTo('place', 'music'); }); await wait(600); await shot('sal-valv-musiksalen');
+await tap('vault_music'); koll(await modalNu() === 'place' && await ev(() => window.__sh.G.mdata.pl === 'music'), 'valvet i salen öppnar Musiksalens kort'); await shot('musiksalens-kort');
+await tap('place_' + mus.id); koll(await modalNu() === 'trainscene', '«Titta» öppnar scenen i musiksalen'); await wait(2500); await shot('scen-musiksalen');
+for (let lv = 1; lv <= 4; lv++) { await ev((lv) => { const { G } = window.__sh; window.__hallLv = lv; G.queue.length = 0; G.close(); G.show('trainscene', { id: window.__sh.S.heroes[1].id, force: { lvl: 3, v: 0 } }); }, lv); await wait(7200); await shot('scen-musiksalen-niva' + lv); }
+koll(await ev(async () => { const { S, now } = window.__sh, T = await import('/js/traning.js'), h = S.heroes[1], id = h.train.id; delete window.__hallLv; h.train.t1 = now() - 1; T.tickTraining(); return !h.train && T.skillRank(h, id) === 1 && T.placeOf(h) === 'music'; }), 'barden tränar klart i musiksalen: rang I');
+await ev(() => { const { S, G } = window.__sh, h = S.heroes[1], sp = window.__musSpar; h.cls = sp.cls; h.gear = sp.gear; h.lvl = sp.lvl; h.skr = sp.skr; if (sp.train) h.train = sp.train; else delete h.train; delete window.__musSpar; G.queue.length = 0; G.close(); });
 await ev(() => { const { S, G, persist } = window.__sh, h = S.heroes[0]; delete h.train; h.cls = h._cls; delete h._cls; G.queue.length = 0; G.close(); persist(); });
 
 // 10. rullarna: dubbletten, kistan, handlaren och albumet (rapporten s101, s105, s106, s113)
@@ -331,6 +356,13 @@ const ny = await ev(async () => {
 koll(JSON.stringify(ny.kan.map((s) => s.split(',').sort().join(','))) === JSON.stringify(gammal.map((s) => s.split(',').slice(0, 4).sort().join(','))), `gammal sparfil: hjältarna har kvar sina färdigheter i striden (${ny.kan.join(' | ')})`);
 koll(ny.rullar && ny.har > 0 && ny.tranbar, `gammal sparfil: färdigheterna de kunde har blivit rullar i samlingen (${ny.har})`);
 koll(ny.niva === '3,1' && ny.rang === 2, `gammal sparfil: platsernas nivå och rangerna står kvar (${ny.niva}, rang ${ny.rang})`);
+
+// en sparfil från före musiksalen: ingen nivå sparad för den, och en bard som tränar utan sparad plats
+await ev(() => { const { S, now, persist } = window.__sh, h = S.heroes[0]; delete S.up.musichall; h.cls = 'bard'; h.train = { id: 'quick', t0: now() - 1000, t1: now() + 600e3 }; persist(); });
+await pg.goto(URL0); await pg.waitForFunction(() => window.__sh?.ready);
+const gm = await ev(async () => { const { S, ST } = window.__sh, T = await import('/js/traning.js'), h = S.heroes[0]; return { up: S.up.musichall, niva: T.placeLevel('music'), pl: T.placeOf(h), st: ST.heroState(h) }; });
+koll(gm.up === 0 && gm.niva === 0 && gm.pl === 'library' && gm.st === 'train', `sparfil från före musiksalen: salen är inte byggd, och barden tränar klart i biblioteket (${JSON.stringify(gm)})`);
+await ev(() => { const { G } = window.__sh; G.queue.length = 0; G.close(); G.show('trainscene', { id: window.__sh.S.heroes[0].id }); }); await wait(1500); koll(await modalNu() === 'trainscene', 'barden i biblioteket: scenen öppnas'); await shot('bard-i-biblioteket');
 
 console.log(fel.length ? `FEL (${fel.length}):\n  ${fel.join('\n  ')}` : 'inga fel');
 await br.close(); srv.close(); process.exit(fel.length ? 1 : 0);

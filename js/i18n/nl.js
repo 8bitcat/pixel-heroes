@@ -714,7 +714,6 @@ export default {
   "Tap a fallen hero": "Kies een gevallen held",
   "Tap a hero": "Kies een held",
   "The Library": "De bibliotheek",
-  "Mages, clerics and bards study spells here and try them on a straw dummy.": "Hier bestuderen magiërs, priesters en barden spreuken en proberen ze uit op een stropop.",
   "The Weapon Yard": "Het wapenplein",
   "The Archery Range": "De schietbaan",
   "{0} finished training: {1} is now rank {2}!": "{0} is klaar met trainen: {1} is nu rang {2}!",
@@ -1100,4 +1099,9 @@ export default {
   "This week: {0} of {1}": "Deze week: {0} van {1}",
   "{0} teaches {1}: half the time.": "{0} leert {1}: de helft van de tijd.",
   "{0} and {1} train together: 15% faster.": "{0} en {1} trainen samen: 15% sneller.",
+  // ---------- musiksalen för barden (s116) ----------
+  "The Music Hall": "De muziekzaal",
+  "Bards read the notes at the stand and sing to a straw dummy. The chime of bells rings along and the echo answers.": "Hier lezen barden de noten op de standaard en zingen ze voor een stropop. Het klokkenspel klinkt mee en de echo antwoordt.",
+  "Mages and clerics study spells here and try them on a straw dummy.": "Hier bestuderen magiërs en priesters spreuken en proberen ze uit op een stropop.",
+  "Reading the notes on the stand …": "Leest de noten op de standaard …",
 };

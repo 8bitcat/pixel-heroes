@@ -392,8 +392,9 @@ Object.assign(UPGRADES, {
   weaponyard: { name: ['The Weapon Yard', 'Vapengården'], desc: ['Train here. Higher levels train rarer skills.', 'Träna här. Högre nivå tränar sällsyntare färdigheter.'], cost: [200, 900, 2400, 6000], icon: 'sword', place: 'yard' },
   range: { name: ['The Archery Range', 'Skjutbanan'], desc: ['Train here. Higher levels train rarer skills.', 'Träna här. Högre nivå tränar sällsyntare färdigheter.'], cost: [200, 900, 2400, 6000], icon: 'bow', place: 'range' },
   workshop: { name: ['The Alchemy Workshop', 'Alkemistverkstaden'], desc: ['Train here. Higher levels train rarer skills.', 'Träna här. Högre nivå tränar sällsyntare färdigheter.'], cost: [200, 900, 2400, 6000], icon: 'potion', place: 'workshop' },
+  musichall: { name: ['The Music Hall', 'Musiksalen'], desc: ['Train here. Higher levels train rarer skills.', 'Träna här. Högre nivå tränar sällsyntare färdigheter.'], cost: [200, 900, 2400, 6000], icon: 'music', place: 'music' },
 });
-export const UP_ORDER = ['library', 'weaponyard', 'range', 'workshop', 'board', 'stable', 'yard', 'barracks', 'infirmary'];
+export const UP_ORDER = ['library', 'weaponyard', 'range', 'workshop', 'musichall', 'board', 'stable', 'yard', 'barracks', 'infirmary'];
 
 // ---------- kuriosahyllan: två saker per område, hittas efter segrar. Hela hyllan ger stjärnräven och guld ----------
 export const CURIOS = [
@@ -509,7 +510,7 @@ export const NEW_SKILLS = {
   whirlwind: { cls: 'berserker', rar: 'vrare', n: ['Whirlwind', 'Virvelvind'], d: ['Hits every enemy twice. Three times during War Cry.', 'Träffar alla fiender två gånger. Tre under Stridsrop.'], t: 'foes', k: 'phys', p: 0.7, rounds: 2, roundIf: 'brave', mp: 7 },
   encore: { cls: 'bard', rar: 'vrare', n: ['Encore', 'Extranummer'], d: ['A friend acts again at once, with strength.', 'En vän får en tur till direkt, med styrka.'], t: 'ally', k: 'buff', buff: 'brave', turns: 2, extra: true, mp: 8 },
   chainreact: { cls: 'alchemist', rar: 'vrare', n: ['Chain Reaction', 'Kedjereaktion'], d: ['Then it blows again on every poisoned, weak or slow enemy.', 'Sedan smäller det igen på alla med gift, syra eller som är långsamma.'], t: 'foe', k: 'mag', p: 1.5, echo: 0.8, echoIf: ['poison', 'weak', 'slow', 'burn'], mp: 8 },
-  chainharpoon: { cls: 'harpooner', rar: 'vrare', n: ['Chain Harpoon', 'Kedjeharpun'], d: ['Goes through three enemies and pulls them together.', 'Går genom tre fiender och drar ihop dem.'], t: 'foe', k: 'phys', p: 1.2, bounce: 2, mark: 'bunch', markTurns: 3, mp: 7 },
+  chainharpoon: { cls: 'harpooner', rar: 'vrare', n: ['Chain Harpoon', 'Kedjeharpun'], d: ['Goes through three enemies and pulls them together.', 'Går genom tre fiender och drar ihop dem.'], t: 'foe', k: 'phys', p: 1.2, bounce: 2, decay: 0.1, mark: 'bunch', markTurns: 3, mp: 9 },
   shadowclone: { cls: 'shadow', rar: 'vrare', n: ['Shadow Copy', 'Skuggkopia'], d: ['A shadow repeats every cut at half damage for 3 turns.', 'En skugga upprepar varje hugg med halv skada i 3 turer.'], t: 'self', k: 'buff', buff: 'clone', turns: 4, mp: 7 },
   turret: { cls: 'tinker', rar: 'vrare', n: ['Clockwork Turret', 'Urverkstorn'], d: ['A small turret fires a bolt after each of your turns, 4 turns.', 'Ett litet torn skjuter en bult efter var och en av dina turer, i 4 turer.'], t: 'self', k: 'buff', buff: 'turret', turns: 5, mp: 8 },
   // ---------- Legendary: alla fiender, flera saker samtidigt, en gång per strid ----------

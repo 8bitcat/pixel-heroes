@@ -1,5 +1,5 @@
 // Träningshallarna i fyra nivåer (rapporten 18 dec, s108 och a113). Samma rum växer: från ett kalt rum (nivå 1) till en
-// sal med guld och magi (nivå 4), och vimplarna har sällsynthetens färg (2 blå, 3 lila, 4 guld) så att nivån går att
+// sal med guld och magi (nivå 4), och vimplarna har sällsynthetens färg (1 grå, 2 blå, 3 lila, 4 guld) så att nivån går att
 // läsa på en sekund, också genom valven i gillesalen. Här ligger bakgrunderna (cachade per plats och nivå), dockorna
 // per nivå, det som rör sig i rummet och det som händer när hjälten lyckas. Scenens mått och lägen (SW, SH, FY, dockan
 // vid x = 36, pulpeten vid x = 154, tavlorna) är samma på alla nivåer, eftersom träningsscenen siktar på dem.
@@ -167,7 +167,8 @@ function library(P, lv) {
     for (const dx of [28, 34, 39, 44]) P.rect(wx + dx, 10, 1, 4, 0xf0e4cc);
     glow(P, wx + 36, 10, 18, 0xffb868, 0.28);
   }
-  // vimplar i sällsynthetens färg (nivå 2 blå, 3 lila, 4 guld; tidigare nivåers hänger kvar)
+  // vimplar i sällsynthetens färg (nivå 1 grå, 2 blå, 3 lila, 4 guld; tidigare nivåers hänger kvar)
+  if (lv === 1) { vimpel(P, 72, 5, 13, 1); vimpel(P, 122, 5, 13, 1); }
   if (lv === 2) { vimpel(P, 69, 6, 17, 2); vimpel(P, 125, 6, 17, 2); }
   if (lv === 3) { vimpel(P, 70, 4, 20, 3); vimpel(P, 78, 4, 14, 2); vimpel(P, 119, 4, 14, 2); }
   if (lv === 4) { vimpel(P, 68, 0, 16, 4); vimpel(P, 126, 0, 16, 4); }
@@ -359,7 +360,7 @@ function range(P, lv) {
   }
   for (let i = 0; i < 40; i++) { const x = Math.floor(hs(i, 11) * SW), y = 68 + Math.floor(hs(i, 12) * (SH - 70)); if (i % 4 === 0) { P.px(x, y, 0xf4ecd0); P.px(x, y + 1, GRAS[3]); } else if (i % 4 === 1) { P.px(x, y, 0xe8c868); } else { P.px(x, y, GRAS[4]); P.px(x, y - 1, GRAS[0]); } }
   const F = Form(SW, SH);
-  if (lv === 1) { range1(P, F); F.bake({ into: P }); return; }
+  if (lv === 1) { range1(P, F); F.bake({ into: P }); rangeVimplar(P, 1); return; }
   // staketet längst bak
   for (let x = 4; x < SW; x += 18) { F.part({ shadow: false }); F.rect(x, 58, 2, 10, WOOD, { l: 0.3 }); }
   F.part({ shadow: false }); F.rect(0, 60, SW, 1, WOOD, { l: 0.5, bev: 0 }); F.rect(0, 64, SW, 1, DARKW, { l: 0.3, bev: 0 });
@@ -377,6 +378,7 @@ function range(P, lv) {
   if (lv >= 3) range34(P, F, lv);
   F.bake({ into: P });
   rangeAfter(P, lv);
+  rangeVimplar(P, lv);
 }
 
 // ======================================================================= VAPENGÅRDEN, nivå 1, 3 och 4 (nivå 2 = yard ovan)
@@ -438,6 +440,7 @@ function yard1(P) {
   F.part(); F.rect(4, FY - 18, 15, 16, WOOD, { rund: 'x', f: strimma(0.25, 2, 6, true) }); F.rect(4, FY - 15, 15, 1, IRON, { l: 0 }); F.rect(4, FY - 6, 15, 1, IRON, { l: 0 }); F.ell(11, FY - 18, 7, 1.6, ramp(0x6a7a88, 4), { dl: 0.2 });
   F.part(); F.rect(52, FY - 4, 24, 2, WOOD, { l: 0.4 }); F.rect(55, FY - 6, 22, 2, DARKW, { l: 0.3 }); F.rect(50, FY - 2, 25, 2, WOOD, { l: 0.2 });
   F.bake({ into: P });
+  vimpel(P, 64, 54, 13, 1); vimpel(P, 128, 54, 13, 1);   // nivåns vimplar, spikade på planket
 }
 // nivå 3 ovanpå nivå 2: fanstänger på muren, fler dockor, en ring av sten och fackelställ
 function yard3(P, F, top) {
@@ -532,6 +535,14 @@ function range1(P, F) {
   for (const [x, y] of [[146, FY - 3], [154, FY + 17]]) { F.part({ shadow: false }); F.rect(x, y - 4, 1, 5, WOOD, { l: 0.5, bev: 0 }); }
 }
 const ROPE_X = [8, 46, 84, 122, 160, 198];
+// nivåns vimplar på skjutbanan: två stänger med tvärslå längst bak (på nivå 1 två av repets pinnar som är längre)
+function rangeVimplar(P, lv) {
+  for (const x of lv === 1 ? [84, 160] : [10, 162]) {
+    const top = lv === 1 ? 38 : 34, WD = lv === 4 ? [0xfff0a0, 0xcda448, 0xa87020] : [0xb07a46, 0x8e6038, 0x4e3020];
+    for (let y = top; y < 60; y++) { P.px(x, y, WD[1]); P.px(x + 1, y, WD[2]); } P.px(x, top, WD[0]); P.px(x - 1, top + 3, 0x1c1218);
+    vimpel(P, x + 3, top + 4, lv === 1 ? 12 : 15, lv);
+  }
+}
 function tree(F, x, gy, r, seed) {
   const LEAF = ramp(0x4c7a3c, 5);
   F.part(); F.cap(x, gy, x, gy - r - 6, 2, 1.4, DARKW, { f: strimma(0.3, seed, 4, true) });
@@ -621,6 +632,7 @@ function workshop1(P) {
   F.part(); F.ell(150, FY - 6, 5, 6, SACK, { f: brus(0.2, 4) }); F.rect(147, FY - 12, 6, 1, ROPE, { l: 0 });
   F.part(); F.rect(70, FY - 8, 14, 8, STRAW, { l: 0.2, bev: 0.3, f: strimma(0.5, 2, 3) }); F.rect(69, FY - 9, 16, 2, STRAW, { l: 0.5 }); F.pxs(0xc23e3a, 73, FY - 10, 77, FY - 10, 80, FY - 10); F.pxs(0x6c8a40, 75, FY - 10);
   F.bake({ into: P });
+  vimpel(P, 46, 17, 13, 1); vimpel(P, 146, 17, 13, 1);   // nivåns vimplar under takbjälken
 }
 // nivå 3 ovanpå nivå 2: ugnen med skorstensrör, glasrören längs taket och en kittel till
 function workshop3(P, F) {
@@ -697,8 +709,224 @@ function workshop4(P) {
 }
 const FLASKOR = [[80, 50, 0x7cd44c], [122, 42, 0xc060d0], [150, 34, 0x5aa4ec]];
 
+// ======================================================================= MUSIKSALEN, nivå 1–4 (rapporten s116)
+// Bardens plats. Notstället står där bibliotekets pulpet står (notbladet ritas levande i scenen), klockspelet hänger mitt
+// i rummet (klockorna ritas levande, så att de kan gunga och ringa med) och ekot bor bakom dockan: en tunna på nivå 1,
+// en nisch i väggen på nivå 2 och en snäcka på nivå 3 och 4. Nivå 1 är en vindskammare med flaskor i ett snöre, nivå 2
+// ett musikrum, nivå 3 en konsertsal med orgel och nivå 4 den gyllene salen där kristallklockorna svävar.
+// klockorna per nivå: [x, y (där den hänger), storlek 0–3]
+const KLOCKOR = [null,
+  [[84, 19, 1], [93, 20, 0], [103, 21, 2], [113, 20, 0], [122, 19, 1]],
+  [[84, 22, 3], [95, 22, 2], [105, 22, 2], [114, 22, 1], [122, 22, 1]],
+  [[82, 22, 2], [92, 22, 2], [101, 22, 1], [109, 22, 1], [117, 22, 1], [124, 22, 0], [130, 22, 0]],
+  [[80, 31, 3], [90, 24, 2], [99, 20, 2], [108, 20, 1], [117, 24, 1], [126, 31, 0]]];
+const EKO = [null, [25, FY - 13], [36, 70], [36, 68], [36, 68]];   // där ekot kommer ut
+const NOTER4 = [[70, 38], [138, 40], [66, 22]];                     // de svävande guldnoterna i den gyllene salen
+const HONEY = ramp(0xc88c48, 5);
+const bage = (cx, hw, wt, wb) => (x, y, g = 0) => { const dx = Math.abs(x - cx + 0.5); if (y > wb + g || y < wt - g) return false; if (y >= wt + hw) return dx <= hw + g; const dy = wt + hw - y; return dx * dx + dy * dy <= (hw + g) * (hw + g) + 3; };
+function plankvagg(P, PL, y1, seed) {
+  for (let y = 0; y < y1; y++) for (let x = 0; x < SW; x++) {
+    const b = Math.floor(x / 11), e = x % 11, n = ARK.hash(b, Math.floor((y + b * 7) / 13), seed);
+    let i = e === 10 ? 4 : e === 0 ? 0 : n > 0.75 ? 1 : n < 0.2 ? 3 : 2;
+    if (y < 26 && ARK.bayer(x, y) > y / 26) i = Math.min(4, i + 1); if (y > y1 - 5) i = Math.min(4, i + 1);
+    if (e === 5 && (y + b * 7) % 13 === 6 && ARK.hash(b, y, seed + 1) < 0.5) i = 4;   // kvistar
+    P.px(x, y, PL[i]);
+  }
+}
+// tapet med rutmönster (guld = guldprickar i rutornas hörn)
+function tapet(P, W, y1, guld) {
+  for (let y = 0; y < y1; y++) for (let x = 0; x < SW; x++) {
+    const q = Math.abs(((x + 6) % 12) - 6) + Math.abs(((y + 8) % 16) - 8) * 0.75;
+    let i = Math.abs(q - 6) < 0.6 ? 3 : q < 1.2 || q > 10.8 ? 1 : 2;
+    if (y < 30 && ARK.bayer(x, y) > y / 30) i = Math.min(4, i + 1);
+    P.px(x, y, guld && (q < 0.8 || q > 11.2) ? 0xcda448 : W[i]);
+  }
+}
+// bröstpanel: fält med försänkt spegel och en list överst
+function brostpanel(P, y0, y1, WD, list) {
+  const H = y1 - y0;
+  for (let y = y0; y < y1; y++) for (let x = 0; x < SW; x++) {
+    const e = x % 24, d = y - y0, n = ARK.hash(Math.floor(x / 24), Math.floor(y / 5), 13), inX = e >= 4 && e <= 20, inY = d >= 6 && d <= H - 5;
+    let i = d < 2 ? 0 : d === 2 ? 4 : e === 0 ? 4 : e === 1 ? 0 : inX && inY && (e === 4 || d === 6) ? 3 : inX && inY && (e === 20 || d === H - 5) ? 0 : n > 0.7 ? 1 : 2;
+    if (y > y1 - 3) i = Math.min(4, i + 1);
+    P.px(x, y, d < 2 && list ? (d ? ARK.mul(list, 0.72) : list) : WD[i]);
+  }
+}
+function bagfonster(P, wx, hw, wt, wb, SKY, FR) {
+  const inWin = bage(wx, hw, wt, wb), n = SKY.length - 1;
+  for (let y = wt - 3; y <= wb + 3; y++) for (let x = wx - hw - 3; x < wx + hw + 3; x++) {
+    if (inWin(x, y)) { const v = (y - wt) / (wb - wt) * n, i = Math.floor(v), fr = v - i; P.px(x, y, SKY[Math.min(n, fr > 0.55 && (x + y) % 2 ? i + 1 : i)]); }
+    else if (inWin(x, y, 2)) P.px(x, y, x < wx - 4 ? FR[0] : x < wx + 6 ? FR[1] : FR[2]);
+  }
+  for (let y = wt; y <= wb; y++) if (inWin(wx, y)) { P.px(wx - 1, y, FR[1]); P.px(wx, y, FR[2]); }
+  for (const yy of [wt + hw, wt + hw + 14]) for (let x = wx - hw; x < wx + hw; x++) if (yy < wb && inWin(x, yy)) P.px(x, yy, FR[2]);
+  const sw = hw + 4; P.rect(wx - sw, wb + 2, sw * 2, 3, FR[1]); P.rect(wx - sw, wb + 2, sw * 2, 1, FR[0]); P.rect(wx - sw + 1, wb + 5, sw * 2 - 2, 1, 0x2a1c22);
+}
+// ekonischen: ett valv murat i väggen, mörkare ju längre in
+function nisch(P, cx, hw, wt, wb) {
+  const ST = [0xd0c4b0, 0xb0a494, 0x8c8078, 0x665c5c, 0x463e48, 0x2e2836], inN = bage(cx, hw, wt, wb);
+  for (let y = wt - 4; y <= wb; y++) for (let x = cx - hw - 4; x < cx + hw + 4; x++) {
+    if (inN(x, y)) {
+      const dx = Math.abs(x - cx + 0.5), k = (y < wt + hw ? Math.hypot(dx, wt + hw - y) : dx) / hw;
+      P.px(x, y, k > 0.84 ? (x > cx ? ST[2] : ST[3]) : k > 0.62 ? ST[4] : k > 0.4 && ARK.bayer(x, y) < 0.5 ? ST[4] : ST[5]);
+    } else if (inN(x, y, 3)) { const a = Math.floor((Math.atan2(y - wt - hw, x - cx) + PI) * 4.2 + (y >= wt + hw ? y / 7 : 0)); P.px(x, y, ARK.hash(a, 0, 3) < 0.3 ? ST[2] : x < cx - 4 ? ST[0] : x < cx + 8 ? ST[1] : ST[2]); }
+    else if (inN(x, y, 4)) P.px(x, y, 0x2a1c22);
+  }
+}
+// ekosnäckan: en solfjäder av ribbor med vågig kant
+function snacka(P, cx, by, rx, ry, C, rim) {
+  for (let y = by - ry - 4; y < by; y++) for (let x = cx - rx - 4; x <= cx + rx + 4; x++) {
+    const dx = (x - cx + 0.5) / rx, dy = (by - y) / ry, q = Math.hypot(dx, dy), a = Math.atan2(dy, dx) / PI * 9, seg = Math.floor(a), fr = a - seg, qm = 1 + 0.07 * Math.sin(fr * PI);
+    if (q > qm) { if (q < qm + 0.06) P.px(x, y, 0x241828); continue; }
+    let i = fr < 0.14 ? 3 : fr > 0.62 ? 2 : 1; if (seg >= 5) i = Math.max(0, i - 1); if (q < 0.46) i = Math.min(4, i + 1);
+    P.px(x, y, q > qm - 0.08 ? rim[fr < 0.5 ? 0 : 1] : q < 0.26 ? (ARK.bayer(x, y) < 0.5 ? C[4] : 0x241828) : C[i]);
+  }
+}
+// balken som klockorna hänger i: två kedjor från taket
+function klockbalk(P, xa, xb, y, WD, knopp) {
+  for (const x of [xa + 5, xb - 6]) for (let yy = 0; yy < y; yy++) P.px(x, yy, yy % 2 ? 0x8a8494 : 0x34303a);
+  P.rect(xa - 1, y - 1, xb - xa + 2, 5, 0x241828); P.rect(xa, y, xb - xa, 3, WD[1]); P.rect(xa, y, xb - xa, 1, WD[0]); P.rect(xa, y + 2, xb - xa, 1, WD[3]);
+  P.rect(xa - 2, y - 2, 4, 7, 0x241828); P.rect(xb - 2, y - 2, 4, 7, 0x241828); P.rect(xa - 1, y - 1, 2, 5, knopp[1]); P.rect(xb - 1, y - 1, 2, 5, knopp[2]); P.px(xa - 1, y - 1, knopp[0]); P.px(xb - 1, y - 1, knopp[0]);
+}
+// draperiet längs taket: bågar med guldfrans
+function kappa(P, C) {
+  for (let x = 0; x < SW; x++) {
+    const u = (x % 34) / 34, h = 6 + Math.round(Math.sin(u * PI) * 7), f = Math.sin(u * PI * 5 + 0.6);
+    for (let y = 0; y < h; y++) P.px(x, y, C[f > 0.45 ? 0 : f < -0.45 ? 2 : 1]);
+    P.px(x, h - 1, 0xf6d050); P.px(x, h, x % 2 ? 0xa87020 : 0x241828); if (ARK.bayer(x, h + 1) < 0.5) lighten(P, x, h + 1, 0x241828, 0.5);
+  }
+  for (let x = 0; x <= SW; x += 34) { P.rect(x - 2, 3, 4, 4, 0xa87020); P.rect(x - 1, 3, 2, 2, 0xfff0a0); P.rect(x - 1, 7, 2, 4, 0xf6d050); }
+}
+// orgelpiporna: högst i mitten, på ett spelbord
+function orgel(F, x0, n, MET, CASE, top0) {
+  const MUN = ramp(0x2a2630, 4);
+  for (let k = 0; k < n; k++) { const top = top0 + Math.round(Math.abs(k - (n - 1) / 2) * 3.6), x = x0 + k * 6; F.part({ shadow: false }); F.rect(x, top, 5, 56 - top, MET, { rund: 'x' }); F.rect(x + 1, 46, 3, 2, MUN, { l: -0.6, bev: 0 }); F.poly([[x, 53], [x + 5, 53], [x + 3, 56], [x + 2, 56]], MET, { l: -0.2, bev: 0 }); }
+  F.part(); F.rect(x0 - 3, 55, n * 6 + 5, 7, CASE, { l: 0.2, bev: 0.3 }); F.rect(x0 - 3, 55, n * 6 + 5, 1, GOLD, { l: 0.4, bev: 0 });
+}
+// harpan: pelare, hals och klanglåda. Strängarna dras efteråt (harpStr), så att de kan glittra på nivå 4.
+function harpa(F, x, MAT) {
+  F.part(); F.ell(x + 7, FY - 1, 8, 1.8, DARKW);
+  F.part(); F.cap(x, FY - 2, x, FY - 36, 1.3, 1.1, MAT); F.cap(x, FY - 36, x + 8, FY - 33, 1.2, 1, MAT); F.cap(x + 8, FY - 33, x + 15, FY - 38, 1, 1.3, MAT); F.cap(x + 15, FY - 38, x + 7, FY - 2, 1.3, 2.2, MAT, { dl: -0.15 }); F.ell(x, FY - 37, 2, 2, GOLD);
+}
+const harpStr = (x) => [3, 5, 7, 9, 11].map((d) => [x + d, FY - 32 - Math.max(0, d - 8), Math.min(FY - 4, FY - 38 + Math.round((15 - d) / 8 * 36) - 2)]);
+function luta(F, x, y, lutar) {
+  F.part(); F.cap(x, y - 5, x + (lutar ? 6 : 0), y - 22, 1, 0.9, DARKW); F.rect(x + (lutar ? 5 : -2), y - 25, 5, 3, DARKW, { l: 0.3 });
+  F.part(); F.ell(x, y, 5, 6, HONEY); F.ell(x, y - 1, 1.6, 1.6, ramp(0x3a2622, 3), { flat: 0.8 }); F.pxs(0xf4ecd8, x + (lutar ? 1 : 0), y - 8, x + (lutar ? 2 : 0), y - 12);
+}
+function mattaM(P, rx0, rx1, MC, g) {
+  const ry0 = FY + 4, ry1 = FY + 17;
+  for (let y = ry0; y <= ry1; y++) for (let x = rx0; x <= rx1; x++) {
+    const e = y === ry0 || y === ry1 || x === rx0 || x === rx1, e2 = y === ry0 + 2 || y === ry1 - 2 || x === rx0 + 3 || x === rx1 - 3, dm = (Math.abs(((x - rx0) % 14) - 7) + Math.abs(y - (ry0 + ry1) / 2) * 1.6) < 5;
+    P.px(x, y, e ? MC[0] : e2 ? (g ? 0xf6d050 : 0xcda448) : dm ? (g ? 0xcda448 : MC[1]) : y < ry0 + 3 ? MC[2] : MC[3]);
+  }
+  for (let y = ry0 + 1; y < ry1; y += 2) { P.px(rx0 - 1, y, 0xd8ceb6); P.px(rx1 + 1, y, 0xd8ceb6); }
+}
+function marmorgolv(P, M, bw = 30) {
+  const rows = [0, 3, 8, 15];
+  for (let y = FY - 3; y < SH; y++) for (let x = 0; x < SW; x++) {
+    const d = y - (FY - 3), row = d < 3 ? 0 : d < 8 ? 1 : d < 15 ? 2 : 3, xx = x + row * 17, pl = Math.floor(xx / bw), n = ARK.hash(pl, row, 7), odd = (pl + row) % 2;
+    let col = d === 0 ? 0x1c1424 : rows.includes(d) ? 0xcda448 : xx % bw === bw - 1 ? 0xa87020 : odd ? (n > 0.5 ? M[1] : M[2]) : (n > 0.5 ? M[2] : M[3]);
+    if (d > 0 && !rows.includes(d) && ARK.hash(Math.floor(x / 5), y, 9) < 0.07) col = ARK.mix(col, 0xffffff, 0.14);
+    P.px(x, y, col);
+  }
+}
+function music(P, lv) {
+  if (lv === 1) return music1(P);
+  // väggen: vinröd tapet över en bröstpanel
+  const WALL = [null, null, [0xb0545c, 0x9c4450, 0x883844, 0x702c3a, 0x54202e], [0x94486a, 0x803a5c, 0x6c2e50, 0x582444, 0x401a34], [0x9c3450, 0x882846, 0x741e3c, 0x5c1632, 0x420e26]][lv];
+  const PAN = [null, null, [0xb88450, 0x9c6a3c, 0x825230, 0x683e28, 0x4c2c20], [0x8e6444, 0x765036, 0x60402c, 0x4c3024, 0x38221c], [0xf4ecdc, 0xe0d4c0, 0xc8baa8, 0xa89c90, 0x847a78]][lv];
+  tapet(P, WALL, 64, lv === 4);
+  brostpanel(P, 64, FY - 3, PAN, lv >= 3 ? 0xf6d050 : 0);
+  if (lv === 2) bagfonster(P, 164, 11, 12, 52, [0x4c4884, 0x7c5890, 0xb86c84, 0xe89470, 0xf8c478], [0xd8b888, 0xb08c5c, 0x80603c]);
+  if (lv === 4) {   // det runda fönstret mot natten, bakom kristallklockorna
+    const wx = 103, wy = 34, SKY = [0x141c44, 0x1c2a5a, 0x283c74, 0x385690, 0x5074ac];
+    for (let y = wy - 25; y <= wy + 25; y++) for (let x = wx - 25; x < wx + 25; x++) {
+      const d = Math.hypot(x - wx + 0.5, y - wy);
+      if (d <= 20) { const v = (y - (wy - 20)) / 40 * 4, i = Math.floor(v), fr = v - i; P.px(x, y, SKY[Math.min(4, fr > 0.55 && (x + y) % 2 ? i + 1 : i)]); }
+      else if (d <= 23) P.px(x, y, d > 22 ? 0xa87020 : x + y < wx + wy - 4 ? 0xfff0a0 : x + y < wx + wy + 14 ? 0xf6d050 : 0xcda448);
+      else if (d <= 24) P.px(x, y, 0x2a1020);
+    }
+    for (const [dx, dy] of STJARNOR) P.px(wx + dx, wy + dy, 0xd8e4f4);
+    P.ellips(wx + 9, wy + 9, 4, 4, 0xf4ecd0); P.ellips(wx + 11, wy + 8, 3, 3, SKY[3]); P.px(wx + 6, wy + 8, 0xfffff0);
+    for (let a = 0; a < 12; a++) { const r = a / 12 * TAU; P.rect(Math.round(wx + Math.cos(r) * 27) - 1, Math.round(wy + Math.sin(r) * 27) - 1, 2, 2, a % 3 ? 0xcda448 : 0xfff0a0); }
+    glow(P, wx, wy, 42, 0xb8c8ff, 0.2);
+  }
+  if (lv === 3) kappa(P, [0xa874d0, 0x7c50b0, 0x52307c]);
+  if (lv === 2) nisch(P, 35, 22, 36, FY - 4);
+  else snacka(P, 35, FY - 3, 30, 46, lv === 4 ? [0xfff0a0, 0xf6d050, 0xd8a030, 0xa87020, 0x6c4418] : [0xe8dcd2, 0xccbcbe, 0xac98ac, 0x846e94, 0x503c64], lv === 4 ? [0xffffff, 0xfff0a0] : [0xf6d050, 0xa87020]);
+  if (lv < 4) klockbalk(P, lv === 2 ? 77 : 76, lv === 2 ? 130 : 134, 18, lv === 2 ? [0xb07a46, 0x8e6038, 0x6c4428, 0x4e3020] : [0x6c4a38, 0x543828, 0x40281e, 0x2c1c18], lv === 2 ? [0xb07a46, 0x8e6038, 0x4e3020] : [0xfff0a0, 0xf6d050, 0xa87020]);
+  // golvet
+  if (lv === 4) marmorgolv(P, [0xf0e4d0, 0xdccdb8, 0xc6b4a2, 0xac9a8e, 0x8a7a78]);
+  else golvsten(P, lv === 2 ? [0xc8945c, 0xac7844, 0x905e36, 0x72462c, 0x523222] : [0xb47c58, 0x986248, 0x7e4e3c, 0x643c32, 0x482a28], 11, lv === 2 ? 34 : 22);
+  mattaM(P, lv === 2 ? 72 : 62, lv === 2 ? 130 : 140, [null, null, [0x1c3a40, 0x2a5058, 0x4a8c8c, 0x3a7074], [0x2c1848, 0x4a2a78, 0x7c50b0, 0x623c94], [0x1c2a5c, 0x2a3c7c, 0x4a64b0, 0x384c94]][lv], lv === 4);
+  if (lv >= 3) markring(P, DUM, FY + 3, 21, 5, lv, FY - 3);
+  if (lv < 4) for (const sx of [70, 139]) sken(P, sx, 52);
+  // vimplar i nivåns färg
+  if (lv === 2) { vimpel(P, 65, 6, 17, 2); vimpel(P, 134, 6, 17, 2); }
+  if (lv === 3) { vimpel(P, 60, 17, 18, 3); vimpel(P, 68, 17, 13, 2); vimpel(P, 137, 17, 18, 3); }
+  if (lv === 4) { vimpel(P, 66, 2, 16, 4); vimpel(P, 134, 2, 16, 4); }
+  const F = Form(SW, SH), mat = lv === 4 ? GOLD : lv === 3 ? DARKW : WOOD;
+  if (lv >= 3) orgel(F, 148, 9, lv === 4 ? GOLD : STEEL, lv === 4 ? WINE : DARKW, lv === 4 ? 5 : 10);
+  // notstället, ljusstaken, harpan och lutan på väggen
+  F.part(); F.cap(181, FY - 6, 175, FY - 1, 0.8, 0.7, mat); F.cap(181, FY - 6, 187, FY - 1, 0.8, 0.7, mat, { dl: -0.2 }); F.cap(181, FY - 2, 181, FY - 19, 1.1, 1, mat);
+  F.part(); F.poly([[171, FY - 20], [191, FY - 28], [191, FY - 25], [171, FY - 17]], mat, { l: 0.5, bev: 0.3 }); F.rect(170, FY - 19, 2, 3, lv === 4 ? GOLD : DARKW, { l: 0.2 });
+  F.part(); F.ell(197, FY - 1, 3.5, 1.5, DARKW); F.cap(197, FY - 2, 197, FY - 31, 0.8, 0.8, lv === 4 ? GOLD : DARKW); F.rect(194, FY - 33, 7, 2, GOLD, { l: 0.5 }); F.rect(196, FY - 39, 3, 6, CREAM, { l: 0.6, bev: 0.2 });
+  harpa(F, 116, lv === 4 ? GOLD : lv === 3 ? ramp(0x6c4a38, 5) : HONEY);
+  if (lv === 2) luta(F, 190, 42, false);
+  if (lv >= 3) {   // cellon lutad mot väggen och en trumma
+    F.part(); F.cap(73, FY - 16, 75, FY - 38, 1, 0.8, DARKW); F.rect(73, FY - 41, 4, 3, DARKW, { l: 0.3 });
+    F.part(); F.ell(73, FY - 15, 4.4, 4.6, HONEY); F.ell(73, FY - 7, 5.6, 6.4, HONEY); F.pxs(0x3a2622, 71, FY - 9, 75, FY - 9, 71, FY - 8, 75, FY - 8); F.rect(73, FY - 20, 1, 16, ramp(0xf4ecd8, 3), { l: 0.2, bev: 0 });
+    F.part(); F.rect(140, FY - 9, 12, 9, lv === 4 ? GOLD : WINE, { rund: 'x' }); F.ell(146, FY - 9, 6, 1.6, CREAM, { dl: 0.2 }); F.rect(140, FY - 7, 12, 1, GOLD, { l: 0.2, bev: 0 }); F.rect(140, FY - 3, 12, 1, GOLD, { l: 0, bev: 0 });
+  }
+  F.bake({ into: P });
+  for (const [sx, ya, yb] of harpStr(116)) for (let y = ya; y <= yb; y++) P.px(sx, y, lv === 4 ? (y % 3 ? 0xfff0a0 : 0xf6d050) : y % 3 ? 0xe8dcc0 : 0xb8a888);
+  glow(P, 197, FY - 42, 9, 0xffb868, 0.36);
+  if (lv === 4) {
+    glow(P, 35, 70, 24, 0xfff0a0, 0.3);
+    for (const [x, y] of KLOCKOR[4]) glow(P, x, y + 6, 9, 0x8ad8f0, 0.3);
+    for (const [x, y] of NOTER4) glow(P, x + 2, y, 9, 0xfff0a0, 0.3);
+  }
+}
+const STJARNOR = [[-12, -8], [-5, -14], [4, -10], [12, -4], [-15, 3], [-8, 10], [2, 14], [-2, -3], [15, 5], [7, -16], [-10, -15]];
+// nivå 1: en vindskammare. Flaskor och plåtmuggar i ett snöre, en tunna som eko och en packlåda som notställ.
+function music1(P) {
+  plankvagg(P, [0xa88c6c, 0x90765a, 0x78604a, 0x604c3c, 0x48382e], FY - 3, 5);
+  const TB = [0x7c5a3c, 0x664830, 0x503826, 0x3c2a1e];
+  for (let y = 7; y < 14; y++) for (let x = 0; x < SW; x++) P.px(x, y, y === 7 ? TB[0] : y === 13 ? TB[3] : ARK.hash(Math.floor(x / 9), y, 3) > 0.6 ? TB[1] : TB[2]);
+  for (let x = 0; x < SW; x++) if (ARK.bayer(x, 14) < 0.6) lighten(P, x, 14, 0x241828, 0.5);
+  // snöret mellan två spikar
+  for (let x = 78; x <= 128; x++) P.px(x, 17 + Math.round(Math.sin((x - 78) / 50 * PI) * 3), x % 3 ? 0xb09468 : 0x8a7050);
+  P.rect(77, 15, 2, 2, 0x8a8494); P.rect(128, 15, 2, 2, 0x8a8494);
+  // det lilla fönstret
+  const SKY = [0x8eb4d0, 0xa8c8d8, 0xc4d8d8, 0xe0e0c8];
+  for (let y = 24; y < 46; y++) for (let x = 152; x < 174; x++) { const e = x === 152 || x === 173 || y === 24 || y === 45 || x === 162 || x === 163 || y === 34; P.px(x, y, e ? (x < 163 && y < 35 ? TB[0] : TB[2]) : SKY[Math.min(3, Math.floor((y - 24) / 6))]); }
+  P.rect(150, 46, 26, 2, TB[0]); P.rect(150, 48, 26, 1, TB[3]);
+  // notblad spikade på väggen, och hyllan med ljuset
+  for (const [x, y] of [[178, 52], [187, 50]]) { P.rect(x, y, 8, 10, 0x241828); P.rect(x, y, 7, 9, 0xe8dcc0); for (let k = 0; k < 3; k++) P.rect(x + 1, y + 2 + k * 2, 5, 1, 0xa89878); P.px(x + 2, y + 3, 0x3a2622); P.px(x + 4, y + 5, 0x3a2622); P.px(x + 3, y, 0x8a8494); }
+  P.rect(190, FY - 42, 12, 2, TB[0]); P.rect(190, FY - 40, 12, 1, TB[3]); P.rect(192, FY - 39, 1, 3, TB[2]);
+  P.rect(196, FY - 46, 3, 4, 0x4f9d9a); P.px(196, FY - 46, 0x9ad4cc); P.rect(197, FY - 49, 1, 3, 0xf0e4cc);
+  golvsten(P, [0x9a7450, 0x80603f, 0x6a4c34, 0x543a2a, 0x3c2a22], 7, 38);
+  for (let y = FY - 2; y < SH; y++) for (let x = 0; x < SW; x++) { const k = (y - FY) * 0.9, a = 148 + k, b = 172 + k * 1.5; if (x > a && x < b && ARK.bayer(x, y) < 0.35) lighten(P, x, y, 0xf4e8c0, 0.3); }
+  const F = Form(SW, SH);
+  // ekotunnan: ligger på sidan med öppningen mot rummet
+  F.part(); F.rect(2, FY - 25, 22, 24, WOOD, { rund: 'y', f: strimma(0.25, 3, 5) }); F.rect(6, FY - 25, 2, 24, IRON, { l: 0, bev: 0 }); F.rect(16, FY - 25, 2, 24, IRON, { l: -0.2, bev: 0 });
+  F.part(); F.ell(24, FY - 13, 4.5, 12, WOOD, { dl: 0.2 });
+  F.part(); F.rect(0, FY - 2, 8, 2, DARKW, { l: 0.2 }); F.rect(18, FY - 2, 8, 2, DARKW, { l: 0 });
+  // packlådan med en bräda som notställ
+  F.part(); F.rect(170, FY - 15, 22, 15, WOOD, { l: 0.2, bev: 0.25, f: strimma(0.25, 4, 6) }); F.rect(170, FY - 16, 22, 2, WOOD, { l: 0.5 }); F.line(173, FY - 13, 189, FY - 2, DARKW, -0.2); F.line(189, FY - 13, 173, FY - 2, DARKW, -0.2);
+  F.part(); F.cap(189, FY - 16, 190, FY - 25, 0.8, 0.8, DARKW); F.poly([[171, FY - 20], [191, FY - 28], [191, FY - 25], [171, FY - 17]], WOOD, { l: 0.5, bev: 0.3 }); F.rect(170, FY - 19, 2, 3, DARKW, { l: 0.2 });
+  // en luta lutad mot väggen, en handtrumma och en pall
+  luta(F, 122, FY - 7, true);
+  F.part(); F.rect(64, FY - 7, 12, 7, WINE, { rund: 'x' }); F.ell(70, FY - 7, 6, 1.6, CREAM, { dl: 0.2 }); F.pxs(0xd8ceb6, 66, FY - 5, 69, FY - 3, 72, FY - 5, 75, FY - 3);
+  F.part(); F.rect(140, FY - 8, 12, 2, WOOD, { l: 0.5 }); F.cap(142, FY - 6, 141, FY - 1, 0.8, 0.8, DARKW); F.cap(150, FY - 6, 151, FY - 1, 0.8, 0.8, DARKW);
+  F.bake({ into: P });
+  P.ellips(25, FY - 13, 3, 10, 0x34222a); P.ellips(26, FY - 12, 2, 8, 0x1c1218);   // tunnans mörka mun
+  glow(P, 197, FY - 50, 9, 0xffb868, 0.36);
+  vimpel(P, 62, 17, 13, 1); vimpel(P, 137, 17, 13, 1);   // nivåns vimplar under takbjälken
+}
+
 // ======================================================================= ALLA BAKGRUNDER
-const BG = { library, yard, range, workshop };
+const BG = { library, yard, range, workshop, music };
 export const hallBg = (pl, lv = hallLv(pl)) => A.spr(`trn:${BG[pl] ? pl : 'yard'}:${lv}`, SW, SH, (P) => (BG[pl] || yard)(P, lv), false);
 
 // ======================================================================= DOCKORNA PER NIVÅ (40×54, foten vid 20, 51)
@@ -780,6 +1008,32 @@ function flagga(c, x, y, w, h, cols, t, s = 0) {
   R(c, x, y - 1, w - 2, 1, '#2a1c1e');
 }
 const lit = (st) => !!st && st.ph === 'react' && st.lvl >= 2;   // hjälten lyckades nyss
+// en klocka i klockspelet (musiksalen). (x, y) = där den hänger, s = storlek 0–3, sw = hur långt den har svängt.
+// Nivå 1: flaskor och plåtmuggar i snören. Nivå 2 mässing, 3 silver, 4 kristall som svävar.
+const BELL = [null, null, ['#fff0a0', '#cda448', '#8a6a2a'], ['#f4f8ff', '#a8b4c8', '#5a6478'], ['#ffffff', '#8ad8f0', '#3c88c8']];
+function klocka(c, x, y, s, lv, i, sw, ring, t) {
+  const K = '#2a1c1e', o = Math.round(sw);
+  if (lv === 1) {
+    const len = 3 + (i % 2) * 3 + (i === 2 ? 2 : 0), px = x + Math.round(o * 0.7), by = y + len;
+    for (let j = 0; j < len; j++) R(c, x + Math.round((px - x) * j / len), y + j, 1, 1, '#b09468');
+    if (i % 2 === 0) { const G = [['#b8e4a0', '#6cac5c', '#3c7040'], ['#bfe4dc', '#4f9d9a', '#2c6468'], ['#f0d8a0', '#c89848', '#8a5c28']][(i / 2) % 3], h = 6 + s; R(c, px - 1, by - 1, 3, 4, K); R(c, px - 2, by + 2, 5, h + 2, K); R(c, px, by, 1, 3, G[0]); R(c, px - 1, by + 3, 3, h, G[1]); R(c, px - 1, by + 3, 1, h - 1, G[0]); R(c, px + 1, by + 4, 1, h - 1, G[2]); }
+    else { R(c, px - 3, by, 7, 6, K); R(c, px + 3, by + 1, 2, 4, K); R(c, px - 2, by + 1, 5, 4, '#a8b4c8'); R(c, px - 2, by + 1, 1, 4, '#f4f8ff'); R(c, px + 2, by + 1, 1, 4, '#5a6478'); R(c, px - 2, by + 1, 5, 1, '#d8dee8'); R(c, px + 3, by + 2, 1, 2, '#8c96a6'); }
+    if (ring) { R(c, px - 5, by + 4, 1, 1, '#ffffff'); R(c, px + 5, by + 2, 1, 1, '#ffffff'); }
+    return;
+  }
+  const B = BELL[lv], W = 2 + s, h = 5 + s * 2, hw = (j) => (j === h - 1 ? W : Math.max(1, Math.round((W - 1) * (0.35 + 0.65 * Math.sqrt(j / (h - 1)))))), ox = (j) => Math.round(o * j / h);
+  if (lv === 4) { R(c, x - 1, y - 3, 3, 3, K); R(c, x, y - 2, 1, 1, '#fff0a0'); } else { R(c, x, y - 1, 1, 2, '#6a4a34'); }
+  R(c, x - 1, y, 3, 1, K);
+  for (let j = 0; j < h; j++) R(c, x - hw(j) - 1 + ox(j), y + 1 + j, hw(j) * 2 + 3, 1, K);
+  R(c, x - W + ox(h), y + 1 + h, W * 2 + 1, 1, K);
+  for (let j = 0; j < h; j++) { const w = hw(j), xx = x + ox(j), yy = y + 1 + j; R(c, xx - w, yy, w * 2 + 1, 1, B[1]); R(c, xx - w, yy, w > 2 ? 2 : 1, 1, B[0]); R(c, xx + w, yy, 1, 1, B[2]); if (j === h - 1) R(c, xx - w + 1, yy, w * 2, 1, B[2]); if (j === h - 3 && W > 2) R(c, xx - w + 1, yy, w * 2 - 1, 1, B[0]); }
+  const kx = x + ox(h) - Math.sign(o); R(c, kx - 1, y + 1 + h, 3, 3, K); R(c, kx, y + 1 + h, 1, 2, B[lv === 4 ? 0 : 2]);
+  if (ring || (lv === 4 && Math.floor(t * 3 + i) % 5 === 0)) { R(c, x - W - 3, y + 2 + (i % 3), 1, 1, B[0]); R(c, x + W + 3, y + h - 1 - (i % 2), 1, 1, B[0]); if (ring) { R(c, x - W - 4, y + h, 1, 1, B[1]); R(c, x + W + 4, y + 3, 1, 1, B[1]); } }
+}
+// en ring av ekot: en båge som öppnar sig mot rummet (gles = varje n:te punkt)
+function ekoring(c, cx, cy, r, col, gles) { const n = Math.max(6, Math.round(r * 1.5)); for (let k = 0; k <= n; k++) { if (gles > 1 && k % gles) continue; const a = -1 + 2 * k / n; R(c, cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.8, 1, 1, col); } }
+// en liten not (stor = med flagga)
+function not(c, x, y, col, stor) { R(c, x, y + 4, 3, 2, col); R(c, x + 2, y, 1, 5, col); if (stor) { R(c, x + 3, y, 2, 1, col); R(c, x + 4, y + 1, 1, 1, col); } }
 // allt som rör sig bakom hjälten. st = slingans läge (eller null): ringarna lyser när en pil flyger, publiken hejar
 export function hallAmbient(c, x0, y0, pl, lv, t, st) {
   const X = (x) => x0 + x, Y = (y) => y0 + y, won = lit(st);
@@ -864,6 +1118,40 @@ export function hallAmbient(c, x0, y0, pl, lv, t, st) {
       });
       for (let i = 0; i < 4; i++) { const ph = (t * 0.6 + i * 0.25) % 1; R(c, X(176 + i * 5 + Math.round(Math.sin(ph * 6 + i) * 2)), Y(FY - 24 - ph * 22), 1, 1, ph < 0.5 ? '#fff0a0' : '#f6d050'); }
     }
+  } else if (pl === 'music') {
+    // klockspelet gungar stilla, och ringer med när barden sjunger och när den lyckas
+    const tr = st && st.ph === 'try' ? st.t : -1, sing = (tr >= 0.1 && tr < 1.7) || (won && st.t < 1.3), rt = sing ? (tr >= 0 ? tr : st.t) : 0;
+    KLOCKOR[lv].forEach(([bx, by, s], i) => {
+      const hit = sing ? Math.max(0, 1 - Math.abs(rt - 0.3 - i * 0.14) / 0.5) : 0, sw = sing ? Math.sin(rt * 17 + i * 1.3) * (1 + hit * 1.8) : Math.sin(t * 1.3 + i * 0.9) * (lv === 1 ? 1.2 : 0.8);
+      klocka(c, X(bx), Y(by + (lv === 4 ? Math.round(Math.sin(t * 1.2 + i * 1.1) * 1.6) : 0)), s, lv, i, sw, sing && hit > 0.4, t);
+    });
+    // ekot svarar när sången har gått fram: ringar ut ur tunnan, nischen eller snäckan
+    const [ex, ey] = EKO[lv], EC = lv === 4 ? ['#ffffff', '#fff0a0', '#f6d050'] : ['#fff8ec', '#f0e0c0', '#c8b898'];
+    if (tr >= 1.5 && st.lvl > 0) for (let k = 0; k < (st.lvl >= 2 ? 3 : 2); k++) { const r = (tr - 1.5 - k * 0.2) * 44; if (r > 4 && r < 44) ekoring(c, X(ex), Y(ey), r, EC[r < 15 ? 0 : r < 30 ? 1 : 2], 1); }
+    else if (lv === 4) for (let k = 0; k < 2; k++) ekoring(c, X(ex), Y(ey), 8 + ((t * 0.3 + k * 0.5) % 1) * 26, '#f6d050', 3);
+    if (lv === 1) {   // ljuset på hyllan, damm i ljuset från fönstret och en fluga
+      flameAt(c, X(197), Y(FY - 49), t, 1);
+      for (let i = 0; i < 3; i++) { const ph = (t * 0.1 + i * 0.33) % 1; if (Math.floor(t * 3 + i) % 4 < 3) R(c, X(156 + i * 6 + ph * 14 + Math.sin(ph * 6 + i) * 3), Y(50 + ph * 46), 1, 1, i % 2 ? '#f4ecd0' : '#e0d0a8'); }
+      const fa = t * 0.9, fx = 110 + Math.sin(fa) * 14 + Math.sin(fa * 2.7) * 5, fy = 44 + Math.sin(fa * 1.6) * 7; R(c, X(fx), Y(fy), 1, 1, '#2a1c1e'); if (Math.floor(t * 12) % 2) R(c, X(fx) - 1, Y(fy) - 1, 1, 1, '#d8d0c0');
+      return;
+    }
+    flameAt(c, X(197), Y(FY - 39), t, 2);
+    if (lv < 4) { flameAt(c, X(70), Y(47), t, 0); flameAt(c, X(139), Y(47), t, 1); }
+    if (lv === 2) {   // damm i kvällsljuset, och metronomens takt som en glimt i harpan
+      for (let i = 0; i < 4; i++) { const ph = (t * 0.11 + i * 0.25) % 1; if (Math.floor(t * 3 + i) % 4 < 3) R(c, X(150 + i * 6 + ph * 12 + Math.sin(ph * 6 + i) * 3), Y(56 + ph * 46), 1, 1, i % 2 ? '#ffe0b0' : '#f8c478'); }
+      const S = harpStr(116)[Math.floor(t * 1.5) % 5]; if ((t * 1.5) % 1 < 0.3) R(c, X(S[0]), Y(S[1] + 6 + Math.floor(((t * 1.5) % 1) * 30)), 1, 2, '#fffbe0');
+    }
+    if (lv === 3) {   // orgeln andas: små toner stiger ur piporna, och snäckans kant glimmar
+      for (let i = 0; i < 3; i++) { const q = t * 0.33 + i * 0.33, ph = q % 1, k = (Math.floor(q) * 4 + i * 3) % 9, top = 10 + Math.round(Math.abs(k - 4) * 3.6); if (ph < 0.8) not(c, X(150 + k * 6 + Math.round(Math.sin(ph * 6 + i) * 2)), Y(top - 4 - ph * 9), ph < 0.5 ? '#e0b8f0' : '#a874d0'); }
+      const a = ((t * 0.25) % 1) * PI; R(c, X(35 + Math.cos(a) * 30), Y(FY - 3 - Math.sin(a) * 46), 2, 2, '#ffffff');
+    }
+    if (lv === 4) {
+      // stjärnorna blinkar, harpan spelar av sig själv, guldnoter svävar och orgeln glimmar
+      STJARNOR.forEach(([dx, dy], i) => { if (Math.floor(t * 2 + i * 0.7) % 5 === 0) { R(c, X(103 + dx - 1), Y(34 + dy), 3, 1, '#ffffff'); R(c, X(103 + dx), Y(34 + dy - 1), 1, 3, '#ffffff'); } });
+      harpStr(116).forEach(([sx, ya, yb], i) => { const ph = (t * 1.6 + i * 0.37) % 1.4; if (ph < 1) { const y = ya + Math.floor(ph * (yb - ya)); R(c, X(sx), Y(y), 1, 3, '#ffffff'); if (ph < 0.2) R(c, X(sx - 1), Y(ya), 3, 1, '#fff0a0'); } });
+      NOTER4.forEach(([nx, ny], i) => { const b = Math.round(Math.sin(t * 1.2 + i * 2.1) * 2.4), x = X(nx), y = Y(ny + b); for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) not(c, x + dx, y + dy, '#2a1c1e', true); not(c, x, y, Math.floor(t * 3 + i) % 4 ? '#f6d050' : '#fff0a0', true); if (Math.floor(t * 4 + i) % 3 === 0) { R(c, x - 3, y - 4, 1, 1, '#fff0a0'); R(c, x + 7, y + 1, 1, 1, '#fff0a0'); } });
+      for (let i = 0; i < 3; i++) { const q = t * 0.5 + i * 0.33, k = (Math.floor(q) * 4 + i * 3) % 9, top = 5 + Math.round(Math.abs(k - 4) * 3.6), ph = q % 1; if (ph < 0.5) { R(c, X(150 + k * 6), Y(top + 2 + Math.floor(ph * 60)), 1, 3, '#ffffff'); } }
+    }
   } else {
     // skjutbanan: vinden
     for (let i = 0; i < 3; i++) { const ph = (t * 0.35 + i * 0.33) % 1; if (ph < 0.5) R(c, X(SW - ph * 2 * (SW + 20)), Y(72 + i * 14), 5, 1, lv === 4 ? '#f0e8a0' : '#c4d498'); }
@@ -907,7 +1195,7 @@ export function hallAmbient(c, x0, y0, pl, lv, t, st) {
   if (won && lv >= 3 && st.t < 0.45) { c.fillStyle = `rgba(${lv === 4 ? '255,236,160' : '236,216,255'},${st.t < 0.15 ? 0.3 : st.t < 0.3 ? 0.18 : 0.08})`; c.fillRect(x0, y0, SW, SH); }
 }
 // platsens färg (gnistorna när hjälten lyckas från nivå 2)
-const PLACE_TON = { library: 'dark', yard: 'blood', range: 'heal', workshop: 'acid' };
+const PLACE_TON = { library: 'dark', yard: 'blood', range: 'heal', workshop: 'acid', music: 'rose' };
 // det som ligger framför hjälten när den lyckas: gnistor i platsens färg (nivå 2–3) och guldregn (nivå 4)
 export function hallFront(c, x0, y0, pl, lv, st) {
   if (!lit(st) || lv < 2) return;

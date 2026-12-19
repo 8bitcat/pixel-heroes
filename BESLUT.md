@@ -41,3 +41,9 @@
   - Mästarens timglas (p102) gör all träning klar utöver att ta hem grupperna. Pris och produkt-id är orörda, bara namnet byts.
   - Lärlingens rullpaket (p107): `io.eightbitcat.pixelheroes.larlingspaket`, $2.99, engångsköp, tre Rare-rullar (helst nya, i klasser gillet har) och 1 000 guld. Visas först när App Store har köpet (`nytt: true`).
   - Betygsfrågan (p108) använder antalet gånger appen öppnats (minst 3) i stället för speldagar. Delningsbilden (p109) delas med webbens delningsblad med fil; utan stöd för fil delas bara texten.
+- 19 dec, sista delarna före TestFlight (rekommenderade val):
+  - Musiksalen (s116): platsen heter `music`, bygget `musichall`, samma priser som de andra platserna (200/900/2400/6000). Platsen sparas i `h.train.pl`; en bard som redan tränar utan sparad plats tränar klart i biblioteket. Gnistorna när barden lyckas är rosa (`rose`).
+  - Kedjeharpun: kraft 1,2 med 10 % avtagande per studs, 9 MP, och Auto kastar den bara mot minst tre fiender som inte redan är hopbuntade. Andel av skadan 30 % → 14 %, kraft 3,9 → 4,4 × ett vanligt hugg.
+  - Midnatt och Förmörkelse mörklägger scenen till 55 % respektive 40 % i stället för helt svart.
+  - Kisttexten och kistikonen visas bara där bossen verkligen har en kista: aldrig i veckans boss, och i tornet bara på våningar som har en kista kvar.
+  - Alla platser har vimplar i nivåns färg på alla nivåer (nivå 1 grå).

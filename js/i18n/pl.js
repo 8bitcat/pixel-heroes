@@ -714,7 +714,6 @@ export default {
   "Tap a fallen hero": "Dotknij poległego",
   "Tap a hero": "Dotknij bohatera",
   "The Library": "Biblioteka",
-  "Mages, clerics and bards study spells here and try them on a straw dummy.": "Tu magowie, klerycy i bardowie uczą się zaklęć i ćwiczą je na słomianej kukle.",
   "The Weapon Yard": "Plac broni",
   "The Archery Range": "Strzelnica",
   "{0} finished training: {1} is now rank {2}!": "{0} kończy trening: {1} ma teraz rangę {2}!",
@@ -1100,4 +1099,9 @@ export default {
   "This week: {0} of {1}": "Ten tydzień: {0} z {1}",
   "{0} teaches {1}: half the time.": "{0} uczy: {1} trenuje o połowę krócej.",
   "{0} and {1} train together: 15% faster.": "{0} i {1} trenują razem: o 15% szybciej.",
+  // ---------- musiksalen för barden (s116) ----------
+  "The Music Hall": "Sala muzyczna",
+  "Bards read the notes at the stand and sing to a straw dummy. The chime of bells rings along and the echo answers.": "Tu bardowie czytają nuty z pulpitu i śpiewają słomianej kukle. Dzwonki grają razem z nimi, a echo odpowiada.",
+  "Mages and clerics study spells here and try them on a straw dummy.": "Tu magowie i klerycy uczą się zaklęć i ćwiczą je na słomianej kukle.",
+  "Reading the notes on the stand …": "Czyta nuty z pulpitu …",
 };
