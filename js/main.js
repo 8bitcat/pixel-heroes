@@ -22,6 +22,7 @@ import './rullar.js';
 import './rullvy.js';
 import './tornvy.js';
 import './rullfynd.js';
+import { fetchGifts } from './rullgava.js';
 import { packText, packPending } from './paket.js';
 import { unlock, music, play, miljo } from './sound.js';
 import { startShop } from './shop.js';
@@ -194,7 +195,7 @@ resize(); initInput(cv);
 window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 const firstTouch = () => { miljoNu = ''; miljoTick(); unlock(); if (ready) music(musicFor(G.screen)); window.removeEventListener('pointerdown', firstTouch); };
 window.addEventListener('pointerdown', firstTouch);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { markSession(); markDay(); refreshBoard(); thanks(); } else { touch(); persist(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { markSession(); markDay(); refreshBoard(); thanks(); fetchGifts(); } else { touch(); persist(); } });
 
 function boot() {
   ready = true;
@@ -209,7 +210,7 @@ function boot() {
   // händelsens datum kan styras från servern (grundregel G4)
   fetch(SERVER + '/handelse', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setFestDates(j); }).catch(() => {});
   if (festActive()) G.st8('fest_aktiv');
-  thanks();
+  thanks(); fetchGifts();
   loadMore();
   // djuplänk pixelheroes://v/<kod> lägger till en kompis
   try {

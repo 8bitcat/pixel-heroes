@@ -133,6 +133,19 @@ try {
   check(h2.guld === 0 && h2.fran.length === 0, '/tack/hamta igen: nollat');
   check((await post('/tack/hamta', { id: C.id })).guld === 80, 'C hämtar sina 80 guld (tackat under natten)');
   check((await post('/tack/hamta', { id: crypto.randomUUID() })).fel === 'id', "/tack/hamta från okänt id → fel:'id'");
+  // ---- rullbyte: /rulle + /rulle/hamta ----
+  const r1 = await post('/rulle', { id: B.id, kod: A.kod, rulle: 'blizzard', nyckel, torr: true });
+  check(r1.ok && r1.push?.kod === A.kod, '/rulle: B skickar en rulle till A, A (vaken, pushkod) får push');
+  check(r1.push?.text === 'Amber Fox har skickat en rulle till dig. Öppna gillet och hämta den!', `svensk rulltext till A: «${r1.push?.text}»`);
+  check((await post('/rulle', { id: B.id, kod: A.kod, rulle: 'ember', nyckel, torr: true })).fel === 'grans', "en andra rulle samma dygn → fel:'grans'");
+  check((await post('/rulle', { id: G.id, kod: A.kod, rulle: 'ember', nyckel, torr: true })).fel === 'van', "rulle från någon som inte är vän → fel:'van'");
+  check((await post('/rulle', { id: A.id, kod: A.kod, rulle: 'ember', nyckel, torr: true })).fel === 'egen', "rulle till sig själv → fel:'egen'");
+  check((await post('/rulle', { id: A.id, kod: '000000', rulle: 'ember', nyckel, torr: true })).fel === 'kod', "rulle till okänd kod → fel:'kod'");
+  check((await post('/rulle', { id: A.id, kod: B.kod, rulle: 'DROP TABLE', nyckel, torr: true })).fel === 'rulle', "trasigt rull-id → fel:'rulle'");
+  const rh1 = await post('/rulle/hamta', { id: A.id });
+  check(rh1.rullar?.length === 1 && rh1.rullar[0].rulle === 'blizzard' && rh1.rullar[0].namn === 'Amber Fox', `/rulle/hamta: A får rullen från Amber Fox (${JSON.stringify(rh1.rullar)})`);
+  check((await post('/rulle/hamta', { id: A.id })).rullar.length === 0, '/rulle/hamta igen: tomt');
+  check((await post('/rulle/hamta', { id: crypto.randomUUID() })).fel === 'id', "/rulle/hamta från okänt id → fel:'id'");
   // långivaren L (en): kläm till 500, högst 10 tack per dygn
   const L = await ny('Gentle Stag', 'en', TZ_DAG, tok());
   const lantagare = await Promise.all(Array.from({ length: 11 }, (_, i) => ny(`Borrower ${i + 1}`, 'en', TZ_DAG)));

@@ -23,6 +23,8 @@ JSON in och ut. CORS släpper in `capacitor://localhost`, `https://pixelheroes.8
 | `POST /lana` | `{ id, hjalte: { namn, klass, niva } \| null }` | `{ ok }` |
 | `POST /tack` | `{ id, kod, guld, klass, namn }` | `{ ok }` eller `{ ok:false, fel }` |
 | `POST /tack/hamta` | `{ id }` | `{ guld, fran:[{ namn, klass, guld, hjalte, t }] }` |
+| `POST /rulle` | `{ id, kod, rulle }` | `{ ok }` eller `{ ok:false, fel }` |
+| `POST /rulle/hamta` | `{ id }` | `{ rullar:[{ namn, rulle, t }] }` |
 | `POST /bort` | `{ id }` | `{ ok }` – tar bort allt om installationen |
 | `GET /v/<kod>` | | landningssida med «Open Pixel Heroes» → `pixelheroes://v/<kod>` + App Store-länk (id 6848614609) |
 | `GET /handelse` | | `{ id, start, end }` – spelets händelse (Frostlyktefesten), t.ex. `{ "id":"lyktfest-2026", "start":"2026-12-20", "end":"2027-01-10" }` |
@@ -60,6 +62,14 @@ JSON in och ut. CORS släpper in `capacitor://localhost`, `https://pixelheroes.8
   namn, ≤ 16 tecken) följer med. Långivaren får en tackpush. Fel: `'kod'` okänd kod, `'egen'` din egen kod,
   `'van'` ni är inte vänner, `'grans'` = högst 1 tack per låntagare och långivare och timme, högst 10 tack per
   långivare och dygn (rullande 24 h), `'id'` okänt id.
+- **`/rulle`** (1.2, rullbyte med vänner) – spelaren (`id`) skickar en extra rulle till vännen med `kod`. `rulle` är
+  färdighetens id (`a-z`, siffror och `_`, 2–24 tecken, annars `fel:'rulle'`); servern vet inte vad rullen är, den
+  bär bara id:t. Rullen väntar hos mottagaren tills `/rulle/hamta`, och mottagaren får en push («{namn} sent you a
+  scroll. Open the guild to pick it up!»). Fel: `'kod'`, `'egen'`, `'van'` som för `/tack`, `'grans'` = högst en
+  rulle per avsändare och dygn (20 timmar), `'full'` = mottagaren har redan 20 ohämtade rullar. Klienten tar bort
+  sin extra rulle och ger 50 guld först när servern svarat `ok`.
+- **`/rulle/hamta`** – mottagaren hämtar och nollar sina väntande rullar: `namn` = avsändarens smeknamn. Ett id som
+  mottagarens version inte känner till hoppas över av klienten. Hämtade rullar tas bort efter två dygn.
 - **`/tack/hamta`** – långivaren hämtar och nollar sitt väntande tackguld: `guld` = summan, `fran` = varje tack
   (äldst först) med `namn` = **låntagarens smeknamn**, `klass` och `hjalte` = den utlånade hjälten, `guld`, `t` (ms).
   Inget väntande → `{ guld:0, fran:[] }`. Spelet lägger guldet i kassan och kan visa raderna i loggen.

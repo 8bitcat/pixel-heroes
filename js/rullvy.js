@@ -242,7 +242,10 @@ M.album = (c) => {
   text(c, fit(clsName(classOf(id)), r.w - 40 - tw), r.x + 36 + tw, fy + 16, { color: PAL.pap1, raw: true });
   if (sp > 0) {
     const lab = L(['Sell spare', 'Sälj extra']) + ' +' + fmtN(scrollSell(id)), bw = Math.min(r.w - 8, textW(lab) + 30);
-    text(c, fit(L(['{0} spare', '{0} extra'], sp), r.w - bw - 12), r.x + 5, fy + 38, { color: PAL.ink2 });
+    // rullbyte med vänner (s118, js/rullgava.js): den extra rullen kan skickas till en vän i stället
+    delete G.rects.albumgift;
+    if (G.giftBtn?.(id)) { const gw = r.w - bw - 10; button(c, r.x + 3, fy + 30, gw, 25, fit(L(['Send to a friend', 'Skicka till en vän']), gw - 24), () => G.giftOpen(id), { kind: 'teal', icon: 'gift' }); G.rects.albumgift = { x: r.x + 3, y: fy + 30, w: gw, h: 25 }; }
+    else text(c, fit(L(['{0} spare', '{0} extra'], sp), r.w - bw - 12), r.x + 5, fy + 38, { color: PAL.ink2 });
     button(c, r.x + r.w - bw - 3, fy + 30, bw, 25, lab, () => { const g = sellSpare(id); if (g) { play('coins'); say1(L(['Sold for {0} gold.', 'Såld för {0} guld.'], fmtN(g))); } }, { kind: 'wood', icon: 'coin' });
     G.rects.albumsell = { x: r.x + r.w - bw - 3, y: fy + 30, w: bw, h: 25 };
   } else para(c, have ? L(SKILLS[id].d) : L(['Missing. Chests in {0}, or the scroll trader for {1} gold.', 'Saknas. Kistor i {0}, eller rullhandlaren för {1} guld.'], L(REGIONS[RAR_FROM[rar]].name), fmtN(scrollPrice(id))), r.x + 5, fy + 31, r.w - 10, { color: have ? PAL.ink2 : PAL.gul1 });

@@ -9,6 +9,8 @@
 //   POST /lana       {id, hjalte: {namn, klass, niva} | null}                 → {ok}   (spelarens utlånade hjälte)
 //   POST /tack       {id, kod, guld, klass, namn}                             → {ok}   (+ push till långivaren)
 //   POST /tack/hamta {id}                                                     → {guld, fran:[{namn, klass, guld, hjalte, t}]}
+//   POST /rulle      {id, kod, rulle}                                         → {ok}   (en extra rulle till en vän, en per dygn, + push)
+//   POST /rulle/hamta {id}                                                    → {rullar:[{namn, rulle, t}]}
 //   POST /bort       {id}                                                     → {ok}   (tar bort allt om installationen)
 //   GET  /v/<kod>    landningssida för en delad kompislänk          GET /   → en rad text
 //   GET  /handelse   → {id, start, end}  (spelets händelse; HANDELSE_ID/HANDELSE_START/HANDELSE_END byter datumen)
@@ -39,6 +41,7 @@ const MIN = 60e3, H = 3600e3, DAG = 24 * H;
 const MAX_VANNER = 30, INNE = 5 * MIN;
 const TB = [3 * DAG, 7 * DAG, 14 * DAG], GLOM = 180 * DAG; // kom tillbaka efter 3, 7 och 14 dagar, sedan tyst
 const PER_VARV = 40;          // gratisnivån: högst 50 utgående anrop per körning
+const RULLE_RE = /^[a-z][a-z0-9_]{1,23}$/, RULLE_PAUS = 20 * H, RULLE_VANTAR = 20; // rullbyte: färdighetens id, en per avsändare och dygn (20 h, så att «en om dagen» håller över tidszoner), högst 20 ohämtade per mottagare
 const TACK_MAX = 500, TACK_PER_DYGN = 10, TACK_PAR = H; // tackguld: kläm, högst 10/långivare/dygn, 1/par/timme
 
 // ---------- språk och texter (15 språk; okänt → en) ----------
@@ -104,6 +107,24 @@ const TEXT = {
     tr: (n, k) => `${n} adlı oyuncunun loncası bugün ${k} grubu eve getirdi. Görev panon seni bekliyor!`,
     id: (n, k) => `Serikat ${n} membawa pulang ${k} kelompok hari ini. Papan misimu menunggu!`,
     ms: (n, k) => `Persatuan ${n} membawa pulang ${k} kumpulan hari ini. Papan misi anda sedang menanti!`,
+  },
+  // rullpush till mottagaren (1.2, rullbyte med vänner): {avsändare} skickade en rulle till dig
+  rulle: {
+    en: (n) => `${n} sent you a scroll. Open the guild to pick it up!`,
+    sv: (n) => `${n} har skickat en rulle till dig. Öppna gillet och hämta den!`,
+    de: (n) => `${n} hat dir eine Schriftrolle geschickt. Öffne die Gilde und hol sie ab!`,
+    fr: (n) => `${n} t'a envoyé un parchemin. Ouvre la guilde pour le récupérer !`,
+    es: (n) => `${n} te ha enviado un pergamino. ¡Abre el gremio para recogerlo!`,
+    it: (n) => `${n} ti ha mandato una pergamena. Apri la gilda per ritirarla!`,
+    pt: (n) => `${n} enviou um pergaminho para você. Abra a guilda para pegá-lo!`,
+    nl: (n) => `${n} heeft je een perkamentrol gestuurd. Open het gilde om hem op te halen!`,
+    da: (n) => `${n} har sendt dig en skriftrulle. Åbn lauget og hent den!`,
+    nb: (n) => `${n} har sendt deg en skriftrull. Åpne lauget og hent den!`,
+    fi: (n) => `${n} lähetti sinulle käärön. Avaa kilta ja nouda se!`,
+    pl: (n) => `${n} przysyła ci zwój. Otwórz gildię i odbierz go!`,
+    tr: (n) => `${n} sana bir parşömen gönderdi. Loncayı aç ve al!`,
+    id: (n) => `${n} mengirimimu sebuah gulungan. Buka serikat untuk mengambilnya!`,
+    ms: (n) => `${n} menghantar segulung skrol kepada anda. Buka persatuan untuk mengambilnya!`,
   },
   // tackpush till långivaren: {låntagare}s gille lånade din {klass}, och du fick {guld} guld i tack
   tack: {
@@ -242,7 +263,7 @@ async function apnsJwt(env) {
   jwt = `${h}.${k}.${b64u(sig)}`; jwtT = s;
   return jwt;
 }
-const DJUP = { van: 'dagens', tillbaka: 'dagens', tack: 'tack', nyvarld: 'dagens' }; // appen öppnar gillet för allt utom tack/vanner
+const DJUP = { van: 'dagens', tillbaka: 'dagens', tack: 'tack', nyvarld: 'dagens', rulle: 'dagens' }; // appen öppnar gillet för allt utom tack/vanner
 async function skickaPush(env, token, body, typ) {
   if (!env.APNS_KEY) return { status: 0, reason: 'ingen APNS_KEY' };
   try {
@@ -271,6 +292,10 @@ async function kompisPush(env, namn, antal, lista) {
 }
 async function tackPush(env, p) {
   const r = await skickaPush(env, p.token, text('tack', p.sprak, p.namn, p.klass, p.guld), 'tack');
+  if (borta(r)) await hubOf(env).glomToken([p.token]);
+}
+async function rullePush(env, p) {
+  const r = await skickaPush(env, p.token, text('rulle', p.sprak, p.namn), 'rulle');
   if (borta(r)) await hubOf(env).glomToken([p.token]);
 }
 // kom tillbaka-push (hubbens larm, varje timme): efter 3, 7 och 14 dagar utan besök, sedan tyst
@@ -361,7 +386,7 @@ export default {
       // alla pushtexter och klassnamn på ett språk (för att granska översättningarna)
       if (sok === '/test/texter') {
         const s = sprakRen(d.sprak);
-        return svar({ ok: true, sprak: s, van: [1, 2, 5].map((k) => text('van', s, 'Ella', k)), tack: KLASSER.map((k) => text('tack', s, 'Ella', k, 120)), tillbaka: text('tillbaka', s), nyvarld: text('nyvarld', s), klass: KLASS[s] });
+        return svar({ ok: true, sprak: s, van: [1, 2, 5].map((k) => text('van', s, 'Ella', k)), tack: KLASSER.map((k) => text('tack', s, 'Ella', k, 120)), rulle: text('rulle', s, 'Ella'), tillbaka: text('tillbaka', s), nyvarld: text('nyvarld', s), klass: KLASS[s] });
       }
       return svar({ ok: false, fel: 'okänd adress' }, 404);
     }
@@ -421,6 +446,19 @@ export default {
       return svar({ ok: true });
     }
     if (sok === '/tack/hamta') return svar(await hub.tackHamta(id, nu));
+    // rullbyte med vänner (1.2): en extra rulle till en vän, högst en per avsändare och dygn
+    if (sok === '/rulle') {
+      const kod = String(d.kod ?? '').replace(/\D/g, '');
+      if (!KOD_RE.test(kod)) return svar({ ok: false, fel: 'kod' });
+      const rulle = String(d.rulle || '');
+      if (!RULLE_RE.test(rulle)) return svar({ ok: false, fel: 'rulle' });
+      const r = await hub.rulle(id, { kod, rulle }, nu);
+      if (!r.ok) return svar(r);
+      if (test && d.torr) return svar({ ok: true, push: r.push ? { kod, text: text('rulle', r.push.sprak, r.push.namn) } : null });
+      if (r.push) ctx.waitUntil(rullePush(env, r.push));
+      return svar({ ok: true });
+    }
+    if (sok === '/rulle/hamta') return svar(await hub.rulleHamta(id, nu));
     if (sok === '/bort') return svar(await hub.bort(id));
     return svar({ ok: false, fel: 'okänd adress' }, 404);
   },
@@ -445,7 +483,11 @@ export class Hub extends DurableObject {
       CREATE TABLE IF NOT EXISTS vanner (a TEXT NOT NULL, b TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (a, b));
       CREATE TABLE IF NOT EXISTS tack (nr INTEGER PRIMARY KEY AUTOINCREMENT, till TEXT NOT NULL, fran TEXT NOT NULL, namn TEXT NOT NULL,
         klass TEXT NOT NULL, hjalte TEXT, guld INTEGER NOT NULL, t INTEGER NOT NULL, hamtad INTEGER NOT NULL DEFAULT 0);
-      CREATE INDEX IF NOT EXISTS tack_till ON tack (till, t);`);
+      CREATE INDEX IF NOT EXISTS tack_till ON tack (till, t);
+      CREATE TABLE IF NOT EXISTS rulle (nr INTEGER PRIMARY KEY AUTOINCREMENT, till TEXT NOT NULL, fran TEXT NOT NULL, namn TEXT NOT NULL,
+        rulle TEXT NOT NULL, t INTEGER NOT NULL, hamtad INTEGER NOT NULL DEFAULT 0);
+      CREATE INDEX IF NOT EXISTS rulle_till ON rulle (till, t);
+      CREATE INDEX IF NOT EXISTS rulle_fran ON rulle (fran, t);`);
     // nv = 1 när «Frostfjällen har öppnat» skickats (1.1)
     try { this.sql.exec('ALTER TABLE spelare ADD COLUMN nv INTEGER NOT NULL DEFAULT 0'); } catch { /* finns redan */ }
   }
@@ -581,11 +623,33 @@ export class Hub extends DurableObject {
     if (fran.length) this.sql.exec('UPDATE tack SET hamtad = 1 WHERE till = ? AND hamtad = 0 AND nr <= ?', jag.kod, fran[fran.length - 1].nr);
     return { guld: fran.reduce((a, r) => a + r.guld, 0), fran: fran.map((r) => ({ namn: r.namn, klass: r.klass, guld: r.guld, hjalte: r.hjalte, t: r.t })) };
   }
+  // en extra rulle från spelaren (id) till vännen med `kod`: den väntar hos mottagaren tills /rulle/hamta
+  rulle(id, p, nu) {
+    const jag = this.jag(id, nu);
+    if (!jag) return { ok: false, fel: 'id' };
+    if (p.kod === jag.kod) return { ok: false, fel: 'egen' };
+    const till = this.rad('SELECT id, kod, token, sprak, tz FROM spelare WHERE kod = ?', p.kod);
+    if (!till) return { ok: false, fel: 'kod' };
+    if (!this.rad('SELECT 1 AS x FROM vanner WHERE a = ? AND b = ?', jag.kod, p.kod)) return { ok: false, fel: 'van' };
+    if (this.rad('SELECT 1 AS x FROM rulle WHERE fran = ? AND t > ?', jag.kod, nu - RULLE_PAUS)) return { ok: false, fel: 'grans' };
+    if (this.rad('SELECT COUNT(*) AS n FROM rulle WHERE till = ? AND hamtad = 0', p.kod).n >= RULLE_VANTAR) return { ok: false, fel: 'full' };
+    this.sql.exec('INSERT INTO rulle (till, fran, namn, rulle, t) VALUES (?, ?, ?, ?, ?)', p.kod, jag.kod, jag.namn, p.rulle, nu);
+    const push = till.token && !tyst(nu, till.tz) ? { token: till.token, sprak: till.sprak, namn: jag.namn } : null;
+    return { ok: true, push };
+  }
+  rulleHamta(id, nu) {
+    const jag = this.jag(id, nu);
+    if (!jag) return { ok: false, fel: 'id', rullar: [] };
+    const l = this.rader('SELECT nr, namn, rulle, t FROM rulle WHERE till = ? AND hamtad = 0 ORDER BY nr', jag.kod);
+    if (l.length) this.sql.exec('UPDATE rulle SET hamtad = 1 WHERE till = ? AND hamtad = 0 AND nr <= ?', jag.kod, l[l.length - 1].nr);
+    return { rullar: l.map((r) => ({ namn: r.namn, rulle: r.rulle, t: r.t })) };
+  }
   bort(id) {
     const r = this.rad('SELECT kod FROM spelare WHERE id = ?', id);
     if (r) {
       this.sql.exec('DELETE FROM vanner WHERE a = ? OR b = ?', r.kod, r.kod);
       this.sql.exec('DELETE FROM tack WHERE till = ? OR fran = ?', r.kod, r.kod);
+      this.sql.exec('DELETE FROM rulle WHERE till = ? OR fran = ?', r.kod, r.kod);
       this.sql.exec('DELETE FROM spelare WHERE id = ?', id);
     }
     return { ok: true };
@@ -595,8 +659,10 @@ export class Hub extends DurableObject {
   rensa(nu) {
     this.sql.exec('DELETE FROM vanner WHERE a IN (SELECT kod FROM spelare WHERE sedd < ?) OR b IN (SELECT kod FROM spelare WHERE sedd < ?)', nu - GLOM, nu - GLOM);
     this.sql.exec('DELETE FROM tack WHERE till IN (SELECT kod FROM spelare WHERE sedd < ?) OR fran IN (SELECT kod FROM spelare WHERE sedd < ?)', nu - GLOM, nu - GLOM);
+    this.sql.exec('DELETE FROM rulle WHERE till IN (SELECT kod FROM spelare WHERE sedd < ?) OR fran IN (SELECT kod FROM spelare WHERE sedd < ?)', nu - GLOM, nu - GLOM);
     this.sql.exec('DELETE FROM spelare WHERE sedd < ?', nu - GLOM);
     this.sql.exec('DELETE FROM tack WHERE hamtad = 1 AND t < ?', nu - 2 * DAG);
+    this.sql.exec('DELETE FROM rulle WHERE hamtad = 1 AND t < ?', nu - 2 * DAG);
   }
   // kom tillbaka: steg 1 efter 3 dagar utan besök, steg 2 efter 7, steg 3 efter 14, sedan tyst.
   // Bara 17–20 i mottagarens egen tid och minst 3 dagar mellan två.
