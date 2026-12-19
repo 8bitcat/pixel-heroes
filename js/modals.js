@@ -776,6 +776,8 @@ const TIPS = [
 export const GUIDE_DONE = 14;
 export function drawTips(c) {
   const g = S.seen.guide | 0;
+  // mätningen (rapporten p203): guide_steg_1 … guide_steg_14 första gången steget nås (överhoppade steg räknas med)
+  if (g < GUIDE_DONE) for (let n = (S.seen.gst | 0) + 1; n <= g + 1; n++) { S.seen.gst = n; persist(); G.st8('guide_steg_' + n); }
   if (g >= 99) { buildTip(c); return; }
   // steg 7: rutan stängdes utan att någon värvades → tillbaka till steg 6 (som hoppar vidare om Värva inte syns)
   if (g === 7 && !G.modal && G.screen === 'guild') { S.seen.guide = 6; persist(); return; }

@@ -45,7 +45,7 @@ export function moreIcon(a) {
   tryNext();
   return null;
 }
-export function openStore(g) { try { window.stats8?.h('flerspel_tryck'); } catch { /* ok */ } try { window.open(storeUrl(g.id), '_blank'); } catch { /* ok */ } }
+export function openStore(g) { try { window.stats8?.flerSpel(String(g.bundle || '').split('.').pop() || `id${g.id}`); } catch { /* ok */ } try { window.open(storeUrl(g.id), '_blank'); } catch { /* ok */ } }
 // «Bjud in»: delar appens riktiga App Store-länk, med gilleskoden i texten
 export async function shareGame(kod) {
   if (!window.flerspel8) return 'avbruten';
