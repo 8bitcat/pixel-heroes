@@ -136,7 +136,7 @@ M.exped = (c) => {
       if (h) blit(c, A.walker(h.cls, Math.floor(G.t * 6) % 4, true), r.x + 4 + Math.round((G.t * 5) % 16), y + 4);
       text(c, fit(h ? `${h.name} · ${L(PLACE_NAME[EXP[e.k].place])}` : '', r.w - 96), r.x + 38, y + 3, { color: PAL.ink });
       const hurry = left > HURRY_MIN, dn = hurryLab(), bw = hurry ? Math.max(52, textW(dn) + 10) : 0;   // priset syns, och knappen bara när mer än 2 min är kvar (m216)
-      meter(c, r.x + 38, y + 15, r.w - 50 - bw, 5, f, 'kri');
+      meter(c, r.x + 38, y + 15, r.w - 88 - bw, 5, f, 'kri');
       text(c, fmtTime(left), r.x + r.w - bw - 6, y + 14, { align: 'r', color: PAL.ink2 });
       if (hurry) button(c, r.x + r.w - bw - 2, y + 3, bw, 19, fit(dn, bw - 8), () => G.hurry(), { kind: 'gold' });
       y += 28;
