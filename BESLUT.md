@@ -47,3 +47,4 @@
   - Midnatt och Förmörkelse mörklägger scenen till 55 % respektive 40 % i stället för helt svart.
   - Kisttexten och kistikonen visas bara där bossen verkligen har en kista: aldrig i veckans boss, och i tornet bara på våningar som har en kista kvar.
   - Alla platser har vimplar i nivåns färg på alla nivåer (nivå 1 grå).
+- 2026-12-19: Bygge 1.0 (2) från master 3e5efd9 (grafiklyftet + alla 56 rapportförslag) är VALID och IN_BETA_TESTING i TestFlight, Carl INSTALLED. Inte inskickat till App Review: Carl bad om TestFlight. I App Store Connect: köpet larlingspaket $2.99 (READY_TO_SUBMIT), hastar heter Mästarens timglas på 15 språk, topplistan pixelheroes.lb.weekboss (PT168H, FREQ=DAILY;INTERVAL=7), sex nya skärmbilder per språk och storlek. Servern pixelheroes.8bitcat.io har /rulle (servertest godkänt). p110 Lyktnatten (In-App Event) görs efter släppet.
