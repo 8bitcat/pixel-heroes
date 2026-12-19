@@ -1112,4 +1112,9 @@ export default {
   "A new scroll: {0}! Tap HEROES.": "Una nuova pergamena: {0}! Tocca EROI.",
   "Your first scroll!": "La tua prima pergamena!",
   "{0} for {1}": "{0} per {1}",
+  "Mastered: {0}, stars +{1}%": "Padroneggiato: {0}, stelle +{1}%",
+  "Give a star: +{0}% power ({1}/{2})": "Dai una stella: +{0}% potenza ({1}/{2})",
+  "{0}: {1} got a gold star ({2}/{3})!": "{0}: {1} ha una stella d'oro ({2}/{3})!",
+  "{0} is mastered": "{0} è padroneggiata",
+  "{0} is mastered: rank V.": "{0} è padroneggiata: grado V.",
 };

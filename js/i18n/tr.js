@@ -1112,4 +1112,9 @@ export default {
   "A new scroll: {0}! Tap HEROES.": "Yeni bir parşömen: {0}! KAHRAMANLAR’a dokun.",
   "Your first scroll!": "İlk parşömenin!",
   "{0} for {1}": "{0} → {1}",
+  "Mastered: {0}, stars +{1}%": "Ustalaşıldı: {0}, yıldızlar +%{1}",
+  "Give a star: +{0}% power ({1}/{2})": "Yıldız ver: +%{0} güç ({1}/{2})",
+  "{0}: {1} got a gold star ({2}/{3})!": "{0}: {1} altın yıldız kazandı ({2}/{3})!",
+  "{0} is mastered": "{0} ustalaşıldı",
+  "{0} is mastered: rank V.": "{0} ustalaşıldı: rütbe V.",
 };

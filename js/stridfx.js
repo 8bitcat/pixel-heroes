@@ -645,7 +645,39 @@ export function drawFx(c, e, x0, y0, E) {
       break;
     }
     case 'ghost': {   // efterbild av en hjälte
-      const a = 1 - k; c.save(); c.globalAlpha = a > 0.6 ? 0.6 : a > 0.3 ? 0.4 : 0.2; drawHeroAt(c, e.u, x, y, { pose: e.pose, flip: e.flip, tint: e.col }); c.restore();
+      const a = 1 - k; c.save(); c.globalAlpha = a > 0.6 ? 0.6 : a > 0.3 ? 0.4 : 0.2; drawHeroAt(c, e.u, x, y, e.skugga ? { pose: e.pose, flip: e.flip, skugga: true } : { pose: e.pose, flip: e.flip, tint: e.col }); c.restore();
+      break;
+    }
+    case 'shadowcopy': {   // skuggkopian (a207): kliver ur röken, tar sats, hugger samma hugg och blåser bort i rök. (x, y) = fötterna
+      const S = TON.shade, dir = e.flip ? 1 : -1, IN = 0.08, HIT = e.hit ?? 0.2, OUT0 = Math.min(d - 0.18, HIT + 0.16);
+      const pose = t < IN + 0.05 ? 11 : t < HIT - 0.03 ? 12 : 13, fx = Math.round(x + dir * (t < HIT ? (t / HIT) * 5 : 5));
+      if (t < OUT0 + 0.06) ell(c, fx, y + 1, 9, 2, S[5]);   // skuggan på marken
+      if (t < OUT0) {
+        c.save(); al(c, t < IN ? t / IN : 1); drawHeroAt(c, e.u, fx, y, { pose, flip: e.flip, skugga: true }); c.restore();
+        if (t < IN + 0.04) for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.6, r = 6 + t * 70; smoke(c, fx + Math.cos(a) * r, y - 18 + Math.sin(a) * r * 0.9, 3, S[i % 2 ? 3 : 4], i); }
+      } else {   // blåser bort: figuren tonas i platta steg och röken driver bakåt och uppåt
+        const q = cl((t - OUT0) / (d - OUT0));
+        c.save(); al(c, 0.9 - q); drawHeroAt(c, e.u, fx - dir * Math.round(q * 3), y - Math.round(q * 2), { pose: 13, flip: e.flip, skugga: true }); c.restore();
+        for (let i = 0; i < 9; i++) { const px = fx - dir * (q * (10 + i * 3)) + (i % 3 - 1) * 5, py = y - 4 - i * 4 - q * (8 + (i % 3) * 6), r = Math.max(1, Math.round((4 + (i % 2) * 2) * (1 - q * 0.5))); al(c, 1.2 - q); if (q < 0.35) { disc(c, px, py, r, S[4]); disc(c, px - 1, py - 1, Math.max(0, r - 2), S[3]); } else smoke(c, px, py, r, S[i % 2 ? 3 : 4], i); }
+        c.globalAlpha = 1;
+      }
+      break;
+    }
+    case 'rankspark': {   // rangen syns i träffen (a213, s202): rang IV en krans gnistor i en andra färg, rang V en guldglimt, stjärnorna stiger
+      // rang IV: silvergnistor (som en silvermedalj före rang V:s guld); is- och stålfärdigheter får lila så att kransen syns mot deras egen träff
+      // rang V: kransen blir guld
+      const T2 = e.lvl >= 2 ? TON.gold : e.ton === 'ice' || e.ton === 'steel' || e.ton === 'water' ? TON.shade : TON.steel, G = TON.gold, sd = e.seed || 0;
+      if (k < 0.8) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + sd, r = 12 + eo(k / 0.8) * 22; spark(c, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.85, k < 0.45 ? 3 : k < 0.65 ? 2 : 1, T2[1], T2[0]); }
+      burst(c, x, y, t, 8, 75, T2, sd * 3 + 11, { life: 0.36, tail: 1, g: 90 });
+      if (e.lvl >= 2) {   // guldglimten: en stor fyruddig stjärna som blänker till snett ovanför träffen, och tre små efter
+        // (till höger om träffen, efter den vita blixten, så att skadesiffran inte döljer den)
+        const gk = cl((t - 0.12) / 0.34); if (t > 0.12 && gk < 1) { const r = Math.round(Math.sin(gk * PI) * 9); spark(c, x + 22, y - 2, r + 1, G[4]); spark(c, x + 22, y - 2, r, G[1]); }
+        for (let i = 0; i < 3; i++) { const q = cl((t - 0.2 - i * 0.08) / 0.22); if (q > 0 && q < 1) spark(c, x + [-20, 18, -12][i], y + [6, 14, -6][i], Math.round(Math.sin(q * PI) * 4), G[1]); }
+      }
+      for (let i = 0; i < (e.st | 0); i++) {   // stjärnorna efter rang V: en guldstjärna per stjärna stiger ur träffen
+        const q = cl((t - 0.14 - i * 0.04) / (d - 0.2)); if (q <= 0 || q >= 1 || (q > 0.75 && Math.floor(t * 20 + i) % 2)) continue;
+        star5(c, x - (e.st - 1) * 4 + i * 8 - 2, y + 14 - Math.round(eo(q) * 12), G);   // under skadesiffran, så att den inte döljer dem
+      }
       break;
     }
     case 'mghost': { const a = 1 - k; c.save(); c.globalAlpha = a > 0.6 ? 0.5 : a > 0.3 ? 0.35 : 0.2; c.drawImage(e.im, Math.round(x), Math.round(y)); c.restore(); break; }
@@ -812,6 +844,12 @@ export function drawFx(c, e, x0, y0, E) {
       break;
     }
   }
+}
+// liten femuddig guldstjärna (5×6) med mörk kontur: stjärnrangen (s202). (x, y) = övre vänstra hörnet
+export function star5(c, x, y, G = TON.gold) {
+  x = Math.round(x); y = Math.round(y);
+  R(c, x + 1, y - 1, 3, 3, OUT); R(c, x - 1, y + 1, 7, 2, OUT); R(c, x, y + 3, 5, 2, OUT); R(c, x - 1, y + 4, 2, 2, OUT); R(c, x + 4, y + 4, 2, 2, OUT);
+  R(c, x + 2, y, 1, 2, G[0]); R(c, x, y + 2, 5, 1, G[1]); R(c, x + 1, y + 3, 3, 1, G[2]); R(c, x + 1, y + 2, 1, 1, G[0]); R(c, x, y + 4, 1, 1, G[2]); R(c, x + 4, y + 4, 1, 1, G[3]);
 }
 // måltavla: röd ring, vit ring, röd mitt och fyra siktstreck utanför
 function bullseye(c, x, y, r, T) {

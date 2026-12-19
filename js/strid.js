@@ -8,7 +8,7 @@ import { G } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
 import { drawHeroAt, portrait, bust, tinted } from './stridshjalte.js';
-import { drawFx, auraBack, auraFront, cutIn, powerRing, markIcon, buffIcon, BUFF_W, TON, BUFF_TON } from './stridfx.js';
+import { drawFx, auraBack, auraFront, cutIn, powerRing, markIcon, buffIcon, BUFF_W, TON, BUFF_TON, star5 } from './stridfx.js';
 import { monSpr, monSize, MON } from './monster.js';
 import { drawMeadow } from './angsmark.js';
 import { drawMarsh } from './myr.js';
@@ -204,6 +204,11 @@ const AUX = new Set(['clone', 'cover', 'turret']);
 // Sällsyntheten syns i striden (rapporten s111): klassens färg i uppladdningen, och hur långt förspelet är.
 const CLS_TON = { guardian: 'gold', mage: 'fire', cleric: 'holy', rogue: 'venom', ranger: 'heal', berserker: 'blood', bard: 'water', alchemist: 'acid', harpooner: 'water', shadow: 'shade', tinker: 'brass' };
 const LEAD = { vrare: 0.4, legendary: 0.7 }, CUT_D = 0.7;
+// a209: ljusspåret, uppladdningen och efterbilderna tar färdighetens element när den har ett (is blå, eld orange, blixt gul,
+// helig guld), annars klassens färg. Frostflaskan drog förut alkemistens syragröna spår fast den slår med is.
+const EL_TON = { fire: 'fire', ice: 'ice', bolt: 'bolt', holy: 'holy' };
+const skillTon = (id, cls) => EL_TON[SKILLS[id]?.el] || CLS_TON[cls] || 'gold';
+const BEHIND_MIN = 26, ECHO = 0.5;   // a208: minsta avstånd från vänsterkanten bakom en fiende. a207: skuggkopian hugger 0,5 s efter
 // en handlings händelser blir en tidslinje
 // snap = enheterna före handlingen: när sista fienden i en våg dör byter motorn ut B.units (spawn)
 // innan händelserna spelas upp, så de döda fienderna måste slås upp här och inte i B.units.
@@ -223,6 +228,11 @@ function playEvents(B, evs, w, snap = B.units) {
   const ps = (vu, dl, p, o = {}) => at(dl, () => { vu.pose = p; vu.run = !!o.run; vu.flip = !!o.flip; vu.lt = 0; });
   const T = new Map();   // när varje händelse landar (sätts av koreografin)
   const mhalf = (m) => monSize(m.type).w / 2;
+  // platsen bakom en fiende (skuggdansaren, skuggkopian). Bakom en stor boss finns ingen plats kvar till vänster: då står
+  // hon vid bossens rygg, med fötterna 26 bildpunkter in, så att hela figuren syns (rapporten a208)
+  const behindX = (tg) => Math.round(Math.max(BEHIND_MIN, F(tg)[0] - mhalf(tg) - 9));
+  let rkNow = null;   // a213/s202: färdighetens rang och stjärnor för handlingen som spelas (rang IV och V syns i träffen)
+  const lastHit = new Map(), lastCopy = new Map();   // skuggkopian (a207): när målet senast träffades och när en kopia senast högg
   let t = 0, actor = null, end = 0, plan = null, post = false;
 
   // ---------- var saker sitter ----------
@@ -317,7 +327,7 @@ function playEvents(B, evs, w, snap = B.units) {
       at(ts + gone, () => { vu.hide = false; vu.tw = null; vu.ox = qx - ax; vu.oy = qy - ay; vu.pose = o.pose ?? 11; vu.run = false; vu.flip = !!o.flip; vu.lt = 0; Vs.fx.push({ k: 'smokepuff', x: qx, y: qy - 16, ton: 'shade', t: 0, d: 0.32, r: 7 }); });
       return ts + gone;
     };
-    const spot = (tg, fr) => { const f = F(tg); return fr ? [Math.round(Math.min(f[0] + mhalf(tg) + 10, w - 10)), f[1] + 1] : [Math.round(Math.max(10, f[0] - mhalf(tg) - 9)), f[1] + 1]; };
+    const spot = (tg, fr) => { const f = F(tg); return fr ? [Math.round(Math.min(f[0] + mhalf(tg) + 10, w - 10)), f[1] + 1] : [behindX(tg), f[1] + 1]; };
     const stab = (ts, tg, h, o = {}) => {
       const [qx, qy] = spot(tg, o.front), [cx, cy] = C(tg), fl = !o.front, wait = o.wait ?? 0.1, a = blink(ts, qx, qy, { flip: fl, pose: 11, gone: o.gone }), tl = a + wait + 0.06;
       ps(vu, a + wait, 12, { flip: fl }); ps(vu, a + wait + 0.05, 13, { flip: fl });
@@ -669,7 +679,7 @@ function playEvents(B, evs, w, snap = B.units) {
       }
       case 'shadowclone': {   // skuggan kliver ur honom: tre efterbilder som blir en kopia bakom ryggen
         ps(vu, 0, 7); FX(0.05, { k: 'smokepuff', x: ax, y: ay - 16, ton: 'shade', d: 0.7, r: 13, n: 8 }); at(0.05, () => play('arrow', 0.5, 0.6));
-        for (let i = 0; i < 3; i++) FX(0.12 + i * 0.1, { k: 'ghost', u: actor, pose: 11, x: ax + 20 - i * 6, y: ay, col: SHADE[2], d: 0.5 });
+        for (let i = 0; i < 3; i++) FX(0.12 + i * 0.1, { k: 'ghost', u: actor, pose: 11, x: ax + 20 - i * 6, y: ay, col: SHADE[2], d: 0.5, skugga: true });
         FX(0.2, { k: 'circle', x: ax + 8, y: ay + 1, ton: 'shade', d: 0.7, under: 1, r: 14 });
         PR.forEach((x) => { if (x.e === 'buff') { x.quiet = true; T.set(x, 0.45); } }); ps(vu, 0.7, 0);
         return 0.9;
@@ -1196,7 +1206,7 @@ function playEvents(B, evs, w, snap = B.units) {
   //   åtta bildrutor, sista siffran stor i guld, gnistor som faller en sekund och ett spår på marken som ligger kvar en runda.
   // Alla tider här är räknade från handlingens början (förspelet är redan inlagt).
   const dressa = (e, rar, lead, hits) => {
-    const [ax, ay] = F(actor), ton = CLS_TON[actor.cls] || 'gold', fx0 = dressa.fx0;
+    const [ax, ay] = F(actor), ton = skillTon(e.id, actor.cls), fx0 = dressa.fx0;
     const dm = hits.filter((h) => h.e === 'dmg' && T.has(h)), ts = dm.map((h) => T.get(h));
     const first = ts.length ? Math.min(...ts) : lead + 0.35, final = ts.length ? Math.max(...ts) : Math.max(lead + 0.4, end - 0.45);
     const tgs = [...new Set(hits.map((h) => h.u))].map(U).filter((m) => m.side !== actor.side);
@@ -1252,7 +1262,10 @@ function playEvents(B, evs, w, snap = B.units) {
       actor = U(e.u);
       const name = e.k === 'skill' ? L(SKILLS[e.id].n) : e.k === 'special' ? specialName(e.id) : e.k === 'item' ? L(['Potion', 'Dryck']) : e.k === 'defend' ? L(['Guard', 'Försvar']) : '';
       const rar = e.k === 'skill' && actor.side === 'h' ? rarityOf(S.heroes.find((h) => h.id === actor.hid), e.id) : 'common', lead = LEAD[rar] || 0;
-      if (name) Vs.label = { s: name, t: 0, side: actor.side, rar, d: 1 + lead };
+      const hk = e.k === 'skill' && actor.side === 'h' ? { rk: actor.skr?.[e.id] | 0, st: actor.sks?.[e.id] | 0, ton: skillTon(e.id, actor.cls) } : null;
+      if (hk && hk.rk < 5) hk.st = 0;   // stjärnor finns bara efter rang V
+      rkNow = hk && hk.rk >= 4 ? hk : null;
+      if (name) Vs.label = { s: name, t: 0, side: actor.side, rar, d: 1 + lead, rk: hk ? hk.rk : 0, st: hk ? hk.st : 0 };
       const rest = evs.slice(i + 1), hits = rest.filter((x) => (x.e === 'dmg' && !x.recoil && !AUX.has(x.tag)) || x.e === 'dodge');
       dressa.fx0 = Vs.fx.length;
       plan = null; base = lead; end = choreo(e, rest, hits) + lead; base = 0;
@@ -1262,9 +1275,16 @@ function playEvents(B, evs, w, snap = B.units) {
       return;
     }
     if (POST.has(e.e) && !post) { post = true; t = Math.max(t, end); }
-    const tt = T.get(e) ?? t; t = Math.max(t, tt) + 0.07;
+    let tt = T.get(e) ?? t;
+    if (e.e === 'dmg' && e.tag === 'clone') {   // skuggkopian (a207): en mörklila kopia kliver fram bakom målet och hugger samma hugg 0,5 s efter
+      tt = (lastHit.get(e.u) ?? tt) + ECHO;
+      const who = U(e.src), tg = U(e.u), q = F(tg), [cx, cy] = C(tg);
+      if (who && !(lastCopy.get(e.u) > tt - 0.4)) { lastCopy.set(e.u, tt); FX(tt - 0.2, { k: 'shadowcopy', u: who, x: behindX(tg), y: q[1] + 1, flip: true, d: 0.62, hit: 0.2 }); }
+      FX(tt - 0.03, { k: 'xslash', x: cx, y: cy, T: SHADE, d: 0.26, flip: true, len: 18 });
+    } else if (e.e === 'dmg' && !AUX.has(e.tag) && !e.recoil) lastHit.set(e.u, tt);
+    t = Math.max(t, tt) + 0.07;
     if (e.e === 'dmg') {
-      const tg = U(e.u), aux = AUX.has(e.tag), P = aux ? {} : plan || {};
+      const tg = U(e.u), aux = AUX.has(e.tag), P = aux ? {} : plan || {}, RK = !aux && !e.recoil && tg.side === 'm' ? rkNow : null;
       const parts = !e.recoil && P.split && e.n >= P.split.length * 2 ? P.split : [[0, 1]]; let left = e.n;
       parts.forEach(([dl, fr], pi) => {
         const last = pi === parts.length - 1, n = last ? left : Math.max(1, Math.round(e.n * fr)); left -= n;
@@ -1273,10 +1293,10 @@ function playEvents(B, evs, w, snap = B.units) {
           const [cx, cy] = C(tg);
           addNum(Vs, { x: cx + (Math.random() * 8 - 4), y: cy - 6, s: String(n), col: tg.side === 'h' ? PAL.rod0 : e.crit || e.gold ? PAL.gul0 : PAL.vit, big: last && (e.crit || e.weak || e.gold), t: 0, sub: !last ? '' : e.weak ? L(['Weak!', 'Svag punkt!']) : e.res ? L(['Resist', 'Tål']) : e.crit ? L(['Critical!', 'Fullträff!']) : '' });
           if (e.recoil) return;
-          if (e.tag === 'clone') { const who = U(e.src), q = F(tg); Vs.fx.push({ k: 'ghost', u: who, pose: 13, flip: true, x: Math.round(Math.max(10, q[0] - mhalf(tg) - 9)), y: q[1] + 1, col: SHADE[2], t: 0, d: 0.3 }, { k: 'xslash', x: cx, y: cy, T: SHADE, t: 0, d: 0.26, flip: true, len: 18 }); }
           if (e.tag === 'cover') Vs.fx.push({ k: 'guardup', x: cx - 15, y: cy, ton: 'gold', t: 0, d: 0.4 });
           const fxs = P.hitFx ? P.hitFx(e, tg, cx, cy, last) : P.quiet ? [] : [{ k: 'hit', x: cx, y: cy, ton: 'gold', big: e.crit, seed: e.n, d: 0.36 }];
           for (const f of fxs) Vs.fx.push({ ...f, t: 0 });
+          if (RK && last) Vs.fx.push({ k: 'rankspark', x: cx, y: cy, ton: RK.ton, lvl: RK.rk >= 5 ? 2 : 1, st: RK.st, seed: e.n, t: 0, d: 0.7 });
           if (P.stop) Vs.stop = e.crit ? P.stop * 1.7 : P.stop;
           play(P.snd || (e.el ? 'zap' : 'hit'), e.crit ? 0.9 : 0.6, e.crit ? 0.85 : 1 + Math.random() * 0.2);
           if (last && (e.crit || e.weak || P.shake)) Vs.shake = Math.max(Vs.shake || 0, P.shake || 0.22);
@@ -1423,6 +1443,16 @@ function rarFrame(c, x, y, w, h, rar, t) {
   if (rar !== 'legendary') return;
   const per = 2 * (w + h), p = Math.floor(t * 90) % per;   // glimten: tre vita bildpunkter som går runt kanten
   for (let i = 0; i < 4; i++) { const q = (p + i) % per; const [gx, gy] = q < w ? [x + q, y - 1] : q < w + h ? [x + w, y + q - w] : q < 2 * w + h ? [x + w - (q - w - h), y + h] : [x - 1, y + h - (q - 2 * w - h)]; rect(c, gx, gy, 1, 1, '#ffffff'); }
+}
+// rangen på namnskylten (a213, s202): rang V får en liten guldstjärna till höger, och stjärnor efter rang V en smal
+// guldkant utanför sällsynthetens kant (som Legendary men en bildpunkt) och en guldstjärna per stjärna under skylten
+function rankFrame(c, x, y, w, h, L0) {
+  if (!L0 || L0.rk < 5) return;
+  star5(c, x + w + 4, y + 4);
+  if (!L0.st) return;
+  const G = TON.gold, o = L0.rar === 'vrare' || L0.rar === 'legendary' ? 3 : 2, col = Math.floor(L0.t * 6) % 2 ? G[1] : G[2];
+  rect(c, x - o, y - o, w + o * 2, 1, col); rect(c, x - o, y + h + o - 1, w + o * 2, 1, col); rect(c, x - o, y - o, 1, h + o * 2, col); rect(c, x + w + o - 1, y - o, 1, h + o * 2, col);
+  for (let i = 0; i < L0.st; i++) star5(c, x + w / 2 - (L0.st * 8 - 2) / 2 + i * 8, y + h + o + 2);
 }
 // pekande pil över ett mål
 function arrow(c, x, y) {
@@ -1572,7 +1602,7 @@ export function drawBattle(c, dt) {
         const jump = won ? Math.abs(Math.round(Math.sin(G.t * 8 + u.slot) * 3)) : 0, kb = vu.hurt > 0 && !vu.run ? Math.round(4 * vu.hurt / 0.3) : 0;
         if (vu.trail) vu.trail.forEach(([tx, ty, tu], i) => drawHeroAt(c, u, fx + tx, fy + ty - tu, { pose, flip: vu.flip, tint: limT ? limT[2] : true, alpha: 0.2 + i * 0.1 }));
         if (vu.bv.haste && auraOn(vu, 'haste') && !vu.run && !won) { drawHeroAt(c, u, hx + 9, hy - up, { pose, flip: vu.flip, alpha: 0.16 }); drawHeroAt(c, u, hx + 5, hy - up, { pose, flip: vu.flip, alpha: 0.3 }); }
-        if (vu.bv.clone && !won) drawHeroAt(c, u, hx + 11, hy - up + 1, { pose, flip: vu.flip, tint: SHADE[3], alpha: Math.floor(G.t * 3 + u.slot) % 4 ? 0.5 : 0.4 });   // skuggkopian står bakom och gör samma sak
+        if (vu.bv.clone && !won && !vu.hide) drawHeroAt(c, u, hx + 11, hy - up + 1, { pose, flip: vu.flip, skugga: true, alpha: Math.floor(G.t * 3 + u.slot) % 4 ? 0.65 : 0.5 });   // skuggkopian står bakom och gör samma sak (a207: mörklila kopia med ljusa ögon)
         if (!vu.hide) drawHeroAt(c, u, hx + kb, hy - up - jump + step, { pose, flip: vu.flip, blink: Math.floor(G.t * 0.7 + u.slot) % 7 === 0, tint: white ? true : undefined, alpha: vu.bv.shadow && !vu.pose && !won ? 0.55 : undefined });
         if (flick && !vu.hide) drawHeroAt(c, u, hx + kb, hy - up - jump + step, { pose, flip: vu.flip, tint: true, alpha: 0.4 });
         for (const b in vu.bv) if (auraOn(vu, b)) auraFront(c, b, hx, hy - up, HS, bt);
@@ -1627,7 +1657,7 @@ export function drawBattle(c, dt) {
   if (Vs.lim) { const me = list.find((e) => e.u.id === Vs.lim.u); if (me) cutIn(c, x, top0 + 22, w, Vs.lim.t, limT, me.u, L(LIMITS[Vs.lim.id].n)); }
   if (Vs.cut) cutIn(c, x, top0 + 22, w, Vs.cut.t * 0.92 / CUT_D, TON[Vs.cut.ton] || TON.gold, Vs.cut.u, Vs.cut.name);   // Legendary: hjältens bild glider in (s111)
   // namnet på det som görs
-  if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14, ly = Math.max(top0 + 3, sy + 6 - Math.min(extra, 30)); panel(c, x + w / 2 - bw / 2, ly, bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, ly + 3, { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); rarFrame(c, Math.round(x + w / 2 - bw / 2), ly, bw, 15, Vs.label.rar, Vs.label.t); }
+  if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14, ly = Math.max(top0 + 3, sy + 6 - Math.min(extra, 30)); panel(c, x + w / 2 - bw / 2, ly, bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, ly + 3, { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); rarFrame(c, Math.round(x + w / 2 - bw / 2), ly, bw, 15, Vs.label.rar, Vs.label.t); rankFrame(c, Math.round(x + w / 2 - bw / 2), ly, bw, 15, Vs.label); }
   if (Vs.banner && Vs.banner.sub) {   // bossens namnskylt: namnet stort i guld, och under det vad som står på spel
     const s = Vs.banner.s, sub = Vs.banner.sub, sc = textW(s, 2) + 24 <= w - 8 ? 2 : 1, bw = Math.min(w - 4, Math.max(textW(s, sc), textW(sub)) + 24), bh = (sc === 2 ? 22 : 13) + LINE + 6, by = sy + 26 + (Vs.banner.t < 0.08 ? -3 : 0);
     frame(c, Math.round(x + w / 2 - bw / 2), by, bw, bh); text(c, s, x + w / 2, by + 5, { align: 'c', color: PAL.gul0, scale: sc, shadow: PAL.kontur }); text(c, sub, x + w / 2, by + (sc === 2 ? 24 : 15), { align: 'c', color: PAL.rod0 });

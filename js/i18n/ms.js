@@ -1112,4 +1112,9 @@ export default {
   "A new scroll: {0}! Tap HEROES.": "Skrol baharu: {0}! Ketik WIRA.",
   "Your first scroll!": "Skrol pertama anda!",
   "{0} for {1}": "{0} untuk {1}",
+  "Mastered: {0}, stars +{1}%": "Dikuasai: {0}, bintang +{1}%",
+  "Give a star: +{0}% power ({1}/{2})": "Beri bintang: +{0}% kuasa ({1}/{2})",
+  "{0}: {1} got a gold star ({2}/{3})!": "{0}: {1} dapat bintang emas ({2}/{3})!",
+  "{0} is mastered": "{0} sudah dikuasai",
+  "{0} is mastered: rank V.": "{0} sudah dikuasai: pangkat V.",
 };

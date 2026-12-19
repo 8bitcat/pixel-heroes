@@ -1112,4 +1112,9 @@ export default {
   "A new scroll: {0}! Tap HEROES.": "En ny rulle: {0}! Tryk på HELTE.",
   "Your first scroll!": "Din første rulle!",
   "{0} for {1}": "{0} til {1}",
+  "Mastered: {0}, stars +{1}%": "Mestret: {0}, stjerner +{1} %",
+  "Give a star: +{0}% power ({1}/{2})": "Giv stjerne: +{0} % kraft ({1}/{2})",
+  "{0}: {1} got a gold star ({2}/{3})!": "{0}: {1} fik en guldstjerne ({2}/{3})!",
+  "{0} is mastered": "{0} er mestret",
+  "{0} is mastered: rank V.": "{0} er mestret: rang V.",
 };

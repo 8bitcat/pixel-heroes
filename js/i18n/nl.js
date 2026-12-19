@@ -1112,4 +1112,9 @@ export default {
   "A new scroll: {0}! Tap HEROES.": "Een nieuwe rol: {0}! Tik op HELDEN.",
   "Your first scroll!": "Je eerste rol!",
   "{0} for {1}": "{0} voor {1}",
+  "Mastered: {0}, stars +{1}%": "Beheerst: {0}, sterren +{1}%",
+  "Give a star: +{0}% power ({1}/{2})": "Geef ster: +{0}% kracht ({1}/{2})",
+  "{0}: {1} got a gold star ({2}/{3})!": "{0}: {1} kreeg een gouden ster ({2}/{3})!",
+  "{0} is mastered": "{0} is beheerst",
+  "{0} is mastered: rank V.": "{0} is beheerst: rang V.",
 };

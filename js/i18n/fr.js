@@ -1112,4 +1112,9 @@ export default {
   "A new scroll: {0}! Tap HEROES.": "Un nouveau parchemin : {0} ! Touche HÉROS.",
   "Your first scroll!": "Ton premier parchemin !",
   "{0} for {1}": "{0} pour {1}",
+  "Mastered: {0}, stars +{1}%": "Maîtrisé : {0}, étoiles +{1} %",
+  "Give a star: +{0}% power ({1}/{2})": "Donner une étoile : +{0} % puissance ({1}/{2})",
+  "{0}: {1} got a gold star ({2}/{3})!": "{0} : {1} a gagné une étoile d'or ({2}/{3}) !",
+  "{0} is mastered": "{0} est maîtrisée",
+  "{0} is mastered: rank V.": "{0} est maîtrisée : rang V.",
 };

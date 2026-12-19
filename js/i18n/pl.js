@@ -1112,4 +1112,9 @@ export default {
   "A new scroll: {0}! Tap HEROES.": "Nowy zwój: {0}! Dotknij BOHATEROWIE.",
   "Your first scroll!": "Twój pierwszy zwój!",
   "{0} for {1}": "{0} dla: {1}",
+  "Mastered: {0}, stars +{1}%": "Opanowane: {0}, gwiazdki +{1}%",
+  "Give a star: +{0}% power ({1}/{2})": "Daj gwiazdkę: +{0}% mocy ({1}/{2})",
+  "{0}: {1} got a gold star ({2}/{3})!": "{0}: {1} ma złotą gwiazdkę ({2}/{3})!",
+  "{0} is mastered": "{0} opanowane",
+  "{0} is mastered: rank V.": "{0} opanowane: ranga V.",
 };

@@ -1112,4 +1112,9 @@ export default {
   "A new scroll: {0}! Tap HEROES.": "Uusi käärö: {0}! Napauta SANKARIT.",
   "Your first scroll!": "Ensimmäinen käärösi!",
   "{0} for {1}": "{0} sankarille {1}",
+  "Mastered: {0}, stars +{1}%": "Hallittu: {0}, tähdet +{1} %",
+  "Give a star: +{0}% power ({1}/{2})": "Anna tähti: +{0} % voimaa ({1}/{2})",
+  "{0}: {1} got a gold star ({2}/{3})!": "{0}: {1} sai kultatähden ({2}/{3})!",
+  "{0} is mastered": "{0} on hallittu",
+  "{0} is mastered: rank V.": "{0} on hallittu: taitotaso V.",
 };

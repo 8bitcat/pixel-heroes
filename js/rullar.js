@@ -77,6 +77,22 @@ export function sellSpare(id) {
   return g;
 }
 export function takeSpare(id) { if (spare(id) <= 0) return false; S.scrolls[id]--; return true; }
+// ---------- stjärnrangen (rapporten s202) ----------
+// När en färdighet nått rang V blir en extra rulle (dubblett) en guldstjärna i stället för guld: +4 % kraft per stjärna,
+// högst fem. Stjärnorna sparas per hjälte och färdighet i h.sks = { ember: 2 } (saknas = 0, gamla sparfiler fungerar).
+// Bara färdigheter med kraft (skada eller läkning) kan få stjärnor. Extra rullar räknas som förut (spare/takeSpare).
+export const MAX_STARS = 5, STAR_P = 0.04;
+export const starsOf = (h, id) => Math.max(0, Math.min(MAX_STARS, (h && h.sks && h.sks[id]) | 0));
+export const starUseful = (id) => { const s = SKILLS[id]; return !!s && !!(s.p || s.then || s.echo); };
+export const canStar = (h, id) => !!h && classSkills(h.cls).includes(id) && rankOf(h, id) >= 5 && starUseful(id) && starsOf(h, id) < MAX_STARS;
+export const topStars = (id) => Math.max(0, ...(S.heroes || []).map((h) => starsOf(h, id)));   // albumet: flest stjärnor någon hjälte har
+export function gesStjarna(h, id) {
+  if (!canStar(h, id) || !takeSpare(id)) return false;
+  if (!h.sks) h.sks = {};
+  h.sks[id] = starsOf(h, id) + 1;
+  persist();
+  return true;
+}
 
 // ---------- vad hjälten kan, och vad den tar med i striden ----------
 const rankOf = (h, id) => (h && h.skr && h.skr[id]) | 0;
