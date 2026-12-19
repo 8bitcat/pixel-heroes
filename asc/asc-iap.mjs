@@ -170,7 +170,11 @@ if (cmd === 'allt') {
     for (const [locale, [name, description]] of Object.entries(P.loc)) {
       const fin = har.find((x) => x.attributes.locale === locale);
       if (!fin) { await call('POST', '/v1/inAppPurchaseLocalizations', { data: { type: 'inAppPurchaseLocalizations', attributes: { locale, name, description }, relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id } } } } }); console.log(`  + ${locale}: ${name} – ${description}`); }
-      else if (fin.attributes.name !== name || fin.attributes.description !== description) console.log(`  (${locale} finns redan: "${fin.attributes.name}" / "${fin.attributes.description}" – lämnas)`);
+      else if (fin.attributes.name !== name || fin.attributes.description !== description) {
+        // --uppdatera: skriv över namn och text (namnbytet Hemfärdsrullen → Mästarens timglas, rapporten p102). Produkt-id och pris rörs inte.
+        if (process.argv.includes('--uppdatera')) { await call('PATCH', `/v1/inAppPurchaseLocalizations/${fin.id}`, { data: { type: 'inAppPurchaseLocalizations', id: fin.id, attributes: { name, description } } }); console.log(`  ~ ${locale}: ${name} – ${description}`); }
+        else console.log(`  (${locale} finns redan: "${fin.attributes.name}" / "${fin.attributes.description}" – lämnas, --uppdatera skriver över)`);
+      }
     }
     // priset: USA som basland, exakt dollarpris
     const sched = await tyst404(call('GET', `/v2/inAppPurchases/${id}/iapPriceSchedule`));
