@@ -1,5 +1,5 @@
 // Träningshallarna i fyra nivåer (rapporten 18 dec, s108 och a113). Samma rum växer: från ett kalt rum (nivå 1) till en
-// sal med guld och magi (nivå 4), och vimplarna har sällsynthetens färg (2 blå, 3 lila, 4 guld) så att nivån går att
+// sal med guld och magi (nivå 4), och vimplarna har sällsynthetens färg (1 grå, 2 blå, 3 lila, 4 guld) så att nivån går att
 // läsa på en sekund, också genom valven i gillesalen. Här ligger bakgrunderna (cachade per plats och nivå), dockorna
 // per nivå, det som rör sig i rummet och det som händer när hjälten lyckas. Scenens mått och lägen (SW, SH, FY, dockan
 // vid x = 36, pulpeten vid x = 154, tavlorna) är samma på alla nivåer, eftersom träningsscenen siktar på dem.
@@ -167,7 +167,8 @@ function library(P, lv) {
     for (const dx of [28, 34, 39, 44]) P.rect(wx + dx, 10, 1, 4, 0xf0e4cc);
     glow(P, wx + 36, 10, 18, 0xffb868, 0.28);
   }
-  // vimplar i sällsynthetens färg (nivå 2 blå, 3 lila, 4 guld; tidigare nivåers hänger kvar)
+  // vimplar i sällsynthetens färg (nivå 1 grå, 2 blå, 3 lila, 4 guld; tidigare nivåers hänger kvar)
+  if (lv === 1) { vimpel(P, 72, 5, 13, 1); vimpel(P, 122, 5, 13, 1); }
   if (lv === 2) { vimpel(P, 69, 6, 17, 2); vimpel(P, 125, 6, 17, 2); }
   if (lv === 3) { vimpel(P, 70, 4, 20, 3); vimpel(P, 78, 4, 14, 2); vimpel(P, 119, 4, 14, 2); }
   if (lv === 4) { vimpel(P, 68, 0, 16, 4); vimpel(P, 126, 0, 16, 4); }
@@ -359,7 +360,7 @@ function range(P, lv) {
   }
   for (let i = 0; i < 40; i++) { const x = Math.floor(hs(i, 11) * SW), y = 68 + Math.floor(hs(i, 12) * (SH - 70)); if (i % 4 === 0) { P.px(x, y, 0xf4ecd0); P.px(x, y + 1, GRAS[3]); } else if (i % 4 === 1) { P.px(x, y, 0xe8c868); } else { P.px(x, y, GRAS[4]); P.px(x, y - 1, GRAS[0]); } }
   const F = Form(SW, SH);
-  if (lv === 1) { range1(P, F); F.bake({ into: P }); return; }
+  if (lv === 1) { range1(P, F); F.bake({ into: P }); rangeVimplar(P, 1); return; }
   // staketet längst bak
   for (let x = 4; x < SW; x += 18) { F.part({ shadow: false }); F.rect(x, 58, 2, 10, WOOD, { l: 0.3 }); }
   F.part({ shadow: false }); F.rect(0, 60, SW, 1, WOOD, { l: 0.5, bev: 0 }); F.rect(0, 64, SW, 1, DARKW, { l: 0.3, bev: 0 });
@@ -377,6 +378,7 @@ function range(P, lv) {
   if (lv >= 3) range34(P, F, lv);
   F.bake({ into: P });
   rangeAfter(P, lv);
+  rangeVimplar(P, lv);
 }
 
 // ======================================================================= VAPENGÅRDEN, nivå 1, 3 och 4 (nivå 2 = yard ovan)
@@ -438,6 +440,7 @@ function yard1(P) {
   F.part(); F.rect(4, FY - 18, 15, 16, WOOD, { rund: 'x', f: strimma(0.25, 2, 6, true) }); F.rect(4, FY - 15, 15, 1, IRON, { l: 0 }); F.rect(4, FY - 6, 15, 1, IRON, { l: 0 }); F.ell(11, FY - 18, 7, 1.6, ramp(0x6a7a88, 4), { dl: 0.2 });
   F.part(); F.rect(52, FY - 4, 24, 2, WOOD, { l: 0.4 }); F.rect(55, FY - 6, 22, 2, DARKW, { l: 0.3 }); F.rect(50, FY - 2, 25, 2, WOOD, { l: 0.2 });
   F.bake({ into: P });
+  vimpel(P, 64, 54, 13, 1); vimpel(P, 128, 54, 13, 1);   // nivåns vimplar, spikade på planket
 }
 // nivå 3 ovanpå nivå 2: fanstänger på muren, fler dockor, en ring av sten och fackelställ
 function yard3(P, F, top) {
@@ -532,6 +535,14 @@ function range1(P, F) {
   for (const [x, y] of [[146, FY - 3], [154, FY + 17]]) { F.part({ shadow: false }); F.rect(x, y - 4, 1, 5, WOOD, { l: 0.5, bev: 0 }); }
 }
 const ROPE_X = [8, 46, 84, 122, 160, 198];
+// nivåns vimplar på skjutbanan: två stänger med tvärslå längst bak (på nivå 1 två av repets pinnar som är längre)
+function rangeVimplar(P, lv) {
+  for (const x of lv === 1 ? [84, 160] : [10, 162]) {
+    const top = lv === 1 ? 38 : 34, WD = lv === 4 ? [0xfff0a0, 0xcda448, 0xa87020] : [0xb07a46, 0x8e6038, 0x4e3020];
+    for (let y = top; y < 60; y++) { P.px(x, y, WD[1]); P.px(x + 1, y, WD[2]); } P.px(x, top, WD[0]); P.px(x - 1, top + 3, 0x1c1218);
+    vimpel(P, x + 3, top + 4, lv === 1 ? 12 : 15, lv);
+  }
+}
 function tree(F, x, gy, r, seed) {
   const LEAF = ramp(0x4c7a3c, 5);
   F.part(); F.cap(x, gy, x, gy - r - 6, 2, 1.4, DARKW, { f: strimma(0.3, seed, 4, true) });
@@ -621,6 +632,7 @@ function workshop1(P) {
   F.part(); F.ell(150, FY - 6, 5, 6, SACK, { f: brus(0.2, 4) }); F.rect(147, FY - 12, 6, 1, ROPE, { l: 0 });
   F.part(); F.rect(70, FY - 8, 14, 8, STRAW, { l: 0.2, bev: 0.3, f: strimma(0.5, 2, 3) }); F.rect(69, FY - 9, 16, 2, STRAW, { l: 0.5 }); F.pxs(0xc23e3a, 73, FY - 10, 77, FY - 10, 80, FY - 10); F.pxs(0x6c8a40, 75, FY - 10);
   F.bake({ into: P });
+  vimpel(P, 46, 17, 13, 1); vimpel(P, 146, 17, 13, 1);   // nivåns vimplar under takbjälken
 }
 // nivå 3 ovanpå nivå 2: ugnen med skorstensrör, glasrören längs taket och en kittel till
 function workshop3(P, F) {
