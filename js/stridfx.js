@@ -663,6 +663,23 @@ export function drawFx(c, e, x0, y0, E) {
       }
       break;
     }
+    case 'rankspark': {   // rangen syns i träffen (a213, s202): rang IV en krans gnistor i en andra färg, rang V en guldglimt, stjärnorna stiger
+      // rang IV: silvergnistor (som en silvermedalj före rang V:s guld); is- och stålfärdigheter får lila så att kransen syns mot deras egen träff
+      // rang V: kransen blir guld
+      const T2 = e.lvl >= 2 ? TON.gold : e.ton === 'ice' || e.ton === 'steel' || e.ton === 'water' ? TON.shade : TON.steel, G = TON.gold, sd = e.seed || 0;
+      if (k < 0.8) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + sd, r = 12 + eo(k / 0.8) * 22; spark(c, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.85, k < 0.45 ? 3 : k < 0.65 ? 2 : 1, T2[1], T2[0]); }
+      burst(c, x, y, t, 8, 75, T2, sd * 3 + 11, { life: 0.36, tail: 1, g: 90 });
+      if (e.lvl >= 2) {   // guldglimten: en stor fyruddig stjärna som blänker till snett ovanför träffen, och tre små efter
+        // (till höger om träffen, efter den vita blixten, så att skadesiffran inte döljer den)
+        const gk = cl((t - 0.12) / 0.34); if (t > 0.12 && gk < 1) { const r = Math.round(Math.sin(gk * PI) * 9); spark(c, x + 22, y - 2, r + 1, G[4]); spark(c, x + 22, y - 2, r, G[1]); }
+        for (let i = 0; i < 3; i++) { const q = cl((t - 0.2 - i * 0.08) / 0.22); if (q > 0 && q < 1) spark(c, x + [-20, 18, -12][i], y + [6, 14, -6][i], Math.round(Math.sin(q * PI) * 4), G[1]); }
+      }
+      for (let i = 0; i < (e.st | 0); i++) {   // stjärnorna efter rang V: en guldstjärna per stjärna stiger ur träffen
+        const q = cl((t - 0.14 - i * 0.04) / (d - 0.2)); if (q <= 0 || q >= 1 || (q > 0.75 && Math.floor(t * 20 + i) % 2)) continue;
+        star5(c, x - (e.st - 1) * 4 + i * 8 - 2, y + 14 - Math.round(eo(q) * 12), G);   // under skadesiffran, så att den inte döljer dem
+      }
+      break;
+    }
     case 'mghost': { const a = 1 - k; c.save(); c.globalAlpha = a > 0.6 ? 0.5 : a > 0.3 ? 0.35 : 0.2; c.drawImage(e.im, Math.round(x), Math.round(y)); c.restore(); break; }
     case 'shatter': {   // ett besegrat monster: vit blixt, sedan faller det sönder i bitar
       const im = e.im, W = im.width, H = im.height, bx = Math.round(x), by = Math.round(y), S = W > 44 ? 7 : 5;
@@ -827,6 +844,12 @@ export function drawFx(c, e, x0, y0, E) {
       break;
     }
   }
+}
+// liten femuddig guldstjärna (5×6) med mörk kontur: stjärnrangen (s202). (x, y) = övre vänstra hörnet
+export function star5(c, x, y, G = TON.gold) {
+  x = Math.round(x); y = Math.round(y);
+  R(c, x + 1, y - 1, 3, 3, OUT); R(c, x - 1, y + 1, 7, 2, OUT); R(c, x, y + 3, 5, 2, OUT); R(c, x - 1, y + 4, 2, 2, OUT); R(c, x + 4, y + 4, 2, 2, OUT);
+  R(c, x + 2, y, 1, 2, G[0]); R(c, x, y + 2, 5, 1, G[1]); R(c, x + 1, y + 3, 3, 1, G[2]); R(c, x + 1, y + 2, 1, 1, G[0]); R(c, x, y + 4, 1, 1, G[2]); R(c, x + 4, y + 4, 1, 1, G[3]);
 }
 // måltavla: röd ring, vit ring, röd mitt och fyra siktstreck utanför
 function bullseye(c, x, y, r, T) {

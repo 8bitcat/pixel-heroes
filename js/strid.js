@@ -8,7 +8,7 @@ import { G } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
 import { drawHeroAt, portrait, bust, tinted } from './stridshjalte.js';
-import { drawFx, auraBack, auraFront, cutIn, powerRing, markIcon, buffIcon, BUFF_W, TON, BUFF_TON } from './stridfx.js';
+import { drawFx, auraBack, auraFront, cutIn, powerRing, markIcon, buffIcon, BUFF_W, TON, BUFF_TON, star5 } from './stridfx.js';
 import { monSpr, monSize, MON } from './monster.js';
 import { drawMeadow } from './angsmark.js';
 import { drawMarsh } from './myr.js';
@@ -231,6 +231,7 @@ function playEvents(B, evs, w, snap = B.units) {
   // platsen bakom en fiende (skuggdansaren, skuggkopian). Bakom en stor boss finns ingen plats kvar till vänster: då står
   // hon vid bossens rygg, med fötterna 26 bildpunkter in, så att hela figuren syns (rapporten a208)
   const behindX = (tg) => Math.round(Math.max(BEHIND_MIN, F(tg)[0] - mhalf(tg) - 9));
+  let rkNow = null;   // a213/s202: färdighetens rang och stjärnor för handlingen som spelas (rang IV och V syns i träffen)
   const lastHit = new Map(), lastCopy = new Map();   // skuggkopian (a207): när målet senast träffades och när en kopia senast högg
   let t = 0, actor = null, end = 0, plan = null, post = false;
 
@@ -1261,7 +1262,10 @@ function playEvents(B, evs, w, snap = B.units) {
       actor = U(e.u);
       const name = e.k === 'skill' ? L(SKILLS[e.id].n) : e.k === 'special' ? specialName(e.id) : e.k === 'item' ? L(['Potion', 'Dryck']) : e.k === 'defend' ? L(['Guard', 'Försvar']) : '';
       const rar = e.k === 'skill' && actor.side === 'h' ? rarityOf(S.heroes.find((h) => h.id === actor.hid), e.id) : 'common', lead = LEAD[rar] || 0;
-      if (name) Vs.label = { s: name, t: 0, side: actor.side, rar, d: 1 + lead };
+      const hk = e.k === 'skill' && actor.side === 'h' ? { rk: actor.skr?.[e.id] | 0, st: actor.sks?.[e.id] | 0, ton: skillTon(e.id, actor.cls) } : null;
+      if (hk && hk.rk < 5) hk.st = 0;   // stjärnor finns bara efter rang V
+      rkNow = hk && hk.rk >= 4 ? hk : null;
+      if (name) Vs.label = { s: name, t: 0, side: actor.side, rar, d: 1 + lead, rk: hk ? hk.rk : 0, st: hk ? hk.st : 0 };
       const rest = evs.slice(i + 1), hits = rest.filter((x) => (x.e === 'dmg' && !x.recoil && !AUX.has(x.tag)) || x.e === 'dodge');
       dressa.fx0 = Vs.fx.length;
       plan = null; base = lead; end = choreo(e, rest, hits) + lead; base = 0;
@@ -1280,7 +1284,7 @@ function playEvents(B, evs, w, snap = B.units) {
     } else if (e.e === 'dmg' && !AUX.has(e.tag) && !e.recoil) lastHit.set(e.u, tt);
     t = Math.max(t, tt) + 0.07;
     if (e.e === 'dmg') {
-      const tg = U(e.u), aux = AUX.has(e.tag), P = aux ? {} : plan || {};
+      const tg = U(e.u), aux = AUX.has(e.tag), P = aux ? {} : plan || {}, RK = !aux && !e.recoil && tg.side === 'm' ? rkNow : null;
       const parts = !e.recoil && P.split && e.n >= P.split.length * 2 ? P.split : [[0, 1]]; let left = e.n;
       parts.forEach(([dl, fr], pi) => {
         const last = pi === parts.length - 1, n = last ? left : Math.max(1, Math.round(e.n * fr)); left -= n;
@@ -1292,6 +1296,7 @@ function playEvents(B, evs, w, snap = B.units) {
           if (e.tag === 'cover') Vs.fx.push({ k: 'guardup', x: cx - 15, y: cy, ton: 'gold', t: 0, d: 0.4 });
           const fxs = P.hitFx ? P.hitFx(e, tg, cx, cy, last) : P.quiet ? [] : [{ k: 'hit', x: cx, y: cy, ton: 'gold', big: e.crit, seed: e.n, d: 0.36 }];
           for (const f of fxs) Vs.fx.push({ ...f, t: 0 });
+          if (RK && last) Vs.fx.push({ k: 'rankspark', x: cx, y: cy, ton: RK.ton, lvl: RK.rk >= 5 ? 2 : 1, st: RK.st, seed: e.n, t: 0, d: 0.7 });
           if (P.stop) Vs.stop = e.crit ? P.stop * 1.7 : P.stop;
           play(P.snd || (e.el ? 'zap' : 'hit'), e.crit ? 0.9 : 0.6, e.crit ? 0.85 : 1 + Math.random() * 0.2);
           if (last && (e.crit || e.weak || P.shake)) Vs.shake = Math.max(Vs.shake || 0, P.shake || 0.22);
@@ -1438,6 +1443,16 @@ function rarFrame(c, x, y, w, h, rar, t) {
   if (rar !== 'legendary') return;
   const per = 2 * (w + h), p = Math.floor(t * 90) % per;   // glimten: tre vita bildpunkter som går runt kanten
   for (let i = 0; i < 4; i++) { const q = (p + i) % per; const [gx, gy] = q < w ? [x + q, y - 1] : q < w + h ? [x + w, y + q - w] : q < 2 * w + h ? [x + w - (q - w - h), y + h] : [x - 1, y + h - (q - 2 * w - h)]; rect(c, gx, gy, 1, 1, '#ffffff'); }
+}
+// rangen på namnskylten (a213, s202): rang V får en liten guldstjärna till höger, och stjärnor efter rang V en smal
+// guldkant utanför sällsynthetens kant (som Legendary men en bildpunkt) och en guldstjärna per stjärna under skylten
+function rankFrame(c, x, y, w, h, L0) {
+  if (!L0 || L0.rk < 5) return;
+  star5(c, x + w + 4, y + 4);
+  if (!L0.st) return;
+  const G = TON.gold, o = L0.rar === 'vrare' || L0.rar === 'legendary' ? 3 : 2, col = Math.floor(L0.t * 6) % 2 ? G[1] : G[2];
+  rect(c, x - o, y - o, w + o * 2, 1, col); rect(c, x - o, y + h + o - 1, w + o * 2, 1, col); rect(c, x - o, y - o, 1, h + o * 2, col); rect(c, x + w + o - 1, y - o, 1, h + o * 2, col);
+  for (let i = 0; i < L0.st; i++) star5(c, x + w / 2 - (L0.st * 8 - 2) / 2 + i * 8, y + h + o + 2);
 }
 // pekande pil över ett mål
 function arrow(c, x, y) {
@@ -1641,7 +1656,7 @@ export function drawBattle(c, dt) {
   if (Vs.lim) { const me = list.find((e) => e.u.id === Vs.lim.u); if (me) cutIn(c, x, top0 + 22, w, Vs.lim.t, limT, me.u, L(LIMITS[Vs.lim.id].n)); }
   if (Vs.cut) cutIn(c, x, top0 + 22, w, Vs.cut.t * 0.92 / CUT_D, TON[Vs.cut.ton] || TON.gold, Vs.cut.u, Vs.cut.name);   // Legendary: hjältens bild glider in (s111)
   // namnet på det som görs
-  if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14, ly = Math.max(top0 + 3, sy + 6 - Math.min(extra, 30)); panel(c, x + w / 2 - bw / 2, ly, bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, ly + 3, { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); rarFrame(c, Math.round(x + w / 2 - bw / 2), ly, bw, 15, Vs.label.rar, Vs.label.t); }
+  if (Vs.label) { const s = Vs.label.s, bw = textW(s) + 14, ly = Math.max(top0 + 3, sy + 6 - Math.min(extra, 30)); panel(c, x + w / 2 - bw / 2, ly, bw, 15, Vs.label.lim ? 'gold' : Vs.label.side === 'm' ? 'dark' : 'teal'); text(c, s, x + w / 2, ly + 3, { align: 'c', color: Vs.label.lim ? PAL.ink : Vs.label.side === 'm' ? PAL.rod0 : PAL.ink }); rarFrame(c, Math.round(x + w / 2 - bw / 2), ly, bw, 15, Vs.label.rar, Vs.label.t); rankFrame(c, Math.round(x + w / 2 - bw / 2), ly, bw, 15, Vs.label); }
   if (Vs.banner && Vs.banner.sub) {   // bossens namnskylt: namnet stort i guld, och under det vad som står på spel
     const s = Vs.banner.s, sub = Vs.banner.sub, sc = textW(s, 2) + 24 <= w - 8 ? 2 : 1, bw = Math.min(w - 4, Math.max(textW(s, sc), textW(sub)) + 24), bh = (sc === 2 ? 22 : 13) + LINE + 6, by = sy + 26 + (Vs.banner.t < 0.08 ? -3 : 0);
     frame(c, Math.round(x + w / 2 - bw / 2), by, bw, bh); text(c, s, x + w / 2, by + 5, { align: 'c', color: PAL.gul0, scale: sc, shadow: PAL.kontur }); text(c, sub, x + w / 2, by + (sc === 2 ? 24 : 15), { align: 'c', color: PAL.rod0 });
