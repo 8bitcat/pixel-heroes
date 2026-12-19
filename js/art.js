@@ -375,10 +375,12 @@ const PET_DRAW = {
   fox(P, f) { P.ellips(8, 8, 5, 3, VIT[0]); P.ellips(4, 5, 3, 3, VIT[0]); P.rect(2, 1, 2, 3, VIT[0]); P.rect(5, 1, 2, 3, VIT[0]); P.px(2, 2, ICE[2]); P.px(0, 6, K); P.px(4, 5, f ? VIT[2] : K); P.ellips(14, 6 - f, 2, 4, VIT[0]); P.px(15, 3 - f, ICE[1]); P.rect(5, 10, 2, 2, VIT[1]); P.rect(10, 10, 2, 2, VIT[1]); },
   owl(P, f) { P.ellips(8, 7, 5, 5, VIT[0]); P.ellips(8, 9, 3, 3, VIT[1]); P.rect(4, 1, 2, 2, VIT[0]); P.rect(10, 1, 2, 2, VIT[0]); P.ellips(6, 5, 2, 2, GUL[0]); P.ellips(10, 5, 2, 2, GUL[0]); P.px(6, 5, f ? GUL[2] : K); P.px(10, 5, f ? GUL[2] : K); P.rect(7, 7, 2, 1, GUL[2]); for (let x = 5; x < 12; x += 3) P.px(x, 9, STEN[2]); P.rect(5, 12, 2, 0, TRA[3]); },
 };
-export function petSpr(id, f = 0) { return spr(`pet:${id}:${f}`, 17, 13, (P) => PET_DRAW[id]?.(P, f)); }
+// festernas husdjur (js/festvy.js) ritas med Form i Pixel Heroes-stilen och har redan sin kontur
+export const PET_FORM = {};
+export function petSpr(id, f = 0) { return PET_FORM[id] ? spr(`pet:${id}:${f}`, 17, 13, (P) => PET_FORM[id](P, f), false) : spr(`pet:${id}:${f}`, 17, 13, (P) => PET_DRAW[id]?.(P, f)); }
 
 // fanan över spisen (samma form som den inbakade i hallBg; ritas ovanpå när en annan fana är vald)
-const BAN = {
+export const BAN = {   // festvy.js lägger till festernas fanor
   crimson: { c: [ROD[0], ROD[1], ROD[2]], em(P, x, y) { P.ellips(x + 9, y + 9, 3, 3, LILA[2]); P.ellips(x + 15, y + 11, 3, 3, LILA[2]); P.px(x + 8, y + 8, LILA[0]); P.px(x + 14, y + 10, LILA[0]); P.rect(x + 7, y + 4, 12, 1, GRAS[3]); P.rect(x + 11, y + 14, 4, 5, GUL[1]); } },
   frost: { c: [ICE[1], ICE[2], ICE[3]], em(P, x, y) { const c = VIT[0]; P.rect(x + 12, y + 3, 2, 15, c); P.rect(x + 5, y + 10, 16, 2, c); for (let i = 0; i < 5; i++) { P.px(x + 8 + i, y + 6 + i, c); P.px(x + 17 - i, y + 6 + i, c); P.px(x + 8 + i, y + 15 - i, c); P.px(x + 17 - i, y + 15 - i, c); } } },
   lantern: { c: [PLUM[0], PLUM[1], PLUM[2]], em(P, x, y) { P.rect(x + 10, y + 3, 6, 2, ROD[2]); P.rect(x + 9, y + 5, 8, 10, GUL[1]); P.rect(x + 10, y + 6, 3, 8, GUL[0]); P.rect(x + 9, y + 15, 8, 2, ROD[2]); P.rect(x + 12, y + 1, 2, 2, STEN[3]); } },
@@ -403,7 +405,7 @@ export function bannerIcon(id) {
     const col = id === 'teal' ? [KRI[1], KRI[2], KRI[3]] : BAN[id].c;
     P.rect(1, 1, 12, 10, col[1]); P.rect(1, 1, 2, 10, col[0]); P.rect(11, 1, 2, 10, col[2]);
     for (let i = 0; i < 4; i++) P.rect(2 + i, 11 + i, 10 - i * 2, 1, col[1]);
-    const acc = { teal: GLOD[2], crimson: LILA[2], frost: VIT[0], lantern: GUL[0], star: GUL[0], gold: ROD[1], scroll: 0xfff4dc }[id];
+    const acc = { teal: GLOD[2], crimson: LILA[2], frost: VIT[0], lantern: GUL[0], star: GUL[0], gold: ROD[1], scroll: 0xfff4dc }[id] ?? BAN[id]?.acc ?? GUL[0];
     P.rect(5, 4, 4, 5, acc); P.px(5, 4, VIT[0]);
   });
 }

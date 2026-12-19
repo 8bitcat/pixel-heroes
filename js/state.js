@@ -2,6 +2,7 @@
 // Här bor spelets regler: hjältarna, uppdragstavlan, grupperna på riktiga timers, chansen, bytet och berättelsen,
 // rykte och områden, uppgraderingar, rekryter, marknaden, veckouppdraget, sviten och dagens gåva.
 import { newBattle, setTutCheck } from './battle.js';
+import { festOn, festWindow, festOf, setFestList } from './fester.js';   // fyra fester om året (rapporten s208)
 import { CLASSES, CLS_ORDER, REGIONS, QUESTS, CHAINS, ITEMS, ITEM, STORIES, NAMES, STARTERS, GIFTS, UPGRADES, NICK_A, NICK_B, FROST, CURIOS, CURIO_REWARD, BANNERS, PETS, DAILY, DAILY_GOLD, DAILY_BONUS, FEST } from './data.js';
 
 const KEY = 'pixelheroes.save', KOP_KEY = 'pixelheroes.kop';
@@ -329,7 +330,11 @@ function rewards(p, x = {}) {
   const curiosDone = !!curio && CURIOS.every((x) => S.curios[x.id]);
   if (curiosDone) { S.gold += CURIO_REWARD; gold += CURIO_REWARD; S.cos.pet = 'fox'; }
   let fest = 0;
-  if (q.fest && ok && S.fest.day !== today()) { S.fest.n++; S.fest.day = today(); fest = S.fest.n; if (fest === FEST.notes) S.cos.banner = 'lantern'; }
+  if (q.fest && ok && S.fest.day !== today()) {   // Lyktfesten räknar i S.fest.n, de andra festerna i S.fest.f[id] (js/fester.js)
+    const f = festOf(q.festId); S.fest.day = today();
+    if (f.id === 'lyktfest') { S.fest.n++; fest = S.fest.n; } else { if (!S.fest.f) S.fest.f = {}; fest = S.fest.f[f.id] = (S.fest.f[f.id] | 0) + 1; }
+    if (fest === f.bannerAt) S.cos.banner = f.banner; if (f.pet && fest === f.petAt) S.cos.pet = f.pet;
+  }
   if (ok && q.r === FROST) { S.stats.frost++; bumpDaily('frost1'); }
   if (great) bumpDaily('great1');
   if (ok && q.d >= 3) bumpDaily('hard1');
@@ -337,7 +342,7 @@ function rewards(p, x = {}) {
   const names = hs.map((h) => h.name).concat(p.guest ? [p.guest.namn] : []);
   while (names.length < 3) names.push(names[names.length - 1] || '?');
   const list = STORIES[p.res], si = Math.floor(r() * list.length);
-  const entry = { t: now(), qi: q.qi, chain: q.chain || null, fest: q.fest ? 1 : 0, r: q.r, d: q.d, res: p.res, si, names, gold, rep, item, potion, trophy, ups, chainDone, curio, curiosDone, festN: fest, heroes: p.heroes.slice(), guest: p.guest, scroll, swarm };
+  const entry = { t: now(), qi: q.qi, chain: q.chain || null, fest: q.fest ? 1 : 0, r: q.r, d: q.d, res: p.res, si, names, gold, rep, item, potion, trophy, ups, chainDone, curio, curiosDone, festN: fest, festId: q.fest ? festOf(q.festId).id : '', heroes: p.heroes.slice(), guest: p.guest, scroll, swarm };
   S.log.unshift(entry); if (S.log.length > 60) S.log.pop();
   S.stats.quests++; if (great) S.stats.great++; if (!ok) S.stats.fails++;
   if (S.stats.today.d !== today()) S.stats.today = { d: today(), n: 0 };
@@ -456,12 +461,15 @@ export function bumpDaily(k, n = 1) {
 }
 export const dailyLeft = () => { dailyList(); return S.daily.list.length - S.daily.done.length; };
 
-// ---------- Frostlyktefesten (datumen kan bytas från servern: setFestDates) ----------
-let festD = { start: FEST.start, end: FEST.end };
-export function setFestDates(o) { if (o && /^\d{4}-\d\d-\d\d$/.test(o.start || '') && /^\d{4}-\d\d-\d\d$/.test(o.end || '')) festD = { start: o.start, end: o.end }; }
-export const festDates = () => festD;
-export const festActive = () => { const t = today(); return t >= festD.start && t <= festD.end; };
-export const festDaysLeft = () => Math.max(0, dayNum(festD.end) - dayNum(today()) + 1);
+// ---------- festerna: Lyktfesten, Vårfesten, Midsommarnatten, Skördefesten (js/fester.js, rapporten s208) ----------
+// Datumen kan bytas från servern: /fester ger {fester:[{id,start,end}]}, /handelse ger Lyktfestens {id,start,end}.
+export function setFestDates(o) { if (!o) return; if (Array.isArray(o.fester)) setFestList(o.fester); else setFestList([{ id: 'lyktfest', start: o.start, end: o.end }]); }
+export const festNow = () => festOn(today());
+export const festDates = () => festWindow(festNow() || festOf('lyktfest'), today());
+export const festActive = () => !!festNow();
+export const festDaysLeft = () => (festActive() ? Math.max(0, dayNum(festDates().end) - dayNum(today()) + 1) : 0);
+// lapparna festen har gett hittills
+export const festCount = (id = (festNow() || {}).id) => (festOf(id).id === 'lyktfest' ? S.fest.n | 0 : ((S.fest.f || {})[id] | 0));
 // en festlapp om dagen, från det högsta öppna området
 export function festNote() {
   if (!festActive() || S.fest.day === today() || S.stats.quests < 1) return null;
@@ -470,13 +478,13 @@ export function festNote() {
   const pool = QUESTS.map((q, i) => [q, i]).filter(([q]) => q[3] === r);
   const qi = pool[dayNum(today()) % pool.length][1];
   const q = makeQuest(dayNum(today()) * 13 + 777, r, d, qi, { min: 15, fest: 1 });
-  q.gold = Math.round(q.gold * 1.5); q.rep += 1;
+  q.gold = Math.round(q.gold * 1.5); q.rep += 1; q.festId = festNow().id;
   return q;
 }
 export const festGiftReady = () => festActive() && S.fest.gift !== today();
 export function takeFestGift() {
   if (!festGiftReady()) return null;
-  const gold = Math.round(FEST.gift * (1 + topRegion() * 0.5));
+  const gold = Math.round(festOf(festNow().id).gift * (1 + topRegion() * 0.5));
   S.gold += gold; S.potions++; S.fest.gift = today(); persist();
   return { gold, potion: 1 };
 }
@@ -495,7 +503,7 @@ function howOk(how) {
     case 'frost10': return (S.stats.frost | 0) >= 10;
     case 'curios': return CURIOS.every((x) => S.curios[x.id]);
     case 'album': return !!(S.rull && S.rull.all);
-    default: return false;
+    default: { const m = /^fest:(\w+):(\d+)$/.exec(how); return !!m && festCount(m[1]) >= +m[2]; }   // festernas fanor och husdjur
   }
 }
 export const bannerOwned = (id) => howOk(BANNERS.find((b) => b.id === id)?.how);

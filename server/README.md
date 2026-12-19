@@ -28,6 +28,7 @@ JSON in och ut. CORS släpper in `capacitor://localhost`, `https://pixelheroes.8
 | `POST /bort` | `{ id }` | `{ ok }` – tar bort allt om installationen |
 | `GET /v/<kod>` | | landningssida med «Open Pixel Heroes» → `pixelheroes://v/<kod>` + App Store-länk (id 6848614609) |
 | `GET /handelse` | | `{ id, start, end }` – spelets händelse (Frostlyktefesten), t.ex. `{ "id":"lyktfest-2026", "start":"2026-12-20", "end":"2027-01-10" }` |
+| `GET /fester` | | `{ fester: [{ id, start, end }] }` – alla fyra festerna (`lyktfest`, `varfest`, `midsommar`, `skord`), det tillfälle som pågår eller kommer härnäst |
 | `GET /` | | 200, en rad text |
 
 - **`id`** är installationens slumpade uuid (16–64 tecken, `0-9A-Za-z-`). Den som har id:t är spelaren, så det
@@ -77,6 +78,10 @@ JSON in och ut. CORS släpper in `capacitor://localhost`, `https://pixelheroes.8
   Worker-variablerna `HANDELSE_ID`, `HANDELSE_START` och `HANDELSE_END` (t.ex. i `[vars]` i `wrangler.toml` och
   `bash tools/server-deploy.sh`). Ogiltiga värden ignoreras; blir `start` senare än `end` gäller standardvärdena
   `lyktfest-2026`, `2026-12-20`, `2027-01-10`.
+- **`/fester`** – ingen nyckel, inget id. Inbyggt samma datum varje år: Lyktfesten 20/12–10/1, Vårfesten 20/3–2/4,
+  Midsommarnatten 18/6–28/6, Skördefesten 22/9–5/10. Byts med `FEST_<ID>_START` och `FEST_<ID>_END` (t.ex.
+  `FEST_VARFEST_START=2027-03-18`). Lyktfesten följer `HANDELSE_START`/`HANDELSE_END` när de är satta. Ogiltiga värden
+  ignoreras. Spelet har samma inbyggda datum och klarar sig utan svar; ett serverdatum som har passerat ignoreras.
 
 ## Push
 

@@ -14,6 +14,7 @@
 //   POST /bort       {id}                                                     → {ok}   (tar bort allt om installationen)
 //   GET  /v/<kod>    landningssida för en delad kompislänk          GET /   → en rad text
 //   GET  /handelse   → {id, start, end}  (spelets händelse; HANDELSE_ID/HANDELSE_START/HANDELSE_END byter datumen)
+//   GET  /fester     → {fester:[{id, start, end}]}  (alla fyra festerna; FEST_<ID>_START/FEST_<ID>_END byter datumen)
 //   POST /test/skicka {nyckel, token} · /test/tillbaka {nyckel, nu, koder:[]} · /test/nyvarld {nyckel, nu, koder:[]}
 //        · /test/texter {nyckel, sprak} · /test/larm {nyckel}  (bara med TEST_NYCKEL)
 // Kom tillbaka-pushen körs av hubbens larm (alarm) varje timme – kontots fem gratis cron-triggers är slut. I samma varv
@@ -206,6 +207,24 @@ function handelse(env) {
   };
   return h.start <= h.end ? h : { ...HANDELSE };
 }
+// de fyra festerna (rapporten s208): samma datum varje år, det tillfälle som pågår eller kommer härnäst. Lyktfesten följer
+// /handelse när HANDELSE_START/HANDELSE_END är satta. Byts med t.ex. FEST_VARFEST_START=2027-03-18 och FEST_VARFEST_END.
+const FESTER = [['lyktfest', '12-20', '01-10'], ['varfest', '03-20', '04-02'], ['midsommar', '06-18', '06-28'], ['skord', '09-22', '10-05']];
+function festTillfalle(a, b, dag) {
+  const y = +dag.slice(0, 4);
+  for (const yy of [y - 1, y, y + 1]) { const s = `${yy}-${a}`, e = `${b < a ? yy + 1 : yy}-${b}`; if (e >= dag) return { start: s, end: e }; }
+  return { start: `${y + 1}-${a}`, end: `${b < a ? y + 2 : y + 1}-${b}` };
+}
+function fester(env, nu) {
+  const dag = new Date(nu).toISOString().slice(0, 10);
+  return { fester: FESTER.map(([id, a, b]) => {
+    const bas = festTillfalle(a, b, dag), K = id.toUpperCase();
+    if (id === 'lyktfest' && env?.HANDELSE_START && env?.HANDELSE_END) { const h = handelse(env); return { id, start: h.start, end: h.end }; }
+    const s = String(env?.[`FEST_${K}_START`] || ''), e = String(env?.[`FEST_${K}_END`] || '');
+    const f = { id, start: datumOk(s) ? s : bas.start, end: datumOk(e) ? e : bas.end };
+    return f.start <= f.end ? f : { id, ...bas };
+  }) };
+}
 const text =(typ, sprak, ...a) => (TEXT[typ][sprak] || TEXT[typ].en)(...a);
 
 // ---------- tvätt av indata ----------
@@ -346,6 +365,7 @@ export default {
         return new Response(landning(kod), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
       }
       if (sok === '/handelse') return svar(handelse(env));
+      if (sok === '/fester') return svar(fester(env, nu));
       if (sok === '/vanner') {
         const id = url.searchParams.get('id') || '', dag = url.searchParams.get('dag') || '';
         if (!ID_RE.test(id)) return svar({ ok: false, fel: 'id', kod: null, vanner: [] }, 400);
