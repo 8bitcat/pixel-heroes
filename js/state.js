@@ -1,7 +1,7 @@
 // Sparläget (pixelheroes.save) och köpen (pixelheroes.kop, för sig så att inget i spelet kan ta bort ett köp).
 // Här bor spelets regler: hjältarna, uppdragstavlan, grupperna på riktiga timers, chansen, bytet och berättelsen,
 // rykte och områden, uppgraderingar, rekryter, marknaden, veckouppdraget, sviten och dagens gåva.
-import { newBattle, setTutCheck } from './battle.js';
+import { newBattle, setTutCheck, isBossType } from './battle.js';
 import { festOn, festWindow, festOf, setFestList } from './fester.js';   // fyra fester om året (rapporten s208)
 import { CLASSES, CLS_ORDER, REGIONS, QUESTS, CHAINS, ITEMS, ITEM, STORIES, NAMES, STARTERS, GIFTS, UPGRADES, NICK_A, NICK_B, FROST, CURIOS, CURIO_REWARD, BANNERS, PETS, DAILY, DAILY_GOLD, DAILY_BONUS, FEST, BOSS } from './data.js';
 
@@ -253,7 +253,7 @@ export function finishBattle() {
   // första hemvägen tar 20 s, så att nya spelare hinner se gruppen komma hem (rapporten 17 dec, m6)
   const p = { id: `${t0}`, q, heroes: B.ids.slice(), guest: B.units.some((u) => u.guest) ? { ...guestOf(B) } : null, t0, t1: t0 + (first ? 20000 : travelMin(q) * MIN), res, seed: Math.floor(Math.random() * 1e6), paid: true, first };
   S.parties.push(p);
-  const e = rewards(p, { loot: B.loot - B.stolen, fled: B.over === 'fled', kos: hu.filter((u) => u.ko && u.hid).map((u) => u.hid), boss: B.over === 'win' && B.waves.some((w) => w.some((m) => ['oak', 'mire', 'kraken', 'dragon', 'colossus'].includes(m))) });
+  const e = rewards(p, { loot: B.loot - B.stolen, fled: B.over === 'fled', kos: hu.filter((u) => u.ko && u.hid).map((u) => u.hid), boss: B.over === 'win' && B.waves.some((w) => w.some((m) => isBossType(m))) });
   if (res !== 'fail') bumpDaily('send3');
   return e;
 }
@@ -298,6 +298,9 @@ export function gainXp(hs, xp) { const ups = []; for (const h of hs) { h.xp += x
 // rullarna ur kistorna: js/rullar.js lägger sina regler här (så att state.js inte behöver importera den)
 let rewardHook = null;
 export const setRewardHook = (fn) => { rewardHook = fn; };
+// hjältarnas berättelser (js/berattelser.js, rapporten s210): nästa kapitel och manteln, utan att state.js importerar den
+let storyHook = null;
+export const setStoryHook = (fn) => { storyHook = fn; };
 // belöningen för en strid: guld, erfarenhet, byte, sår, berättelse, rykte
 function rewards(p, x = {}) {
   const q = p.q, r = rng(p.seed + 99), hs = p.heroes.map(heroById).filter(Boolean);
@@ -337,6 +340,8 @@ function rewards(p, x = {}) {
   // veckouppdraget
   let chainDone = false;
   if (q.chain && ok && S.chain.part === q.chain.p) { S.chain.part++; if (S.chain.part >= 3) { chainDone = true; const bonus = 400 * (1 + q.r); S.gold += bonus; gold += bonus; const top = ITEMS.filter((x) => x.t === q.r); const it = top[top.length - 1].id; S.inv.push(it); item = item || it; S.trophies.push('escort'); } }
+  const story = ok && q.story && storyHook ? storyHook(q, hs) : null;
+  if (story?.gold) { S.gold += story.gold; gold += story.gold; }
   // 1.1: kuriosa från uppdragets område, festlappen, Frostfjällen
   let curio = null;
   if (ok) {
@@ -359,7 +364,7 @@ function rewards(p, x = {}) {
   const names = hs.map((h) => h.name).concat(p.guest ? [p.guest.namn] : []);
   while (names.length < 3) names.push(names[names.length - 1] || '?');
   const list = STORIES[p.res], si = Math.floor(r() * list.length);
-  const entry = { t: now(), qi: q.qi, chain: q.chain || null, fest: q.fest ? 1 : 0, r: q.r, d: q.d, res: p.res, si, names, gold, rep, item, potion, trophy, ups, chainDone, curio, curiosDone, festN: fest, festId: q.fest ? festOf(q.festId).id : '', heroes: p.heroes.slice(), guest: p.guest, scroll, swarm };
+  const entry = { t: now(), qi: q.qi, chain: q.chain || null, fest: q.fest ? 1 : 0, r: q.r, d: q.d, res: p.res, si, names, gold, rep, item, potion, trophy, ups, chainDone, curio, curiosDone, festN: fest, festId: q.fest ? festOf(q.festId).id : '', heroes: p.heroes.slice(), guest: p.guest, scroll, swarm, story };
   S.log.unshift(entry); if (S.log.length > 60) S.log.pop();
   S.stats.quests++; if (great) S.stats.great++; if (!ok) S.stats.fails++;
   if (x.fled) S.stats.fled = (S.stats.fled | 0) + 1;   // flykt räknas inte när tornet och veckans boss öppnas (torn.js)

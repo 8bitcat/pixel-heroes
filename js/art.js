@@ -340,10 +340,13 @@ export const MAP_REG = {
   cinder: { c: [0.72, 0.22], spots: [[0.58, 0.2], [0.69, 0.09], [0.95, 0.21], [0.66, 0.35], [0.8, 0.35], [0.91, 0.34]] },
   // det femte området har en egen kartsida (frostMapBg): flygande öar ovan molnen
   sky: { c: [0.5, 0.45], spots: [[0.2, 0.31], [0.5, 0.28], [0.8, 0.31], [0.27, 0.55], [0.72, 0.53], [0.5, 0.72], [0.15, 0.78], [0.85, 0.79]] },
+  // det sjätte området har också en egen kartsida (js/glod.js): gruvornas avsatser under staden
+  mines: { c: [0.5, 0.5], spots: [[0.22, 0.27], [0.5, 0.25], [0.8, 0.28], [0.3, 0.5], [0.7, 0.5], [0.16, 0.73], [0.52, 0.76], [0.84, 0.74]] },
 };
 export const TOWN = [0.5, 0.5];
 export const FROST_GATE = [0.46, 0.105];     // himlatrappan på huvudkartan
 export const FROST_ENTRY = [0.5, 0.97];      // där trappan kommer upp på Himlaruinernas karta
+export const GLOD_GATE = [0.58, 0.705];      // gruvporten på huvudkartan (Glödgruvorna, s211)
 
 // ======================================================================= 1.1: HIMLARUINERNA, KURIOSA, HUSDJUR, FANOR
 const ICE = [0xeef8ff, 0xc8e4f6, 0x9cc8e8, 0x6c9cc8, 0x4a6e9c], PINE = [0x5a8a74, 0x3e6e5c, 0x2a5046];

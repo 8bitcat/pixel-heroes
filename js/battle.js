@@ -3,6 +3,7 @@
 // Varje handling ger en lista händelser (B.ev) som stridsskärmen spelar upp: slag, siffror, buffar, KO, nästa våg.
 import { CLASSES, SKILLS, LIMITS, MONSTERS, FOES, BOSS, ITEM } from './data.js';
 import { applyBands } from './band.js';   // gillets band (rapporten s205)
+import { pathLim } from './vagar.js';
 
 // ---------- slump med sparat läge (samma strid om den laddas om) ----------
 function rnd(B) { let s = (B.rs = (B.rs + 0x6D2B79F5) | 0); let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -31,7 +32,9 @@ export const heroSkills = (h) => (loadoutOf && loadoutOf(h)) || (CLASSES[h.cls]?
 export const nextSkill = (h) => (CLASSES[h.cls]?.sk || []).find(([, lv]) => (h.lvl || 1) < lv) || null;
 
 // ---------- monstren ----------
-export const recLevel = (q) => q.rec || Math.max(1, Math.round(q.r * 5 + q.d * 1.2));
+export const recLevel = (q) => q.rec || Math.max(1, Math.min(30, Math.round(q.r * 5 + q.d * 1.2)));   // Glödgruvorna (s211) når taket 30
+// en boss: områdenas bossar och de egna bossarna (hjältarnas berättelser, js/berattelser.js) som har size 'b'
+export const isBossType = (t) => BOSS.includes(t) || MONSTERS[t]?.size === 'b';
 export function monStats(type, lv) {
   const m = MONSTERS[type], st = m.st;
   const T = globalThis.__MT || [12, 4.2, 14, 4.8, 2, 0.9];
@@ -90,14 +93,14 @@ export function newBattle(q, heroes, guest, potions = 0, seed, tut = false) {
 function heroUnit(h, slot, guest) {
   if (!CLASSES[h.cls]) h = { ...h, cls: 'guardian' };   // en väns hjälte från en nyare version: okänd klass får inte krascha striden
   const s = heroStats(h);
-  return { id: guest ? 'g' : 'h' + h.id, hid: guest ? 0 : h.id, side: 'h', slot, name: h.name, cls: h.cls, dodge: s.dodge, lvl: h.lvl, gear: { ...(h.gear || {}) }, skin: h.skin, hair: h.hair,
-    hp: s.hp, mhp: s.hp, mp: s.mp, mmp: s.mp, atk: s.atk, mag: s.mag, def: s.def, spd: s.spd, crit: s.crit, chg: s.chg, lim: 0, sk: heroSkills(h), b: {}, ko: false, t: 0, dmg: 0, guest: !!guest };
+  return { id: guest ? 'g' : 'h' + h.id, hid: guest ? 0 : h.id, side: 'h', slot, name: h.name, cls: h.cls, dodge: s.dodge, lvl: h.lvl, gear: { ...(h.gear || {}) }, skin: h.skin, hair: h.hair, path: h.path, mantle: h.mantle,
+    hp: s.hp, mhp: s.hp, mp: s.mp, mmp: s.mp, atk: s.atk, mag: s.mag, def: s.def, spd: s.spd, crit: s.crit, chg: s.chg, lim: 0, limId: pathLim(h), sk: heroSkills(h), b: {}, ko: false, t: 0, dmg: 0, guest: !!guest };
 }
 function spawn(B) {
   B.units = B.units.filter((u) => u.side === 'h');
   const rec = modeLevel(B), list = B.waves[B.wave];
   list.forEach((type, i) => {
-    const m = MONSTERS[type], boss = BOSS.includes(type), lv = rec + (boss ? 1 : 0) + (B.wave > 0 && !boss ? 0 : 0);
+    const m = MONSTERS[type], boss = isBossType(type), lv = rec + (boss ? 1 : 0) + (B.wave > 0 && !boss ? 0 : 0);
     // bossen kommer nu i alla uppdrag: på lätta lappar är den svagare (d1 ungefär hälften av en svår boss)
     const s = monStats(type, lv); modeMod(B, s); if (boss) { s.spd = Math.round(s.spd * 1.3 * 10) / 10; s.hp = Math.round(s.hp * (globalThis.__BH || 0.6) * (B.tut ? 0.45 : 0.55 + 0.1 * B.q.d)); if (B.q.d <= 2) { s.atk = Math.round(s.atk * 0.85); s.mag = Math.round(s.mag * 0.85); } modeBoss(B, s); }
     B.units.push({ id: 'm' + B.wave + i, side: 'm', slot: i, type, name: m.n, lvl: lv, boss, hp: s.hp, mhp: s.hp, mp: 0, mmp: 0, atk: s.atk, mag: s.mag, def: s.def, spd: s.spd, crit: 0.05, b: {}, ko: false, t: 0, weak: m.weak, res: m.res });
@@ -108,6 +111,8 @@ function spawn(B) {
 
 // ---------- hjälpare ----------
 export const unit = (B, id) => B.units.find((u) => u.id === id);
+// hjältens genombrott: vägens (js/vagar.js, rapporten s209) eller klassens. En sparad strid utan limId får klassens.
+export const limOf = (u) => (u.limId && LIMITS[u.limId] ? u.limId : CLASSES[u.cls]?.lim);
 export const heroesOf = (B) => B.units.filter((u) => u.side === 'h');
 export const foesOf2 = (B) => B.units.filter((u) => u.side === 'm');
 const alive = (B, side) => B.units.filter((u) => u.side === side && !u.ko);
@@ -260,8 +265,8 @@ export function heroAct(B, cmd) {
     B.ev.push({ e: 'act', u: u.id, k: 'skill', id: cmd.id, tgt: cmd.tgt || '' });
     useSkill(B, u, rankSkill(s, u.skr?.[cmd.id], u.sks?.[cmd.id]), cmd.tgt);
   } else if (cmd.k === 'limit') {
-    const L = LIMITS[CLASSES[u.cls].lim]; u.lim = 0;
-    B.ev.push({ e: 'act', u: u.id, k: 'limit', id: CLASSES[u.cls].lim, tgt: cmd.tgt || '' });
+    const L = LIMITS[limOf(u)]; u.lim = 0;
+    B.ev.push({ e: 'act', u: u.id, k: 'limit', id: limOf(u), tgt: cmd.tgt || '' });
     useSkill(B, u, L, cmd.tgt, true);
   }
   endTurn(B, u);
@@ -408,7 +413,7 @@ function modeFac(s, m) {
 export function towerWaves(from, n = 5) {
   const out = [], R = { rs: (from * 7919) ^ 0x70e4 }, kinds = Object.keys(FOES);
   for (let f = from; f < from + n; f++) {
-    const blk = Math.floor((f - 1) / 5), reg = blk % BOSS.length, pool = FOES[kinds[(blk * 3 + f) % kinds.length]][reg].split(' ');
+    const blk = Math.floor((f - 1) / 5), reg = blk % 5, pool = FOES[kinds[(blk * 3 + f) % kinds.length]][reg].split(' ');
     if (f % 5 === 0) { const l = [BOSS[reg]]; if (f >= 20) l.push(pickR(R, pool)); if (f >= 40) l.push(pickR(R, pool)); out.push(l); continue; }
     const cnt = Math.min(4, 1 + (f > 1 ? 1 : 0) + (rnd(R) < Math.min(0.8, 0.1 + f * 0.03) ? 1 : 0) + (f > 15 && rnd(R) < 0.3 ? 1 : 0));
     const l = []; for (let i = 0; i < cnt; i++) l.push(pickR(R, pool));
@@ -481,7 +486,7 @@ export function autoCmd(B) {
   const weakest = foes.slice().sort((a, b) => a.hp - b.hp)[0];
   const boss = foes.find((f) => f.boss);
   if (u.lim >= 100) {
-    const L = LIMITS[CLASSES[u.cls].lim];
+    const L = LIMITS[limOf(u)];
     if (L.k !== 'heal' || low.length || dead.length || hs.some((h) => h.hp / h.mhp < 0.7)) return { k: 'limit', tgt: (boss || weakest)?.id };
   }
   const many = foes.length >= 3, some = foes.length >= 2, big = boss || weakest, stat = (f, ...bs) => bs.some((b) => f.b[b]);

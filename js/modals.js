@@ -9,7 +9,7 @@ import * as A from './art.js';
 import { gcAvailable, gcShow } from './gamecenter.js';
 import { drawHeroAt } from './stridshjalte.js';
 import { monSpr, monSize } from './monster.js';
-import { plan, threat, recLevel, monStats, heroStats } from './battle.js';
+import { plan, threat, recLevel, monStats, heroStats, isBossType } from './battle.js';
 import { MONSTERS, BOSS, ELEMENTS, SKILLS, LIMITS, FAMILY } from './data.js';
 import { CLASSES, CLS_ORDER, REGIONS, QUESTS, CHAINS, ITEM, SLOTS, STORIES, GIFTS, UPGRADES, UP_ORDER, CLIENTS, BARKS, FROST, CURIOS, CURIO_REWARD, BANNERS, PETS, HOW, DAILY, DAILY_GOLD, DAILY_BONUS, ACHS, FEST, FEST_NAME } from './data.js';
 import {
@@ -30,6 +30,7 @@ import { moreGames, loadMore, moreIcon, openStore } from './flerspel.js';
 import { trainOpen, MAX_RANK, skillRank, placeLevel, placeOf, PLACES, CLASS_PLACE, buildCost } from './traning.js';
 import { upList } from './traning.js';
 import { loadout } from './rullar.js';
+import { pathLim } from './vagar.js';
 import { scrollTo } from './ui.js';
 
 export const M = {};
@@ -59,7 +60,7 @@ M.quest = (c) => {
   }
   y += 14;
   // monstren i uppdraget, med svaga punkter
-  const waves = plan(q), foes = [...new Set(waves.flat())], boss = foes.find((f) => BOSS.includes(f));
+  const waves = plan(q), foes = [...new Set(waves.flat())], boss = foes.find((f) => isBossType(f));
   panel(c, r.x, y, r.w, 62, 'dark');
   text(c, q.mode ? G.modeWaves(q) : waves.length > 1 ? L(['{0} waves', '{0} vågor'], waves.length) : L(['1 wave', '1 våg']), r.x + 5, y + 4, { color: PAL.sten1 });
   if (boss) text(c, L(['Boss!', 'Boss!']), r.x + r.w - 5, y + 4, { align: 'r', color: PAL.rod0 });
@@ -71,7 +72,7 @@ M.quest = (c) => {
     c.restore();
     const m = MONSTERS[f];
     text(c, fit(L(m.n), cellW - 2), cx, y + 47, { align: 'c', color: PAL.pap0 });
-    hit(r.x + 4 + i * cellW, y + 14, cellW, 44, () => G.swap('foe', { type: f, lv: recLevel(q) + (BOSS.includes(f) ? 1 : 0) }), { quiet: false });
+    hit(r.x + 4 + i * cellW, y + 14, cellW, 44, () => G.swap('foe', { type: f, lv: recLevel(q) + (isBossType(f) ? 1 : 0) }), { quiet: false });
   });
   y += 64;
   const weak = [...new Set(foes.flatMap((f) => MONSTERS[f].weak))];
@@ -210,14 +211,14 @@ M.party = (c) => {
 M.result = (c) => {
   const e = G.mdata.e, age = G.t - (G.mdata.t0 ?? (G.mdata.t0 = G.t));
   const great = e.res === 'great', fail = e.res === 'fail';
-  const title = e.chain ? L(CHAINS[e.chain.c].parts[e.chain.p]) : L(QUESTS[e.qi][0]);
+  const title = e.story && G.storyTitle ? G.storyTitle(e) : e.chain ? L(CHAINS[e.chain.c].parts[e.chain.p]) : L(QUESTS[e.qi][0]);
   // höjden följer innehållet (förut stod halva rutan tom)
-  const story = (e.fled ? L(['{a} shouted "Run!" and nobody argued. The monsters kept the field, but everyone made it home.', '{a} ropade "Spring!" och ingen protesterade. Monstren fick behålla fältet, men alla kom hem.']) : L(STORIES[e.res][e.si])).replace('{a}', e.names[0]).replace('{b}', e.names[1]).replace('{c}', e.names[2]);
+  const story = e.story && !e.fled && e.res !== 'fail' && G.storyText ? G.storyText(e) : (e.fled ? L(['{a} shouted "Run!" and nobody argued. The monsters kept the field, but everyone made it home.', '{a} ropade "Spring!" och ingen protesterade. Monstren fick behålla fältet, men alla kom hem.']) : L(STORIES[e.res][e.si])).replace('{a}', e.names[0]).replace('{b}', e.names[1]).replace('{c}', e.names[2]);
   // efter förlust: hur länge de vilar, Sjukstugan och ett lättare uppdrag (rapporten 17 dec, m11)
   const rest = fail && !e.fled ? Math.max(0, ...e.heroes.map((id) => (heroById(id)?.hurt || 0) - now())) : 0;
   const infCost = rest > 0 ? upCost('infirmary') : null;
   const mw = Math.min(230, V.cw - 8) - 16, failTxt = fail ? (e.fled ? L(['Nobody got hurt. Try an easier quest, or level up and come back.', 'Ingen blev skadad. Ta ett lättare uppdrag, eller gå upp i nivå och kom tillbaka.']) : rest > 0 ? L(['The heroes rest for {0}. Better gear, higher levels and magic the monsters are weak to help next time.', 'Hjältarna vilar i {0}. Bättre utrustning, högre nivå och magi som monstren är svaga mot hjälper nästa gång.'], fmtTime(rest)) : L(['The heroes have rested and are ready again.', 'Hjältarna har vilat och är redo igen.'])) : '';
-  const estH = 18 + 34 + Math.max(4, wrap(story, mw).length) * LINE + 6 + 32 + (e.item ? 18 : 0) + (G.resultScrollH?.(e) || 0) + (e.trophy ? 16 : 0) + e.ups.length * 14 + (e.chainDone ? 14 : 0) + (e.curio ? 16 : 0) + (e.festN ? 14 : 0) + (fail ? wrap(failTxt, mw).length * LINE : 0) + (infCost != null ? 30 : 0) + 36;
+  const estH = 18 + 34 + Math.max(4, wrap(story, mw).length) * LINE + 6 + 32 + (e.item ? 18 : 0) + (G.resultScrollH?.(e) || 0) + (e.trophy ? 16 : 0) + e.ups.length * 14 + (e.chainDone ? 14 : 0) + (e.story?.mantle ? 14 : 0) + (e.curio ? 16 : 0) + (e.festN ? 14 : 0) + (fail ? wrap(failTxt, mw).length * LINE : 0) + (infCost != null ? 30 : 0) + 36;
   const r = modal(c, 230, Math.max(190, estH), fit(title, 180), null, fail ? 'note' : 'pap');
   let y = r.y + 2;
   blit(c, A.chestSpr(age > 0.5), r.x + r.w / 2 - 11, y);
@@ -257,6 +258,7 @@ M.result = (c) => {
   if (e.trophy) { blit(c, A.trophySpr(e.trophy), r.x + 2, y - 2); text(c, L(['A new trophy for the shelf!', 'En ny trofé till hyllan!']), r.x + 18, y + 1, { color: PAL.glod2 }); y += 16; }
   for (const id of e.ups) { const h = heroById(id); if (h) { A.icon(c, 'up', r.x, y - 3); text(c, fit(L(['{0} reached level {1}!', '{0} nådde nivå {1}!'], h.name, h.lvl), r.w - 20), r.x + 18, y + 1, { color: PAL.gras4 }); y += 14; } }
   if (e.chainDone) { text(c, L(['The week quest is complete!', 'Veckouppdraget är klart!']), r.x, y + 1, { color: PAL.glod2 }); y += 14; }
+  if (e.story?.mantle && G.storyMantle) y += G.storyMantle(c, e, r.x, y, r.w);   // berättelsens mantel (js/vagvy.js)
   if (e.curio) { const cu = CURIOS.find((x) => x.id === e.curio); blit(c, A.curioSpr(e.curio), r.x + 1, y - 3); text(c, fit(L(['A curio for the shelf: {0}', 'Kuriosa till hyllan: {0}'], L(cu.n)), r.w - 20), r.x + 18, y + 1, { color: PAL.lila2 }); y += 16; }
   if (e.festN) { A.icon(c, G.festIcon?.(e.festId) || 'lantern', r.x, y - 3); text(c, fit(G.festRow?.(e) || (e.festN >= FEST.notes ? L(['Festival notes {0}/{1}: the Lantern banner is yours!', 'Festlappar {0}/{1}: Lyktfanan är din!'], Math.min(e.festN, FEST.notes), FEST.notes) : L(['Festival notes {0}/{1}', 'Festlappar {0}/{1}'], Math.min(e.festN, FEST.notes), FEST.notes)), r.w - 20), r.x + 18, y + 1, { color: PAL.glod2 }); y += 14; }
   if (fail) y += para(c, failTxt, r.x, y, r.w, { color: PAL.ink2 }) * LINE + 4;
@@ -290,7 +292,7 @@ M.hero = (c) => {
   // många den kan, och «Välj» öppnar valet när den kan fler än fyra (js/rullvy.js, rapporten s110)
   const kan = loadout(h);
   const skRow = (id) => Math.max(tro ? 27 : 0, 10 + wrap(L(SKILLS[id].d), mw - dw).length * LINE + 2);
-  const skH = kan.reduce((a, id) => a + skRow(id), 0) + (G.loadRowH?.(h) || 0);
+  const skH = kan.reduce((a, id) => a + skRow(id), 0) + (G.loadRowH?.(h) || 0) + (G.heroRowH?.(h) || 0);
   const r = modal(c, 228, Math.max(376, 18 + 110 + skH + 4 + 99 + 24 + 26), fit(h.name, 160), close);
   let y = r.y + 2;
   well(c, r.x, y, 44, 50, { gold: true });
@@ -310,7 +312,7 @@ M.hero = (c) => {
   cols.forEach(([k, v], i) => { const xx = r.x + (i % 2) * cw + 3, yy = y + Math.floor(i / 2) * 11; text(c, k, xx, yy, { color: PAL.ink2 }); text(c, String(v), xx + cw - 10, yy, { align: 'r', color: PAL.gul0, raw: true }); });
   y += 38;
   // färdigheterna och genombrottet
-  const lim = LIMITS[CLASSES[h.cls].lim];
+  const lim = LIMITS[pathLim(h)];
   text(c, L(['Limit: {0}', 'Genombrott: {0}'], L(lim.n)), r.x, y + 1, { color: PAL.rod2 });
   hit(r.x, y - 1, r.w, 11, () => say1(L(lim.d)), { quiet: true });
   y += 12;
@@ -332,6 +334,7 @@ M.hero = (c) => {
     y += rh;
   }
   if (G.loadRow) y += G.loadRow(c, h, r.x, y, r.w);
+  if (G.heroRow) y += G.heroRow(c, h, r.x, y, r.w);   // vägen och berättelsen (js/vagvy.js, rapporten s209/s210)
   y += 4;
   // utrustning (syns på figuren och påverkar striden). «Byt» är 44 pt hög (u105)
   ['w', 'a', 't'].forEach((s2, i) => {

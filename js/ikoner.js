@@ -185,6 +185,7 @@ const TIER = [
   { m: 0x8ec8d8, a: 0xe8806a, g: 0xf0d8e8, c: 0x4a80b0 },   // Vrakkusten: havsstål och korall
   { m: 0x5a5068, a: 0xf0843c, g: 0xf0843c, c: 0x8a5a5a },   // Sotödemarken: obsidian och glöd
   { m: 0xf0e4b8, a: 0x8ec2ee, g: 0xb8d8ff, c: 0xb8a8e0 },   // Himlaruinerna: himmelsguld
+  { m: 0x7a88a4, a: 0xd89a40, g: 0xffc040, c: 0x6a3e7a },   // Glödgruvorna: lyktstål, bärnsten och glödkristall
 ];
 const FOREMAL = {
   sword(F, T) { const B = r5(T.m); F.part(); F.cap(5, 11, 12.6, 3.4, 1.3, 0.5, B); F.addLine(6, 11, 12, 5, -0.3); F.part(); F.cap(3.2, 8.6, 7.4, 12.8, 0.9, 0.9, GOLD); F.part(); F.cap(2.2, 13.8, 4.4, 11.6, 0.9, 0.9, LEATHER); F.px(1, 14, GOLD[1]); },

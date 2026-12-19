@@ -16,9 +16,10 @@ import { drawCoast } from './kust.js';
 import { drawWaste } from './sot.js';
 import { drawRuins } from './ruiner.js';
 import { drawTowerHall, drawClimb, CLIMB } from './tornsal.js';
+import { drawMines } from './glod.js';
 import { SKILLS, NEW_SKILLS, LIMITS, CLASSES, BUFFS, ELEMENTS, REGIONS, MONSTERS, ITEM, BOSS } from './data.js';
 import { S, persist, bumpDaily, finishBattle } from './state.js';
-import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor, flee } from './battle.js';
+import { current, order, unit, heroAct, monsterAct, autoCmd, canUse, targetsFor, flee, isBossType, limOf } from './battle.js';
 import { SCR, fit, qTitle, fmtN } from './screens.js';
 import { Form, ramp } from './form.js';
 import { play } from './sound.js';
@@ -121,7 +122,7 @@ function clouds(reg) {
   }, false);
 }
 // Målade bakgrunder: Ängsmarken (angsmark.js), Dystermyren (myr.js), Vrakkusten (kust.js), Sotödemarken (sot.js), Himlaruinerna (ruiner.js)
-const MALAD = [drawMeadow, drawMarsh, drawCoast, drawWaste, drawRuins];
+const MALAD = [drawMeadow, drawMarsh, drawCoast, drawWaste, drawRuins, drawMines];   // + Glödgruvorna (glod.js, s211)
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 function drawLand(c, x0, y0, w, reg, h = SH) {
   if (MALAD[reg]) return MALAD[reg](c, x0, y0, w, h, SC.gy, G.t);
@@ -1057,13 +1058,13 @@ function playEvents(B, evs, w, snap = B.units) {
     return mlunge(hits);
   };
   // ---------- genombrotten: scenen mörknar, hjältens bild glider in, sedan klassens stora nummer ----------
-  const limit = (id, rest, hits) => {
-    const vu = Vs.u[actor.id], [ax, ay] = F(actor), CUT = 0.86, look = ITEM[actor.gear?.w]?.look;
+  const limit = (lid, rest, hits) => {   // lid = genombrottet, id = animationen (vägarnas genombrott lånar klassens, s209)
+    const id = LIMITS[lid]?.anim || lid, vu = Vs.u[actor.id], [ax, ay] = F(actor), CUT = 0.86, look = ITEM[actor.gear?.w]?.look;
     const tgs = [...new Set(hits.map((h) => h.u))].map(U);
     const sup = rest.filter((x) => !POST.has(x.e) && ['heal', 'revive', 'buff'].includes(x.e));
-    const start = (d) => { Vs.lim = { id, u: actor.id, t: 0, d }; Vs.flash = 0.22; play('levelup', 0.6, 1.3); return d; };
+    const start = (d) => { Vs.lim = { id: lid, u: actor.id, t: 0, d }; Vs.flash = 0.22; play('levelup', 0.6, 1.3); return d; };
     const bang = (dl, sh = 0.35, fl = 0.2) => at(dl, () => { Vs.shake = sh; Vs.flash = fl; play('hit', 0.9, 0.7); });
-    FX(0.1, { k: 'charge', x: ax, y: ay - 22, ton: LIM_TON[id], d: 0.7, r: 24, n: 14, g: 0 });
+    FX(0.1, { k: 'charge', x: ax, y: ay - 22, ton: limTon(lid), d: 0.7, r: 24, n: 14, g: 0 });
     switch (id) {
       case 'aegis': {   // rusar fram, hugger, hoppar högt och slår ner med full kraft; gruppen får sköld
         const h = hits[0], tg = tgs[0]; if (!h) break;
@@ -1213,7 +1214,7 @@ function playEvents(B, evs, w, snap = B.units) {
       }
     }
     // okänt genombrott (eller inget att träffa): som en vanlig besvärjelse
-    return start(Math.max(1.2, spell(LIMITS[id]?.el || '', hits)));
+    return start(Math.max(1.2, spell(LIMITS[lid]?.el || '', hits)));
   };
   // ---------- sällsyntheten klär på numret (s111) ----------
   // Rare: ljusspår, 1 bildpunkts skak i två bildrutor, en vit blixt och en dammpuff.
@@ -1277,7 +1278,7 @@ function playEvents(B, evs, w, snap = B.units) {
   evs.forEach((e, i) => {
     if (e.e === 'act') {
       actor = U(e.u);
-      const name = e.k === 'skill' ? L(SKILLS[e.id].n) : e.k === 'special' ? specialName(e.id) : e.k === 'item' ? L(['Potion', 'Dryck']) : e.k === 'defend' ? L(['Guard', 'Försvar']) : '';
+      const name = e.k === 'skill' ? L(SKILLS[e.id].n) : e.k === 'special' ? (MONSTERS[actor.type]?.actN ? L(MONSTERS[actor.type].actN) : specialName(e.id)) : e.k === 'item' ? L(['Potion', 'Dryck']) : e.k === 'defend' ? L(['Guard', 'Försvar']) : '';
       const rar = e.k === 'skill' && actor.side === 'h' ? rarityOf(S.heroes.find((h) => h.id === actor.hid), e.id) : 'common', lead = LEAD[rar] || 0;
       const hk = e.k === 'skill' && actor.side === 'h' ? { rk: actor.skr?.[e.id] | 0, st: actor.sks?.[e.id] | 0, ton: skillTon(e.id, actor.cls) } : null;
       if (hk && hk.rk < 5) hk.st = 0;   // stjärnor finns bara efter rang V
@@ -1458,7 +1459,8 @@ function buffRow(c, vu, x, y, mid, skip) {
 const LIM_TON = { aegis: 'gold', starfall: 'dark', sanctuary: 'holy', flurry: 'dark', storm: 'heal', quake: 'blood', anthem: 'water', brew: 'acid', leviathan: 'water', eclipse: 'shade', barrage: 'brass' };
 const LIM_RGB = { aegis: '255,214,90', starfall: '196,160,255', sanctuary: '255,248,236', flurry: '150,110,200', storm: '160,230,120', quake: '255,120,90', anthem: '140,200,255', brew: '190,236,90', leviathan: '110,196,228', eclipse: '150,130,220', barrage: '240,196,96' };
 const limEnv = (L0) => Math.min(1, L0.t / 0.15) * Math.min(1, Math.max(0, (L0.d - L0.t) / 0.3));
-const limFlash = (id, f) => `rgba(${LIM_RGB[id] || '255,248,236'},${Math.min(0.7, f * 2.4).toFixed(2)})`;
+const limTon = (id) => LIMITS[id]?.ton || LIM_TON[id] || LIM_TON[LIMITS[id]?.anim];   // vägarnas genombrott har egen färg (s209)
+const limFlash = (id, f) => `rgba(${LIM_RGB[id] || LIMITS[id]?.rgb || '255,248,236'},${Math.min(0.7, f * 2.4).toFixed(2)})`;
 const HS = { w: 22, h: 40 };   // hjältens storlek, för auror
 
 // etikettens kant i sällsynthetens färg (s111): blå, lila som pulserar, guld med en glimt som vandrar runt
@@ -1607,7 +1609,7 @@ export function drawBattle(c, dt) {
   if (Vs.old) for (const u of Vs.old.list) if (Vs.u[u.id] && !Vs.u[u.id].ko) ents.push({ u, f: feet(Vs.old.B, u, w) });
   const list = ents.map((e) => ({ ...e, z: e.f[1] + (Vs.u[e.u.id].oy || 0) })).sort((a, b) => a.z - b.z);
   const pickList = Vs.pick ? Vs.pick.list : [];
-  const limT = Vs.lim ? TON[LIM_TON[Vs.lim.id]] || TON.gold : null;
+  const limT = Vs.lim ? TON[limTon(Vs.lim.id)] || TON.gold : null;
   if (Vs.lim && Vs.lim.t < 0.9) { const me = list.find((e) => e.u.id === Vs.lim.u); if (me) powerRing(c, me.f[0] + x + sh, me.f[1] + sy, Vs.lim.t, limT); }
   for (const { u, f } of list) {
     const vu = Vs.u[u.id], bt = G.t + u.slot * 0.7;
@@ -1821,7 +1823,7 @@ const waveTxt = (B, n = B.wave + 1) => G.waveTxt?.(B, n) || (B.q.mode === 'tower
 function waveMeter(c, B, x, y, w) {
   const B0 = B;
   if (B.q.mode === 'tower' && B.waves.length > 5) { const k = B.waves.length - 5; B = { ...B, waves: B.waves.slice(k), wave: B.wave - k }; }   // tornet: de fem våningarna fram till nästa kista
-  const n = B.waves.length, bt = B.waves[n - 1][0], isBoss = BOSS.includes(bt), sw = isBoss ? n - 1 : n;
+  const n = B.waves.length, bt = B.waves[n - 1][0], isBoss = isBossType(bt), sw = isBoss ? n - 1 : n;
   const endW = (isBoss ? 22 : 0) + 4 + 22, step = sw > 0 ? Math.max(6, Math.min(16, Math.floor((w - endW) / sw))) : 0, blink = Math.floor(G.t * 4) % 2;
   const cy = y + 10;
   rect(c, x + 3, cy, sw * step + (isBoss ? 14 : 4), 1, PAL.nat4); rect(c, x + 3, cy + 1, sw * step + (isBoss ? 14 : 4), 1, PAL.kontur);
@@ -1842,7 +1844,7 @@ function waveMeter(c, B, x, y, w) {
   }
   if (hasChest(B0)) blit(c, A.chestSpr(false), ex, y + 2);
 }
-const bossOf = (B) => { const t = B.waves[B.waves.length - 1][0]; return BOSS.includes(t) ? t : ''; };
+const bossOf = (B) => { const t = B.waves[B.waves.length - 1][0]; return isBossType(t) ? t : ''; };
 // Har bossen en kista? Bara på tavlans uppdrag och i tornet. Veckans boss har ingen (där ges rullen för skadan, js/torn.js),
 // och i tornet ligger kistan på var femte våning så länge dagens kistor inte är hämtade och våningens kista är kvar.
 function hasChest(B) {
@@ -1941,7 +1943,7 @@ function drawCommands(c, B, u, x, y, w, ready, sw) {
     [L(['Skills', 'Färdigheter']), 'book', () => { Vs.skillOpen = true; }, 'teal', !hero || !u.sk.length],
     [L(['Guard', 'Försvar']), 'armor', () => doCmd(B, { k: 'defend' }, sw), 'wood', false],
     [L(['Potion ({0})', 'Dryck ({0})'], potLeft), 'potion', () => choose(B, { k: 'item' }, 'any'), 'pap', potLeft <= 0],
-    [full ? L(['Limit', 'Genombrott']) : L(['Limit {0}%', 'Genombrott {0} %'], Math.floor(hero ? u.lim : 0)), 'star', () => { const Lm = LIMITS[CLASSES[u.cls].lim]; choose(B, { k: 'limit' }, Lm.t === 'foe' ? 'foe' : ''); }, full ? 'red' : 'dark', !full],
+    [full ? L(['Limit', 'Genombrott']) : L(['Limit {0}%', 'Genombrott {0} %'], Math.floor(hero ? u.lim : 0)), 'star', () => { const Lm = LIMITS[limOf(u)]; choose(B, { k: 'limit' }, Lm.t === 'foe' ? 'foe' : ''); }, full ? 'red' : 'dark', !full],
   ];
   cmds.forEach(([lab, ic, fn, kind, dis], i) => {
     const r = Math.floor(i / 2), col = i % 2, bx = x + (i === 4 ? 0 : col * (bw + 3)), bww = i === 4 ? w : bw, by = y + 13 + r * (bh + 2);

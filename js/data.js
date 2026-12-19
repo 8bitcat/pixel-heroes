@@ -138,8 +138,11 @@ export const REGIONS = [
   { id: 'coast', name: ['Wreck Coast', 'Vrakkusten'], rep: 80, music: 'saltcoast' },
   { id: 'cinder', name: ['Cinder Wastes', 'Sotödemarken'], rep: 220, music: 'ashpeaks' },
   { id: 'sky', name: ['Skyreach Ruins', 'Himlaruinerna'], rep: 400, music: 'frostfell' },
+  // det sjätte området (rapporten s211): gruvorna under Lanternfall, nivå 25–30, egen kartsida (js/glod.js)
+  { id: 'mines', name: ['Emberdeep Mines', 'Glödgruvorna'], rep: 700, music: 'ashpeaks' },
 ];
-export const FROST = 4;          // det sista området (egen kartsida), samma roll som Frostfjällen i förlagan
+export const FROST = 4;          // det femte området (egen kartsida), samma roll som Frostfjällen i förlagan
+export const GLOD = 5;           // Glödgruvorna (egen kartsida under staden)
 export const TOWN = ['Lanternfall', 'Lanternfall'];
 
 // ---------- uppdragsgivarna ----------
@@ -209,6 +212,19 @@ export const QUESTS = [
   [['The Sky Lighthouse', 'Himmelsfyren'], 'star', 'keeper', 4],
   [['Feathers Everywhere', 'Fjädrar överallt'], 'bird', 'granny', 4],
   [['The Sleeping Colossus', 'Den sovande kolossen'], 'machine', 'mayor', 4],
+  // Glödgruvorna
+  [['The Lamplighters’ Tunnel', 'Lykttändarnas gång'], 'ghost', 'miner', 5],
+  [['Bats in the Shaft', 'Fladdermöss i schaktet'], 'bird', 'miner', 5],
+  [['Crystals That Bite', 'Kristaller som biter'], 'bug', 'scholar', 5],
+  [['The Kobold Toll', 'Koboldernas tull'], 'goblin', 'tinker', 5],
+  [['Moles Under the Market', 'Mullvadar under torget'], 'beast', 'mayor', 5],
+  [['The Flooded Gallery', 'Den översvämmade orten'], 'sea', 'miner', 5],
+  [['Lost Lanterns', 'Försvunna lyktor'], 'ghost', 'keeper', 5],
+  [['Rails into the Dark', 'Räls in i mörkret'], 'machine', 'tinker', 5],
+  [['The Singing Vein', 'Den sjungande ådern'], 'star', 'scholar', 5],
+  [['Embers in the Deep', 'Glöd i djupet'], 'fire', 'innkeep', 5],
+  [['The Kobold King’s Hoard', 'Koboldkungens skatt'], 'goblin', 'kid', 5],
+  [['Where the Light Began', 'Där ljuset började'], 'golem', 'priest', 5],
 ];
 
 // ---------- monster ----------
@@ -246,24 +262,31 @@ export const MONSTERS = {
   griffin: { n: ['Young Griffin', 'Ung grip'], st: { hp: 1.3, atk: 1.3, def: 1, mag: 0.6, spd: 1.1 }, weak: ['ice'], res: [], size: 'm', fly: true, act: 'charge' },
   sprite: { n: ['Star Sprite', 'Stjärnande'], st: { hp: 0.7, atk: 0.5, def: 0.7, mag: 1.4, spd: 1.3 }, weak: ['fire'], res: ['holy'], size: 's', fly: true, magic: true, act: 'zap' },
   colossus: { n: ['Sky Colossus', 'Himmelskolossen'], st: { hp: 5.2, atk: 1.4, def: 1.4, mag: 1.2, spd: 0.8 }, weak: ['bolt'], res: ['holy'], size: 'b', act: 'beam' },
+  // Glödgruvorna (ritas i js/glodmonster.js)
+  sparkbat: { n: ['Spark Bat', 'Gnistfladdermus'], st: { hp: 0.8, atk: 1.0, def: 0.7, mag: 0.9, spd: 1.4 }, weak: ['ice'], res: ['fire'], size: 's', fly: true, act: 'dive' },
+  crawler: { n: ['Crystal Crawler', 'Kristallkrypare'], st: { hp: 1.3, atk: 1.2, def: 1.6, mag: 0.6, spd: 0.8 }, weak: ['bolt'], res: ['ice'], size: 'm', act: 'sting' },
+  kobold: { n: ['Pit Kobold', 'Gruvkobold'], st: { hp: 1.0, atk: 1.1, def: 0.9, mag: 0.6, spd: 1.2 }, weak: ['holy'], res: [], size: 's', act: 'steal' },
+  wraith: { n: ['Lantern Wraith', 'Lyktvålnad'], st: { hp: 0.9, atk: 0.6, def: 0.8, mag: 1.4, spd: 1.1 }, weak: ['holy'], res: ['fire', 'ice'], size: 'm', fly: true, magic: true, act: 'flame' },
+  mole: { n: ['Drill Mole', 'Borrmullvad'], st: { hp: 1.4, atk: 1.3, def: 1.2, mag: 0.5, spd: 0.9 }, weak: ['ice'], res: ['bolt'], size: 'm', act: 'charge' },
+  lyktorm: { n: ['Lantern Wyrm', 'Lyktormen'], st: { hp: 5.4, atk: 1.45, def: 1.4, mag: 1.3, spd: 0.85 }, weak: ['ice'], res: ['fire'], size: 'b', act: 'breath' },
 };
 // vilka monster en uppdragstyp ger i varje område, och bossen för svåra uppdrag
 export const FOES = {
-  slime: ['jelly goblin', 'sporecap toad', 'crab eel', 'imp magma', 'sprite sentinel'],
-  beast: ['boar jelly', 'toad sporecap', 'crab gull', 'scorpion drake', 'griffin ray'],
-  goblin: ['goblin jelly', 'toad wisp', 'sailor crab', 'imp scorpion', 'sentinel sprite'],
-  bug: ['bee jelly', 'sporecap wisp', 'gull crab', 'scorpion imp', 'ray sprite'],
-  golem: ['haygolem goblin', 'sporecap toad', 'crab sailor', 'magma imp', 'sentinel ray'],
-  ghost: ['goblin bee', 'wisp bogwraith', 'sailor gull', 'imp drake', 'sprite ray'],
-  plant: ['jelly bee', 'sporecap wisp toad', 'eel crab', 'scorpion magma', 'sprite griffin'],
-  crab: ['jelly boar', 'toad sporecap', 'crab eel', 'magma scorpion', 'sentinel griffin'],
-  bird: ['bee goblin', 'wisp toad', 'gull eel', 'drake imp', 'ray griffin'],
-  sea: ['jelly boar', 'toad bogwraith', 'eel sailor', 'magma imp', 'ray sentinel'],
-  fire: ['bee boar', 'wisp sporecap', 'eel gull', 'imp drake', 'sprite griffin'],
-  machine: ['goblin haygolem', 'bogwraith toad', 'crab sailor', 'magma scorpion', 'sentinel griffin'],
-  star: ['jelly bee', 'wisp bogwraith', 'gull sailor', 'imp drake', 'sprite ray'],
+  slime: ['jelly goblin', 'sporecap toad', 'crab eel', 'imp magma', 'sprite sentinel', 'kobold crawler'],
+  beast: ['boar jelly', 'toad sporecap', 'crab gull', 'scorpion drake', 'griffin ray', 'mole sparkbat'],
+  goblin: ['goblin jelly', 'toad wisp', 'sailor crab', 'imp scorpion', 'sentinel sprite', 'kobold sparkbat'],
+  bug: ['bee jelly', 'sporecap wisp', 'gull crab', 'scorpion imp', 'ray sprite', 'crawler sparkbat'],
+  golem: ['haygolem goblin', 'sporecap toad', 'crab sailor', 'magma imp', 'sentinel ray', 'mole crawler'],
+  ghost: ['goblin bee', 'wisp bogwraith', 'sailor gull', 'imp drake', 'sprite ray', 'wraith sparkbat'],
+  plant: ['jelly bee', 'sporecap wisp toad', 'eel crab', 'scorpion magma', 'sprite griffin', 'crawler wraith'],
+  crab: ['jelly boar', 'toad sporecap', 'crab eel', 'magma scorpion', 'sentinel griffin', 'crawler mole'],
+  bird: ['bee goblin', 'wisp toad', 'gull eel', 'drake imp', 'ray griffin', 'sparkbat kobold'],
+  sea: ['jelly boar', 'toad bogwraith', 'eel sailor', 'magma imp', 'ray sentinel', 'mole wraith'],
+  fire: ['bee boar', 'wisp sporecap', 'eel gull', 'imp drake', 'sprite griffin', 'sparkbat wraith'],
+  machine: ['goblin haygolem', 'bogwraith toad', 'crab sailor', 'magma scorpion', 'sentinel griffin', 'kobold mole'],
+  star: ['jelly bee', 'wisp bogwraith', 'gull sailor', 'imp drake', 'sprite ray', 'wraith crawler'],
 };
-export const BOSS = ['oak', 'mire', 'kraken', 'dragon', 'colossus'];
+export const BOSS = ['oak', 'mire', 'kraken', 'dragon', 'colossus', 'lyktorm'];
 
 // veckouppdraget: en berättelse i tre delar, en per vecka (turvis). Sista delen har bossen.
 export const CHAINS = [
@@ -318,6 +341,16 @@ export const ITEMS = [
   { id: 'a4b', s: 'a', f: 'light', t: 4, p: 25, n: ['Wind Coat', 'Vindrock'] },
   { id: 'a4c', s: 'a', f: 'robe', t: 4, p: 25, n: ['Aurora Robe', 'Norrskenskåpa'] },
   { id: 't4a', s: 't', t: 4, p: 24, n: ['Feather Charm', 'Fjäderberlock'] }, { id: 't4b', s: 't', t: 4, p: 25, n: ['Clockwork Heart', 'Urverkshjärta'] }, { id: 't4c', s: 't', t: 4, p: 26, n: ['Star of Lanternfall', 'Lanternfalls stjärna'] },
+  // tier 5: Glödgruvorna (rapporten s211), tolv föremål
+  { id: 'w5a', s: 'w', f: 'blade', look: 'greatsword', t: 5, p: 32, n: ['Emberdeep Greatsword', 'Glödgruvans storsvärd'] },
+  { id: 'w5b', s: 'w', f: 'blade', look: 'hammer', t: 5, p: 31, n: ['Miner’s Maul', 'Gruvslägga'] },
+  { id: 'w5c', s: 'w', f: 'staff', look: 'orb', t: 5, p: 32, n: ['Crystal Lantern Staff', 'Kristallyktstav'] },
+  { id: 'w5d', s: 'w', f: 'bow', look: 'longbow', t: 5, p: 32, n: ['Wyrmbone Bow', 'Ormbensbåge'] },
+  { id: 'a5a', s: 'a', f: 'heavy', t: 5, p: 32, n: ['Lanternsteel Plate', 'Lyktstålspansar'] },
+  { id: 'a5b', s: 'a', f: 'light', t: 5, p: 32, n: ['Tunnel Runner Coat', 'Gruvlöparens rock'] },
+  { id: 'a5c', s: 'a', f: 'robe', t: 5, p: 32, n: ['Ember Silk Robe', 'Glödsidenkåpa'] },
+  { id: 't5a', s: 't', t: 5, p: 31, n: ['Miner’s Lamp', 'Gruvlampa'] }, { id: 't5b', s: 't', t: 5, p: 32, n: ['Ember Crystal', 'Glödkristall'] },
+  { id: 't5c', s: 't', t: 5, p: 33, n: ['Kobold Crown', 'Koboldkrona'] }, { id: 't5d', s: 't', t: 5, p: 33, n: ['Wyrm Scale', 'Ormfjäll'] }, { id: 't5e', s: 't', t: 5, p: 34, n: ['First Light', 'Första ljuset'] },
 ];
 export const ITEM = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export const SLOTS = { w: ['Weapon', 'Vapen'], a: ['Armour', 'Rustning'], t: ['Charm', 'Amulett'] };

@@ -44,7 +44,7 @@ export const WEEK_MODS = [
 ];
 const hash = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 // veckans boss ur veckans namn ('2026-W51'): samma för alla
-export function weeklyBoss(week) { const h = hash('veckoboss ' + week); const r = h % BOSS.length; return { type: BOSS[r], r, mod: WEEK_MODS[(h >>> 8) % WEEK_MODS.length] }; }
+export function weeklyBoss(week) { const h = hash('veckoboss ' + week); const r = h % 5; /* de fem första bossarna: Glödgruvornas boss ändrar inte veckans boss */ return { type: BOSS[r], r, mod: WEEK_MODS[(h >>> 8) % WEEK_MODS.length] }; }
 // en vanlig boss liv på den nivån (måttet som målet räknas i)
 export const weeklyNominal = (type, lv) => Math.round(monStats(type, lv + 1).hp * 0.6 * 1.05);
 export const weeklyGoal = (week, lv) => { const t = weeklyBoss(week).type; return Math.round(weeklyNominal(t, lv) * (WEEKLY_GOAL[t] || 6)); };

@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#1c1a24}canvas{image-rendering:pixelated}</style></head><body>
+<canvas id="c"></canvas><canvas id="game" style="display:none"></canvas>
+<script src="../js/kit.js"></script>
+<script type="module">
+// Hjältens väg (s209) och berättelserna (s210): varje klass utan väg, med båda vägarna och med manteln, och
+// berättelsernas bossar bredvid monstret de är målade om från. node tools/glodprov.mjs [port]
+import { hero } from '../js/stridshjalte.js';
+import { monSpr } from '../js/monster.js';
+import { CLS_ORDER, ITEMS } from '../js/data.js';
+import { PATHS } from '../js/vagar.js';
+import { STORY } from '../js/berattelser.js';
+import '../js/vagvy.js';
+const S = 2, c = document.getElementById('c'), W = 600, H = 1200;
+c.width = W; c.height = H; c.style.width = W * S + 'px'; c.style.height = H * S + 'px';
+const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+g.fillStyle = '#7a9a62'; g.fillRect(0, 0, W, 248);
+const wpn = { guardian: 'blade', mage: 'staff', cleric: 'staff', rogue: 'blade', ranger: 'bow', berserker: 'blade', bard: 'staff', alchemist: 'staff', harpooner: 'bow', shadow: 'blade', tinker: 'bow' };
+const arm = { guardian: 'heavy', mage: 'robe', cleric: 'robe', rogue: 'light', ranger: 'light', berserker: 'heavy', bard: 'light', alchemist: 'robe', harpooner: 'light', shadow: 'light', tinker: 'light' };
+CLS_ORDER.forEach((cls, i) => {
+  const gear = { w: ITEMS.find((x) => x.s === 'w' && x.f === wpn[cls] && x.t === 3)?.id, a: ITEMS.find((x) => x.s === 'a' && x.f === arm[cls] && x.t === 3)?.id };
+  const base = { id: 1, cls, lvl: 24, skin: i % 5, hair: i % 6, gear };
+  const vs = [base, { ...base, path: PATHS[cls][0].id }, { ...base, path: PATHS[cls][1].id }, { ...base, mantle: STORY[cls].mantle }, { ...base, gear: {}, path: PATHS[cls][0].id }];
+  const col = i % 6, row = Math.floor(i / 6), x0 = 4 + col * 98, y0 = 4 + row * 122;
+  vs.forEach((h, j) => { const im = hero(h, 0, false), fx = x0 + 15 + (j % 3) * 30, fy = y0 + 50 + Math.floor(j / 3) * 58; g.drawImage(im, fx - 14 - im._ox, fy - 39 - im._oy); });
+});
+// berättelsernas bossar: monstret och den nya paletten
+g.fillStyle = '#5a6a4a'; g.fillRect(0, 252, W, H - 252);
+let x = 4, y = 256, rh = 0;
+for (const cls of CLS_ORDER) {
+  const b = STORY[cls].boss, im = monSpr(b.id, 0), b0 = monSpr(b.base, 0), sc = 0.5;
+  if (x + im.width + b0.width * sc > W) { x = 4; y += rh + 4; rh = 0; }
+  g.drawImage(b0, x, y, b0.width * sc, b0.height * sc); x += b0.width * sc;   // förlagan i halv storlek (bara här i provet)
+  g.drawImage(im, x, y); x += im.width + 6; rh = Math.max(rh, im.height);
+}
+window.klar = true;
+</script></body></html>
