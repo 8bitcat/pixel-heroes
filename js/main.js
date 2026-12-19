@@ -21,6 +21,7 @@ import { tickTraining } from './traning.js';
 import './rullar.js';
 import './rullvy.js';
 import './tornvy.js';
+import './gillenytt.js';
 import './rullfynd.js';
 import './smedja.js';
 import './bandvy.js';
@@ -149,7 +150,7 @@ G.onScreen = (s) => {
   if (G.lastScreen === 'shop' && s !== 'shop' && !S.seen.shop11) { S.seen.shop11 = 1; persist(); }
   G.lastScreen = s;
   if (s === 'heroes') tipStep(9);
-  if (s === 'map') { tipStep(10); G.st8('karta_oppnad'); }
+  if (s === 'map') { tipStep(10); G.st8('karta_oppnad'); G.mapSeen?.(); }
   if (s === 'friends') G.st8('vanner_oppnad');
 };
 // tipset om lappen följer med när rutan öppnas
@@ -165,14 +166,17 @@ const newsQ = [];
 const news = (snd, msg) => newsQ.push([snd, msg]);
 function drainNews() {
   if (G.screen === 'battle') return;
+  const guide = (S.seen.guide | 0) < 99, later = [];
   while (pending.length) {
     const n = pending.shift();
+    if (guide && n.t === 'home') { later.push(n); continue; }
     if (n.t === 'daily') { news('coins', L(['Daily task done: {0} (+{1} gold)', 'Dagens uppgift klar: {0} (+{1} guld)'], L(DAILY[n.k].t), n.gold)); G.st8('daglig'); }
     if (n.t === 'home') { news('return', L(['Your first party is rested! Pick the next quest on the board.', 'Första gruppen har vilat klart! Välj nästa lapp på tavlan.'])); G.st8('forsta_hemma'); }
     if (n.t === 'album' || n.t === 'albumAll') newsQ.push([() => G.albumNews?.(n)]);   // rullalbumet (js/rullvy.js)
     if (n.t === 'dailyAll') { news('gift', L(['All three daily tasks done! +{0} gold and a potion', 'Alla tre dagens uppgifter klara! +{0} guld och en dryck'], n.gold)); G.st8('daglig_alla'); }
   }
-  if (G.t - achT > 2) {
+  pending.push(...later);
+  if (G.t - achT > 2 && !guide) {
     achT = G.t;
     const got = checkAch();
     if (got.length === 1) { const a = ACHS.find((x) => x.id === got[0].id); news('levelup', L(['Achievement: {0} (+{1} gold)', 'Prestation: {0} (+{1} guld)'], L(a.n), got[0].gold)); }

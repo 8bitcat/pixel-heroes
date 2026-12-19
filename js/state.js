@@ -362,6 +362,7 @@ function rewards(p, x = {}) {
   const entry = { t: now(), qi: q.qi, chain: q.chain || null, fest: q.fest ? 1 : 0, r: q.r, d: q.d, res: p.res, si, names, gold, rep, item, potion, trophy, ups, chainDone, curio, curiosDone, festN: fest, festId: q.fest ? festOf(q.festId).id : '', heroes: p.heroes.slice(), guest: p.guest, scroll, swarm };
   S.log.unshift(entry); if (S.log.length > 60) S.log.pop();
   S.stats.quests++; if (great) S.stats.great++; if (!ok) S.stats.fails++;
+  if (x.fled) S.stats.fled = (S.stats.fled | 0) + 1;   // flykt räknas inte när tornet och veckans boss öppnas (torn.js)
   if (S.stats.today.d !== today()) S.stats.today = { d: today(), n: 0 };
   S.stats.today.n++;
   if (ok && q.d >= 3) S.hardWin = true;
@@ -379,7 +380,8 @@ export function recruits() {
     const r = rng(dayNum(t) * 31 + S.heroes.length), open = CLS_ORDER.filter(classOpen);
     const missing = open.filter((c) => !S.heroes.some((h) => h.cls === c));
     const list = [];
-    for (let i = 0; i < 2; i++) { const cls = missing[i] || pick(r, open); list.push({ cls, name: newName(r, list.map((x) => x.name)), skin: Math.floor(r() * 5), hair: Math.floor(r() * 5), lvl: Math.max(1, avgLevel() - 1) }); }
+    // två olika klasser när det går, så att valet är ett riktigt val (rapporten u205)
+    for (let i = 0; i < 2; i++) { const other = open.filter((c) => !list.some((x) => x.cls === c)), cls = missing[i] || pick(r, other.length ? other : open); list.push({ cls, name: newName(r, list.map((x) => x.name)), skin: Math.floor(r() * 5), hair: Math.floor(r() * 5), lvl: Math.max(1, avgLevel() - 1) }); }
     S.recruits = { day: t, list }; persist();
   }
   return S.recruits.list;

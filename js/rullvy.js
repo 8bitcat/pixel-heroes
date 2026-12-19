@@ -3,7 +3,7 @@
 // De andra filerna ritar genom G (G.lootScroll, G.resultScroll …), så att ingen av dem behöver importera den här.
 import { V, PAL, panel, rect, text, textW, well, frame } from './gfx.js';
 import { wrap, para, LINE } from './font.js';
-import { hit, button, modal, scroll, endScroll } from './ui.js';
+import { hit, button, modal, scroll, endScroll, resetScroll } from './ui.js';
 import * as A from './art.js';
 import { G, say1 } from './app.js';
 import { S, today, heroById, owns, goldKey } from './state.js';
@@ -136,7 +136,7 @@ G.resultScroll = (c, r, y, e) => {
 };
 
 // ---------- rullhandlaren på marknaden (s106) ----------
-const TR = 42;
+const TR = 53;   // fyra rader: namnet, sällsyntheten, vad den gör och vem i gillet som kan lära sig den (m211)
 const traderNote = () => { const d = lanternIn(today()); return !slot2Open() || !allScrolls().some((id) => rarIx(id) === 3) ? '' : d === 0 ? L(['Lantern night: a Legendary scroll today.', 'Lyktnatten: en legendarisk rulle i dag.']) : d === 1 ? L(['Lantern night tomorrow: a Legendary scroll. Save your gold!', 'Lyktnatten i morgon: en legendarisk rulle. Spara guldet!']) : L(['Lantern night in {0} days: a Legendary scroll.', 'Lyktnatten om {0} dagar: en legendarisk rulle.'], d); };
 // Hjältekronan vid den legendariska rullen (rapporten p103), och Lärlingens rullpaket (p107)
 const CROWN_TXT = ['With the Hero’s Crown you save up for it in half the time.', 'Med Hjältekronan sparar du ihop den på halva tiden.'];
@@ -163,6 +163,9 @@ G.scrollTrader = (c, x, y, w) => {
       const tw = rarTag(c, x + 34, y + 15, it.rar);
       text(c, fit(clsName(cls), w - 116 - tw), x + 38 + tw, y + 16, { color: it.sold ? PAL.sten2 : PAL.pap1, raw: true });
       text(c, fit(have ? L(['You have it: a spare gives a rank at once', 'Du har den: en extra ger en rang direkt']) : L(sk.d), w - 42), x + 34, y + 27, { color: it.sold ? PAL.sten2 : PAL.ink2, raw: !!have });
+      // vem i gillet som kan använda rullen (rapporten m211): grönt med namnen, grått om ingen har klassen
+      const who = S.heroes.filter((h) => h.cls === cls).map((h) => h.name), wl = who.length > 2 ? who.slice(0, 2).join(', ') + ' +' + (who.length - 2) : who.join(', ');
+      text(c, fit(who.length ? L(['{0} can learn it', '{0} kan lära sig den'], wl) : L(['{0}: nobody in the guild', '{0}: ingen i gillet'], clsName(cls)), w - 42), x + 34, y + 38, { color: it.sold ? PAL.sten2 : who.length ? PAL.gras4 : PAL.sten1, raw: true });
       if (it.sold) text(c, L(['Sold', 'Såld']), x + w - 8, y + 9, { align: 'r', color: PAL.gras4 });
       else {
         button(c, x + w - 72, y + 2, 68, 25, fmtN(it.price), () => { const g = buyScroll(it.slot); if (g) { G.scrollFound?.({ ...g, src: 'shop' }); play('coins'); say1(g.dup ? L(['A spare scroll: {0}. Use it at the training ground.', 'En extra rulle: {0}. Använd den på träningsplatsen.'], L(sk.n)) : L(['New scroll: {0}. Train it in the guild!', 'Ny rulle: {0}. Träna den i gillet!'], L(sk.n))); G.st8('rulle_kopt'); G.st8('rulle_kopt_' + it.rar); } }, { kind: it.rar === 'legendary' ? 'gold' : 'wood', icon: 'coin', disabled: S.gold < it.price, onDisabled: () => { play('fel'); say1(L(['Not enough gold: {0} to go.', 'Guldet räcker inte: {0} kvar.'], fmtN(it.price - S.gold)), 'bad'); } });
@@ -269,43 +272,57 @@ G.albumNews = (n) => {
   else say1(L(['The Scroll Album is full! The Scroll Master banner is yours.', 'Rullalbumet är fullt! Fanan Rullmästaren är din.']));
   G.st8(n.t === 'album' ? 'album_klass' : 'album_fullt');
 };
-const A_ROW = 46, A_CELL = 27;
+// rutorna är 44 punkter (29 bildpunkter) med namnet under, och flikarna Alla, Saknas och Extra står överst (rapporten u204)
+const A_COLS = 4, A_BOX = 29, A_CH = A_BOX + 11, A_HEAD = 16, A_TABS = [['all', ['All', 'Alla']], ['miss', ['Missing', 'Saknas']], ['extra', ['Extra', 'Extra']]];
 M.album = (c) => {
   const d = G.mdata || (G.mdata = {});
-  if (!d.init) { d.init = 1; d.nya = newScrolls(); seenScrolls(); }
-  const cls = CLS_ORDER.filter((k) => classScrolls(k).length), total = cls.length * A_ROW, FOOT = 62;
-  const r = modal(c, 228, Math.min(18 + 28 + total + FOOT, V.H - V.top - V.bot - 30), L(['Scroll Album', 'Rullalbumet']), () => G.close());
+  if (!d.init) { d.init = 1; d.nya = newScrolls(); seenScrolls(); d.tab = d.tab || 'all'; }
+  const keep = (id) => d.tab === 'miss' ? !((S.scrolls[id] | 0) > 0) : d.tab === 'extra' ? spare(id) > 0 : true;
+  const cls = CLS_ORDER.map((k) => ({ k, ids: classScrolls(k).filter(keep), all: classScrolls(k) })).filter((x) => x.ids.length);
+  const blockH = (x) => A_HEAD + Math.ceil(x.ids.length / A_COLS) * A_CH + 6, FOOT = 62, TOP = 54;
+  const total = Math.max(30, cls.reduce((s0, x) => s0 + blockH(x), 0));
+  const r = modal(c, 228, Math.min(18 + TOP + total + FOOT, V.H - V.top - V.bot - 30), L(['Scroll Album', 'Rullalbumet']), () => G.close());
   G.forgeBtn?.(c, r);   // rullsmedjan (js/smedja.js): knappen Smid i ramen
   const n = albumCount(), all = albumTotal();
   text(c, L(['{0} of {1} scrolls found', '{0} av {1} rullar funna'], n, all), r.x, r.y, { color: PAL.pap0 });
   text(c, fit(L(['A full class: a pennant and {0} gold', 'Hel klass: en vimpel och {0} guld'], ALBUM_GOLD), r.w), r.x, r.y + 11, { color: PAL.kri0, raw: true });
   rect(c, r.x + r.w - 62, r.y + 1, 62, 7, '#10122a'); rect(c, r.x + r.w - 61, r.y + 2, Math.round(60 * n / Math.max(1, all)), 5, PAL.gul1);
-  const ly = r.y + 25, lh = r.h - 25 - FOOT;
+  // flikarna
+  const tw0 = Math.floor((r.w - 6) / 3);
+  A_TABS.forEach(([k, lab], i) => {
+    const tx = r.x + i * (tw0 + 3);
+    button(c, tx, r.y + 24, tw0, 25, fit(L(lab), tw0 - 6), () => { if (d.tab !== k) { d.tab = k; d.sel = ''; resetScroll('album'); play('tap'); } }, { kind: d.tab === k ? 'on' : 'wood' });
+    G.rects['albumtab_' + k] = { x: tx, y: r.y + 24, w: tw0, h: 25 };
+  });
+  const ly = r.y + TOP, lh = r.h - TOP - FOOT;
   for (const k of Object.keys(G.rects)) if (k.startsWith('album_')) delete G.rects[k];
   const off = scroll(c, 'album', r.x - 2, ly, r.w + 4, lh, total);
   let y = ly - off;
-  for (const k of cls) {
-    const ids = classScrolls(k), found = classFound(k), done = classDone(k);
-    if (y + A_ROW > ly - 4 && y < ly + lh + 4) {
-      panel(c, r.x, y, r.w, A_ROW - 3, done ? 'teal' : 'dark');
+  if (!cls.length) text(c, fit(d.tab === 'miss' ? L(['Every scroll is found!', 'Alla rullar är funna!']) : L(['No spare scrolls yet.', 'Inga extra rullar än.']), r.w), r.x + r.w / 2, y + 10, { align: 'c', color: PAL.pap1 });
+  const cw = Math.floor(r.w / A_COLS);
+  for (const { k, ids, all: ids0 } of cls) {
+    const bh = blockH({ ids }), found = classFound(k), done = classDone(k);
+    if (y + bh > ly - 4 && y < ly + lh + 4) {
+      panel(c, r.x, y, r.w, bh - 3, done ? 'teal' : 'dark');
       A.icon(c, A.CLS_ICON[k], r.x + 3, y + 1);
       text(c, fit(clsName(k), r.w - 70), r.x + 21, y + 4, { color: PAL.pap0 });
-      text(c, `${found}/${ids.length}`, r.x + r.w - 17, y + 4, { align: 'r', color: done ? PAL.gul0 : PAL.pap1, raw: true });
+      text(c, `${found}/${ids0.length}`, r.x + r.w - 17, y + 4, { align: 'r', color: done ? PAL.gul0 : PAL.pap1, raw: true });
       pennantAt(c, r.x + r.w - 13, y + 2, pennant(k));
       ids.forEach((id, i) => {
-        const cx = r.x + 4 + i * A_CELL, cy = y + 16, have = (S.scrolls[id] | 0) > 0, sel = d.sel === id;
-        if (i * A_CELL + A_CELL > r.w) return;
-        if (sel) { rect(c, cx - 1, cy - 1, 26, 26, PAL.gul0); rect(c, cx, cy, 24, 24, '#1c2240'); }
+        const col = i % A_COLS, row = (i / A_COLS) | 0, bx = r.x + col * cw + Math.floor((cw - A_BOX) / 2), by = y + A_HEAD + row * A_CH;
+        const cx = bx + 2, cy = by + 2, have = (S.scrolls[id] | 0) > 0, sel = d.sel === id;
+        rect(c, bx, by, A_BOX, A_BOX, sel ? PAL.gul0 : '#10122a'); rect(c, bx + 1, by + 1, A_BOX - 2, A_BOX - 2, sel ? '#2a3058' : '#1c2240');
         drawScroll(c, cx, cy, skillRar(id), !have);
-        if (have && spare(id) > 0) { const s2 = '×' + (S.scrolls[id] | 0), sw = textW(s2); rect(c, cx + 23 - sw, cy + 15, sw + 2, 9, '#10122a'); text(c, s2, cx + 24 - sw, cy + 16, { color: PAL.gul0, raw: true }); }
-        if (d.nya.includes(id)) { rect(c, cx + 18, cy, 6, 6, PAL.kontur); rect(c, cx + 19, cy + 1, 4, 4, PAL.rod1); }
+        if (have && spare(id) > 0) { const s2 = '×' + (S.scrolls[id] | 0), sw = textW(s2); rect(c, bx + A_BOX - 3 - sw, by + A_BOX - 10, sw + 2, 9, '#10122a'); text(c, s2, bx + A_BOX - 2 - sw, by + A_BOX - 9, { color: PAL.gul0, raw: true }); }
+        if (d.nya.includes(id)) { rect(c, bx + A_BOX - 7, by + 1, 6, 6, PAL.kontur); rect(c, bx + A_BOX - 6, by + 2, 4, 4, PAL.rod1); }
         const st = have ? topStars(id) : 0;   // stjärnrang (s202): guldstjärna och antal i hörnet
-        if (st) { star5(c, cx + 2, cy + 1); if (st > 1) { rect(c, cx + 8, cy, 6, 9, '#10122a'); text(c, String(st), cx + 9, cy + 1, { color: PAL.gul0, raw: true }); } }
-        hit(cx - 1, cy - 1, A_CELL, 26, () => { d.sel = id; play('tap'); }, { quiet: true });
-        G.rects['album_' + id] = { x: cx, y: Math.max(cy, ly), w: 24, h: Math.max(0, Math.min(cy + 24, ly + lh) - Math.max(cy, ly)) };
+        if (st) { star5(c, bx + 2, by + 1); if (st > 1) { rect(c, bx + 8, by, 6, 9, '#10122a'); text(c, String(st), bx + 9, by + 1, { color: PAL.gul0, raw: true }); } }
+        text(c, fit(L(SKILLS[id].n), cw - 2), r.x + col * cw + cw / 2, by + A_BOX + 2, { align: 'c', color: have ? PAL.pap0 : PAL.sten1, raw: true });
+        hit(r.x + col * cw, by - 1, cw, A_CH, () => { d.sel = id; play('tap'); }, { quiet: true });
+        G.rects['album_' + id] = { x: bx, y: Math.max(by, ly), w: A_BOX, h: Math.max(0, Math.min(by + A_BOX, ly + lh) - Math.max(by, ly)) };
       });
     }
-    y += A_ROW;
+    y += bh;
   }
   endScroll(c);
   // den valda rullen: vad den är och var den finns

@@ -2,7 +2,7 @@
 // utrustningen, värvning, uppgraderingar, loggen, dagens gåva, erbjudanden, kartområden, Mer, guiden och Fler spel.
 import { V, PAL, rect, panel, meter, blit, shadow, text, textW, well, tag, plate } from './gfx.js';
 import { para, wrap, LINE } from './font.js';
-import { hit, button, iconButton, modal, scroll, endScroll, focusOnly } from './ui.js';
+import { hit, button, iconButton, modal, scroll, endScroll, focusOnly, MBOX } from './ui.js';
 import { G, say1 } from './app.js';
 import { L, LANG, LANGS, langName, setLang } from './i18n.js';
 import * as A from './art.js';
@@ -19,6 +19,7 @@ import {
   dailyList, festActive, festDaysLeft, festNote, festGiftReady, takeFestGift, bannerOwned, petOwned, banner, pet, setBanner, setPet, curioCount, topRegion,
 } from './state.js';
 import { achDone, achCount, seeAch } from './mal.js';
+import { HURRY_MIN, hurryLab, partyRest } from './screens.js';
 import { fmtTime, fmtMin, fmtN, fit, qTitle, clsName, regName, stars, diffStars, heroFrame, productName, productDesc, doBuy, friends, openQuest, newBadge, itemIcon, regionView } from './screens.js';
 import { priceText, restore, hasProduct } from './shop.js';
 import { notisOn, setNotis, askOnce, declineAsk } from './notify.js';
@@ -198,11 +199,11 @@ M.party = (c) => {
   y += 38;
   meter(c, r.x, y, r.w, 9, 1 - Math.max(0, left) / (p.t1 - p.t0), 'kri');
   y += 14;
-  text(c, left > 0 ? L(['Resting {0}', 'Vilar {0}'], fmtTime(left)) : L(['They are rested!', 'De är utvilade!']), r.x + r.w / 2, y, { align: 'c', color: PAL.ink });
+  text(c, left > 0 ? partyRest(p).txt : L(['They are rested!', 'De är utvilade!']), r.x + r.w / 2, y, { align: 'c', color: PAL.ink });   // den längsta vilotiden (m206)
   y += 14;
   para(c, L(['After the battle the party rests by the fire, even when the app is closed. You will get a note when they are ready.', 'Efter striden vilar gruppen vid brasan, även när appen är stängd. Du får en notis när de är redo.']), r.x, y, r.w, { color: PAL.ink2 });
   const by = r.y + r.h - 24;
-  if (left > 0) button(c, r.x, by, r.w, 22, S.horses > 0 ? L(['Done now ({0})', 'Klar nu ({0})'], S.horses) : L(['Done now {0}', 'Klar nu {0}'], priceText('hastar')), () => G.hurry(), { kind: 'gold', icon: 'hourglass' });
+  if (left > HURRY_MIN) { button(c, r.x, by, r.w, 22, hurryLab(), () => G.hurry(), { kind: 'gold', icon: 'hourglass' }); G.rects.partynow = { x: r.x, y: by, w: r.w, h: 22 }; } else delete G.rects.partynow;   // bara med mer än 2 minuter kvar (m216)
 };
 
 // ---------- hemkomsten: kistan, berättelsen och bytet ----------
@@ -395,7 +396,7 @@ M.recruit = (c) => {
     { const pl = CLASS_PLACE[cand.cls] || 'yard', ok = placeLevel(pl) > 0; text(c, fit(L(['Trains at: {0}', 'Tränar i {0}'], L(PLACES[pl].name)) + (ok ? '' : ' ' + L(['(not built)', '(inte byggd)'])), r.w - 48), r.x + 43, y + 28, { color: ok ? PAL.kri0 : PAL.gul1, raw: true }); }
     para(c, L(CLASSES[cand.cls].trait), r.x + 43, y + 40, r.w - 48, { color: PAL.ink2 });
     if (i === 0) G.rects.hire0 = { x: r.x + r.w - 64, y: y + 2, w: 60, h: 20 };
-    button(c, r.x + r.w - 64, y + 4, 60, 18, fmtN(cost), () => { const h = hire(i); if (h) { tipStep(8); play('door'); say1(L(['{0} joined the guild!', '{0} gick med i gillet!'], h.name)); G.st8('rekryt'); } else say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); }, { kind: 'gold', icon: 'coin', disabled: full || S.gold < cost, onDisabled: () => say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+    button(c, r.x + r.w - 64, y + 4, 60, 18, fmtN(cost), () => { const g7 = (S.seen.guide | 0) === 7, h = hire(i); if (h) { tipStep(8); play('door'); say1(L(['{0} joined the guild!', '{0} gick med i gillet!'], h.name)); G.st8('rekryt'); if (g7) G.close(); } else say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad'); }, { kind: 'gold', icon: 'coin', disabled: full || S.gold < cost, onDisabled: () => say1(full ? L(['No free bunk.', 'Ingen ledig säng.']) : L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
     y += 76;
   });
 };
@@ -405,14 +406,17 @@ M.upgrades = (c) => {
   const r = modal(c, 228, 290, L(['Guild upgrades', 'Gillets uppgraderingar']), close);
   // listan rullar (träningsplatserna kom till 18 dec). Tipset om första bygget rullar fram den billigaste raden
   const list = upList(), tip = S.seen.buildTip === 2 ? list.filter((x) => upCost(x) != null && S.gold >= upCost(x)).sort((x, y) => upCost(x) - upCost(y))[0] : '';
-  if (tip) scrollTo('upgrades', Math.max(0, Math.min(list.length * 52 - r.h, list.indexOf(tip) * 52 - 104)));
+  // raderna växer med texten, så att tredje raden på finska inte går ut under kanten (rapporten u208)
+  const rh = list.map((k) => Math.max(52, 25 + wrap(L(UPGRADES[k].desc), r.w - 76).length * LINE + 6)), at = []; let sum = 0;
+  for (const h of rh) { at.push(sum); sum += h; }
+  if (tip) scrollTo('upgrades', Math.max(0, Math.min(sum - r.h, at[list.indexOf(tip)] - 104)));
   for (const k of UP_ORDER) delete G.rects['up_' + k];
-  const off = scroll(c, 'upgrades', r.x - 2, r.y, r.w + 4, r.h, list.length * 52);
+  const off = scroll(c, 'upgrades', r.x - 2, r.y, r.w + 4, r.h, sum);
   list.forEach((k, i) => {
-    const u = UPGRADES[k], y = r.y + 2 + i * 52 - off, lvl = S.up[k], cost = upCost(k);
-    if (y < r.y - 52 || y > r.y + r.h) return;
+    const u = UPGRADES[k], y = r.y + 2 + at[i] - off, lvl = S.up[k], cost = upCost(k);
+    if (y < r.y - rh[i] || y > r.y + r.h) return;
     const vis = y + 14 >= r.y && y + 33 <= r.y + r.h;
-    panel(c, r.x, y, r.w, 48, 'note');
+    panel(c, r.x, y, r.w, rh[i] - 4, 'note');
     well(c, r.x + 3, y + 3, 20, 20, { gold: true });
     A.icon(c, u.icon, r.x + 5, y + 5);
     text(c, fit(L(u.name), r.w - 96), r.x + 27, y + 4, { color: PAL.ink });
@@ -420,7 +424,7 @@ M.upgrades = (c) => {
     para(c, L(u.desc), r.x + 6, y + 25, r.w - 76, { color: PAL.ink2 });
     if (cost != null && vis) G.rects['up_' + k] = { x: r.x + r.w - 66, y: y + 14, w: 62, h: 19 };
     if (cost == null) text(c, L(['Done', 'Klar']), r.x + r.w - 8, y + 16, { align: 'r', color: PAL.gras4 });
-    else button(c, r.x + r.w - 66, y + 14, 62, 19, fmtN(cost), () => { if (upgrade(k)) { if (S.seen.buildTip === 2) S.seen.buildTip = 3; play('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(u.name))); G.st8('uppgradering'); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+    else button(c, r.x + r.w - 66, y + 14, 62, 19, fmtN(cost), () => { if (upgrade(k)) { if (S.seen.buildTip === 2) S.seen.buildTip = 3; play('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(u.name))); G.st8('uppgradering'); G.upNews?.(k); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
   });
   endScroll(c);
 };
@@ -783,7 +787,7 @@ export function drawTips(c) {
   const g = S.seen.guide | 0;
   // mätningen (rapporten p203): guide_steg_1 … guide_steg_14 första gången steget nås (överhoppade steg räknas med)
   if (g < GUIDE_DONE) for (let n = (S.seen.gst | 0) + 1; n <= g + 1; n++) { S.seen.gst = n; persist(); G.st8('guide_steg_' + n); }
-  if (g >= 99) { buildTip(c); return; }
+  if (g >= 99) { buildTip(c); G.modeTip?.(c); return; }   // pilen mot tornet eller veckans boss en gång (js/gillenytt.js)
   // steg 7: rutan stängdes utan att någon värvades → tillbaka till steg 6 (som hoppar vidare om Värva inte syns)
   if (g === 7 && !G.modal && G.screen === 'guild') { S.seen.guide = 6; persist(); return; }
   if (g === 9 && gearTip(c)) return;
@@ -844,6 +848,9 @@ function trainTip(c, g) {
   if (G.modal === 'train' && G.mdata.id === h.id) {
     if (g !== 13) set(13);
     const cost = G.mdata.sel ? buildCost(h, G.mdata.sel) : null;
+    // först raden med rullarna (rapporten m202): färdigheterna finns på rullar, och var man hittar dem
+    const SR = G.rects.trainscrolls;
+    if (!S.seen.rullTip && SR && SR.h > 20) { pointAt(c, SR, P(L(['Skills come on scrolls. Boss chests give scrolls, and the market sells two a day. Tap to see them.', 'Färdigheterna finns på rullar. Bossarnas kistor ger rullar, och marknaden säljer två om dagen. Tryck för att se dem.']))); return; }
     if (cost != null && S.gold < cost) { S.gold = cost; persist(); say1(L(['The guild chips in for your first training ground.', 'Gillet lägger till det som saknas för första träningsplatsen.'])); }
     if (G.rects.trainstart) pointAt(c, G.rects.trainstart, P(cost != null ? L(['Tap Build and train: the place is built and {0} starts training.', 'Tryck på Bygg och träna: platsen byggs och {0} börjar träna.'], h.name) : L(['Tap Train: {0} starts training.', 'Tryck på Träna: {0} börjar träna.'], h.name)));
   } else if (G.modal === 'place' && G.mdata.pl === pl) {
@@ -878,8 +885,10 @@ export function pointAt(c, R2, msg, onSkip) {
   c.fillRect(0, 0, V.W, ty); c.fillRect(0, ty + th, V.W, V.H - ty - th); c.fillRect(0, ty, tx, th); c.fillRect(tx + tw, ty, V.W - tx - tw, th);
   c.restore();
   const lines = wrap(L(msg), Math.min(190, V.cw - 30)), sk = L(['Skip guide', 'Hoppa över']), sw = textW(sk) + 16, w = Math.max(sw + 10, ...lines.map((l) => textW(l) + 14)), h = lines.length * LINE + 37;
-  const above = R2.y > V.H / 2;
-  const x = Math.round(Math.max(V.cx + 4, Math.min(V.cx + V.cw - w - 4, R2.x + R2.w / 2 - w / 2))), y = Math.round(above ? R2.y - h - 14 : R2.y + R2.h + 14);
+  // ligger målet i en ruta står bubblan ovanför rutan när den får plats där, så att den inte täcker rutans innehåll (u205)
+  const overBox = !!G.modal && MBOX.w > 0 && MBOX.y - 14 - h >= V.top + 4 && R2.y >= MBOX.y;
+  const above = overBox || R2.y > V.H / 2;
+  const x = Math.round(Math.max(V.cx + 4, Math.min(V.cx + V.cw - w - 4, R2.x + R2.w / 2 - w / 2))), y = Math.round(overBox ? MBOX.y - 14 - h : above ? R2.y - h - 14 : R2.y + R2.h + 14);
   // målet lyser och pulserar, med en hand som pekar
   const p = Math.floor(G.t * 4) % 2;
   c.save(); c.strokeStyle = p ? PAL.gul0 : PAL.glod1; c.lineWidth = 2; c.strokeRect(tx - 0.5, ty - 0.5, tw + 1, th + 1); c.restore();

@@ -21,12 +21,13 @@ import { upCost, upgrade } from './state.js';
 import { UPGRADES } from './data.js';
 import { M } from './modals.js';
 import { fmtTime, fit, heroFrame, heroBust, clsName } from './screens.js';
-import { fmtN, newBadge } from './screens.js';
+import { fmtN, newBadge, HURRY_MIN, hurryLab } from './screens.js';
 import { play as play0 } from './sound.js';
 import { PLACES, PLACE_ORDER, placeOf, MAX_RANK, skillRank, roman, trainMs, trainTime, duoPartner, masterOf, canTrain, startTraining, cancelTraining, trainLeft, trainFrac, justDone, rankEffect, nextGainRank } from './traning.js';
 import { hallBg, hallLv, hallAmbient, hallFront, sackPost, sackBag, dummyGear, armorDummy, yardPost, yardSack, goldQuintain, goldShield, floatTarget } from './hallar.js';
 import { placeUp, placeLevel, trainBlock, RARITY, RARITY_ORDER, rarityOf, buildAndTrain, unlockLv, PLACE_MAX, levelRar, placeNeed, canUseSpare, useSpare } from './traning.js';
-import { classSorted, hasScroll, spare, newScrolls, seenScrolls, scrollPrice, RAR_FROM, isStarter, starsOf, canStar, gesStjarna, MAX_STARS, STAR_P } from './rullar.js';
+import { classSorted, hasScroll, spare, newScrolls, seenScrolls, scrollPrice, RAR_FROM, isStarter, starsOf, canStar, gesStjarna, MAX_STARS, STAR_P, scrollMarket, buyScroll } from './rullar.js';
+import { towerOpen } from './torn.js';
 // gillesalens valv visar samma scener utan ljud (G.trainPeek längst ner): quiet stänger av scenens ljud så länge
 let quiet = 0;
 const play = (...a) => (quiet ? undefined : play0(...a));
@@ -827,16 +828,23 @@ M.trainscene = (c) => {
   const cap = done ? L(['Training complete! Rank {0}.', 'Träningen är klar! Rang {0}.'], roman(rk)) : L(st.ph === 'study' ? CAP.study[pl] : st.ph === 'react' ? CAP.react[st.lvl] : CAP[st.ph] || CAP.try);
   text(c, fit(cap, r.w - 44), r.x, y, { color: done ? PAL.gul1 : PAL.kri0 });
   if (!done) text(c, fmtTime(trainLeft(h)), r.x + r.w, y, { align: 'r', color: PAL.gul0 });
+  if (!done && tr && (tr.by || tr.duo)) {   // varför tiden är kortare (rapporten m214)
+    const ms = tr.by && heroById(tr.by), du = tr.duo && heroById(tr.duo), bits = [];
+    if (ms) bits.push(L(['{0} is a master: half the time', '{0} är mästare: halva tiden'], ms.name));
+    if (du) bits.push(L(['Trains with {0}: 15% faster', 'Tränar med {0}: 15 % fortare'], du.name));
+    text(c, fit(bits.join(' · '), r.w), r.x, y + 11, { color: PAL.gras4, raw: true });
+  }
   const by = r.y + r.h - 22;
   if (done) button(c, r.x + 30, by, r.w - 60, 21, L(['Hooray!', 'Hurra!']), close, { kind: 'go' });
   else {
-    const bw = Math.floor((r.w - 8) / 3);
+    const hurry = trainLeft(h) > HURRY_MIN, nowL = hurryLab(), nw = hurry ? Math.max(Math.floor((r.w - 8) / 3), textW(nowL) + 10) : 0, bw = Math.floor((r.w - 4 - (hurry ? nw + 4 : 0)) / 2);
     button(c, r.x, by, bw, 21, d.sure ? L(['Sure?', 'Säker?']) : L(['Stop training', 'Avbryt']), () => { if (!d.sure) { d.sure = true; return; } cancelTraining(h); G.close(); say1(L(['{0} stopped training.', '{0} slutade träna.'], h.name)); }, { kind: d.sure ? 'red' : 'wood' });
     // Mästarens timglas (p102): gör all träning klar på en gång
-    button(c, r.x + bw + 4, by, bw, 21, L(['Done now', 'Klar nu']), () => G.hurry(), { kind: 'gold' });
-    G.rects.trainnow = { x: r.x + bw + 4, y: by, w: bw, h: 21 };
-    button(c, r.x + 2 * bw + 8, by, r.w - 2 * bw - 8, 21, L(['Close', 'Stäng']), close, { kind: 'pap' });
-    G.rects.trainclose = { x: r.x + 2 * bw + 8, y: by, w: r.w - 2 * bw - 8, h: 21 };
+    // med priset, och bara när det är mer än 2 minuter kvar (rapporten m216)
+    if (hurry) { button(c, r.x + bw + 4, by, nw, 21, fit(nowL, nw - 8), () => G.hurry(), { kind: 'gold' }); G.rects.trainnow = { x: r.x + bw + 4, y: by, w: nw, h: 21 }; } else delete G.rects.trainnow;
+    const cx2 = r.x + bw + 4 + (hurry ? nw + 4 : 0);
+    button(c, cx2, by, r.x + r.w - cx2, 21, L(['Close', 'Stäng']), close, { kind: 'pap' });
+    G.rects.trainclose = { x: cx2, y: by, w: r.x + r.w - cx2, h: 21 };
   }
 };
 
@@ -900,23 +908,41 @@ const placeSays = (lv) => (!lv ? L(['Not built yet', 'Inte byggt än']) : lv >= 
 // säger vad spelaren ska göra, och knappen längst ner gör det: «Träna Isskärva», «Bygg ut och träna», «Hitta rullen».
 // G.mdata: { id, sel }. Sällsyntheten läses ur rarityOf(h, id) (traning.js), rullen ur samlingen (rullar.js).
 const GRP = { '': 0, build: 1, cap: 1, level: 2, scroll: 3 };
+// en rad under den gröna tiden som säger varför den är kortare (rapporten m214)
+function fastWhy(h, id) {
+  const m = masterOf(h, id), p = duoPartner(h), out = [];
+  if (m) out.push(L(['{0} is a master: half the time', '{0} är mästare: halva tiden'], m.name));
+  if (p) out.push(L(['Trains with {0}: 15% faster', 'Tränar med {0}: 15 % fortare'], p.name));
+  return out.join(' · ');
+}
 M.train = (c) => {
   const d = G.mdata, h = heroById(d.id);
   if (!h) { G.close(); return; }
   const pl = placeOf(h), hst = heroState(h), home = hst === 'home', lv = placeLevel(pl), upk = placeUp(pl), plName = L(PLACES[pl].name), cost = upk ? upCost(upk) : null;
   const iw = Math.min(228, V.cw - 8) - 16;
-  if (!d.init) { d.init = 1; d.nya = newScrolls(h.cls); seenScrolls(h.cls); resetScroll('train'); }
+  if (!d.init) { d.init = 1; d.sel0 = d.sel; d.nya = newScrolls(h.cls); seenScrolls(h.cls); resetScroll('train'); }
+  // rullen som handlaren har i dag (rapporten u203): kortet får priset direkt i stället för «Hitta rullen»
+  const market = scrollMarket(), tradeOf = (id) => market.find((x) => x.id === id && !x.sold && !x.locked) || null;
   const info = classSorted(h.cls).map((id, i) => {
-    const rk = skillRank(h, id), max = rk >= MAX_RANK, blk = max ? '' : trainBlock(h, id), rar = rarityOf(h, id), st = starsOf(h, id), star = max && canStar(h, id);
-    return { id, i, rk, max, blk, rar, st, star, own: hasScroll(id), pick: (!max && home) || star, grp: max ? 0.5 : GRP[blk] ?? 0, lines: wrap(L(SKILLS[id].d), iw - 34) };
+    const rk = skillRank(h, id), max = rk >= MAX_RANK, blk = max ? '' : trainBlock(h, id), rar = rarityOf(h, id), st = starsOf(h, id), star = max && canStar(h, id), tr = blk === 'scroll' ? tradeOf(id) : null;
+    const fx = !max && !blk && home ? fastWhy(h, id) : '';   // varför tiden är grön: mästaren och sällskapet (m214)
+    return { id, i, rk, max, blk, rar, st, star, tr, own: hasScroll(id), pick: (!max && home) || star, grp: max ? 0.5 : tr ? 2.9 : GRP[blk] ?? 0, lines: wrap(L(SKILLS[id].d), iw - 34), fxl: fx ? wrap(fx, iw - 34) : [] };
   }).sort((a, b) => a.grp - b.grp || a.i - b.i);
   const of = (id) => info.find((q) => q.id === id);
   // en ny rulle (hittad men aldrig tränad) är förvald och har märket NY (rapporten m205)
   const isNy = (q) => q && q.own && !q.rk && !q.max && !isStarter(q.id), fresh = (q) => isNy(q) && q.pick && q.blk !== 'level';
   if (!d.selNy) { d.selNy = 1; const ny = info.find((q) => q.id === S.seen.rullTipId && (S.seen.rullTip | 0) === 3 && fresh(q)) || info.find(fresh); if (ny && !fresh(of(d.sel))) d.sel = ny.id; if ((S.seen.rullTip | 0) === 3) { S.seen.rullTip = 9; persist(); } }
   if (!d.sel || !of(d.sel) || !of(d.sel).pick) d.sel = (info.find((q) => q.pick && !q.blk) || info.find((q) => q.pick && (q.blk === 'build' || q.blk === 'cap')) || info.find((q) => q.pick) || { id: '' }).id;
-  const chOf = (q) => 30 + q.lines.length * LINE + 16;
-  const total = info.reduce((s0, q) => s0 + chOf(q) + 3, 0);
+  const chOf = (q) => 30 + q.lines.length * LINE + 16 + q.fxl.length * LINE + (q.tr ? 12 : 0);
+  // korten som väntar på en rulle samlas i en rad som öppnas med ett tryck (u203). Raden säger var rullar finns.
+  const waits = info.filter((k) => k.blk === 'scroll' && !k.tr), fold = waits.length >= 2;
+  if (d.rolls == null) d.rolls = waits.some((k) => k.id === d.sel0) ? 1 : 0;
+  if (fold && !d.rolls && waits.some((k) => k.id === d.sel)) d.rolls = 1;
+  const where = wrap(towerOpen() ? L(['Scrolls are in boss chests, in the tower and at the trader.', 'Rullar finns i bossarnas kistor, i tornet och hos handlaren.']) : L(['Scrolls are in boss chests and at the trader.', 'Rullar finns i bossarnas kistor och hos handlaren.']), iw - 50);
+  const SUMH = Math.max(29, 17 + where.length * LINE + 3), rows = [];
+  for (const k of info) { if (fold && waits.includes(k)) { if (!rows.some((x) => x.sum)) rows.push({ sum: true }); if (d.rolls) rows.push({ k }); } else rows.push({ k }); }
+  const rhOf = (row) => (row.sum ? SUMH : chOf(row.k));
+  const total = rows.reduce((s0, row) => s0 + rhOf(row) + 3, 0);
   const q = of(d.sel), nm = q ? L(SKILLS[q.id].n) : '', dub = q && !q.blk && q.pick && !q.max && canUseSpare(h, q.id), stj = q && q.star && spare(q.id) > 0;
   const HEAD = 30, FOOT = 30 + (dub || stj ? 27 : 0);
   const r = modal(c, 228, Math.min(18 + HEAD + total + FOOT, V.H - V.top - V.bot - 46), fit(L(['Train: {0}', 'Träna: {0}'], h.name), 170), close);
@@ -930,15 +956,35 @@ M.train = (c) => {
   const whyOf = (k) => (k.max ? L(['Mastered: {0}', 'Fulländad: {0}'], rankEffect(k.id, k.rk)) : !home ? away
     : k.blk === 'scroll' ? L(['Find the scroll: chests in {0}, or the trader for {1} gold.', 'Hitta rullen: kistor i {0}, eller handlaren för {1} guld.'], L(REGIONS[RAR_FROM[k.rar]].name), fmtN(scrollPrice(k.id)))
       : k.blk === 'level' ? L(['Unlocks at level {0} ({1} to go)', 'Låses upp på nivå {0} ({1} kvar)'], unlockLv(h.cls, k.id), unlockLv(h.cls, k.id) - h.lvl) : '');
+  const bad = (s) => () => say1(s, 'bad');
+  // köp rullen hos handlaren direkt från valet (u203)
+  const buyNow = (k) => { const g = k.tr && buyScroll(k.tr.slot); if (!g) return; play0('coins'); say1(L(['New scroll: {0}. It can be trained now!', 'Ny rulle: {0}. Den kan tränas nu!'], L(SKILLS[k.id].n))); G.st8('rulle_kopt'); G.st8('rulle_kopt_' + k.tr.rar); G.st8('rulle_kopt_traning'); d.sel = k.id; G.scrollFound?.({ ...g, src: 'shop' }); };
   // korten rullar mellan huvudet och knappen
   const ly = r.y + HEAD, lh = r.h - HEAD - FOOT;
-  if (d.sel && !d.shown) { d.shown = 1; let yy = 0; for (const k of info) { if (k.id === d.sel) break; yy += chOf(k) + 3; } scrollTo('train', Math.max(0, Math.min(total - lh, yy - 20))); }
+  if (d.sel && !d.shown) { d.shown = 1; let yy = 0; for (const row of rows) { if (row.k && row.k.id === d.sel) break; yy += rhOf(row) + 3; } scrollTo('train', Math.max(0, Math.min(total - lh, yy - 20))); }
   for (const k of Object.keys(G.rects)) if (k.startsWith('trainsk')) delete G.rects[k];
+  delete G.rects.trainscrolls;
   const off = scroll(c, 'train', r.x - 2, ly, r.w + 4, lh, total);
-  let y = ly - off;
-  info.forEach((k, i) => {
+  let y = ly - off, ci = 0;   // ci = kortets plats i listan (trainsk0, trainsk1 … som proven trycker på)
+  rows.forEach((row) => {
+    if (row.sum) {   // «5 färdigheter väntar på rullar» med en pil som visar om raden är öppen
+      const x = r.x, w = r.w, open1 = () => { d.rolls = d.rolls ? 0 : 1; if ((S.seen.guide | 0) < 99) { S.seen.rullTip = 1; persist(); } };
+      if (y + SUMH >= ly - 4 && y <= ly + lh + 4) {
+        panel(c, x, y, w, SUMH, 'dark');
+        drawScroll(c, x + 4, y + Math.round((SUMH - 24) / 2), 'common', true);
+        text(c, fit(L(['{0} skills wait for scrolls', '{0} färdigheter väntar på rullar'], waits.length), w - 50), x + 32, y + 4, { color: PAL.pap0 });
+        where.forEach((l, j) => text(c, l, x + 32, y + 15 + j * LINE, { color: PAL.kri0, raw: true }));
+        const ax = x + w - 12, ay = y + Math.round(SUMH / 2);
+        for (let i = 0; i < 4; i++) R(c, ax - 3 + i, d.rolls ? ay + 1 - i : ay - 2 + i, 7 - i * 2, 1, PAL.gul1);
+        hit(x, y, w, SUMH, open1);
+        G.rects.trainscrolls = { x, y: Math.max(y, ly), w, h: Math.max(0, Math.min(y + SUMH, ly + lh) - Math.max(y, ly)) };
+      }
+      y += SUMH + 3; return;
+    }
+    const k = row.k, i = ci++;
     const sk = SKILLS[k.id], ch = chOf(k), sel = d.sel === k.id, open = !k.max && !k.blk, x = r.x, w = r.w, Q = RARITY[k.rar];
     if (y + ch < ly - 4 || y > ly + lh + 4) { y += ch + 3; return; }
+    hit(x, y, w, ch, () => { if (k.pick) d.sel = k.id; else say1(whyOf(k), 'bad'); });   // först, så att handlarens prisknapp ligger överst
     panel(c, x, y, w, ch, sel ? 'gold' : k.own && k.blk !== 'level' ? 'note' : 'dark');
     R(c, x + 2, y + 2, 2, ch - 4, Q.col); R(c, x + 2, y + 2, 2, 1, Q.lite);                      // kanten i sällsynthetens färg
     if (k.own) { well(c, x + 6, y + 4, 22, 22, open || k.max ? { gold: true } : { dim: true }); c.drawImage(skillIcon(k.id), x + 9, y + 7); }
@@ -950,9 +996,14 @@ M.train = (c) => {
     if (d.nya.includes(k.id) || isNy(k)) tx += newBadge(c, tx, y + 15) + 4;
     if (spare(k.id) > 0) text(c, fit(L(['Spare ×{0}', 'Extra ×{0}'], spare(k.id)), x + w - 42 - tx), tx, y + 17, { color: sel ? '#7c4a2a' : PAL.gul1, raw: true });
     k.lines.forEach((l, j) => text(c, l, x + 32, y + 28 + j * LINE, { color: k.own ? PAL.ink2 : PAL.sten2 }));
-    const sy = y + ch - 13, why = sel ? '#7c4a2a' : PAL.gul1;
+    const sy = y + 33 + k.lines.length * LINE, why = sel ? '#7c4a2a' : PAL.gul1;
     if (k.max) text(c, fit(k.st ? L(['Mastered: {0}, stars +{1}%', 'Fulländad: {0}, stjärnor +{1} %'], rankEffect(k.id, k.rk), Math.round(k.st * STAR_P * 100)) : L(['Mastered: {0}', 'Fulländad: {0}'], rankEffect(k.id, k.rk)), w - 36), x + 32, sy, { color: sel ? '#7c4a2a' : PAL.gul1, raw: true });
-    else if (k.blk === 'scroll') { A.icon(c, 'lock', x + 8, sy - 5, { alpha: 0.8 }); const rg = L(REGIONS[RAR_FROM[k.rar]].name), rw = textW(rg); text(c, fit(L(['Find the scroll', 'Hitta rullen']), w - 44 - rw), x + 32, sy, { color: why, raw: true }); text(c, rg, x + w - 5, sy, { align: 'r', color: sel ? '#3a2620' : PAL.sten1, raw: true }); }
+    else if (k.tr) {   // handlaren har rullen i dag: priset som knapp
+      const lab = fmtN(k.tr.price), bw2 = Math.max(52, textW(lab) + 30);
+      A.icon(c, 'bag', x + 8, sy - 5); text(c, fit(L(['The trader has it today', 'Handlaren har den i dag']), w - 44 - bw2), x + 32, sy, { color: why, raw: true });
+      button(c, x + w - bw2 - 4, sy - 4, bw2, 22, lab, () => buyNow(k), { kind: 'gold', icon: 'coin', disabled: S.gold < k.tr.price, onDisabled: bad(L(['Not enough gold: {0} to go.', 'Guldet räcker inte: {0} kvar.'], fmtN(k.tr.price - S.gold))) });
+      G.rects['trainbuy_' + k.id] = { x: x + w - bw2 - 4, y: sy - 4, w: bw2, h: 22 };
+    } else if (k.blk === 'scroll') { A.icon(c, 'lock', x + 8, sy - 5, { alpha: 0.8 }); const rg = L(REGIONS[RAR_FROM[k.rar]].name), rw = textW(rg); text(c, fit(L(['Find the scroll', 'Hitta rullen']), w - 44 - rw), x + 32, sy, { color: why, raw: true }); text(c, rg, x + w - 5, sy, { align: 'r', color: sel ? '#3a2620' : PAL.sten1, raw: true }); }
     else if (k.blk === 'level') { A.icon(c, 'lock', x + 8, sy - 5, { alpha: 0.8 }); text(c, fit(L(['Unlocks at level {0} ({1} to go)', 'Låses upp på nivå {0} ({1} kvar)'], unlockLv(h.cls, k.id), unlockLv(h.cls, k.id) - h.lvl), w - 36), x + 32, sy, { color: why, raw: true }); }
     else if (!home) text(c, fit(away, w - 36), x + 32, sy, { color: why, raw: true });
     else if (k.blk === 'build' || k.blk === 'cap') { const cw = cost != null ? textW(fmtN(cost)) + 20 : 0; A.icon(c, 'hammer', x + 8, sy - 5); text(c, fit(k.blk === 'build' ? L(['Build {0} first', 'Bygg {0} först'], plName) : L(['Upgrade {0} to level {1}', 'Bygg ut {0} till nivå {1}'], plName, placeNeed(k.id)), w - 38 - cw), x + 32, sy, { color: why, raw: true }); if (cost != null) { A.icon(c, 'coin', x + w - cw - 2, sy - 4); text(c, fmtN(cost), x + w - 5, sy, { align: 'r', color: sel ? '#3a2620' : PAL.gul0, raw: true }); } }
@@ -960,9 +1011,9 @@ M.train = (c) => {
       const g = nextGainRank(k.id, k.rk) || k.rk + 1, tm = fmtTime(trainTime(h, k.id)), fast = trainTime(h, k.id) < trainMs(h, k.id);   // kortare med sällskap eller en mästare (s117)
       A.icon(c, 'clock', x + 8, sy - 5); text(c, tm, x + 32, sy, { color: fast ? PAL.gras4 : PAL.ink });
       text(c, fit(L(['Rank {0}: {1}', 'Rang {0}: {1}'], roman(g), rankEffect(k.id, g)), w - 42 - textW(tm)), x + w - 5, sy, { align: 'r', color: PAL.tra3 });
+      k.fxl.forEach((l, j) => text(c, l, x + 32, sy + 11 + j * LINE, { color: sel ? '#2c6a34' : PAL.gras4, raw: true }));   // m214
     }
-    hit(x, y, w, ch, () => { if (k.pick) d.sel = k.id; else say1(whyOf(k), 'bad'); });
-    G.rects['trainsk' + i] = { x, y: Math.max(y, ly), w, h: Math.min(y + ch, ly + lh) - Math.max(y, ly) };
+    G.rects['trainsk' + i] = { x, y: Math.max(y, ly), w, h: Math.min(y + ch, ly + lh) - Math.max(y, ly), id: k.id };
     y += ch + 3;
   });
   endScroll(c);
@@ -970,9 +1021,11 @@ M.train = (c) => {
   const bx = r.x + 4, bw = r.w - 8; let by = r.y + r.h - 26;
   delete G.rects.trainbuild; delete G.rects.trainspare; delete G.rects.trainstar;
   const go = () => { play('depart', 0.6); G.st8('traning_start'); G.modal = 'trainscene'; G.mdata = { id: h.id }; };
-  const bad = (s) => () => say1(s, 'bad');
   if (dub) {   // en dubblett av rullen: nästa rang direkt
-    button(c, bx, by - 27, bw, 24, fit(L(['Use spare scroll: rank {0} now', 'Använd extra rulle: rang {0} direkt'], roman(q.rk + 1)), bw - 26), () => { if (useSpare(h, q.id)) { play0('levelup'); say1(L(['{0}: {1} is now rank {2}!', '{0}: {1} har nu rang {2}!'], h.name, nm, roman(skillRank(h, q.id)))); G.st8('rulle_dubblett'); } }, { kind: 'teal', icon: 'scroll' });
+    // bredvid: skicka extra rullen till en vän (rapporten m215)
+    const gift = !!G.giftBtn?.(q.id), gw = gift ? 82 : 0, uw = bw - (gift ? gw + 3 : 0);
+    if (gift) { button(c, bx + uw + 3, by - 27, gw, 24, fit(L(['To a friend', 'Till en vän']), gw - 24), () => G.giftOpen(q.id), { kind: 'wood', icon: 'gift' }); G.rects.traingift = { x: bx + uw + 3, y: by - 27, w: gw, h: 24 }; } else delete G.rects.traingift;
+    button(c, bx, by - 27, uw, 24, fit(gift ? L(['Spare scroll: rank {0}', 'Extra rulle: rang {0}'], roman(q.rk + 1)) : L(['Use spare scroll: rank {0} now', 'Använd extra rulle: rang {0} direkt'], roman(q.rk + 1)), uw - 26), () => { if (useSpare(h, q.id)) { play0('levelup'); say1(L(['{0}: {1} is now rank {2}!', '{0}: {1} har nu rang {2}!'], h.name, nm, roman(skillRank(h, q.id)))); G.st8('rulle_dubblett'); } }, { kind: 'teal', icon: 'scroll' });
     G.rects.trainspare = { x: bx, y: by - 27, w: bw, h: 24 };
   }
   if (stj) {   // stjärnrangen (s202): en extra rulle blir en guldstjärna, +4 % kraft
@@ -982,9 +1035,10 @@ M.train = (c) => {
   if (q && (q.blk === 'build' || q.blk === 'cap')) {
     const poor = cost == null || S.gold < cost, one = placeNeed(q.id) <= lv + 1;   // är det mer än en nivå kvar bygger knappen bara
     const lab = q.blk === 'build' ? (one ? L(['Build and train {0}', 'Bygg och träna {0}'], nm) : L(['Build {0}', 'Bygg {0}'], plName)) : one ? L(['Upgrade and train {0}', 'Bygg ut och träna {0}'], nm) : L(['Upgrade {0}', 'Bygg ut {0}'], plName);
-    button(c, bx, by, bw, 24, fit(lab, bw - 26), () => { const res = buildAndTrain(h, q.id); if (res) { play0('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES[upk].name))); G.st8?.('uppgradering'); if (res === 2) go(); } }, { kind: 'gold', icon: 'hammer', disabled: poor, onDisabled: bad(cost == null ? L(['{0} is fully built.', '{0} är fullt utbyggd.'], plName) : L(['Not enough gold.', 'Inte tillräckligt med guld.'])) });
+    button(c, bx, by, bw, 24, fit(lab, bw - 26), () => { const res = buildAndTrain(h, q.id); if (res) { play0('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES[upk].name))); G.st8?.('uppgradering'); if (res === 2) go(); else G.upNews?.(upk); } }, { kind: 'gold', icon: 'hammer', disabled: poor, onDisabled: bad(cost == null ? L(['{0} is fully built.', '{0} är fullt utbyggd.'], plName) : L(['Not enough gold.', 'Inte tillräckligt med guld.'])) });
     G.rects.trainbuild = { x: bx, y: by, w: bw, h: 24 };
-  } else if (q && q.blk === 'scroll') button(c, bx, by, bw, 24, fit(L(['Find the scroll: to the map', 'Hitta rullen: till kartan']), bw - 26), () => { say1(whyOf(q)); G.queue.length = 0; G.close(); G.go('map'); }, { kind: 'wood', icon: 'map' });
+  } else if (q && q.tr) button(c, bx, by, bw, 24, fit(L(['Buy the scroll · {0}', 'Köp rullen · {0}'], fmtN(q.tr.price)), bw - 26), () => buyNow(q), { kind: 'gold', icon: 'coin', disabled: S.gold < q.tr.price, onDisabled: bad(L(['Not enough gold: {0} to go.', 'Guldet räcker inte: {0} kvar.'], fmtN(q.tr.price - S.gold))) });
+  else if (q && q.blk === 'scroll') button(c, bx, by, bw, 24, fit(L(['Find the scroll: to the map', 'Hitta rullen: till kartan']), bw - 26), () => { say1(whyOf(q)); G.queue.length = 0; G.close(); G.go('map'); }, { kind: 'wood', icon: 'map' });
   else if (q && q.blk === 'level') button(c, bx, by, bw, 24, fit(L(['Unlocks at level {0} ({1} to go)', 'Låses upp på nivå {0} ({1} kvar)'], unlockLv(h.cls, q.id), unlockLv(h.cls, q.id) - h.lvl), bw - 10), null, { disabled: true, onDisabled: bad(whyOf(q)) });
   else if (q && q.max) button(c, bx, by, bw, 24, fit(L(['{0} is mastered', '{0} är fulländad'], nm), bw - 10), null, { disabled: true, onDisabled: bad(L(['{0} is mastered: rank V.', '{0} är fulländad: rang V.'], nm)) });
   else button(c, bx, by, bw, 24, q ? fit(L(['Train {0} · {1}', 'Träna {0} · {1}'], nm, fmtTime(trainTime(h, q.id))), bw - 26) : L(['Start training', 'Börja träna']), () => { const duo = duoPartner(h), ms = masterOf(h, q.id); if (startTraining(h, q.id)) { go(); if (ms) say1(L(['{0} teaches {1}: half the time.', '{0} lär {1}: halva tiden.'], ms.name, h.name)); else if (duo) say1(L(['{0} and {1} train together: 15% faster.', '{0} och {1} tränar tillsammans: 15 % fortare.'], h.name, duo.name)); if (duo || ms) G.st8(ms ? 'traning_mastare' : 'traning_tillsammans'); } }, { kind: 'go', icon: PLACES[pl].icon, disabled: !q, onDisabled: bad(home ? L(['Every skill is mastered.', 'Alla färdigheter är fulländade.']) : away) });
@@ -1016,7 +1070,7 @@ M.place = (c) => {
     const s1 = lv ? L(['Level {0}:', 'Nivå {0}:'], lv + 1) : L(['Build:', 'Bygg:']);
     text(c, s1, r.x + 22, y + 9, { color: PAL.pap1 });
     rarTag(c, r.x + 26 + textW(s1), y + 8, levelRar(lv + 1));
-    button(c, r.x + r.w - 68, y + 2, 65, 23, fmtN(cost), () => { if (upgrade(upk)) { play0('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES[upk].name))); G.st8?.('uppgradering'); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+    button(c, r.x + r.w - 68, y + 2, 65, 23, fmtN(cost), () => { if (upgrade(upk)) { play0('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES[upk].name))); G.st8?.('uppgradering'); G.upNews?.(upk); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
     G.rects.placebuild = { x: r.x + r.w - 68, y: y + 2, w: 65, h: 23 };
     y += 30;
   }
@@ -1040,10 +1094,11 @@ M.place = (c) => {
 };
 
 // de tre platserna och vilka som tränar där
+const HR = 34;   // en hjälterad i Träningsplatserna: 31 bildpunkter = 44 punkter med knappen
 M.trainhall = (c) => {
   if (!S.seen.train) { S.seen.train = 1; persist(); }
   const of = (pl) => S.heroes.filter((h) => placeOf(h) === pl);
-  const hOf = (pl) => 38 + wrap(L(PLACES[pl].blurb), 196).length * LINE + 3 + (placeLevel(pl) ? 0 : 26) + Math.max(1, of(pl).length) * 26 + 6;
+  const hOf = (pl) => 38 + wrap(L(PLACES[pl].blurb), 196).length * LINE + 3 + (placeLevel(pl) ? 0 : 33) + (of(pl).length ? of(pl).length * HR : 26) + 6;   // raderna är 44 punkter (u207)
   const total = PLACE_ORDER.reduce((a, pl) => a + hOf(pl), 0);
   const r = modal(c, 228, Math.min(total + 20, 420), L(['Training grounds', 'Träningsplatserna']), close);
   const off = scroll(c, 'trainhall', r.x - 2, r.y, r.w + 4, r.h, total);
@@ -1064,24 +1119,25 @@ M.trainhall = (c) => {
     y += lines.length * LINE + 3;
     if (!built) {   // låst: priset och en knapp som bygger platsen direkt
       const cost = upCost(upk);
-      panel(c, r.x, y, r.w, 23, 'dark'); A.icon(c, 'hammer', r.x + 3, y + 3);
-      text(c, fit(L(['Build {0} first', 'Bygg {0} först'], L(PLACES[pl].name)), r.w - 96), r.x + 22, y + 8, { color: PAL.pap1 });
-      button(c, r.x + r.w - 66, y + 2, 62, 19, fmtN(cost), () => { if (upgrade(upk)) { play0('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES[upk].name))); G.st8?.('uppgradering'); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
-      G.rects['hallbuild_' + pl] = { x: r.x + r.w - 66, y: y + 2, w: 62, h: 19 };
-      y += 26;
+      panel(c, r.x, y, r.w, 30, 'dark'); A.icon(c, 'hammer', r.x + 3, y + 7);
+      text(c, fit(L(['Build {0} first', 'Bygg {0} först'], L(PLACES[pl].name)), r.w - 96), r.x + 22, y + 12, { color: PAL.pap1 });
+      button(c, r.x + r.w - 66, y + 2, 62, 26, fmtN(cost), () => { if (upgrade(upk)) { play0('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES[upk].name))); G.st8?.('uppgradering'); G.upNews?.(upk); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+      G.rects['hallbuild_' + pl] = { x: r.x + r.w - 66, y: y + 2, w: 62, h: 26 };
+      y += 33;
     }
     if (!list.length) { text(c, L(['No hero for this place yet.', 'Ingen hjälte för den här platsen än.']), r.x + 2, y + 7, { color: PAL.pap4 }); y += 26; }
     list.forEach((h) => {
       const st = heroState(h);
-      panel(c, r.x, y, r.w, 23, st === 'train' ? 'teal' : 'note');
-      heroFrame(c, h, r.x + 2, y + 1, { dim: st !== 'home' && st !== 'train' });
-      text(c, fit(h.name, 70), r.x + 26, y + 3, { color: PAL.ink });
-      text(c, fit(`${clsName(h.cls)} ${L(['Lv {0}', 'Nv {0}'], h.lvl)}`, 78), r.x + 26, y + 13, { color: PAL.tra3 });
-      if (st === 'train') { text(c, fit(`${L(SKILLS[h.train.id].n)} ${fmtTime(trainLeft(h))}`, r.w - 150), r.x + r.w - 46, y + 8, { align: 'r', color: PAL.ink }); button(c, r.x + r.w - 42, y + 3, 38, 17, L(['Watch', 'Titta']), () => G.swap('trainscene', { id: h.id }), { kind: 'gold' }); }
-      else if (st === 'home' && !built) text(c, L(['Not built yet', 'Inte byggt än']), r.x + r.w - 5, y + 8, { align: 'r', color: PAL.pap4 });
-      else if (st === 'home') { button(c, r.x + r.w - 52, y + 3, 48, 17, L(['Train', 'Träna']), () => G.swap('train', { id: h.id }), { kind: 'go' }); G.rects['hall_' + h.id] = { x: r.x + r.w - 52, y: y + 3, w: 48, h: 17 }; }
-      else text(c, st === 'hurt' ? L(['Resting {0}', 'Vilar {0}'], fmtTime(h.hurt - Date.now() > 0 ? h.hurt - Date.now() : 0)) : st === 'fight' ? L(['In battle', 'I strid']) : L(['Resting by the fire', 'Vilar vid brasan']), r.x + r.w - 5, y + 8, { align: 'r', color: PAL.pap4 });
-      y += 26;
+      panel(c, r.x, y, r.w, HR - 3, st === 'train' ? 'teal' : 'note');
+      heroFrame(c, h, r.x + 2, y + 4, { dim: st !== 'home' && st !== 'train' });
+      text(c, fit(h.name, 70), r.x + 26, y + 6, { color: PAL.ink });
+      text(c, fit(`${clsName(h.cls)} ${L(['Lv {0}', 'Nv {0}'], h.lvl)}`, 78), r.x + 26, y + 16, { color: PAL.tra3 });
+      const tw2 = Math.max(44, textW(L(['Watch', 'Titta'])) + 14), hw = Math.max(52, textW(L(['Train', 'Träna'])) + 14);
+      if (st === 'train') { text(c, fit(`${L(SKILLS[h.train.id].n)} ${fmtTime(trainLeft(h))}`, r.w - 110 - tw2), r.x + r.w - tw2 - 8, y + 11, { align: 'r', color: PAL.ink }); button(c, r.x + r.w - tw2 - 4, y + 3, tw2, 26, L(['Watch', 'Titta']), () => G.swap('trainscene', { id: h.id }), { kind: 'gold' }); G.rects['hallwatch_' + h.id] = { x: r.x + r.w - tw2 - 4, y: y + 3, w: tw2, h: 26 }; }
+      else if (st === 'home' && !built) text(c, L(['Not built yet', 'Inte byggt än']), r.x + r.w - 5, y + 11, { align: 'r', color: PAL.pap4 });
+      else if (st === 'home') { button(c, r.x + r.w - hw - 4, y + 3, hw, 26, L(['Train', 'Träna']), () => G.swap('train', { id: h.id }), { kind: 'go' }); G.rects['hall_' + h.id] = { x: r.x + r.w - hw - 4, y: y + 3, w: hw, h: 26 }; }
+      else text(c, st === 'hurt' ? L(['Resting {0}', 'Vilar {0}'], fmtTime(h.hurt - Date.now() > 0 ? h.hurt - Date.now() : 0)) : st === 'fight' ? L(['In battle', 'I strid']) : L(['Resting by the fire', 'Vilar vid brasan']), r.x + r.w - 5, y + 11, { align: 'r', color: PAL.pap4 });
+      y += HR;
     });
     y += 6;
   }
