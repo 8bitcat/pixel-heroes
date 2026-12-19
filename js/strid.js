@@ -23,6 +23,8 @@ import { Form, ramp } from './form.js';
 import { play } from './sound.js';
 import { wrap, LINE } from './font.js';
 import { rankTxt, rarityOf, RARITY } from './traning.js';
+import { tower, TOWER_CHESTS } from './torn.js';
+import { CHEST_EVERY } from './lagen.js';
 
 const ARK = window.ARK, C = ARK.PAL;
 const STEN = C.sten, GUL = C.gul, ROD = C.rod, GRAS = C.gras, VAT = C.vatten, VIT = C.vitt, TRA = C.tra, JORD = C.jord, SAND = C.sand;
@@ -176,7 +178,7 @@ function vis(B) {
     if (B.over) {
       VIS.banner = null; VIS.end = B.over === 'fled' ? 'flee' : B.over; VIS.endT = 2;
       if (B.over === 'fled') for (const u of B.units) if (u.side === 'h' && !u.ko) VIS.u[u.id].hide = true;   // de har redan sprungit
-      const bu = B.over === 'win' && B.units.find((u) => u.side === 'm' && u.boss);
+      const bu = B.over === 'win' && hasChest(B) && B.units.find((u) => u.side === 'm' && u.boss);
       if (bu) VIS.chest = chestAt(feet(B, bu, V.cw), V.cw);
     }
   }
@@ -1340,7 +1342,7 @@ function playEvents(B, evs, w, snap = B.units) {
       at(t, () => {
         Vs.old = null; const big = e.boss && B.units.find((u) => u.side === 'm' && u.boss);
         if (big) Vs.dim = { t: 0, d: ENTRE };   // scenen mörknar kort bakom bossen
-        else { Vs.banner = { s: e.boss ? L(['The boss has the chest!', 'Bossen har kistan!']) : waveTxt(B, e.n), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6); }
+        else { Vs.banner = { s: e.boss && hasChest(B) ? L(['The boss has the chest!', 'Bossen har kistan!']) : waveTxt(B, e.n), t: 0, boss: e.boss }; play(e.boss ? 'fail' : 'board_new', 0.6); }
         for (const u of B.units) if (u.side === 'm') { Vs.u[u.id] = newVu(u, u === big ? { ko: false, enter: 0, delay: 0.15, drop: 1, bv: {} } : { ko: false, enter: 1, delay: (big ? 0.6 : 0.45) + u.slot * 0.08, bv: {} }); }
         // andhämtningen mellan svärmarna (battle.js check): hjältarna lyser grönt och livet fylls på
         for (const u of B.units) { const vu = Vs.u[u.id]; if (u.side !== 'h' || u.ko || !vu || vu.hp >= u.hp) continue; const n = u.hp - vu.hp; vu.hp = u.hp; const [cx, cy] = C(u); Vs.fx.push({ k: 'healglow', x: cx, y: cy, ton: 'heal', t: 0, d: 0.6 }); addNum(Vs, { x: cx, y: cy - 6, s: '+' + n, col: PAL.gras0, t: 0, small: true }); }
@@ -1351,7 +1353,7 @@ function playEvents(B, evs, w, snap = B.units) {
       if (boss) {
         const land = t + 0.15 + DROP, f = F(boss), hw = Math.round(monSize(boss.type).w / 2);
         at(t, () => play('arrow', 0.4, 0.5));
-        at(land, () => { Vs.shake = 0.3; play('hit', 0.9, 0.45); play('fail', 0.6); Vs.banner = { s: L(MONSTERS[boss.type].n), sub: L(['The boss has the chest!', 'Bossen har kistan!']), t: 0, boss: true, d: ENTRE - 0.15 - DROP }; });
+        at(land, () => { Vs.shake = 0.3; play('hit', 0.9, 0.45); play('fail', 0.6); Vs.banner = { s: L(MONSTERS[boss.type].n), sub: hasChest(B) ? L(['The boss has the chest!', 'Bossen har kistan!']) : '', t: 0, boss: true, d: ENTRE - 0.15 - DROP }; });
         FX(land, { k: 'shock', x: f[0], y: f[1] + 1, ton: 'dust', d: 0.5, r: hw + 26 });
         FX(land, { k: 'dust', x: f[0] - hw, y: f[1], ton: 'dust', d: 0.45, dir: -1 }); FX(land, { k: 'dust', x: f[0] + hw, y: f[1], ton: 'dust', d: 0.45 });
         FX(land + 0.05, { k: 'smokepuff', x: f[0] - hw * 0.5, y: f[1] - 3, ton: 'dust', d: 0.5, r: 8 }); FX(land + 0.05, { k: 'smokepuff', x: f[0] + hw * 0.5, y: f[1] - 3, ton: 'dust', d: 0.5, r: 8 });
@@ -1371,7 +1373,7 @@ function playEvents(B, evs, w, snap = B.units) {
       at(t, () => {
         Vs.end = e.e; Vs.endT = 0; play(e.e === 'win' ? 'success' : 'fail', 0.8);
         // bosskistan faller ner där bossen stod (Carl 18 dec: «en boss i slutet så man får kistan»)
-        const bu = e.e === 'win' && B.units.find((u) => u.side === 'm' && u.boss);
+        const bu = e.e === 'win' && hasChest(B) && B.units.find((u) => u.side === 'm' && u.boss);
         if (bu) Vs.chest = chestAt(feet(B, bu, w), w);
       });
     }
@@ -1743,6 +1745,7 @@ function setAuto(Vs, on) { Vs.auto = !!on; Vs.tipAuto = false; S.seen.autoOn = V
 // vågens namn: i tornet räknas våningar, mot veckans boss turerna som är kvar (js/torn.js)
 const waveTxt = (B, n = B.wave + 1) => (B.q.mode === 'tower' ? L(['Floor {0}', 'Våning {0}'], (B.q.from || 1) + n - 1) : B.q.mode === 'weekly' ? L(['{0} turns left', '{0} turer kvar'], Math.max(0, (B.q.turns | 0) - B.turns)) : L(['Wave {0}/{1}', 'Våg {0}/{1}'], n, B.waves.length));
 function waveMeter(c, B, x, y, w) {
+  const B0 = B;
   if (B.q.mode === 'tower' && B.waves.length > 5) { const k = B.waves.length - 5; B = { ...B, waves: B.waves.slice(k), wave: B.wave - k }; }   // tornet: de fem våningarna fram till nästa kista
   const n = B.waves.length, bt = B.waves[n - 1][0], isBoss = BOSS.includes(bt), sw = isBoss ? n - 1 : n;
   const endW = (isBoss ? 22 : 0) + 4 + 22, step = sw > 0 ? Math.max(6, Math.min(16, Math.floor((w - endW) / sw))) : 0, blink = Math.floor(G.t * 4) % 2;
@@ -1763,9 +1766,20 @@ function waveMeter(c, B, x, y, w) {
     c.save(); c.beginPath(); c.rect(ex, y, 20, 20); c.clip(); if (B.over === 'win') c.globalAlpha = 0.4; c.drawImage(im, Math.round(ex + 10 - fc[0] - 2), Math.round(y + 10 - fc[1] - 2)); c.restore();
     ex += 24;
   }
-  blit(c, A.chestSpr(false), ex, y + 2);
+  if (hasChest(B0)) blit(c, A.chestSpr(false), ex, y + 2);
 }
 const bossOf = (B) => { const t = B.waves[B.waves.length - 1][0]; return BOSS.includes(t) ? t : ''; };
+// Har bossen en kista? Bara på tavlans uppdrag och i tornet. Veckans boss har ingen (där ges rullen för skadan, js/torn.js),
+// och i tornet ligger kistan på var femte våning så länge dagens kistor inte är hämtade och våningens kista är kvar.
+function hasChest(B) {
+  const m = B.q.mode; if (m === 'weekly' || !bossOf(B)) return false;
+  if (m === 'tower') {   // kistorna delas ut när gruppen faller (towerFinish), så de som redan är klarade i den här omgången räknas med
+    const got = tower().got, f0 = B.q.from || 1, f = f0 + B.waves.length - 1; let n = got.length;
+    for (let k = f0; k < f0 + B.wave; k++) if (k % CHEST_EVERY === 0 && !got.includes(k)) n++;
+    return n < TOWER_CHESTS && !got.includes(f);
+  }
+  return true;
+}
 // det som står på remsan längst ner i panelen just nu ('' = tom)
 function stripText(B, Vs) {
   if (B.over) return '';
@@ -1828,7 +1842,7 @@ function drawPanel(c, B, Vs, cur, x, y, w, ph, pickList) {
     const bt = bossOf(B);
     text(c, waveTxt(B), rx, cy + 1, { color: PAL.gul1 });
     waveMeter(c, B, rx, cy + 14, rw);
-    if (bt) wrap(L(['{0} waits at the end with the chest.', '{0} väntar sist och har kistan.'], L(MONSTERS[bt].n)), rw).slice(0, 3).forEach((s, i) => text(c, s, rx, cy + 40 + i * LINE, { color: PAL.nat0 }));
+    if (bt && hasChest(B)) wrap(L(['{0} waits at the end with the chest.', '{0} väntar sist och har kistan.'], L(MONSTERS[bt].n)), rw).slice(0, 3).forEach((s, i) => text(c, s, rx, cy + 40 + i * LINE, { color: PAL.nat0 }));
     button(c, rx, cy + CMD_H - TAP - 3, rw, TAP, L(['Take over', 'Ta över']), () => setAuto(Vs, false), { kind: 'wood', icon: 'sword' });
     G.rects.takeover = { x: rx, y: cy + CMD_H - TAP - 3, w: rw, h: TAP };
     return;
