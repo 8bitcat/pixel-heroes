@@ -863,7 +863,7 @@ function buildTip(c) {
   }
 }
 // pilen och nertoningen runt det spelaren ska trycka på (msg är text eller ett par [engelska, svenska]); onSkip = Hoppa över
-function pointAt(c, R2, msg, onSkip) {
+export function pointAt(c, R2, msg, onSkip) {
   G.rects.guide_at = { x: R2.x, y: R2.y, w: R2.w, h: R2.h };   // provet trycker där guiden pekar
   // allt utom målet tonas ner och tar inte emot tryck
   const tx = Math.round(R2.x) - 2, ty = Math.round(R2.y) - 2, tw = Math.round(R2.w) + 4, th = Math.round(R2.h) + 4;

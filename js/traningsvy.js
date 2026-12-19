@@ -26,7 +26,7 @@ import { play as play0 } from './sound.js';
 import { PLACES, PLACE_ORDER, placeOf, MAX_RANK, skillRank, roman, trainMs, trainTime, duoPartner, masterOf, canTrain, startTraining, cancelTraining, trainLeft, trainFrac, justDone, rankEffect, nextGainRank } from './traning.js';
 import { hallBg, hallLv, hallAmbient, hallFront, sackPost, sackBag, dummyGear, armorDummy, yardPost, yardSack, goldQuintain, goldShield, floatTarget } from './hallar.js';
 import { placeUp, placeLevel, trainBlock, RARITY, RARITY_ORDER, rarityOf, buildAndTrain, unlockLv, PLACE_MAX, levelRar, placeNeed, canUseSpare, useSpare } from './traning.js';
-import { classSorted, hasScroll, spare, newScrolls, seenScrolls, scrollPrice, RAR_FROM } from './rullar.js';
+import { classSorted, hasScroll, spare, newScrolls, seenScrolls, scrollPrice, RAR_FROM, isStarter } from './rullar.js';
 // gillesalens valv visar samma scener utan ljud (G.trainPeek längst ner): quiet stänger av scenens ljud så länge
 let quiet = 0;
 const play = (...a) => (quiet ? undefined : play0(...a));
@@ -904,6 +904,9 @@ M.train = (c) => {
     return { id, i, rk, max, blk, rar, own: hasScroll(id), pick: !max && home, grp: max ? 0.5 : GRP[blk] ?? 0, lines: wrap(L(SKILLS[id].d), iw - 34) };
   }).sort((a, b) => a.grp - b.grp || a.i - b.i);
   const of = (id) => info.find((q) => q.id === id);
+  // en ny rulle (hittad men aldrig tränad) är förvald och har märket NY (rapporten m205)
+  const isNy = (q) => q && q.own && !q.rk && !q.max && !isStarter(q.id), fresh = (q) => isNy(q) && q.pick && q.blk !== 'level';
+  if (!d.selNy) { d.selNy = 1; const ny = info.find((q) => q.id === S.seen.rullTipId && (S.seen.rullTip | 0) === 3 && fresh(q)) || info.find(fresh); if (ny && !fresh(of(d.sel))) d.sel = ny.id; if ((S.seen.rullTip | 0) === 3) { S.seen.rullTip = 9; persist(); } }
   if (!d.sel || !of(d.sel) || !of(d.sel).pick) d.sel = (info.find((q) => q.pick && !q.blk) || info.find((q) => q.pick && (q.blk === 'build' || q.blk === 'cap')) || info.find((q) => q.pick) || { id: '' }).id;
   const chOf = (q) => 30 + q.lines.length * LINE + 16;
   const total = info.reduce((s0, q) => s0 + chOf(q) + 3, 0);
@@ -936,7 +939,7 @@ M.train = (c) => {
     text(c, fit(L(sk.n) + (k.rk ? ' ' + roman(k.rk) : ''), w - 76), x + 32, y + 5, { color: k.own ? PAL.ink : PAL.sten1 });
     pips(c, x + w - 39, y + 6, k.rk, false);
     let tx = x + 32 + rarTag(c, x + 32, y + 16, k.rar) + 4;
-    if (d.nya.includes(k.id)) tx += newBadge(c, tx, y + 15) + 4;
+    if (d.nya.includes(k.id) || isNy(k)) tx += newBadge(c, tx, y + 15) + 4;
     if (spare(k.id) > 0) text(c, L(['Spare ×{0}', 'Extra ×{0}'], spare(k.id)), tx, y + 17, { color: sel ? '#7c4a2a' : PAL.gul1, raw: true });
     k.lines.forEach((l, j) => text(c, l, x + 32, y + 28 + j * LINE, { color: k.own ? PAL.ink2 : PAL.sten2 }));
     const sy = y + ch - 13, why = sel ? '#7c4a2a' : PAL.gul1;

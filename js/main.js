@@ -73,8 +73,9 @@ G.hurry = () => {
 // striden är slut: belöningen och berättelsen visas
 G.onBattleDone = (e) => {
   if (e.mode) { G.onModeDone?.(e); return; }   // tornet och veckans boss har sina egna rutor (js/tornvy.js)
-  // en rulle ur kistan: delningsrutan, betygsfrågan och startpaketet (js/rullfynd.js). Visade den något väntar resten.
-  { const sc = [e?.scroll, e?.swarm?.scroll].filter(Boolean).sort((a, b) => (b.rar === 'legendary') - (a.rar === 'legendary'))[0]; if (sc && G.scrollFound?.(sc, e.heroes && e.heroes[0])) return; }
+  // en rulle ur kistan: delningsrutan, betygsfrågan och startpaketet (js/rullfynd.js) kommer när resultatet är stängt
+  // (rapporten m204: förut ersatte de resultatet, och sviten, mätningen och repliken hoppades över)
+  { const sc = [e?.scroll, e?.swarm?.scroll].filter(Boolean).sort((a, b) => (b.rar === 'legendary') - (a.rar === 'legendary'))[0]; G.scrollNext = sc ? { sc, hid: e.heroes && e.heroes[0] } : null; }
   const first = S.stats.quests === 1;
   play('chest');
   if (e.ups.length) setTimeout(() => play('levelup'), 900);
@@ -106,6 +107,7 @@ G.afterResult = (e) => {
   const st = G.lastStreak || {}; G.lastStreak = null;
   if (G.nextBark) { G.bark = { ...G.nextBark, t: G.t + 0.4 }; const cls = G.nextBark.cls; G.nextBark = null; setTimeout(() => play('bark_' + cls, 0.7), 400); }
   if (st.milestone) { play('gift'); G.show('reward', { icon: 'star', title: L(['{0} days in a row!', '{0} dagar i rad!'], st.milestone), body: L(['The guild has sent out a party {0} days running. The town is talking about you!', 'Gillet har skickat ut en grupp {0} dagar i rad. Hela staden pratar om er!'], st.milestone) }); G.st8('svit_' + st.milestone); }
+  { const sn = G.scrollNext; G.scrollNext = null; if (sn && G.scrollFound?.(sn.sc, sn.hid)) return; }   // rullens ruta efter resultatet (m204)
   if (S.stats.quests === 1 && canAsk()) { G.show('notis'); return; }
   if (S.sessions >= 3 && S.hardWin && !owns('startgille') && !owns('guldnyckel') && !S.offer) { S.offer = now(); persist(); G.show('offer'); G.st8('startgille_visad'); G.st8('erbjudande_visat'); return; }
   if (e?.res === 'great' && S.stats.great >= 3) happyMoment('storartat', S.days.length);
@@ -159,21 +161,30 @@ G.show = (m, d) => { show0(m, d); if (m === 'quest') tipStep(1); if (m === 'recr
 G.onMapPage = (pg) => { if (pg === 'frost') { if (!S.seen.frost) { S.seen.frost = 1; persist(); } G.st8('frost_kartsida'); music(REG_MUSIC[4]); } };
 
 // 1.1: rutor och toast för det state.js och prestationerna har att säga (dagens uppgifter, nya prestationer)
-let achT = 0;
+// Under striden väntar de (rapporten a202: rutorna låg över «Seger!», vågskylten och genombrottets bildremsa) och
+// visas en i taget när striden är slut, ovanpå resultatet.
+let achT = 0, newsT = -9;
+const newsQ = [];
+const news = (snd, msg) => newsQ.push([snd, msg]);
 function drainNews() {
+  if (G.screen === 'battle') return;
   while (pending.length) {
     const n = pending.shift();
-    if (n.t === 'daily') { play('coins'); say1(L(['Daily task done: {0} (+{1} gold)', 'Dagens uppgift klar: {0} (+{1} guld)'], L(DAILY[n.k].t), n.gold)); G.st8('daglig'); }
-    if (n.t === 'home') { play('return'); say1(L(['Your first party is rested! Pick the next quest on the board.', 'Första gruppen har vilat klart! Välj nästa lapp på tavlan.'])); G.st8('forsta_hemma'); }
-    if (n.t === 'album' || n.t === 'albumAll') G.albumNews?.(n);   // rullalbumet (js/rullvy.js)
-    if (n.t === 'dailyAll') { play('gift'); say1(L(['All three daily tasks done! +{0} gold and a potion', 'Alla tre dagens uppgifter klara! +{0} guld och en dryck'], n.gold)); G.st8('daglig_alla'); }
+    if (n.t === 'daily') { news('coins', L(['Daily task done: {0} (+{1} gold)', 'Dagens uppgift klar: {0} (+{1} guld)'], L(DAILY[n.k].t), n.gold)); G.st8('daglig'); }
+    if (n.t === 'home') { news('return', L(['Your first party is rested! Pick the next quest on the board.', 'Första gruppen har vilat klart! Välj nästa lapp på tavlan.'])); G.st8('forsta_hemma'); }
+    if (n.t === 'album' || n.t === 'albumAll') newsQ.push([() => G.albumNews?.(n)]);   // rullalbumet (js/rullvy.js)
+    if (n.t === 'dailyAll') { news('gift', L(['All three daily tasks done! +{0} gold and a potion', 'Alla tre dagens uppgifter klara! +{0} guld och en dryck'], n.gold)); G.st8('daglig_alla'); }
   }
   if (G.t - achT > 2) {
     achT = G.t;
     const got = checkAch();
-    if (got.length === 1) { const a = ACHS.find((x) => x.id === got[0].id); play('levelup', 0.7); say1(L(['Achievement: {0} (+{1} gold)', 'Prestation: {0} (+{1} guld)'], L(a.n), got[0].gold)); }
-    else if (got.length > 1) { play('levelup', 0.7); say1(L(['{0} achievements! +{1} gold', '{0} prestationer! +{1} guld'], got.length, got.reduce((t, g) => t + g.gold, 0))); }
+    if (got.length === 1) { const a = ACHS.find((x) => x.id === got[0].id); news('levelup', L(['Achievement: {0} (+{1} gold)', 'Prestation: {0} (+{1} guld)'], L(a.n), got[0].gold)); }
+    else if (got.length > 1) news('levelup', L(['{0} achievements! +{1} gold', '{0} prestationer! +{1} guld'], got.length, got.reduce((t, g) => t + g.gold, 0)));
     if (got.length) { got.forEach((g) => G.st8('prestation_' + g.id)); gcCheck(); }
+  }
+  if (newsQ.length && G.t - newsT > 2.7) {   // en åt gången, var och en hinner läsas (toasten står 2,6 s)
+    const [snd, msg] = newsQ.shift(); newsT = G.t;
+    if (typeof snd === 'function') snd(); else { play(snd, snd === 'levelup' ? 0.7 : 1); say1(msg); }
   }
 }
 G.drainNews = drainNews;
@@ -262,7 +273,8 @@ function frame(t) {
   if (G.modal) drawModal(ctx);
   glid(ctx);
   // under striden står guidens förklaring i stridspanelen (strid.js) och inte över monstrens liv (rapporten m102)
-  if (!(G.screen === 'battle' && !G.modal && (S.seen.guide | 0) === 4 && !G.rects.cont)) drawTips(ctx);
+  // efter första rullen pekar guiden en gång på hjälten och den nya färdigheten (rapporten m205, js/rullfynd.js)
+  if (!G.scrollTip?.(ctx) && !(G.screen === 'battle' && !G.modal && (S.seen.guide | 0) === 4 && !G.rects.cont)) drawTips(ctx);
   drawCoins(ctx, dt);
   drawToast(ctx);
   end();
