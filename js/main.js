@@ -22,6 +22,7 @@ import './rullar.js';
 import './rullvy.js';
 import './tornvy.js';
 import './rullfynd.js';
+import './smedja.js';
 import { fetchGifts } from './rullgava.js';
 import { packText, packPending } from './paket.js';
 import { unlock, music, play, miljo } from './sound.js';

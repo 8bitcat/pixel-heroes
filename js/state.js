@@ -2,7 +2,7 @@
 // Här bor spelets regler: hjältarna, uppdragstavlan, grupperna på riktiga timers, chansen, bytet och berättelsen,
 // rykte och områden, uppgraderingar, rekryter, marknaden, veckouppdraget, sviten och dagens gåva.
 import { newBattle, setTutCheck } from './battle.js';
-import { CLASSES, CLS_ORDER, REGIONS, QUESTS, CHAINS, ITEMS, ITEM, STORIES, NAMES, STARTERS, GIFTS, UPGRADES, NICK_A, NICK_B, FROST, CURIOS, CURIO_REWARD, BANNERS, PETS, DAILY, DAILY_GOLD, DAILY_BONUS, FEST } from './data.js';
+import { CLASSES, CLS_ORDER, REGIONS, QUESTS, CHAINS, ITEMS, ITEM, STORIES, NAMES, STARTERS, GIFTS, UPGRADES, NICK_A, NICK_B, FROST, CURIOS, CURIO_REWARD, BANNERS, PETS, DAILY, DAILY_GOLD, DAILY_BONUS, FEST, BOSS } from './data.js';
 
 const KEY = 'pixelheroes.save', KOP_KEY = 'pixelheroes.kop';
 const MIN = 60e3, H = 60 * MIN, DAY = 24 * H;
@@ -15,6 +15,8 @@ const fresh = () => ({
   guests: { day: '', used: [] }, lend: 0, battle: null, t0: Date.now(), qn: 0, regSeen: 1,
   // 1.1
   curios: {}, cos: { banner: 'teal', pet: '' }, daily: { day: '', list: [], prog: {}, done: [], bonus: false }, fest: { n: 0, day: '', gift: '' }, ach: [], news: '',
+  // rapport 19 dec: segrar per monster (bestiariet, js/bestiarium.js) och rullsmedjan (js/smedja.js)
+  kills: {}, smedja: { n: 0, ban: 0 },
 });
 function read() {
   try { const s = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; s.up = { ...fresh().up, ...s.up }; s.stats = { ...fresh().stats, ...s.stats }; return s; }
@@ -239,6 +241,7 @@ export function finishBattle() {
   const B = S.battle; if (!B || !B.over) return null;
   S.battle = null;
   S.potions = Math.max(0, S.potions - B.potUsed);
+  countKills(B);
   if (B.q.mode && modeHook) { const e = modeHook(B); persist(); return e; }   // tornet och veckans boss (js/torn.js)
   const hu = B.units.filter((u) => u.side === 'h');
   const res = B.over === 'win' ? (hu.every((u) => !u.ko) ? 'great' : 'ok') : 'fail';
@@ -250,6 +253,19 @@ export function finishBattle() {
   if (res !== 'fail') bumpDaily('send3');
   return e;
 }
+// bestiariet (rapporten s206): segrar per monster. Alla vågor före den sista är besegrade, och i den sista räknas de
+// som föll. Tornets bossar räknas också för sig (kills.tower), och varje försök mot veckans boss (kills.weekly).
+// Veckans boss som går därifrån när turerna är slut (B.score) räknas inte som besegrad.
+export function countKills(B) {
+  if (!B || !Array.isArray(B.waves)) return;
+  const k = S.kills && typeof S.kills === 'object' ? S.kills : (S.kills = {});
+  const got = B.waves.slice(0, B.wave | 0).flat().concat(B.units.filter((u) => u.side === 'm' && u.ko && !(u.boss && B.score != null)).map((u) => u.type));
+  for (const t of got) { k[t] = (k[t] | 0) + 1; if (B.q.mode === 'tower' && BOSS.includes(t)) k.tower = (k.tower | 0) + 1; }
+  if (B.q.mode === 'weekly' && B.over !== 'fled') k.weekly = (k.weekly | 0) + 1;
+  killHook?.(got);
+}
+let killHook = null;
+export const setKillHook = (fn) => { killHook = fn; };
 function guestOf(B) { const g = B.units.find((u) => u.guest); return { namn: g.name, klass: g.cls, niva: g.lvl, kod: B.guestKod || '' }; }
 // grupper som har kommit hem plockas bort (belöningen kom redan vid striden)
 export function tidyParties() {
@@ -491,9 +507,11 @@ function howOk(how) {
     case 'frost10': return (S.stats.frost | 0) >= 10;
     case 'curios': return CURIOS.every((x) => S.curios[x.id]);
     case 'album': return !!(S.rull && S.rull.all);
-    default: return false;
+    default: return !!howHooks[how]?.();   // fanor som en annan fil delar ut (smedja.js, bestiarium.js)
   }
 }
+const howHooks = {};
+export const setHowHook = (how, fn) => { howHooks[how] = fn; };
 export const bannerOwned = (id) => howOk(BANNERS.find((b) => b.id === id)?.how);
 export const petOwned = (id) => howOk(PETS.find((b) => b.id === id)?.how);
 export const banner = () => (bannerOwned(S.cos.banner) ? S.cos.banner : 'teal');
