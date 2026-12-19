@@ -79,7 +79,8 @@ export function grantProduct(k) {
   return true;
 }
 // Startgillet erbjuds i 72 timmar från tredje sessionen (det går alltid att köpa i butiken)
-export const offerLeft = () => (S.offer ? Math.max(0, S.offer + 72 * H - now()) : 0);
+// andra chansen (rapporten p208, js/shop.js secondChance): 48 timmar från S.offer2
+export const offerLeft = () => (S.offer2 ? Math.max(0, S.offer2 + 48 * H - now()) : S.offer ? Math.max(0, S.offer + 72 * H - now()) : 0);
 
 // ---------- rykte och områden ----------
 export const regionOpen = (r) => r === 0 || goldKey() || (r === 3 && owns('askkarta')) || (r === FROST && owns('frostkarta')) || S.rep >= REGIONS[r].rep;

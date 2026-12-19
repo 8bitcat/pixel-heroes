@@ -25,7 +25,7 @@ import './rullfynd.js';
 import { fetchGifts } from './rullgava.js';
 import { packText, packPending } from './paket.js';
 import { unlock, music, play, miljo } from './sound.js';
-import { startShop } from './shop.js';
+import { startShop, shopTick, secondChance } from './shop.js';
 import { startNotify, canAsk, tellServer } from './notify.js';
 import { happyMoment } from './rate.js';
 import { startaAppuppdatering, appinfo, vidAppinfo } from './appupdate.js';
@@ -35,16 +35,7 @@ import { VERSION, STATS_APP, SERVER } from './config.js';
 
 try { window.stats8?.start(STATS_APP, { version: VERSION, befintlig: false }); } catch { /* ingen statistik */ }
 startaAppuppdatering();
-// mätningen (rapporten p101): varje fel räknas, och var det hände (fil och rad) som en egen händelse. Högst fem per start.
-let felN = 0;
-function felHandelse(src, line) {
-  if (felN++ >= 5) return;
-  G.st8('fel');
-  const f = String(src || '').split(/[\\/]/).pop().split('?')[0].replace(/[^a-z0-9.]/gi, '').toLowerCase().slice(0, 24);
-  if (f) G.st8('fel:' + f + (line ? ':' + (line | 0) : ''));
-}
-window.addEventListener('error', (e) => felHandelse(e?.filename, e?.lineno));
-window.addEventListener('unhandledrejection', (e) => { const m = /([\w.-]+\.js)[^:]*:(\d+)/.exec(String(e?.reason?.stack || '')); felHandelse(m ? m[1] : 'promise', m ? +m[2] : 0); });
+// fel skickas av stats8.js själv (version 2, rapporten p202): text och fil:rad, högst fem per dag
 const visaInfo = () => appinfo().then((i) => { G.appinfo = [i.app && `app ${i.app}`, i.vantar && `→ ${i.vantar}`].filter(Boolean).join(' '); }).catch(() => {});
 visaInfo(); vidAppinfo(visaInfo);
 
@@ -110,6 +101,7 @@ G.afterResult = (e) => {
   { const sn = G.scrollNext; G.scrollNext = null; if (sn && G.scrollFound?.(sn.sc, sn.hid)) return; }   // rullens ruta efter resultatet (m204)
   if (S.stats.quests === 1 && canAsk()) { G.show('notis'); return; }
   if (S.sessions >= 3 && S.hardWin && !owns('startgille') && !owns('guldnyckel') && !S.offer) { S.offer = now(); persist(); G.show('offer'); G.st8('startgille_visad'); G.st8('erbjudande_visat'); return; }
+  if (secondChance()) { G.show('offer', { why: 'igen' }); G.st8('startgille_visad_igen'); G.st8('erbjudande_visat'); return; }   // p208
   if (e?.res === 'great' && S.stats.great >= 3) happyMoment('storartat', S.days.length);
   else if (e?.chainDone) happyMoment('vecka', S.days.length);
   else if (e?.curiosDone) happyMoment('kuriosa', S.days.length);
@@ -150,7 +142,6 @@ G.onScreen = (s) => {
   miljoTick();
   if (G.lastScreen === 'shop' && s !== 'shop' && !S.seen.shop11) { S.seen.shop11 = 1; persist(); }
   G.lastScreen = s;
-  if (s === 'shop') G.st8('butik_oppnad');
   if (s === 'heroes') tipStep(9);
   if (s === 'map') { tipStep(10); G.st8('karta_oppnad'); }
   if (s === 'friends') G.st8('vanner_oppnad');
@@ -277,6 +268,7 @@ function frame(t) {
   if (!G.scrollTip?.(ctx) && !(G.screen === 'battle' && !G.modal && (S.seen.guide | 0) === 4 && !G.rects.cont)) drawTips(ctx);
   drawCoins(ctx, dt);
   drawToast(ctx);
+  shopTick();   // mätningen: butik_oppnad med plats när ett köp visas (js/shop.js, p202)
   end();
   requestAnimationFrame(frame);
 }

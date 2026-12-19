@@ -1,0 +1,117 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000"><canvas id="vy" style="image-rendering:pixelated"></canvas>
+<script src="../js/kit.js"></script>
+<script type="module">
+// Bilderna till Lyktfesten som In-App Event (rapporten p207), i Pixel Heroes-stilen och utan text (Apple lägger
+// eventets namn ovanpå bilden):
+//   kort  – eventkortet, 1920×1080 (16:9) = 240×135 bildpunkter × 8
+//   sida  – eventsidan, 1080×1920 (9:16) = 135×240 bildpunkter × 8
+// Motiv: Lanternfall en festnatt. Himlalyktor stiger över stadens tak, en girlang med festlyktor hänger överst och
+// tre hjältar står på torget under Lyktfanan. Allt ritas i kod med spelets kit (window.ARK) och js/art.js.
+// tools/ikon-event.mjs sparar bilderna som RGB utan alfa.
+import { hero, garlandSpr, bannerSpr } from '../js/art.js';
+const ARK = window.ARK, X8 = 8;
+const NAT = [0x5a6aa0, 0x3c4a7a, 0x2c3660, 0x1f2648, 0x161a34];          // natthimlen, ljus → mörk
+const TAK = [0x3a3a68, 0x2c2c54, 0x222244, 0x181834];                     // takens siluetter, blåviolett
+const SKEN = [0x4a3a6a, 0x6a4468, 0x94525e, 0xc06a4c];                    // lyktsken mot himlen (violett → orange)
+const PAPR = [[0xffd890, 0xf4a040, 0xd06a2c, 0x8a3a24], [0xffe8a0, 0xf6c850, 0xd89a30, 0x9a6420], [0xffc0a0, 0xf07858, 0xc8463c, 0x84283a]];
+const GUL = [0xfff3b0, 0xffd860, 0xf0b030, 0xc07a20], VIT = 0xfff8ec;
+const STEN = [0x8a7a8a, 0x6e6078, 0x564a64, 0x3e3650, 0x2c263c];          // torgets sten i lyktljus
+const KLAR = { guardian: { cls: 'guardian', skin: 0, hair: 2, gear: { w: 'w0a', a: 'a0a' } }, cleric: { cls: 'cleric', skin: 2, hair: 4, gear: {} }, mage: { cls: 'mage', skin: 1, hair: 1, gear: {} } };
+const h = (i, k) => ARK.hash(i, k, 11);
+
+function himmel(P, w, hy) {
+  const band = [NAT[4], NAT[3], NAT[2], NAT[1]], bh = Math.ceil(hy / band.length);
+  band.forEach((c, i) => P.rect(0, i * bh, w, bh + 1, c));
+  for (let i = 1; i < band.length; i++) P.dither(0, i * bh - 2, w, 4, band[i - 1], band[i], 0.5);
+  for (let i = 0; i < w * 0.45; i++) { const x = Math.floor(h(i, 1) * w), y = Math.floor(h(i, 2) * hy * 0.7); P.px(x, y, i % 6 ? NAT[0] : VIT); }
+}
+// månen med rasterad gloria
+function mane(P, cx, cy, r) {
+  for (let y = -r - 5; y <= r + 5; y++) for (let x = -r - 5; x <= r + 5; x++) {
+    const d = Math.hypot(x, y), X = cx + x, Y = cy + y;
+    if (d <= r) P.px(X, Y, d > r - 1.2 ? GUL[2] : x + y < -r * 0.5 ? GUL[0] : (x - 3) * (x - 3) + (y + 2) * (y + 2) < 6 ? GUL[2] : GUL[1]);
+    else if (d <= r + 2.5) P.px(X, Y, NAT[0]);
+    else if (d <= r + 5 && ARK.bayer(X, Y) < 0.4) P.px(X, Y, NAT[1]);
+  }
+}
+// en himlalykta: s = 0 liten och långt borta, 1 mellan, 2 nära. Skenet ligger i två platta ringar.
+function lykta(P, x, y, s, f) {
+  const p = PAPR[f % 3], bw = [3, 5, 7][s], bh = [4, 6, 9][s], r = [4, 7, 11][s];
+  for (let yy = -r; yy <= r; yy++) for (let xx = -r; xx <= r; xx++) {
+    const d = Math.hypot(xx, yy * 1.1) / r, X = x + bw / 2 + xx, Y = y + bh / 2 + yy;
+    if (d <= 0.55) P.px(X, Y, SKEN[s > 0 ? 2 : 1], 0.55); else if (d <= 1 && ARK.bayer(Math.floor(X), Math.floor(Y)) < 0.5) P.px(X, Y, SKEN[s > 0 ? 1 : 0], 0.6);
+  }
+  P.rect(x, y, bw, bh, p[1]);
+  P.rect(x, y, Math.max(1, bw >> 1), bh - 1, p[0]);                  // ljuset från vänster uppifrån
+  P.rect(x + bw - 1, y + 1, 1, bh - 1, p[2]);
+  P.rect(x, y + bh - 1, bw, 1, p[2]);
+  if (s) { P.rect(x - 1, y, 1, bh - 1, p[2]); P.rect(x + bw, y, 1, bh - 1, p[3]); P.rect(x, y - 1, bw, 1, p[2]); }
+  if (s === 2) { P.rect(x + 2, y + 3, 3, 4, GUL[0]); P.px(x + 3, y + 4, VIT); P.rect(x + 1, y + bh, bw - 2, 1, p[3]); }
+  else if (s === 1) { P.rect(x + 2, y + 2, 1, 2, GUL[0]); }
+}
+// stadens tak vid horisonten: gavlar, ett torn och tända fönster
+function stad(P, w, hy, seed) {
+  for (let x = -4, i = 0; x < w; i++) {
+    const bw = 12 + Math.floor(h(i + seed, 5) * 12), top = hy - 8 - Math.floor(h(i + seed, 6) * 12), c = i % 2 ? TAK[1] : TAK[2];
+    const torn = h(i + seed, 7) < 0.14;
+    for (let xx = 0; xx < bw; xx++) {
+      const g = torn ? top - 10 - Math.max(0, 4 - Math.abs(xx - bw / 2)) * 3 : top - Math.min(xx, bw - 1 - xx) * 0.8;
+      for (let y = Math.floor(g); y < hy + 2; y++) P.px(x + xx, y, xx === 0 ? TAK[0] : c);
+    }
+    for (let k = 0; k < 3; k++) if (h(i + seed, 20 + k) < 0.55) { const wx = x + 3 + Math.floor(h(i + seed, 30 + k) * (bw - 6)), wy = top + 2 + Math.floor(h(i + seed, 40 + k) * 6); P.rect(wx, wy, 2, 2, GUL[1]); P.px(wx, wy, GUL[0]); }
+    x += bw - 1;
+  }
+  P.rect(0, hy + 1, w, 1, TAK[3]);
+}
+// torget: stenplattor i rader, ljusare närmast lyktorna
+function torg(P, w, y0, hh) {
+  for (let r = 0; y0 + r * 6 < y0 + hh; r++) {
+    const ry = y0 + r * 6, rh = 6; let x = -Math.floor(h(r, 3) * 10);
+    while (x < w) {
+      const sw = 8 + Math.floor(h(r * 31 + x, 4) * 8 + r), base = h(r, x + 99) < 0.5 ? STEN[1] : STEN[2];
+      P.rect(x, ry, sw, rh, base); P.rect(x, ry, sw, 1, STEN[0]); P.rect(x + sw - 1, ry, 1, rh, STEN[3]); P.rect(x, ry + rh - 1, sw, 1, STEN[3]);
+      x += sw;
+    }
+  }
+  P.rect(0, y0, w, 1, STEN[4]);
+}
+
+function scen(w, H, o) {
+  const P = ARK.Pix(w, H);
+  himmel(P, w, o.hy);
+  mane(P, o.mane[0], o.mane[1], o.mane[2]);
+  // himlalyktorna: små högt och långt bort, större nära; de stiger från staden
+  const L = [];
+  for (let i = 0; i < o.antal; i++) {
+    const s = i < o.antal * 0.55 ? 0 : i < o.antal * 0.85 ? 1 : 2;
+    const x = Math.floor(h(i, 50) * (w - 8)) + 2, y = Math.floor(o.lyktTopp + h(i, 51) * (o.hy - o.lyktTopp - 14 + s * 4));
+    if (Math.hypot(x - o.mane[0], y - o.mane[1]) < o.mane[2] + 8) continue;
+    L.push([x, y, s, i]);
+  }
+  L.sort((a, b) => a[2] - b[2]).forEach(([x, y, s, i]) => lykta(P, x, y, s, i));
+  stad(P, w, o.hy, o.seed);
+  torg(P, w, o.hy + 2, H - o.hy - 2);
+  const c = P.canvas(), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  // girlangen med festlyktor överst
+  g.drawImage(garlandSpr(w, 0), 0, o.girlang);
+  // Lyktfanan på en stång
+  const Q = ARK.Pix(w, H), [bx, by] = o.fana;
+  Q.skugga(bx + 1, by + 52, 5, 1, 0.35);
+  Q.rect(bx, by, 2, 52, 0x6a4a3a); Q.px(bx, by, 0x9a7a5a); Q.rect(bx, by + 1, 1, 50, 0x8a6448); Q.rect(bx - 1, by - 2, 4, 2, GUL[1]);
+  for (const [x, , , ] of o.hjaltar) Q.skugga(x + 16, o.fot, 10, 2, 0.4);
+  Q.kontur(); g.drawImage(Q.canvas(), 0, 0);
+  g.drawImage(bannerSpr('lantern'), bx + 2, by + 2);
+  for (const [x, k, fl] of o.hjaltar) {
+    const im = hero(KLAR[k]);
+    if (fl) { g.save(); g.translate(x + 32, o.fot - 47); g.scale(-1, 1); g.drawImage(im, 0, 0); g.restore(); }
+    else g.drawImage(im, x, o.fot - 47);
+  }
+  return c;
+}
+const ut = (src, W, Hh) => { const u = document.createElement('canvas'); u.width = W; u.height = Hh; const x = u.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0, W, Hh); return u; };
+const kort = ut(scen(240, 135, { hy: 92, mane: [198, 24, 11], antal: 70, lyktTopp: 14, seed: 3, girlang: -2, fana: [34, 72], fot: 128, hjaltar: [[70, 'guardian'], [100, 'cleric'], [130, 'mage', 1]] }), 1920, 1080);
+const sida = ut(scen(135, 240, { hy: 168, mane: [100, 40, 12], antal: 90, lyktTopp: 18, seed: 9, girlang: -2, fana: [12, 156], fot: 226, hjaltar: [[22, 'guardian'], [52, 'cleric'], [82, 'mage', 1]] }), 1080, 1920);
+const vy = document.getElementById('vy'); vy.width = 1920; vy.height = 1080 + 1920 + 20; const vg = vy.getContext('2d');
+vg.drawImage(kort, 0, 0); vg.drawImage(sida, 0, 1100);
+window.__ut = { kort: () => kort.toDataURL('image/png'), sida: () => sida.toDataURL('image/png') };
+</script>

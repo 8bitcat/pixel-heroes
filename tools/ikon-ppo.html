@@ -1,0 +1,91 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000"><canvas id="vy" style="image-rendering:pixelated"></canvas>
+<script src="../js/kit.js"></script>
+<script type="module">
+// Två extra appikoner för ikontestet i App Store Connect (PPO, rapporten p210), i Pixel Heroes-stilen och i samma mått
+// som huvudikonen (tools/ikon.html): 64×64 bildpunkter × 16 = 1024×1024. tools/ikon-ppo.mjs sparar dem som RGB utan alfa.
+//   rulle  – en Legendary-rulle som lyser i natten (spelets nya rullsystem, det köparen jagar)
+//   hjalte – väktaren i närbild (stridspanelens byst, 48×48), med ett gyllene hugg bakom sig
+// Allt ritas i kod med spelets kit (window.ARK) och formerna i js/form.js. Inga bildfiler.
+import { Form, ramp, brus, strimma } from '../js/form.js';
+import { bust } from '../js/stridshjalte.js';
+const ARK = window.ARK, N = 64;
+const r5 = (c, o) => ramp(c, 5, o), r6 = (c, o) => ramp(c, 6, o);
+const NAT = [0x5a6aa0, 0x3c4a7a, 0x2c3660, 0x1f2648, 0x161a34];         // natthimlen, ljus → mörk
+const GULD = r6(0xe0b040, { mid: 1, cool: 20, shift: 18 }), PAPP = r6(0xe8d2a0, { mid: 2, cool: 30, shift: 14 });
+const LEG = r5(0xf6c040, { mid: 1, cool: 12, shift: 20 }), GLOD = [0xfff0a0, 0xf6d050, 0xe89a38, 0xb8602c];
+const VAX = r5(0xa83038), BLEK = r5(0x4c5a92, { mid: 1 }), K = 0x1c1218, VIT = 0xfff8ec;
+
+// himmel: platta band med rastrerade gränser (aldrig mjuka gradienter) och stjärnor
+function himmel(P, mork = 1) {
+  const band = mork ? [NAT[4], NAT[3], NAT[2], NAT[1]] : [NAT[3], NAT[2], NAT[1], NAT[0]], bh = N / band.length;
+  band.forEach((c, i) => P.rect(0, i * bh, N, bh, c));
+  for (let i = 1; i < band.length; i++) P.dither(0, i * bh - 2, N, 4, band[i - 1], band[i], 0.5);
+  for (let i = 0; i < 40; i++) { const x = Math.floor(ARK.hash(i, 3, 7) * N), y = Math.floor(ARK.hash(i, 9, 7) * 40); P.px(x, y, i % 6 ? NAT[0] : VIT); }
+}
+// ljus bakom motivet: ringar i rasterade steg mot himlen
+function sken(P, cx, cy, r, toner, k = 1) {
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const d = Math.hypot(x - cx, (y - cy) * 1.05) / r; if (d > 1) continue;
+    const s = (1 - d) * toner.length * k, i = Math.floor(s), f = s - i;
+    if (i >= toner.length) continue;
+    if (ARK.bayer(x, y) < f || i > 0) P.px(x, y, toner[Math.min(toner.length - 1, i)]);
+  }
+}
+const glimt = (P, x, y, c = VIT, l = 2) => { P.px(x, y, c); for (let k = 1; k <= l; k++) { const t = k === l ? GLOD[1] : c; P.px(x - k, y, t); P.px(x + k, y, t); P.px(x, y - k, t); P.px(x, y + k, t); } };
+
+// ---------- Legendary-rullen ----------
+function rulle() {
+  const P = ARK.Pix(N, N); himmel(P, 1);
+  // skenet går från blåviolett via rosa och orange till guld (ljus mot gult, skugga mot blåviolett)
+  sken(P, 32, 31, 37, [0x2e2a58, 0x48305e, 0x743a62, 0xa85250, 0xd87c40, 0xeca040], 1.8);
+  // strålar: åtta smala kilar i rasterat guld
+  for (let a = 0; a < 8; a++) { const v = a * Math.PI / 4 + 0.2; for (let t = 18; t < 31; t++) { const x = Math.round(32 + Math.cos(v) * t), y = Math.round(31 + Math.sin(v) * t); if (ARK.bayer(x, y) < 1 - (t - 18) / 13) { P.px(x, y, GLOD[1]); } } }
+  const F = Form(N, N);
+  // pappret: en öppen rulle mellan två stavar, lätt böjd och med struktur
+  F.part(); F.poly([[15, 13], [49, 13], [50, 51], [14, 51]], PAPP, { l: 0.32, bev: 0.25, f: (x, y) => brus(0.18, 4)(x, y) + (x < 19 ? 0.2 : x > 45 ? -0.25 : 0) + Math.sin(y * 0.55) * 0.05 });
+  // stavarna uppe och nere: liggande cylindrar i guld med en ädelsten i varje ände
+  for (const yy of [9, 48]) {
+    F.part(); F.rect(11, yy, 42, 6, GULD, { rund: 'y', f: strimma(0.12, yy, 4) });
+    F.part(); F.ell(10, yy + 3, 3.6, 3.6, LEG, { dl: 0.1 }); F.ell(54, yy + 3, 3.6, 3.6, LEG, { dl: -0.1 });
+  }
+  // texten på pappret: tre rader bläck och ett stort legendariskt tecken i mitten (en stjärna i en ring)
+  F.part({ shadow: false, line: false }); F.ell(32, 30, 9.5, 9.5, LEG, { flat: 0.55 });
+  F.part({ shadow: false }); F.ell(32, 30, 7, 7, r5(0xfff0b0, { mid: 1, cool: 30 }), { flat: 0.7 });
+  const stj = []; for (let i = 0; i < 10; i++) { const v = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 2.6 : 6.2; stj.push([32 + Math.cos(v) * rr, 30.5 + Math.sin(v) * rr]); }
+  F.part({ shadow: false }); F.poly(stj, r5(0xe8902c, { mid: 1, cool: 0, shift: 12 }), { l: 0.4, bev: 0.3 });
+  for (const [x0, x1, y] of [[19, 44, 19], [19, 40, 42], [22, 43, 44]]) for (let x = x0; x <= x1; x++) if ((x * 7 + y) % 9 > 1) F.px(x, y, 0x8a6a48);
+  // vaxsigill nertill till höger, med band
+  F.part(); F.cap(41.5, 46, 40, 54, 1.2, 1, VAX); F.cap(43.5, 46, 45, 54, 1.2, 1, VAX, { dl: -0.15 });
+  F.part(); F.ell(42.5, 45, 3.5, 3.3, VAX, { f: brus(0.1, 9) }); F.px(41, 44, 0xe88a7a);
+  F.bake({ into: P });
+  // gnistor runt rullen (Legendary gnistrar i spelet också)
+  glimt(P, 6, 22, VIT, 2); glimt(P, 57, 18, VIT, 2); glimt(P, 9, 56, GLOD[0], 1); glimt(P, 56, 57, VIT, 1); glimt(P, 33, 4, GLOD[0], 1); P.px(4, 40, GLOD[0]); P.px(60, 38, GLOD[0]);
+  return P.canvas();
+}
+
+// ---------- hjälten i närbild ----------
+const GUARD = { cls: 'guardian', skin: 0, hair: 2, gear: { w: 'w0a', a: 'a0a', t: 't0c' } };
+function hjalte() {
+  const P = ARK.Pix(N, N); himmel(P, 0);
+  // en stor måne bakom axeln och ett gyllene hugg som sveper bakom hjälten
+  sken(P, 46, 20, 17, [0x4a5a92, 0x6a7cb4, 0x95a2cc]);
+  for (let y = -11; y <= 11; y++) for (let x = -11; x <= 11; x++) { const d = Math.hypot(x, y); if (d <= 10.5) P.px(46 + x, 20 + y, d > 9.5 ? GLOD[2] : x + y < -6 ? GLOD[0] : (x + y > 8 ? 0xe8c050 : GLOD[1])); }
+  for (let t = 0; t < 1; t += 0.008) { const v = Math.PI * (0.95 + t * 0.75), r0 = 27; const x = Math.round(30 + Math.cos(v) * r0), y = Math.round(44 + Math.sin(v) * r0 * 0.9); P.px(x, y, VIT); P.px(x + 1, y + 1, GLOD[1]); if (t > 0.15 && t < 0.85) { P.px(x + 1, y + 2, GLOD[2]); P.px(x + 2, y + 2, GLOD[2]); } }
+  const c = P.canvas(), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  // bysten (48×48) längst ner, lite till vänster, och en mörk kant runt så att den står ut mot himlen
+  const b = document.createElement('canvas'); b.width = 48; b.height = 48; bust(b.getContext('2d'), GUARD, 0, 0);
+  g.drawImage(b, 6, 16);
+  const Q = ARK.Pix(N, N);   // tom bild för glimtarna ovanpå
+  glimt(Q, 8, 9, VIT, 2); glimt(Q, 58, 44, VIT, 1); glimt(Q, 28, 6, GLOD[0], 1);
+  g.drawImage(Q.canvas(), 0, 0);
+  return c;
+}
+
+const ut = (src) => { const u = document.createElement('canvas'); u.width = 1024; u.height = 1024; const x = u.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0, 1024, 1024); return u; };
+const R = ut(rulle()), H = ut(hjalte());
+const vy = document.getElementById('vy'); vy.width = 2068; vy.height = 1024;
+const vg = vy.getContext('2d'); vg.drawImage(R, 0, 0); vg.drawImage(H, 1044, 0);
+window.__ut = { rulle: () => R.toDataURL('image/png'), hjalte: () => H.toDataURL('image/png') };
+window.klar = true;
+void BLEK; void K; void r6;
+</script>

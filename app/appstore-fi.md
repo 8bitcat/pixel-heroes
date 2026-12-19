@@ -15,46 +15,48 @@ Vuoropohjainen roolipeli
 
 **Promotional Text** (max 170)
 ```
-Johda seikkailijakiltaa, valitse tehtävät taululta ja vie kolmen sankarin ryhmäsi vuoropohjaisiin taisteluihin taitojen, loitsujen ja läpimurtojen voimin.
+61 taitokääröä tavallisesta legendaariseen. Kiipeä Loputtomaan torniin, voita Viikon pomo ja kouluta yhdestätoista sankariluokasta mestareita.
 ```
 
 **Description** (max 4 000)
 ```
-Tervetuloa Lanternfalliin, pieneen kaupunkiin, jossa on vilkas seikkailijakilta – ja sinä johdat sitä. Kaupunkilaiset kiinnittävät huolensa TEHTÄVÄTAULULLE. Sinä valitset tehtävän, sinä valitset sankarit ja sinä johdat taistelua.
+Tervetuloa Lanternfalliin, pieneen kaupunkiin, jossa on vilkas seikkailijoiden kilta – ja sinä johdat sitä. Kaupunkilaiset kiinnittävät huolensa TEHTÄVÄTAULULLE. Sinä valitset tehtävän, sinä valitset kolmen sankarin ryhmän ja sinä johdat taistelua.
 
 VUOROPOHJAISET TAISTELUT
-Jokainen tehtävä on oikea taistelu. Sankarit ja hirviöt toimivat selkeässä vuorojärjestyksessä: HYÖKKÄYS, käytä TAITOJA, valitse TORJUNTA suojautuaksesi, juo JUOMA tai päästä irti LÄPIMURTO, kun sen mittari on täynnä. Kilvet, parantavat loitsut, vahvistukset ja heikkoudet ratkaisevat. Onko kiire? Napauta AUTO, niin ryhmä taistelee itse.
+Jokainen tehtävä on oikea taistelu selkeällä vuorojärjestyksellä. HYÖKKÄÄ, käytä TAITOJA, PUOLUSTA, juo JUOMA tai päästä irti LÄPIMURTO, kun mittari on täynnä. Kilvet, parannus, vahvistukset ja heikot kohdat ratkaisevat. Kiire? Napauta AUTO, niin ryhmä taistelee itse.
 
-SEITSEMÄN PERSOONALLISTA SANKARIA
-• Vartija – seisoo edessä. Aina. Jopa jonossa.
-• Kipinämaagi – sytyttää asioita tuleen. Enimmäkseen tahallaan.
-• Pappi – parantaa naarmut, mustelmat ja huonon tuulen.
-• Veijari – iskee ensin, pyytää anteeksi myöhemmin.
-• Samooja – osuu omenaan kilometrin päästä.
-• Berserkki – äänekäs, vahva, herkistyy surullisista lauluista.
-• Taivasbardi – soittaa niin hyvin, että pilvet pysähtyvät kuuntelemaan.
-Jokaisella luokalla on omat taitonsa, jotka avautuvat tason noustessa, ja oma läpimurtonsa.
+YKSITOISTA SANKARILUOKKAA
+Vartija, kipinämaagi, pappi, veijari, samooja, berserkki, taivasbardi, alkemisti, harppuunaaja, varjotanssija ja varsijousi-nikkari. Jokaisella luokalla on omat taidot, omat varusteet ja oma läpimurto. Vartija seisoo edessä, varjotanssija livahtaa vihollisen selän taakse ja alkemisti merkitsee jokaisen pullon, mutta ei lue yhtäkään.
 
-VARUSTEET NÄKYVÄT
-Miekat, sauvat, jouset, haarniskat, kaavut ja amuletit näkyvät sankarin yllä ja muuttavat sen ominaisuuksia taistelussa. Löydä parempia varusteita tehtävistä ja varusta ne sankarinäkymässä.
+61 TAITOKÄÄRÖÄ, TAVALLISESTA LEGENDAARISEEN
+Uudet taidot tulevat kääröistä, joita on neljää harvinaisuutta: tavallinen, harvinainen, hyvin harvinainen ja legendaarinen. Löydä niitä pomojen arkuista ja tornista, tai osta niitä kullalla kääräkauppiaalta. Sankarit harjoittelevat niitä killan omissa saleissa – kirjastossa, asepihalla, ampumaradalla, alkemistin pajassa ja musiikkisalissa – arvosta I arvoon V. Rakenna sali tasolle 4 asti, niin voit harjoitella harvinaisempia taitoja. Luokan mestari puolittaa harjoitteluajan, ja yhdessä harjoittelevat sankarit valmistuvat nopeammin. Valitse neljä taitoa, jotka kukin sankari ottaa taisteluun, ja täytä kääröalbumi saadaksesi viirejä ja Käärömestarin lipun.
+
+LOPUTON TORNI
+Parvi toisensa jälkeen, joka kerroksessa vahvempana. Joka viidennessä kerroksessa pomo vartioi arkkua, josta käärö löytyy todennäköisemmin kuin tehtävätaululta. Kuinka korkealle kiltasi kiipeää?
+
+VIIKON POMO
+Uusi pomo joka maanantai, sama kaikille pelaajille. Kolme yritystä viikossa, ja kaikki vahinkosi lasketaan Game Centerin tulostaululle. Saavuta tavoite tai tulostaulun yläpuolisko, niin hyvin harvinainen käärö on sinun.
 
 KASVAVA KARTTA
-Killan maine avaa uusia alueita, joilla jokaisella on omat hirviönsä, pomonsa ja uusi värvättävä luokka: Niittymaa, Synkkäsuo, Hylkyrannikko, Tuhkaerämaa ja korkealla pilvien yllä leijuvat Taivasrauniot. Siellä odottaa 25 erilaista hirviötä ja viisi pomoa.
+Killan maine avaa Niittymaan, Synkkäsuon, Hylkyrannikon, Tuhkaerämaan ja leijuvat Taivasrauniot, joissa kussakin on omat hirviönsä, pomonsa ja uusia luokkia värvättäväksi.
 
-JOKA PÄIVÄ JOTAIN UUTTA
-Uusia tehtäviä joka päivä, kolme päivän puuhaa, monessa osassa kerrottava viikon tarina ja päivän lahja, joka paranee joka peräkkäisenä päivänä. Kerää outoja kummajaisia kummajaishyllyyn, ripusta viirejä, pidä lemmikkiä takan ääressä ja ansaitse 16 saavutusta.
+NÄKYVÄT VARUSTEET
+Miekat, sauvat, jouset, panssarit, kaavut ja amuletit näkyvät sankarissa ja muuttavat sen arvoja taistelussa.
 
-AUTA YSTÄVÄÄ
-Vaihda kuusinumeroisia ystäväkoodeja, lainaa sankari ystävän kiltaan ja saa kiitoskultaa. Ei tilejä eikä chattia.
+JOTAIN UUTTA JOKA PÄIVÄ
+Uusia tehtäviä joka päivä, kolme päivittäistä tehtävää, monivaiheinen viikkotarina ja päivän lahja putkella. Kerää kummallisuuksia, ripusta lippuja, pidä lemmikkiä takan ääressä ja ansaitse saavutuksia Game Centerissä.
 
-Lämmin pikseligrafiikka, kodikas musiikki ja ilmoitus, kun ryhmä on palannut kotiin.
+YSTÄVÄT
+Vaihda kuusinumeroisia ystäväkoodeja, lainaa sankari ystävän kiltaan ja lähetä ystävälle käärö. Ei tilejä eikä chattia.
 
-Ilmainen pelata, ei mainoksia, ei satunnaisia sankariarvontoja eikä seurantaa. Kaiken voi avata pelaamalla; ostot vain säästävät aikaa ja tuovat lisää ryhmäpaikkoja. Valinnaiset ostot: Kotiinpaluukäärö, Aloituspaketti, Kolmas viiri, Tuhkaerämaan kartta, Taivaskartta, Lyhtypaketti ja Sankarin kruunu.
+Lämmin pikseligrafiikka, kodikas musiikki ja ilmoitus, kun ryhmä on kotona.
+
+Ilmainen, ei mainoksia eikä seurantaa. Kaiken voi avata pelaamalla; ostot säästävät aikaa tai tuovat lisää. Hyvin harvinaisia ja legendaarisia kääröjä ei koskaan myydä rahalla. Vapaaehtoiset ostot: Mestarin tiimalasi, Aloituspaketti, Oppipojan kääröpaketti, Kolmas viiri, Tuhkaerämaan kartta, Taivaskartta, Lyhtypaketti ja Sankarin kruunu.
 
 Saatavilla 15 kielellä.
 ```
 
 **Keywords** (max 100, pilkut ilman välilyöntejä)
 ```
-jrpg,seikkailu,sankari,kilta,fantasia,retro,8bit,hirviö,luolasto,pomo,ritari,maagi,strategia,tehtävä
+jrpg,seikkailu,sankari,taktiikka,fantasia,saalis,hirviö,luolasto,pomo,torni,legendaarinen,kääröt
 ```
