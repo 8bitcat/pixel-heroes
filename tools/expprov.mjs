@@ -25,7 +25,7 @@ const tap = async (lx, ly) => { const p = await toPage(lx, ly); await pg.mouse.c
 const tapR = async (name) => { const r = await ev((k) => window.__sh.G.rects[k], name); if (!r) throw new Error('ingen ruta ' + name); await tap(r.x + r.w / 2, r.y + r.h / 2); };
 
 // ett gille som har kommit en bit: fem uppdrag, fyra hjältar
-await ev(() => { const { S, ST, persist } = window.__sh; S.seen.guide = 99; S.stats.quests = 5; S.gold = 300; S.potions = 1; ST.addHero('rogue', 4, 'Wren'); persist(); });
+await ev(() => { const { S, ST, persist } = window.__sh; S.seen.guide = 99; S.seen.towerNews = 1; S.seen.weeklyNews = 1; S.stats.quests = 5; S.gold = 300; S.potions = 1; ST.addHero('rogue', 4, 'Wren'); persist(); });
 await pg.waitForTimeout(500);
 await shot('salen');
 ok(await ev(() => !!window.__sh.G.rects.exped), 'knappen Utforska syns i salen');
