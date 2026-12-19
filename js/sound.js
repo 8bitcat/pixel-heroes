@@ -64,8 +64,8 @@ async function hamta(path) {
 // den vanliga filen <namn>.m4a och sedan reserverna som förut.
 const vp = (n, k) => `audio/sfx/${n}_${k}.m4a`, rund = new Map();
 const allaBorta = (n) => { for (let k = 1; k <= VAR[n]; k++) if (!missing.has(vp(n, k))) return false; return true; };
-// dödsljudet för ett monster (md_<typ>, ett eget per monster), annars det allmänna
-export const dodsljud = (typ) => (VAR['md_' + typ] ? 'md_' + typ : 'monster_die');
+// dödsljudet för ett monster (md_<typ>, ett eget per monster), för en berättelseboss grundmonstrets, annars det allmänna
+export const dodsljud = (typ, bas) => (VAR['md_' + typ] ? 'md_' + typ : VAR['md_' + bas] ? 'md_' + bas : 'monster_die');   // bas: berättelsebossens grundmonster
 export function preload() {
   if (!ctxOk()) return;
   for (const n of SFX) loadBuf(VAR[n] ? vp(n, 1) : `audio/sfx/${n}.m4a`);

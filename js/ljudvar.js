@@ -9,5 +9,9 @@ export const VAR = {
   miss: 4, monster_die: 4, monster_hit: 4, note_tear: 4, oppna: 4, page: 4, poison: 4, quill: 4,
   rar_common: 4, rar_epic: 4, rar_legendary: 4, rar_rare: 4, return: 4, scroll_open: 4, shadow: 4, skill_up: 4,
   song: 4, stang: 4, success: 4, tap: 4, thunder: 4, train: 4, trap: 4, unlock: 4,
-  water: 4, zap: 4,
+  water: 4, zap: 4, md_jelly: 4, md_boar: 4, md_goblin: 4, md_bee: 4, md_haygolem: 4, md_oak: 4,
+  md_toad: 4, md_wisp: 4, md_sporecap: 4, md_bogwraith: 4, md_mire: 4, md_crab: 4, md_sailor: 4, md_gull: 4,
+  md_eel: 4, md_kraken: 4, md_imp: 4, md_magma: 4, md_scorpion: 4, md_drake: 4, md_dragon: 4, md_sentinel: 4,
+  md_ray: 4, md_griffin: 4, md_sprite: 4, md_colossus: 4, md_sparkbat: 4, md_crawler: 4, md_kobold: 4, md_wraith: 4,
+  md_mole: 4, md_lyktorm: 4,
 };

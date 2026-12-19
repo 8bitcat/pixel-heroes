@@ -41,7 +41,7 @@ const r = await pg.evaluate(async () => {
   ut.coins = await serie('coins', 4, 0.5);
   ut.shout = await serie('shout', 2, 0.6);
   const typer = Object.keys(MONSTERS);
-  ut.md = typer.map((t) => [t, dodsljud(t)]);
+  ut.md = typer.map((t) => [t, dodsljud(t, MONSTERS[t].base), MONSTERS[t].base]);
   ut.okand = dodsljud('finns_inte');
   const t0 = typer.find((t) => VAR['md_' + t]);
   ut.mdSpelat = t0 ? await serie(dodsljud(t0), 2, 0.55, 1, 0.7, 'monster_die') : null;
@@ -62,7 +62,7 @@ vant('shout: bara variant 1 (shout.m4a, ingen rotation)', r.shout, ['shout#-', '
 (!r.VAR.shout ? ok : fel).push('shout står inte i ljudvar.js');
 const md = Object.keys(r.VAR).filter((n) => n.startsWith('md_'));
 if (md.length) {
-  const utan = r.md.filter(([t, n]) => n !== 'md_' + t).map(([t]) => t);
+  const utan = r.md.filter(([t, n, bas]) => n !== 'md_' + (bas || t)).map(([t]) => t);   // berättelsebossarna låter som sitt grundmonster
   vant('monster utan eget dödsljud', utan, []);
   vant(`dödsljudet för ${r.t0} hörs och turas om`, r.mdSpelat, [`md_${r.t0}#2`, `md_${r.t0}#3`]);
 } else ok.push('(dödsljuden per monster är inte inlagda än, bara det allmänna provas)');
