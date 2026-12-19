@@ -968,7 +968,7 @@ M.train = (c) => {
   let y = ly - off, ci = 0;   // ci = kortets plats i listan (trainsk0, trainsk1 … som proven trycker på)
   rows.forEach((row) => {
     if (row.sum) {   // «5 färdigheter väntar på rullar» med en pil som visar om raden är öppen
-      const x = r.x, w = r.w, open1 = () => { d.rolls = d.rolls ? 0 : 1; if ((S.seen.guide | 0) < 99) { S.seen.rullTip = 1; persist(); } };
+      const x = r.x, w = r.w, open1 = () => { d.rolls = d.rolls ? 0 : 1; if ((S.seen.guide | 0) < 99) { S.seen.rullGuide = 1; persist(); } };
       if (y + SUMH >= ly - 4 && y <= ly + lh + 4) {
         panel(c, x, y, w, SUMH, 'dark');
         drawScroll(c, x + 4, y + Math.round((SUMH - 24) / 2), 'common', true);

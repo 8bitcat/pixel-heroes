@@ -853,7 +853,7 @@ function trainTip(c, g) {
     const cost = G.mdata.sel ? buildCost(h, G.mdata.sel) : null;
     // först raden med rullarna (rapporten m202): färdigheterna finns på rullar, och var man hittar dem
     const SR = G.rects.trainscrolls;
-    if (!S.seen.rullTip && SR && SR.h > 20) { pointAt(c, SR, P(L(['Skills come on scrolls. Boss chests give scrolls, and the market sells two a day. Tap to see them.', 'Färdigheterna finns på rullar. Bossarnas kistor ger rullar, och marknaden säljer två om dagen. Tryck för att se dem.']))); return; }
+    if (!S.seen.rullGuide && SR && SR.h > 20) { pointAt(c, SR, P(L(['Skills come on scrolls. Boss chests give scrolls, and the market sells two a day. Tap to see them.', 'Färdigheterna finns på rullar. Bossarnas kistor ger rullar, och marknaden säljer två om dagen. Tryck för att se dem.']))); return; }
     if (cost != null && S.gold < cost) { S.gold = cost; persist(); say1(L(['The guild chips in for your first training ground.', 'Gillet lägger till det som saknas för första träningsplatsen.'])); }
     if (G.rects.trainstart) pointAt(c, G.rects.trainstart, P(cost != null ? L(['Tap Build and train: the place is built and {0} starts training.', 'Tryck på Bygg och träna: platsen byggs och {0} börjar träna.'], h.name) : L(['Tap Train: {0} starts training.', 'Tryck på Träna: {0} börjar träna.'], h.name)));
   } else if (G.modal === 'place' && G.mdata.pl === pl) {

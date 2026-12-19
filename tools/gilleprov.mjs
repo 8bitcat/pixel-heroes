@@ -43,7 +43,7 @@ for (const lang of langs) {
   koll(await ev(() => window.__sh.S.seen.guide) >= 99, 'guiden blir klar');
   koll(await ev(() => window.__sh.S.heroes.some((h) => h.train)), 'en hjälte tränar efter guiden');
   koll(varvaStangd === true, 'Värva stängs efter köpet i guiden (u205)');
-  koll(rullSteg || await ev(() => !!window.__sh.S.seen.rullTip), 'guiden pekar på raden med rullarna (m202)');
+  koll(rullSteg || await ev(() => !!window.__sh.S.seen.rullGuide), 'guiden pekar på raden med rullarna (m202)');
   await shot('guide-klar');
 
   // 2. tornet öppnas efter tre uppdrag: rutan, sedan pilen på kartan (u201)
