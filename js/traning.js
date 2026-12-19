@@ -127,7 +127,7 @@ export function tickTraining() {
   }
   if (!done.length) return;
   persist();
-  play('levelup', 0.7);
+  play('skill_up', 0.7);   // färdigheten har gått upp en rang (reserv: levelup)
   if (done.length === 1) { const [h, id] = done[0]; say1(L(['{0} finished training: {1} is now rank {2}!', '{0} har tränat klart: {1} har nu rang {2}!'], h.name, L(SKILLS[id]?.n || ''), skillRank(h, id))); }
   else say1(L(['{0} heroes have finished training!', '{0} hjältar har tränat klart!'], done.length));
   try { window.stats8?.h('traning_klar'); } catch { /* ingen statistik */ }

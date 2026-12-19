@@ -13,7 +13,7 @@ import { L } from './i18n.js';
 import { SKILLS, REGIONS, CLS_ORDER } from './data.js';
 import { fit, fmtN, clsName, doBuy, productName } from './screens.js';
 import { drawFx } from './stridfx.js';
-import { play } from './sound.js';
+import { play, rarLjud } from './sound.js';
 import { RARITY, skillRank, roman } from './traning.js';
 import { scrollSpr, drawScroll, rarTag, skillIcon } from './traningsvy.js';
 import { RARS, classOf, scrollMarket, buyScroll, slot2Open, lanternIn, SLOT2_REGION, allScrolls, rarIx, LOAD_MAX, knownSkills, classSkills, loadout, autoLoad, setLoad, setAutoLoad, skillRar, ALBUM_GOLD, RAR_FROM, newScrolls, seenScrolls, classScrolls, classFound, classDone, pennant, albumCount, albumTotal, spare, sellSpare, scrollSell, scrollPrice } from './rullar.js';
@@ -28,7 +28,10 @@ G.chestScroll = (ch, e) => { const sc = e && e.scroll; if (!sc) return; ch.ton =
 // rullen stiger ur kistan efter föremålet, snurrar ett varv och stannar ovanför det med namn och sällsynthet
 G.lootScroll = (c, ch, sc, sx, sy, k, x, w) => {
   const t0 = 0.95; if (!sc || !SKILLS[sc.id] || k < t0) return;
-  if (!ch.rullLjud) { ch.rullLjud = 1; play(sc.rar === 'common' ? 'blip' : 'levelup', 0.5, sc.rar === 'legendary' ? 0.8 : 1.1); }
+  // ljudet: rullen rullas upp när den stiger (saknas filen hörs det som spelades här förut: blip för en vanlig rulle,
+  // levelup för de andra), och när den stannar hörs fyndets sällsynthet (bara om den filen finns)
+  if (!ch.rullLjud) { ch.rullLjud = 1; play('scroll_open', 0.6, 1, sc.rar === 'legendary' ? 0.8 : 1.1, sc.rar === 'common' ? 'blip' : 'levelup'); }
+  if (ch.rullLjud === 1 && k - t0 >= 0.6) { ch.rullLjud = 2; play(rarLjud(sc.rar), 0.7, 1, 1, null); }
   const q = cl01((k - t0) / 0.6), up = 1 - (1 - q) * (1 - q), ix = sx, iy = Math.round(sy - 34 - up * 86 + (q >= 1 ? Math.sin(G.t * 3 + 1) * 1.5 : 0));
   drawFx(c, { k: 'lootglow', x: ix, y: iy, t: k - t0, d: 99, ton: Q(sc.rar).ton, lvl: RARS.indexOf(sc.rar) + 1 }, 0, 0, null);
   const im = scrollSpr(sc.rar), cs = Math.cos(Math.min(1, q) * Math.PI * 2), wd = Math.max(1, Math.round(Math.abs(cs) * 24));
@@ -90,7 +93,7 @@ G.scrollTrader = (c, x, y, w) => {
       text(c, fit(have ? L(['You have it: a spare gives a rank at once', 'Du har den: en extra ger en rang direkt']) : L(sk.d), w - 42), x + 34, y + 27, { color: it.sold ? PAL.sten2 : PAL.ink2, raw: !!have });
       if (it.sold) text(c, L(['Sold', 'Såld']), x + w - 8, y + 9, { align: 'r', color: PAL.gras4 });
       else {
-        button(c, x + w - 72, y + 2, 68, 25, fmtN(it.price), () => { const g = buyScroll(it.slot); if (g) { G.scrollFound?.({ ...g, src: 'shop' }); play('coins'); say1(g.dup ? L(['A spare scroll: {0}. Use it at the training ground.', 'En extra rulle: {0}. Använd den på träningsplatsen.'], L(sk.n)) : L(['New scroll: {0}. Train it in the guild!', 'Ny rulle: {0}. Träna den i gillet!'], L(sk.n))); G.st8('rulle_kopt'); G.st8('rulle_kopt_' + it.rar); } }, { kind: it.rar === 'legendary' ? 'gold' : 'wood', icon: 'coin', disabled: S.gold < it.price, onDisabled: () => { play('fel'); say1(L(['Not enough gold: {0} to go.', 'Guldet räcker inte: {0} kvar.'], fmtN(it.price - S.gold)), 'bad'); } });
+        button(c, x + w - 72, y + 2, 68, 25, fmtN(it.price), () => { const g = buyScroll(it.slot); if (g) { G.scrollFound?.({ ...g, src: 'shop' }); play('coins'); setTimeout(() => play(rarLjud(g.rar || it.rar), 0.6, 1, 1, null), 300); say1(g.dup ? L(['A spare scroll: {0}. Use it at the training ground.', 'En extra rulle: {0}. Använd den på träningsplatsen.'], L(sk.n)) : L(['New scroll: {0}. Train it in the guild!', 'Ny rulle: {0}. Träna den i gillet!'], L(sk.n))); G.st8('rulle_kopt'); G.st8('rulle_kopt_' + it.rar); } }, { kind: it.rar === 'legendary' ? 'gold' : 'wood', icon: 'coin', disabled: S.gold < it.price, onDisabled: () => { play('fel'); say1(L(['Not enough gold: {0} to go.', 'Guldet räcker inte: {0} kvar.'], fmtN(it.price - S.gold)), 'bad'); } });
         G.rects['rullkop' + it.slot] = { x: x + w - 72, y: y + 2, w: 68, h: 25 };
       }
     }
@@ -223,7 +226,7 @@ M.album = (c) => {
         drawScroll(c, cx, cy, skillRar(id), !have);
         if (have && spare(id) > 0) { const s2 = '×' + (S.scrolls[id] | 0), sw = textW(s2); rect(c, cx + 23 - sw, cy + 15, sw + 2, 9, '#10122a'); text(c, s2, cx + 24 - sw, cy + 16, { color: PAL.gul0, raw: true }); }
         if (d.nya.includes(id)) { rect(c, cx + 18, cy, 6, 6, PAL.kontur); rect(c, cx + 19, cy + 1, 4, 4, PAL.rod1); }
-        hit(cx - 1, cy - 1, A_CELL, 26, () => { d.sel = id; play('tap'); }, { quiet: true });
+        hit(cx - 1, cy - 1, A_CELL, 26, () => { d.sel = id; if (have) play('scroll_open', 0.6, 1.1, 1, 'tap'); else play('tap'); }, { quiet: true });   // en funnen rulle rullas upp
         G.rects['album_' + id] = { x: cx, y: Math.max(cy, ly), w: 24, h: Math.max(0, Math.min(cy + 24, ly + lh) - Math.max(cy, ly)) };
       });
     }

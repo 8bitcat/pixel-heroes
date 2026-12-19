@@ -99,6 +99,7 @@ export async function shareScroll(sc, h) {
 // ---------- rutan när en legendarisk rulle har hittats ----------
 M.legend = (c) => {
   const d = G.mdata, sc = d.sc, sk = SKILLS[sc.id], h = heroById(d.hid) || null, Q = RARITY.legendary;
+  if (!d.ljud) { d.ljud = 1; setTimeout(() => play('rar_legendary', 0.8), 120); }   // det största ögonblicket (reserv: unlock)
   const mw = Math.min(214, V.cw - 8) - 16, dl = wrap(L(sk.d), mw).length;
   const r = modal(c, 214, 150 + dl * LINE + (h ? 30 : 0), L(['A Legendary scroll!', 'En legendarisk rulle!']), () => G.close());
   let y = r.y + 2;

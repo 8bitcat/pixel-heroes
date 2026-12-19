@@ -9,6 +9,20 @@ export const soundOn = () => S.sfx, musicOn = () => S.music, ambOn = () => S.amb
 let ac = null, master = null, musicGain = null, ambGain = null, glideGain = null, miljoBus = null;
 const bufs = new Map(), missing = new Set();
 const SFX = ['tap', 'oppna', 'stang', 'fel', 'hit', 'zap', 'arrow', 'blip', 'note_tear', 'door', 'coins', 'chest', 'depart', 'return', 'levelup', 'equip', 'fail', 'success', 'unlock', 'buy', 'gift', 'board_new', 'quill', 'heal', 'bark_knight', 'bark_witch', 'bark_thief', 'bark_archer', 'bark_priest', 'bark_smith'];
+// De nya AI-effekterna (D:\GamesProjects\ai-ljud\ph_lista.json). Carl väljer på valsidan vilka som läggs in, så en del
+// av filerna kan saknas. Saknas en fil (404) spelas reserven i ALT med samma styrka och fart, och först om även den
+// saknas syntljudet. Ett ställe som hade ljud förut blir alltså aldrig tyst.
+const ALT = {
+  crit: 'hit', block: 'equip', miss: 'arrow', bolt: 'arrow', shout: 'hit', monster_hit: 'hit', monster_die: 'hit', boss_roar: 'hit', hero_down: 'hit', combo: 'coins',
+  fire: 'zap', ice: 'zap', holy: 'zap', poison: 'zap', thunder: 'zap', water: 'zap', shadow: 'arrow', explosion: 'hit', trap: 'equip', gears: 'equip', chain: 'arrow', song: 'zap', buff: 'heal',
+  // hjältarnas rop: spelet ropar 'bark_' + klassen (main.js), filerna från förr heter efter de gamla klassnamnen
+  bark_guardian: 'bark_knight', bark_mage: 'bark_witch', bark_cleric: 'bark_priest', bark_rogue: 'bark_thief', bark_ranger: 'bark_archer', bark_tinker: 'bark_smith',
+  bark_berserker: 'bark_knight', bark_bard: 'bark_archer', bark_alchemist: 'bark_witch', bark_harpooner: 'bark_smith', bark_shadow: 'bark_thief',
+  scroll_open: 'note_tear', rar_common: 'coins', rar_rare: 'gift', rar_epic: 'gift', rar_legendary: 'unlock', skill_up: 'levelup', train: 'hit', build: 'levelup', page: 'note_tear',
+};
+SFX.push(...Object.keys(ALT));
+// rullens sällsynthet (traning.js RARITY) → fyndets ljud
+export const rarLjud = (rar) => ({ rare: 'rar_rare', vrare: 'rar_epic', legendary: 'rar_legendary' })[rar] || 'rar_common';
 const MUSIC = ['hall', 'vale', 'mistwood', 'saltcoast', 'ashpeaks'];
 
 function ctxOk() {
@@ -64,26 +78,57 @@ function synth(name, vol) {
   });
 }
 // samma effekt tätare än så här spelas inte igen (quill anropas varje bildruta medan sagan skrivs fram)
-const GAP = { quill: 110, tap: 40, hit: 60, zap: 60, arrow: 60 }, senast = new Map();
+const GAP = {
+  quill: 110, tap: 40, hit: 60, zap: 60, arrow: 60,
+  crit: 60, block: 60, miss: 60, bolt: 60, shout: 120, monster_hit: 90, monster_die: 60, boss_roar: 400, hero_down: 60, combo: 120,
+  fire: 80, ice: 80, holy: 80, poison: 60, thunder: 60, water: 80, shadow: 60, explosion: 60, trap: 60, gears: 60, chain: 60, song: 80, buff: 60,
+  scroll_open: 150, rar_common: 150, rar_rare: 150, rar_epic: 150, rar_legendary: 150, skill_up: 150, train: 60, build: 150, page: 80,
+}, senast = new Map();
 // små tonhöjdsskillnader så att täta effekter inte låter som samma inspelning om och om igen
-const VARIERA = { tap: 0.06, quill: 0.12, hit: 0.08, zap: 0.06, arrow: 0.08, coins: 0.05, equip: 0.05, bark_smith: 0.04 };
+const VARIERA = {
+  tap: 0.06, quill: 0.12, hit: 0.08, zap: 0.06, arrow: 0.08, coins: 0.05, equip: 0.05, bark_smith: 0.04,
+  crit: 0.05, block: 0.06, miss: 0.08, bolt: 0.06, monster_hit: 0.1, monster_die: 0.06, hero_down: 0.04,
+  fire: 0.05, ice: 0.05, holy: 0.03, poison: 0.06, thunder: 0.05, water: 0.05, shadow: 0.06, explosion: 0.06, trap: 0.05, gears: 0.05, chain: 0.06, train: 0.08, page: 0.08,
+};
+const spelat = [];   // de senaste effekterna som hördes (proven läser dem via _sound)
 function spela(b, vol, rate) {
   const src = ac.createBufferSource(), g = ac.createGain();
   src.buffer = b; src.playbackRate.value = rate; g.gain.value = vol;
   src.connect(g); g.connect(master); src.start();
 }
-export function play(name, vol = 1, rate = 1) {
+const logga = (namn, fil, vol, rate) => { spelat.push({ namn, fil, vol, rate: +rate.toFixed(3) }); if (spelat.length > 40) spelat.shift(); };
+// play(namn, styrka, fart, reservfart, reserv):
+//   reservfart = farten om reservljudet spelas (standard samma som fart). Ett ställe som förut spelade t.ex. zap med
+//   fart 0,4 kan på så sätt spela den nya filen i normal fart, men låta exakt som förut när filen saknas.
+//   reserv = ett annat reservljud än ALT[namn] för just det här stället (det ljud som spelades här förut),
+//   eller null när ljudet bara läggs ovanpå ett annat som redan hörs (då blir det tyst om filen saknas).
+export function play(name, vol = 1, rate = 1, ar = rate, an = ALT[name]) {
   if (!S.sfx || !ctxOk()) return;
   if (name === 'klick') name = 'tap';
   const now = performance.now();
   if (now - (senast.get(name) || -1e9) < (GAP[name] || 25)) return;
   senast.set(name, now);
-  if (VARIERA[name]) rate *= 1 + (Math.random() * 2 - 1) * VARIERA[name];
-  const path = `audio/sfx/${name}.m4a`, b = bufs.get(path);
-  if (b) { spela(b, vol, rate); return; }
-  if (missing.has(path)) { synth(name, vol); return; }
-  // filen laddas fortfarande (första trycket): spela den när den kommit, om det går fort, annars syntljudet vid 404
-  loadBuf(path).then((b2) => { if (b2) { if (performance.now() - now < 350) spela(b2, vol, rate); } else synth(name, vol); });
+  const v = VARIERA[name] ? 1 + (Math.random() * 2 - 1) * VARIERA[name] : 1;
+  const kedja = [name];
+  for (let n = an; n && !kedja.includes(n); n = ALT[n]) kedja.push(n);
+  const ut = (n, b) => {
+    if (n !== name) {   // reserven: hördes samma ljud alldeles nyss (slaget som spelades samtidigt) läggs det inte ovanpå
+      const t = performance.now();
+      if (t - (senast.get(n) || -1e9) < (GAP[n] || 25)) return;
+      senast.set(n, t);
+    }
+    const r = (n === name ? rate : ar) * v;
+    spela(b, vol, r); logga(name, n, vol, r);
+  };
+  const steg = (i) => {
+    if (i >= kedja.length) { const s = kedja.find((n) => SYN[n]); if (s) { synth(s, vol); logga(name, 'synt:' + s, vol, 1); } return; }
+    const n = kedja[i], path = `audio/sfx/${n}.m4a`, b = bufs.get(path);
+    if (b) { ut(n, b); return; }
+    if (missing.has(path)) { steg(i + 1); return; }
+    // filen laddas fortfarande (första trycket): spela den när den kommit, om det går fort, annars nästa reserv vid 404
+    loadBuf(path).then((b2) => { if (b2) { if (performance.now() - now < 350) ut(n, b2); } else steg(i + 1); });
+  };
+  steg(0);
 }
 // figurens röst när texten skrivs fram: en kort stavelse ur en röst (audio/sfx/blip.m4a) i figurens tonläge, med
 // slumpad tonhöjd så att det blir ett mjukt mummel. Syntljud bara om filen saknas.
@@ -204,4 +249,4 @@ export const _miljo = () => ({ bus: miljoBus ? miljoBus.gain.value : null, lager
 // iOS: ljudet får starta först efter ett tryck
 export function unlock() { if (ctxOk()) { preload(); miljo(miljoVill); } }
 document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); });
-export const _sound = { SFX, MUSIC, SYN, bufs, missing };
+export const _sound = { SFX, ALT, MUSIC, SYN, bufs, missing, spelat };

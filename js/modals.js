@@ -260,7 +260,7 @@ M.result = (c) => {
     panel(c, r.x, y, r.w, 26, 'pap');
     A.icon(c, 'potion', r.x + 3, y + 5);
     para(c, L(['Infirmary: rest goes twice as fast', 'Sjukstuga: vilan går dubbelt så fort']), r.x + 22, y + 3, r.w - 92, { color: PAL.ink });
-    button(c, r.x + r.w - 64, y + 4, 60, 18, fmtN(infCost), () => { if (upgrade('infirmary')) { play('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES.infirmary.name))); G.st8('sjukstuga_efter_forlust'); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < infCost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+    button(c, r.x + r.w - 64, y + 4, 60, 18, fmtN(infCost), () => { if (upgrade('infirmary')) { play('build'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(UPGRADES.infirmary.name))); G.st8('sjukstuga_efter_forlust'); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < infCost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
   }
   // «Nästa uppdrag» när en grupp kan skickas direkt (inte under guiden, som pekar på knappen till vänster)
   const okLab = great ? L(['Wonderful!', 'Underbart!']) : fail ? L(['We will try again', 'Vi försöker igen']) : L(['Well done!', 'Bra jobbat!']);
@@ -417,7 +417,7 @@ M.upgrades = (c) => {
     para(c, L(u.desc), r.x + 6, y + 25, r.w - 76, { color: PAL.ink2 });
     if (cost != null && vis) G.rects['up_' + k] = { x: r.x + r.w - 66, y: y + 14, w: 62, h: 19 };
     if (cost == null) text(c, L(['Done', 'Klar']), r.x + r.w - 8, y + 16, { align: 'r', color: PAL.gras4 });
-    else button(c, r.x + r.w - 66, y + 14, 62, 19, fmtN(cost), () => { if (upgrade(k)) { if (S.seen.buildTip === 2) S.seen.buildTip = 3; play('levelup'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(u.name))); G.st8('uppgradering'); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
+    else button(c, r.x + r.w - 66, y + 14, 62, 19, fmtN(cost), () => { if (upgrade(k)) { if (S.seen.buildTip === 2) S.seen.buildTip = 3; play('build'); say1(L(['{0} upgraded!', '{0} uppgraderad!'], L(u.name))); G.st8('uppgradering'); } }, { kind: 'gold', icon: 'coin', disabled: S.gold < cost, onDisabled: () => say1(L(['Not enough gold.', 'Inte tillräckligt med guld.']), 'bad') });
   });
   endScroll(c);
 };
@@ -625,8 +625,9 @@ M.guide = (c) => {
   para(c, L(body), r.x, r.y + 38, r.w, { color: PAL.ink, align: 'c' });
   for (let k = 0; k < n; k++) pip(c, r.x + r.w / 2 - n * 5 + k * 10, r.y + r.h - 32, k <= i);
   const bw = Math.floor((r.w - 8) / 2), by = r.y + r.h - 24;
-  if (i > 0) button(c, r.x, by, bw, 22, L(['Back', 'Tillbaka']), () => { G.guideStep = i - 1; }, { kind: 'wood' });
-  button(c, r.x + bw + 8, by, bw, 22, i < n - 1 ? L(['Next', 'Nästa']) : L(['Done', 'Klar']), () => { if (i < n - 1) G.guideStep = i + 1; else G.close(); }, { kind: 'go' });
+  // bladvändning mellan sidorna (saknas filen hörs trycket som förut)
+  if (i > 0) button(c, r.x, by, bw, 22, L(['Back', 'Tillbaka']), () => { G.guideStep = i - 1; play('page', 0.8, 1, 1, 'tap'); }, { kind: 'wood', quiet: true });
+  button(c, r.x + bw + 8, by, bw, 22, i < n - 1 ? L(['Next', 'Nästa']) : L(['Done', 'Klar']), () => { if (i < n - 1) { G.guideStep = i + 1; play('page', 0.8, 1, 1, 'tap'); } else { play('tap'); G.close(); } }, { kind: 'go', quiet: true });
 };
 
 // ---------- fler spel från 8bitcat ----------

@@ -27,6 +27,10 @@ import { tower, TOWER_CHESTS } from './torn.js';
 import { CHEST_EVERY } from './lagen.js';
 
 const ARK = window.ARK, C = ARK.PAL;
+// elementets ljud i träffen (ALT i sound.js: zap när filen saknas, som förut). Eld och ljus i vanliga trollformler
+// behåller zap (listan: «Gnistmagikerns trollformler och vanlig magi»); meteor, eldandning, eldvägg, ljuspelare och
+// ängel har sina egna anrop nedan.
+const EL_SND = { ice: 'ice', bolt: 'thunder' };
 const STEN = C.sten, GUL = C.gul, ROD = C.rod, GRAS = C.gras, VAT = C.vatten, VIT = C.vitt, TRA = C.tra, JORD = C.jord, SAND = C.sand;
 const GLOD = [0xffb070, 0xf0843c, 0xd9532b, 0x9a3420];
 const SH = 176, LH = 128, TILE = 160;
@@ -287,7 +291,8 @@ function playEvents(B, evs, w, snap = B.units) {
   const casting = (vu, ton, CAST, r) => {
     const [ax, ay] = F(actor), [tx, ty] = tip(actor);
     ps(vu, 0, 4); FX(0, { k: 'circle', x: ax, y: ay + 1, ton, d: CAST + 0.3, under: 1, r }); FX(0.04, { k: 'charge', x: tx, y: ty, ton, d: CAST - 0.04 }); FX(CAST, { k: 'castflash', x: tx, y: ty, ton, d: 0.16 });
-    at(0.05, () => play('zap', 0.4, 1.2));
+    const bard = actor.cls === 'bard';   // barden sjunger fram sin trollformel
+    at(0.05, () => (bard ? play('song', 0.45, 1, 1.2, 'zap') : play('zap', 0.4, 1.2)));
     return [tx, ty];
   };
   const spell = (el, hits) => {
@@ -295,7 +300,7 @@ function playEvents(B, evs, w, snap = B.units) {
     let last = CAST;
     hits.forEach((h, i) => { last = Math.max(last, elem(el, from, U(h.u), CAST + i * 0.09, h, i)); });
     ps(vu, CAST, 3); ps(vu, CAST + 0.3, 0);
-    plan = { quiet: true, snd: 'zap' };
+    plan = { quiet: true, snd: EL_SND[el] || 'zap' };
     return last + 0.32;
   };
   // ---------- de nya klasserna och skälmens kastknivar (Carl 18 dec) ----------
@@ -309,11 +314,11 @@ function playEvents(B, evs, w, snap = B.units) {
     const hurl = (ts, p, o = {}) => { const wd = o.wind ?? 0.16, rel = ts + wd + 0.02, fl = o.fl || 0.13; ps(vu, ts, 11); ps(vu, ts + wd, 12); ps(vu, ts + wd + 0.04, 14); at(rel, () => play('arrow', 0.55, 0.8)); FX(rel, { k: 'arrow', x: o.x ?? ax - 14, y: o.y ?? ay - 26, x1: p[0] + 4, y1: p[1], d: fl, harp: true }); return rel + fl; };
     const recall = (ts, p) => { FX(ts, { k: 'arrow', x: ax - 14, y: ay - 26, x1: p[0] + 4, y1: p[1], d: 0.12, harp: true, back: 1 }); ps(vu, ts + 0.13, 0); return ts + 0.15; };
     // armborstskytten: bulten går rakt, armborstet rycker bakåt
-    const fire = (ts, tx, ty, o = {}) => { const fl = o.fl || 0.09; ps(vu, ts - 0.03, 3); ps(vu, ts, 14); at(ts, () => play('arrow', 0.55, 1.3 + (o.i || 0) * 0.08)); mv(vu, ts, 0.04, 2, 0); mv(vu, ts + 0.05, 0.05, 0, 0); FX(ts, { k: 'bult', x: ax - 16, y: ay - 21, x1: tx, y1: ty, d: fl, ton: o.ton || 'steel' }); FX(ts, { k: 'castflash', x: ax - 17, y: ay - 21, ton: 'gold', d: 0.1 }); return ts + fl; };
+    const fire = (ts, tx, ty, o = {}) => { const fl = o.fl || 0.09; ps(vu, ts - 0.03, 3); ps(vu, ts, 14); at(ts, () => play('bolt', 0.55, 1 + (o.i || 0) * 0.05, 1.3 + (o.i || 0) * 0.08)); mv(vu, ts, 0.04, 2, 0); mv(vu, ts + 0.05, 0.05, 0, 0); FX(ts, { k: 'bult', x: ax - 16, y: ay - 21, x1: tx, y1: ty, d: fl, ton: o.ton || 'steel' }); FX(ts, { k: 'castflash', x: ax - 17, y: ay - 21, ton: 'gold', d: 0.1 }); return ts + fl; };
     // skuggdansaren: försvinner i en rökpuff och står på den nya platsen (bakom = fiendens vänstra sida)
     const blink = (ts, qx, qy, o = {}) => {
       const gone = o.gone ?? 0.1;
-      at(ts, () => { Vs.fx.push({ k: 'smokepuff', x: ax + (vu.ox || 0), y: ay + (vu.oy || 0) - 16, ton: 'shade', t: 0, d: 0.4, r: 9 }); vu.tw = null; vu.hide = true; play('arrow', 0.4, 1.6); });
+      at(ts, () => { Vs.fx.push({ k: 'smokepuff', x: ax + (vu.ox || 0), y: ay + (vu.oy || 0) - 16, ton: 'shade', t: 0, d: 0.4, r: 9 }); vu.tw = null; vu.hide = true; play('shadow', 0.4, 1.1, 1.6); });
       at(ts + gone, () => { vu.hide = false; vu.tw = null; vu.ox = qx - ax; vu.oy = qy - ay; vu.pose = o.pose ?? 11; vu.run = false; vu.flip = !!o.flip; vu.lt = 0; Vs.fx.push({ k: 'smokepuff', x: qx, y: qy - 16, ton: 'shade', t: 0, d: 0.32, r: 7 }); });
       return ts + gone;
     };
@@ -349,7 +354,7 @@ function playEvents(B, evs, w, snap = B.units) {
         if (!h0) return 0.3; const [cx, cy] = C(tg0), f0 = F(tg0), CAST = 0.5, FL = 0.5, I = CAST + FL, xs = fs0.map((f) => f[0]), cb = has(tg0, 'stun', 'slow');
         casting(vu, 'fire', CAST, 22); mv(vu, 0.1, 0.35, 0, 0, { lift: 7 });
         FX(CAST - 0.1, { k: 'sight', x: cx, y: cy, ton: 'fire', d: 0.7, lock: 0.3 });
-        FX(CAST, { k: 'meteor', x: cx, y: cy, ton: 'fire', d: FL + 0.02, fall: FL, r: 9 }); at(CAST, () => play('zap', 0.7, 0.4));
+        FX(CAST, { k: 'meteor', x: cx, y: cy, ton: 'fire', d: FL + 0.02, fall: FL, r: 9 }); at(CAST, () => play('fire', 0.7, 0.85, 0.4));
         bang(I, 0.55, 0.3); FX(I, { k: 'explode', x: cx, y: cy, ton: 'fire', d: 0.8, big: 1 }); FX(I, { k: 'bigimpact', x: cx, y: cy, T: MAGMA, d: 0.5 }); FX(I, { k: 'shock', x: f0[0], y: f0[1] + 1, T: MAGMA, d: 0.6, r: 90 }); FX(I + 0.1, { k: 'ringwave', x: f0[0], y: f0[1], ton: 'fire', d: 0.7, r: 130 });
         for (let i = 0; i < 4; i++) FX(I + 0.08 + i * 0.07, { k: 'explode', x: cx + [-18, 16, -8, 22][i], y: cy + [-10, -16, 10, 6][i], ton: 'fire', d: 0.5 });
         FX(I + 0.05, { k: 'rocks', x: f0[0], y: f0[1], ton: 'earth', d: 0.8 });
@@ -364,7 +369,7 @@ function playEvents(B, evs, w, snap = B.units) {
       case 'angel': {   // en gestalt av ljus med vingar sänker sig över gruppen: de fallna reser sig, glorior och fjädrar
         const ids = [...new Set(sup.map((x) => x.u))], hf = B.units.filter((u) => u.side === 'h').map((u) => F(u)), mx = avg(hf, 0), my = avg(hf, 1), nb = {};
         ps(vu, 0, 4); mv(vu, 0.1, 0.4, 0, 0, { lift: 6 }); FX(0, { k: 'circle', x: ax, y: ay + 1, ton: 'holy', d: 1.6, under: 1, r: 22 });
-        FX(0.2, { k: 'seraph', x: mx - 4, y: Math.max(40, my - 84), ton: 'holy', d: 0.4 + ids.length * 0.14 + 1.2 }); at(0.2, () => { Vs.flash = 0.18; play('heal', 0.9, 0.7); });
+        FX(0.2, { k: 'seraph', x: mx - 4, y: Math.max(40, my - 84), ton: 'holy', d: 0.4 + ids.length * 0.14 + 1.2 }); at(0.2, () => { Vs.flash = 0.18; play('holy', 0.9, 1, 0.7, 'heal'); });
         ids.forEach((uid, i) => { const f = F(U(uid)), ts = 0.5 + i * 0.14, dead = Vs.u[uid]?.ko; FX(ts, { k: dead ? 'revbeam' : 'pillar', x: f[0] - (dead ? 12 : 0), y: f[1] + 2, ton: 'holy', d: 1.0, w: 16 }); FX(ts + 0.1, { k: 'halo', x: f[0], y: f[1] - 46, ton: 'holy', d: 1.0 }); for (let k = 0; k < 3; k++) FX(ts + 0.1 + k * 0.16, { k: 'feather', x: f[0] - 12 + k * 12, y: f[1] - 60, ton: 'holy', d: 0.9, seed: i * 3 + k }); });
         sup.forEach((x) => { const ts = 0.5 + ids.indexOf(x.u) * 0.14; if (x.e === 'revive') T.set(x, ts + 0.45); else if (x.e === 'buff') { nb[x.u] = (nb[x.u] || 0) + 1; if (x.b === 'angel') x.quiet = true; T.set(x, ts + 0.5 + nb[x.u] * 0.22); } else T.set(x, ts + 0.4); });
         scar(0.6, 'light', mx, my + 2, 44, 'holy');
@@ -401,7 +406,7 @@ function playEvents(B, evs, w, snap = B.units) {
       }
       case 'mountain': {   // ryter så att stenarna hoppar, rusar, och slår ner med hela sin tyngd: bytet kastas upp och chockvågen spricker marken mot de andra
         if (!h0) return 0.3; const f0 = F(tg0), [cx, cy] = C(tg0), mvu = Vs.u[h0.u], sx = Math.round(Math.min(f0[0] + mhalf(tg0) + 14, ax - 4)), sy = f0[1] + 1, S1 = 0.76;
-        ps(vu, 0, 8); FX(0, { k: 'shout', x: ax - 4, y: ay - 26, ton: 'blood', d: 0.45, full: true, r: 34 }); at(0, () => { play('hit', 0.6, 0.5); Vs.shake = 0.15; }); FX(0.05, { k: 'rocks', x: ax + 12, y: ay, ton: 'earth', d: 0.6 }); FX(0.05, { k: 'rocks', x: ax - 14, y: ay + 2, ton: 'earth', d: 0.6 });
+        ps(vu, 0, 8); FX(0, { k: 'shout', x: ax - 4, y: ay - 26, ton: 'blood', d: 0.45, full: true, r: 34 }); at(0, () => { play('shout', 0.7, 0.9, 0.5); Vs.shake = 0.15; }); FX(0.05, { k: 'rocks', x: ax + 12, y: ay, ton: 'earth', d: 0.6 }); FX(0.05, { k: 'rocks', x: ax - 14, y: ay + 2, ton: 'earth', d: 0.6 });
         ps(vu, 0.3, 9, { run: true }); at(0.3, () => { vu.ghost = true; }); mv(vu, 0.3, 0.16, sx - ax, sy - ay, { e: 2 }); FX(0.3, { k: 'dust', x: ax + 5, y: ay, ton: 'dust', d: 0.3 });
         ps(vu, 0.46, 11); mv(vu, 0.46, 0.3, sx - ax, sy - ay, { hop: 40, e: 0 }); ps(vu, S1 - 0.06, 12); ps(vu, S1, 13); at(S1, () => { vu.ghost = false; }); bang(S1, 0.6, 0.28);
         FX(S1 - 0.05, { k: 'arc', x: sx - 5, y: sy - 24, r: 38, a0: -PI / 2 + 0.9, a1: -PI - 0.9, th: 12, ton: 'blood', d: 0.3 });
@@ -415,7 +420,7 @@ function playEvents(B, evs, w, snap = B.units) {
       }
       case 'symphony': {   // moln drar in över scenen, noterna virvlar och ljudvågor i fyra färger går ut: gruppen stärks och fienderna somnar
         const bx = ax - 4, by = ay - 28, nb = {}, hf = B.units.filter((u) => u.side === 'h').map((u) => F(u)); let nm = 0;
-        ps(vu, 0, 4); mv(vu, 0.1, 0.4, 0, 0, { lift: 8 });
+        ps(vu, 0, 4); mv(vu, 0.1, 0.4, 0, 0, { lift: 8 }); at(0.12, () => play('song', 0.6, 1, 1, null));
         for (let i = 0; i < 7; i++) FX(i * 0.08, { k: 'smokepuff', x: 20 + i * (w - 40) / 6, y: 14 + (i % 2) * 8, ton: 'steel', d: 2.2 - i * 0.08, r: 13, n: 7, seed: i });
         for (let i = 0; i < 16; i++) FX(0.1 + i * 0.08, { k: 'bignote', x: bx, y: by, a: i * 2.4, i, ton: ['gold', 'water', 'heal'][i % 3], d: 1.0 });
         ['gold', 'blood', 'heal', 'water'].forEach((ton, i) => { FX(0.35 + i * 0.26, { k: 'ringwave', x: bx, y: by, ton, d: 0.75, r: 160 }); at(0.35 + i * 0.26, () => play('heal', 0.5, 0.8 + i * 0.15)); });
@@ -426,24 +431,24 @@ function playEvents(B, evs, w, snap = B.units) {
       }
       case 'sageflask': {   // guldflaskan spricker högt över fienderna och regnar eld och syra; ångorna driver hem och läker gruppen
         if (!hits.length) return 0.3; ps(vu, 0, 4); FX(0.02, { k: 'charge', x: ax - 8, y: ay - 40, ton: 'gold', d: 0.36, r: 16, n: 10, g: 3 }); FX(0.1, { k: 'glint', x: ax - 8, y: ay - 40, ton: 'gold', d: 0.3 });
-        const by = Math.max(24, gy - 56), tl = K.lob(0.3, [gx, by], 'gold', { arc: 30, big: 1, fl: 0.36 }); bang(tl, 0.4, 0.22); FX(tl, { k: 'explode', x: gx, y: by, ton: 'gold', d: 0.6, big: 1 }); FX(tl, { k: 'ringwave', x: gx, y: by, ton: 'acid', d: 0.6, r: 120 });
+        const by = Math.max(24, gy - 56), tl = K.lob(0.3, [gx, by], 'gold', { arc: 30, big: 1, fl: 0.36 }); bang(tl, 0.4, 0.22); at(tl, () => play('explosion', 0.7, 1, 1, null)); FX(tl, { k: 'explode', x: gx, y: by, ton: 'gold', d: 0.6, big: 1 }); FX(tl, { k: 'ringwave', x: gx, y: by, ton: 'acid', d: 0.6, r: 120 });
         hits.forEach((h, i) => { const [cx, cy] = C(U(h.u)), ts = tl + 0.14 + i * 0.08, ton = i % 2 ? 'acid' : 'fire'; FX(ts - 0.12, { k: 'ball', x: gx, y: by, x1: cx, y1: cy, d: 0.12, ton, r: 3 }); FX(ts, { k: 'explode', x: cx, y: cy, ton, d: 0.6 }); FX(ts + 0.05, { k: 'splat', x: cx, y: cy, ton: 'venom', d: 0.6 }); FX(ts + 0.1, { k: 'smokepuff', x: cx, y: cy - 4, ton: 'acid', r: 13, d: 1.0, n: 8 }); FX(ts + 0.1, { k: 'burn', x: cx, y: cy, ton: 'acid', d: 0.8 }); land(h, ts); });
         const E1 = tl + 0.14 + hits.length * 0.08; PR.forEach((x) => { if (x.e === 'buff') T.set(x, E1 + 0.15); });
         PR.filter((x) => x.e === 'heal').forEach((x, i) => { const p = C(U(x.u)), ts = E1 + 0.2 + i * 0.07; FX(ts - 0.2, { k: 'smokepuff', x: p[0] - 14, y: p[1] + 4, ton: 'heal', d: 0.8, r: 9, n: 6 }); FX(ts, { k: 'healglow', x: p[0], y: p[1], ton: 'heal', d: 0.7 }); T.set(x, ts + 0.1); });
         scar(tl + 0.2, 'fire', gx, gy + 2, 42, 'acid'); ps(vu, tl + 0.2, 8); ps(vu, E1 + 0.5, 0);
-        plan = { quiet: true, snd: 'hit' };
+        plan = { quiet: true, snd: 'poison', alt: 'hit' };
         return E1 + 0.9;
       }
       case 'maelstrom': {   // harpunen i marken, och havet öppnar sig under fienderna: de dras runt i virveln, och en pelare av vatten slår upp
         if (!hits.length) return 0.3; const V0 = 0.35, VD = 1.5, W0 = V0 + 0.7, R0 = Math.min(70, Math.max(44, Math.max(...tgs.map((m) => Math.abs(F(m)[0] - gx) + mhalf(m))) + 14)), cb = tgs.find((m) => has(m, 'slow'));
         ps(vu, 0, 8); FX(0, { k: 'circle', x: ax, y: ay + 1, ton: 'water', d: 1.2, under: 1, r: 22 }); ps(vu, 0.2, 12); ps(vu, 0.26, 13); at(0.26, () => { play('hit', 0.7, 0.5); Vs.shake = 0.2; }); FX(0.26, { k: 'shock', x: ax - 14, y: ay + 1, ton: 'water', d: 0.5, r: 50 });
-        FX(V0, { k: 'vortex', x: gx, y: gy + 2, ton: 'water', d: VD, r: R0, under: 1 }); at(V0, () => play('zap', 0.6, 0.5));
+        FX(V0, { k: 'vortex', x: gx, y: gy + 2, ton: 'water', d: VD, r: R0, under: 1 }); at(V0, () => play('water', 0.7, 1, 0.5));
         tgs.forEach((m) => { const mvu = Vs.u[m.id], p = F(m), k = m.boss ? 0.15 : 0.5, dx = Math.round((gx - p[0]) * k), dy = Math.round((gy - p[1]) * k); mv(mvu, V0 + 0.15, 0.3, dx + 6, dy, { hop: m.boss ? 0 : 6 }); mv(mvu, V0 + 0.5, 0.3, dx - 6, dy); mv(mvu, V0 + VD - 0.35, 0.3, 0, 0, { hop: 8 }); });
         FX(W0, { k: 'geyser', x: gx, y: gy + 3, ton: 'water', d: 0.8, h: 90, w: 30 }); bang(W0 + 0.1, 0.45, 0.2);
         hits.forEach((h, j) => { const [cx, cy] = C(U(h.u)), tl = W0 + 0.12 + j * 0.05; FX(tl, { k: 'iceshatter', x: cx, y: cy, ton: 'ice', d: 0.5 }); land(h, tl); });
         if (cb) combo(W0 + 0.15, C(cb)[0], C(cb)[1]);
         rest2(W0 + 0.4); scar(V0 + VD - 0.3, 'ice', gx, gy + 2, Math.min(56, R0), 'ice'); ps(vu, W0 + 0.3, 7); ps(vu, V0 + VD, 0);
-        plan = { quiet: true, snd: 'zap' };
+        plan = { quiet: true, snd: 'water' };
         return V0 + VD + 0.15;
       }
       case 'midnight': {   // solen förmörkas: ett enda svep genom hela raden, sedan sju hugg ur mörkret, och till sist är han borta i skuggan
@@ -463,11 +468,11 @@ function playEvents(B, evs, w, snap = B.units) {
       case 'masterwork': {   // kugghjulen går i gång och en drake av mässing sträcker fram halsen: eld över hela raden, fällor som slår igen, och tre bultar
         if (!hits.length) return 0.3; const A1 = hits.filter((h) => h.tag !== 'then'), B1 = hits.filter((h) => h.tag === 'then'), dx = Math.round(Math.min(w - 44, ax - 8)), dy = Math.max(30, ay - 62), DD = 2.0, B0 = 0.55, T0 = B0 + 0.75;
         const cs = tgs.map(C), fx1 = Math.min(...cs.map((p) => p[0])) - 14, fy1 = avg(cs, 1);
-        ps(vu, 0, 4); FX(0, { k: 'gear', x: ax + 12, y: ay - 30, r: 11, d: DD, ton: 'brass', sp: 9, under: 1 }); FX(0.1, { k: 'gear', x: ax + 25, y: ay - 12, r: 7, d: DD - 0.1, ton: 'brass', sp: -14, under: 1 }); at(0.1, () => play('equip', 0.7, 0.5));
+        ps(vu, 0, 4); FX(0, { k: 'gear', x: ax + 12, y: ay - 30, r: 11, d: DD, ton: 'brass', sp: 9, under: 1 }); FX(0.1, { k: 'gear', x: ax + 25, y: ay - 12, r: 7, d: DD - 0.1, ton: 'brass', sp: -14, under: 1 }); at(0.1, () => play('gears', 0.7, 1, 0.5));
         FX(0.1, { k: 'dragon', x: dx, y: dy, ton: 'brass', d: DD - 0.1, open: 0.45 });
-        FX(B0, { k: 'breath', x: dx - 14, y: dy + 2, x1: fx1, y1: fy1, ton: 'fire', d: 0.9 }); at(B0, () => { play('zap', 0.7, 0.5); Vs.shake = 0.25; });
+        FX(B0, { k: 'breath', x: dx - 14, y: dy + 2, x1: fx1, y1: fy1, ton: 'fire', d: 0.9 }); at(B0, () => { play('fire', 0.7, 1, 0.5); Vs.shake = 0.25; });
         A1.map((h) => [h, C(U(h.u))]).sort((a, b) => b[1][0] - a[1][0]).forEach(([h, p], i) => { const ts = B0 + 0.25 + i * 0.09; land(h, ts); FX(ts, { k: 'burn', x: p[0], y: p[1], ton: 'fire', d: 0.6 }); });
-        tgs.forEach((m, j) => { const f = F(m); FX(T0 + j * 0.05, { k: 'trap', x: f[0], y: f[1], ton: 'steel', snap: 0.2, d: 0.8 }); }); at(T0 + 0.2, () => play('equip', 0.8, 0.7));
+        tgs.forEach((m, j) => { const f = F(m); FX(T0 + j * 0.05, { k: 'trap', x: f[0], y: f[1], ton: 'steel', snap: 0.2, d: 0.8 }); }); at(T0 + 0.2, () => play('trap', 0.8, 1, 0.7));
         PR.forEach((x) => { if (x.e === 'buff') T.set(x, T0 + 0.3); });
         let last = T0 + 0.25; B1.forEach((h, i) => { const [cx, cy] = C(U(h.u)), ts = T0 + 0.3 + i * 0.13; last = K.fire(ts, cx + 4, cy, { i, fl: 0.08, ton: 'gold' }); FX(ts, { k: 'trail', x: ax - 16, y: ay - 21, x1: cx + 4, y1: cy, d: 0.25, ton: 'gold' }); land(h, last); });
         bang(last + 0.02, 0.35, 0.2); scar(B0 + 0.4, 'fire', gx, gy + 2, 42, 'fire'); ps(vu, last + 0.2, 8); ps(vu, last + 0.6, 0);
@@ -488,7 +493,7 @@ function playEvents(B, evs, w, snap = B.units) {
     const land = (h, tl) => T.set(h, tl), rest2 = (tl) => PR.forEach((x, i) => { if (x.e !== 'dmg' && x.e !== 'dodge' && !T.has(x)) T.set(x, tl + (i % 4) * 0.03); });
     const bang = (dl, sh = 0.3, fl = 0.15) => at(dl, () => { Vs.shake = sh; Vs.flash = fl; play('hit', 0.9, 0.7); });
     const scar = (dl, s, x, y, r, ton) => { scarred = true; at(dl, () => { Vs.fx = Vs.fx.filter((f) => f.k !== 'scar'); Vs.fx.push({ k: 'scar', s, x, y, r, ton, under: 1, t: 0, d: 9999, until: B.turns + B.units.filter((u) => !u.ko).length, wave: B.wave }); }); };
-    const combo = (dl, x, y) => at(dl, () => { addNum(Vs, { x, y: y - 24, s: L(['Combo!', 'Kombination!']), col: PAL.gul0, t: 0, small: true }); play('coins', 0.4, 1.5); });
+    const combo = (dl, x, y) => at(dl, () => { addNum(Vs, { x, y: y - 24, s: L(['Combo!', 'Kombination!']), col: PAL.gul0, t: 0, small: true }); play('combo', 0.6, 1, 1.5); });
     const has = (u, ...bs) => bs.some((b) => Vs.u[u.id]?.bv[b]);
     switch (id) {
       // ======================================================= Rare
@@ -498,7 +503,7 @@ function playEvents(B, evs, w, snap = B.units) {
         FX(0.2, { k: 'shieldspin', x: sx, y: sy, x1: p0[0] + 4, y1: p0[1], arc: 8, d: 0.2, ton: 'steel' }); land(h0, 0.4);
         let tl = 0.4;
         if (same) { FX(0.4, { k: 'shieldspin', x: p0[0] + 4, y: p0[1], x1: p0[0] + 26, y1: p0[1] - 34, arc: 0, d: 0.16, ton: 'steel' }); FX(0.56, { k: 'shieldspin', x: p0[0] + 26, y: p0[1] - 34, x1: p0[0] + 4, y1: p0[1], arc: 0, d: 0.12, ton: 'steel' }); tl = 0.68; land(h1, tl); }
-        else if (h1) { FX(0.4, { k: 'shieldspin', x: p0[0] + 4, y: p0[1], x1: p1[0] + 4, y1: p1[1], arc: 16, d: 0.2, ton: 'steel' }); at(0.4, () => play('equip', 0.5, 1.5)); tl = 0.6; land(h1, tl); }
+        else if (h1) { FX(0.4, { k: 'shieldspin', x: p0[0] + 4, y: p0[1], x1: p1[0] + 4, y1: p1[1], arc: 16, d: 0.2, ton: 'steel' }); at(0.4, () => play('block', 0.5, 1.15, 1.5)); tl = 0.6; land(h1, tl); }
         FX(tl, { k: 'shieldspin', x: p1[0] + 4, y: p1[1], x1: sx, y1: sy, arc: 22, d: 0.26, ton: 'steel' }); ps(vu, tl + 0.26, 7); at(tl + 0.26, () => play('equip', 0.5, 1.2)); ps(vu, tl + 0.45, 0);
         rest2(tl + 0.1); plan = { stop: 0.06, shake: 0.12, hitFx: (ev, t2, x, y) => [{ k: 'bigimpact', x: x + 3, y, ton: 'steel', d: 0.4 }, { k: 'stars', x, y: y - 14, ton: 'bolt', d: 0.4, n: 3 }] };
         return tl + 0.55;
@@ -506,9 +511,9 @@ function playEvents(B, evs, w, snap = B.units) {
       case 'firewall': {   // en eldkula slår ner framför fienderna och en vägg av lågor reser sig längs hela raden
         if (!hits.length) return 0.3; const CAST = 0.45, from = casting(vu, 'fire', CAST), xs = fs0.map((f) => f[0]), xa = Math.max(...xs) + 16, xb = Math.min(...xs) - 16, W0 = CAST + 0.16;
         FX(CAST, { k: 'ball', x: from[0], y: from[1], x1: xa, y1: gy, d: 0.16, ton: 'fire', arc: 10, r: 3 }); FX(CAST, { k: 'trail', x: from[0], y: from[1], x1: xa, y1: gy, d: 0.3, ton: 'fire' });
-        FX(W0, { k: 'flamewall', x: xa, y: gy + 3, x1: xb, ton: 'fire', d: 0.9, h: 26 }); FX(W0, { k: 'shock', x: xa, y: gy + 2, ton: 'fire', d: 0.4, r: 40 }); at(W0, () => { Vs.shake = 0.12; play('zap', 0.6, 0.6); });
+        FX(W0, { k: 'flamewall', x: xa, y: gy + 3, x1: xb, ton: 'fire', d: 0.9, h: 26 }); FX(W0, { k: 'shock', x: xa, y: gy + 2, ton: 'fire', d: 0.4, r: 40 }); at(W0, () => { Vs.shake = 0.12; play('fire', 0.7, 1, 0.6); });
         hits.forEach((h) => { const m = U(h.u), [cx, cy] = C(m), tl = W0 + 0.08 + 0.25 * cl01((xa - F(m)[0]) / Math.max(1, xa - xb)); land(h, tl); FX(tl, { k: 'burn', x: cx, y: cy, ton: 'fire', d: 0.6 }); });
-        ps(vu, CAST, 3); ps(vu, CAST + 0.4, 0); rest2(W0 + 0.45); plan = { quiet: true, snd: 'zap' };
+        ps(vu, CAST, 3); ps(vu, CAST + 0.4, 0); rest2(W0 + 0.45); plan = { quiet: true, snd: 'fire' };
         return W0 + 0.85;
       }
       case 'cleanse': {   // en pelare av klart vatten sköljer över vännen: statusarna spolas bort, sedan läkningen
@@ -516,7 +521,7 @@ function playEvents(B, evs, w, snap = B.units) {
         if (tg.id !== actor.id) FX(CAST, { k: 'ball', x: from[0], y: from[1], x1: cx, y1: cy - 26, d: 0.2, ton: 'water', arc: 14, r: 3 });
         FX(CAST + 0.2, { k: 'pillar', x: f[0], y: f[1] + 2, ton: 'water', d: 0.6, w: 14 }); FX(CAST + 0.25, { k: 'ringwave', x: cx, y: cy, ton: 'water', d: 0.45, r: 26 }); FX(CAST + 0.32, { k: 'healglow', x: cx, y: cy, ton: 'heal', d: 0.8 });
         for (let i = 0; i < 4; i++) FX(CAST + 0.3 + i * 0.07, { k: 'glint', x: cx - 9 + i * 6, y: cy - 6 - ((i * 7) % 16), ton: 'water', d: 0.3 });
-        at(CAST + 0.2, () => play('heal', 0.5, 1.5)); PR.forEach((x) => T.set(x, CAST + (x.e === 'heal' ? 0.42 : 0.3)));
+        at(CAST + 0.2, () => { play('water', 0.5, 1.1, 1.1, null); play('heal', 0.5, 1.5); }); PR.forEach((x) => T.set(x, CAST + (x.e === 'heal' ? 0.42 : 0.3)));
         ps(vu, CAST + 0.35, 0);
         return CAST + 0.9;
       }
@@ -545,7 +550,7 @@ function playEvents(B, evs, w, snap = B.units) {
         return Math.max(end1, tl + 0.85);
       }
       case 'offkey': {   // en sur ton: sneda noter och en mörk ljudvåg som får fienderna att krypa ihop
-        const [tx, ty] = tip(actor); ps(vu, 0, 4); at(0.05, () => play('bark_archer', 0.4, 0.55)); at(0.25, () => play('fel', 0.4, 0.7));
+        const [tx, ty] = tip(actor); ps(vu, 0, 4); at(0.05, () => play('bark_bard', 0.4, 0.55)); at(0.1, () => play('song', 0.45, 0.8, 0.8, null)); at(0.25, () => play('fel', 0.4, 0.7));
         for (let i = 0; i < 4; i++) FX(0.05 + i * 0.08, { k: 'bignote', x: ax - 4, y: ay - 26, a: i * 2.3, i, ton: i % 2 ? 'venom' : 'dark', d: 0.7 });
         FX(0.3, { k: 'ringwave', x: ax - 4, y: ay - 24, ton: 'dark', d: 0.6, r: 140 }); at(0.3, () => { Vs.shake = 0.1; });
         bufs.forEach((x, i) => { const [cx, cy] = C(U(x.u)), ts = 0.3 + i * 0.06; FX(ts, { k: 'tone', x: tx, y: ty, x1: cx + 4, y1: cy, d: 0.2, ton: 'dark' }); FX(ts + 0.2, { k: 'crackle', x: cx, y: cy, ton: 'dark', d: 0.4, r: 12 }); T.set(x, ts + 0.25); });
@@ -556,12 +561,12 @@ function playEvents(B, evs, w, snap = B.units) {
         if (!h0) return 0.3; const [cx, cy] = C(tg0); FX(0.04, { k: 'charge', x: ax - 8, y: ay - 38, ton: 'ice', d: 0.25, r: 10, n: 6, g: 1 });
         const tl = K.lob(0.12, [cx, cy], 'ice', { arc: 36, big: 1 }); FX(tl, { k: 'iceform', x: cx, y: cy, ton: 'ice', d: 0.4 }); FX(tl + 0.1, { k: 'iceshatter', x: cx, y: cy, ton: 'ice', d: 0.55 }); FX(tl, { k: 'shock', x: cx, y: F(tg0)[1] + 1, ton: 'ice', d: 0.45, r: 40 }); at(tl, () => { Vs.shake = 0.15; });
         land(h0, tl); hits.slice(1).forEach((h, i) => { const p = C(U(h.u)); FX(tl + 0.06 + i * 0.04, { k: 'iceshatter', x: p[0], y: p[1], ton: 'ice', d: 0.4 }); land(h, tl + 0.1 + i * 0.04); });
-        ps(vu, tl + 0.15, 0); rest2(tl + 0.2); plan = { quiet: true, snd: 'zap' };
+        ps(vu, tl + 0.15, 0); rest2(tl + 0.2); plan = { quiet: true, snd: 'ice' };
         return tl + 0.65;
       }
       case 'anchor': {   // ankaret svingas i kedjan i en hög båge och slår ner så att marken hoppar
         if (!h0) return 0.3; const [cx, cy] = C(tg0), f0 = F(tg0), tl = 0.5;
-        ps(vu, 0, 11); mv(vu, 0, 0.18, 6, 0); ps(vu, 0.2, 12); ps(vu, 0.26, 13); at(0.2, () => play('arrow', 0.6, 0.5));
+        ps(vu, 0, 11); mv(vu, 0, 0.18, 6, 0); ps(vu, 0.2, 12); ps(vu, 0.26, 13); at(0.2, () => play('chain', 0.6, 0.9, 0.5));
         FX(0.2, { k: 'anchor', x: ax - 12, y: ay - 30, x1: cx + 2, y1: cy - 4, arc: 46, fly: 0.3, d: 0.7, ton: 'steel' }); mv(vu, 0.26, 0.08, -4, 0, { e: 2 });
         land(h0, tl); FX(tl, { k: 'shock', x: f0[0], y: f0[1] + 1, ton: 'dust', d: 0.45, r: 44 }); FX(tl, { k: 'rocks', x: f0[0], y: f0[1], ton: 'earth', d: 0.5 });
         mv(vu, 0.9, 0.15, 0, 0); ps(vu, 0.95, 0); rest2(tl + 0.2);
@@ -577,7 +582,7 @@ function playEvents(B, evs, w, snap = B.units) {
       case 'blastbolt': {   // bulten glöder, smäller i målet och kugghjul och gnistor far ut över de andra
         if (!h0) return 0.3; const [cx, cy] = C(tg0), f0 = F(tg0); ps(vu, 0, 3); FX(0.04, { k: 'gear', x: ax - 8, y: ay - 17, r: 4, d: 0.3, ton: 'brass', sp: 16 }); FX(0.08, { k: 'charge', x: ax - 17, y: ay - 21, ton: 'fire', d: 0.24, r: 10, n: 6, g: 1 });
         const tl = K.fire(0.34, cx + 4, cy, { ton: 'fire', fl: 0.1 }); FX(0.34, { k: 'trail', x: ax - 16, y: ay - 21, x1: cx + 4, y1: cy, d: 0.3, ton: 'fire' });
-        FX(tl, { k: 'explode', x: cx, y: cy, ton: 'fire', d: 0.6 }); FX(tl, { k: 'shock', x: f0[0], y: f0[1] + 1, ton: 'fire', d: 0.45, r: 40 }); at(tl, () => { Vs.shake = 0.2; });
+        FX(tl, { k: 'explode', x: cx, y: cy, ton: 'fire', d: 0.6 }); FX(tl, { k: 'shock', x: f0[0], y: f0[1] + 1, ton: 'fire', d: 0.45, r: 40 }); at(tl, () => { Vs.shake = 0.2; play('explosion', 0.6, 1.1, 1, null); }); at(tl + 0.05, () => play('gears', 0.4, 1.3, 1, null));
         land(h0, tl); hits.slice(1).forEach((h, i) => { const p = C(U(h.u)); FX(tl + 0.02, { k: 'gear', x: cx, y: cy, r: 2, vx: (p[0] - cx) * 5, vy: (p[1] - cy) * 5 - 30, g: 200, d: 0.2, ton: 'brass', sp: 20 }); FX(tl + 0.12 + i * 0.04, { k: 'hit', x: p[0], y: p[1], ton: 'fire', d: 0.3, seed: i }); land(h, tl + 0.12 + i * 0.04); });
         ps(vu, tl + 0.25, 0); plan = { quiet: true, snd: 'hit' };
         return tl + 0.6;
@@ -585,30 +590,30 @@ function playEvents(B, evs, w, snap = B.units) {
       // ======================================================= Very rare
       case 'fortress': {   // skölden i marken, höga sköldar reser sig framför alla, och en kedja av ljus binder väktaren till vännerna
         const bs = bufs.filter((x) => x.e === 'buff'), seen = new Map();
-        ps(vu, 0, 7); mv(vu, 0, 0.1, -5, 0, { e: 2 }); at(0.1, () => { play('equip', 0.7, 0.6); Vs.shake = 0.15; });
+        ps(vu, 0, 7); mv(vu, 0, 0.1, -5, 0, { e: 2 }); at(0.1, () => { play('block', 0.7, 0.85, 0.6); Vs.shake = 0.15; });
         FX(0.1, { k: 'shock', x: ax - 12, y: ay + 1, ton: 'steel', d: 0.5, r: 50 }); FX(0.12, { k: 'rocks', x: ax - 18, y: ay + 1, ton: 'steel', d: 0.9 });
         bs.forEach((x) => {
           x.quiet = true; let ts = seen.get(x.u);
-          if (ts == null) { const u2 = U(x.u), f = F(u2), i = seen.size; ts = 0.22 + i * 0.09; seen.set(x.u, ts); FX(ts, { k: 'shieldwall', x: f[0] - 17, y: f[1] + 1, ton: 'steel', d: 1.0 }); FX(ts + 0.06, { k: 'shieldwall', x: f[0] - 24, y: f[1] + 3, ton: 'gold', d: 0.9 }); at(ts + 0.08, () => play('equip', 0.4, 1 + i * 0.12)); if (u2.id !== actor.id) FX(ts + 0.2, { k: 'chain', pts: [[ax - 6, ay - 22], [f[0] - 6, f[1] - 22]], ton: 'gold', d: 0.7, grow: 0.2, sag: 5 }); }
+          if (ts == null) { const u2 = U(x.u), f = F(u2), i = seen.size; ts = 0.22 + i * 0.09; seen.set(x.u, ts); FX(ts, { k: 'shieldwall', x: f[0] - 17, y: f[1] + 1, ton: 'steel', d: 1.0 }); FX(ts + 0.06, { k: 'shieldwall', x: f[0] - 24, y: f[1] + 3, ton: 'gold', d: 0.9 }); at(ts + 0.08, () => play('block', 0.4, 1 + i * 0.06, 1 + i * 0.12)); if (u2.id !== actor.id) FX(ts + 0.2, { k: 'chain', pts: [[ax - 6, ay - 22], [f[0] - 6, f[1] - 22]], ton: 'gold', d: 0.7, grow: 0.2, sag: 5 }); }
           T.set(x, ts + 0.12);
         });
         mv(vu, 0.95, 0.15, 0, 0); ps(vu, 1.05, 0);
         return 0.22 + seen.size * 0.09 + 0.9;
       }
       case 'blizzard': {   // snön far över hela scenen, och isen slår till på en fiende i taget; den som redan var långsam fryser fast
-        if (!hits.length) return 0.3; const CAST = 0.45, from = casting(vu, 'ice', CAST, 20); FX(0, { k: 'blizz', x: 0, y: 0, ton: 'ice', d: CAST + 1.1 + hits.length * 0.14, n: 46 }); at(CAST, () => { play('zap', 0.6, 1.5); Vs.shake = 0.1; });
+        if (!hits.length) return 0.3; const CAST = 0.45, from = casting(vu, 'ice', CAST, 20); FX(0, { k: 'blizz', x: 0, y: 0, ton: 'ice', d: CAST + 1.1 + hits.length * 0.14, n: 46 }); at(CAST, () => { play('ice', 0.7, 1, 1.5); Vs.shake = 0.1; });
         let last = CAST;
         hits.forEach((h, i) => { const [cx, cy] = C(U(h.u)), ts = CAST + 0.1 + i * 0.14; FX(ts - 0.1, { k: 'frostwind', x: from[0], y: from[1], x1: cx, y1: cy, ton: 'ice', d: 0.4 }); FX(ts, { k: 'iceform', x: cx, y: cy, ton: 'ice', d: 0.3 }); FX(ts + 0.26, { k: 'iceshatter', x: cx, y: cy, ton: 'ice', d: 0.5 }); land(h, ts + 0.26); last = ts + 0.26; });
         let fr = 0; PR.forEach((x) => { if (x.e !== 'buff') return; T.set(x, last + 0.1); if (x.b === 'stun') { const [cx, cy] = C(U(x.u)); FX(last + 0.1, { k: 'iceform', x: cx, y: cy, ton: 'ice', d: 0.9 }); if (!fr++) combo(last + 0.1, cx, cy); } });
-        ps(vu, CAST, 3); ps(vu, last + 0.1, 0); plan = { quiet: true, snd: 'zap' };
+        ps(vu, CAST, 3); ps(vu, last + 0.1, 0); plan = { quiet: true, snd: 'ice' };
         return last + 0.55;
       }
       case 'lightpillar': {   // en bred pelare av ljus över fienden, och ljuset flyger vidare till var och en i gruppen som läkning
         if (!h0) return 0.3; const CAST = 0.45, [cx, cy] = C(tg0), f0 = F(tg0), hl = PR.filter((x) => x.e === 'heal'); casting(vu, 'holy', CAST);
-        FX(CAST, { k: 'pillar', x: cx, y: f0[1] + 2, ton: 'holy', d: 0.9, w: 22 }); FX(CAST + 0.05, { k: 'halo', x: cx, y: cy - 30, ton: 'holy', d: 0.7 }); at(CAST, () => { Vs.flash = 0.12; play('zap', 0.6, 0.9); });
+        FX(CAST, { k: 'pillar', x: cx, y: f0[1] + 2, ton: 'holy', d: 0.9, w: 22 }); FX(CAST + 0.05, { k: 'halo', x: cx, y: cy - 30, ton: 'holy', d: 0.7 }); at(CAST, () => { Vs.flash = 0.12; play('holy', 0.7, 1, 0.9); });
         land(h0, CAST + 0.16);
         hl.forEach((x, i) => { const p = C(U(x.u)), ts = CAST + 0.3 + i * 0.07; FX(ts, { k: 'ball', x: cx, y: cy - 10, x1: p[0], y1: p[1], d: 0.26, ton: 'holy', arc: 26, r: 2 }); FX(ts + 0.26, { k: 'healglow', x: p[0], y: p[1], ton: 'heal', d: 0.7 }); T.set(x, ts + 0.3); });
-        ps(vu, CAST, 3); ps(vu, CAST + 0.5, 0); plan = { snd: 'zap', hitFx: (ev, t2, x, y) => [{ k: 'hit', x, y, ton: 'holy', big: 1, seed: ev.n, d: 0.4 }] };
+        ps(vu, CAST, 3); ps(vu, CAST + 0.5, 0); plan = { snd: 'holy', hitFx: (ev, t2, x, y) => [{ k: 'hit', x, y, ton: 'holy', big: 1, seed: ev.n, d: 0.4 }] };
         return CAST + 0.3 + hl.length * 0.07 + 0.7;
       }
       case 'ambush': {   // försvinner i rök, skuggan glider fram, och så hugget bakifrån: dubbelt mot den som är förgiftad eller sover
@@ -641,7 +646,7 @@ function playEvents(B, evs, w, snap = B.units) {
       }
       case 'encore': {   // strålkastaren tänds över en vän, noterna regnar och vännen får en tur till
         const xe = PR.find((x) => x.e === 'extra') || PR.find((x) => x.e === 'buff'), tg = xe ? U(xe.u) : actor, [cx, cy] = C(tg), f = F(tg), [tx, ty] = tip(actor);
-        ps(vu, 0, 4); at(0.05, () => play('bark_archer', 0.4, 1.2)); for (let i = 0; i < 5; i++) FX(0.04 + i * 0.07, { k: 'notes', x: tx, y: ty, x1: cx, y1: cy - 12, ton: i % 2 ? 'gold' : 'water', d: 0.4 });
+        ps(vu, 0, 4); at(0.05, () => play('bark_bard', 0.4, 1.2)); at(0.1, () => play('song', 0.55, 1, 1, null)); for (let i = 0; i < 5; i++) FX(0.04 + i * 0.07, { k: 'notes', x: tx, y: ty, x1: cx, y1: cy - 12, ton: i % 2 ? 'gold' : 'water', d: 0.4 });
         FX(0.4, { k: 'pillar', x: f[0], y: f[1] + 2, ton: 'gold', d: 0.9, w: 22 }); FX(0.45, { k: 'ringwave', x: cx, y: cy, ton: 'gold', d: 0.5, r: 30 }); FX(0.5, { k: 'twinkle', x: cx, y: cy, ton: 'gold', d: 0.9 }); at(0.4, () => play('success', 0.4, 1.4));
         PR.forEach((x) => T.set(x, x.e === 'extra' ? 0.62 : 0.5)); ps(vu, 0.8, 0);
         return 1.1;
@@ -650,17 +655,17 @@ function playEvents(B, evs, w, snap = B.units) {
         if (!h0) return 0.3; const [cx, cy] = C(tg0); FX(0.04, { k: 'charge', x: ax - 8, y: ay - 38, ton: 'acid', d: 0.25, r: 10, n: 7, g: 2 });
         const tl = K.lob(0.12, [cx, cy], 'acid', { arc: 38, big: 1 }); FX(tl, { k: 'explode', x: cx, y: cy, ton: 'acid', d: 0.55 }); at(tl, () => { Vs.shake = 0.15; }); land(h0, tl);
         let px = cx, py = cy, ts = tl + 0.22;
-        hits.slice(1).forEach((h, i) => { const p = C(U(h.u)); FX(ts - 0.08, { k: 'zapline', x: px, y: py, x1: p[0], y1: p[1], ton: 'acid', d: 0.2, seed: i + 2 }); FX(ts, { k: 'explode', x: p[0], y: p[1], ton: i % 2 ? 'fire' : 'acid', d: 0.5 }); at(ts, () => { Vs.shake = Math.max(Vs.shake || 0, 0.12); play('hit', 0.5, 0.9 + i * 0.15); }); land(h, ts); px = p[0]; py = p[1]; ts += 0.2; });
+        hits.slice(1).forEach((h, i) => { const p = C(U(h.u)); FX(ts - 0.08, { k: 'zapline', x: px, y: py, x1: p[0], y1: p[1], ton: 'acid', d: 0.2, seed: i + 2 }); FX(ts, { k: 'explode', x: p[0], y: p[1], ton: i % 2 ? 'fire' : 'acid', d: 0.5 }); at(ts - 0.08, () => play('thunder', 0.35, 1.3, 1, null)); at(ts, () => { Vs.shake = Math.max(Vs.shake || 0, 0.12); play('explosion', 0.5, 1 + i * 0.08, 0.9 + i * 0.15); }); land(h, ts); px = p[0]; py = p[1]; ts += 0.2; });
         if (hits.length > 1) combo(tl + 0.2, cx, cy);
         ps(vu, tl + 0.15, 0); plan = { quiet: true, snd: 'hit' };
         return ts + 0.4;
       }
       case 'chainharpoon': {   // harpunen går genom fiende efter fiende med kedjan efter sig, och så ett ryck som drar ihop dem
         if (!h0) return 0.3; const cs = hits.map((h) => C(U(h.u))), pts = [[ax - 14, ay - 26], ...cs.map((p) => [p[0] + 2, p[1]])], t0 = 0.3, mx = avg(cs, 0), my = avg(cs, 1);
-        ps(vu, 0, 11); mv(vu, 0, 0.2, 6, 0); ps(vu, 0.22, 12); ps(vu, 0.28, 14); at(t0, () => play('arrow', 0.6, 0.7)); mv(vu, t0, 0.07, -5, 0, { e: 2 });
+        ps(vu, 0, 11); mv(vu, 0, 0.2, 6, 0); ps(vu, 0.22, 12); ps(vu, 0.28, 14); at(t0, () => play('arrow', 0.6, 0.7)); at(t0 + 0.04, () => play('chain', 0.55, 1, 1, null)); mv(vu, t0, 0.07, -5, 0, { e: 2 });
         let ts = t0; hits.forEach((h, i) => { const a = pts[i], b = pts[i + 1]; FX(ts, { k: 'arrow', x: a[0], y: a[1], x1: b[0] + 2, y1: b[1], d: 0.1, harp: true }); ts += 0.1; land(h, ts); });
         const P1 = ts + 0.15; FX(t0, { k: 'chain', pts, ton: 'steel', d: P1 - t0 + 0.6, grow: ts - t0, sag: 4 });
-        ps(vu, P1, 7); at(P1, () => play('equip', 0.6, 0.6));
+        ps(vu, P1, 7); at(P1, () => play('chain', 0.6, 0.85, 0.6, 'equip'));
         [...new Set(hits.map((h) => h.u))].forEach((uid) => { const m = U(uid), mvu = Vs.u[uid], p = C(m), k = m.boss ? 0.15 : 0.45; mv(mvu, P1, 0.16, Math.round((mx - p[0]) * k), Math.round((my - p[1]) * k), { e: 2 }); mv(mvu, P1 + 0.5, 0.25, 0, 0); });
         FX(P1 + 0.16, { k: 'ringwave', x: mx, y: my, ton: 'steel', d: 0.4, r: 30 });
         PR.forEach((x) => { if (x.e === 'buff') T.set(x, P1 + 0.2); }); mv(vu, P1 + 0.5, 0.2, 0, 0); ps(vu, P1 + 0.55, 0);
@@ -668,7 +673,7 @@ function playEvents(B, evs, w, snap = B.units) {
         return P1 + 0.85;
       }
       case 'shadowclone': {   // skuggan kliver ur honom: tre efterbilder som blir en kopia bakom ryggen
-        ps(vu, 0, 7); FX(0.05, { k: 'smokepuff', x: ax, y: ay - 16, ton: 'shade', d: 0.7, r: 13, n: 8 }); at(0.05, () => play('arrow', 0.5, 0.6));
+        ps(vu, 0, 7); FX(0.05, { k: 'smokepuff', x: ax, y: ay - 16, ton: 'shade', d: 0.7, r: 13, n: 8 }); at(0.05, () => play('shadow', 0.5, 0.9, 0.6));
         for (let i = 0; i < 3; i++) FX(0.12 + i * 0.1, { k: 'ghost', u: actor, pose: 11, x: ax + 20 - i * 6, y: ay, col: SHADE[2], d: 0.5 });
         FX(0.2, { k: 'circle', x: ax + 8, y: ay + 1, ton: 'shade', d: 0.7, under: 1, r: 14 });
         PR.forEach((x) => { if (x.e === 'buff') { x.quiet = true; T.set(x, 0.45); } }); ps(vu, 0.7, 0);
@@ -676,7 +681,7 @@ function playEvents(B, evs, w, snap = B.units) {
       }
       case 'turret': {   // tornet kastas ner bredvid skytten, fälls upp med kugghjul som flyger, och står kvar och skjuter
         ps(vu, 0, 4); FX(0.02, { k: 'gear', x: ax - 8, y: ay - 40, r: 4, d: 0.3, ton: 'brass', sp: 20 }); ps(vu, 0.2, 12); ps(vu, 0.26, 13);
-        FX(0.22, { k: 'lob', x: ax - 6, y: ay - 28, x1: ax + 16, y1: ay - 4, ton: 'brass', d: 0.26, arc: 22, r: 3 }); FX(0.48, { k: 'dust', x: ax + 16, y: ay, ton: 'dust', d: 0.3 }); FX(0.48, { k: 'castflash', x: ax + 16, y: ay - 8, ton: 'brass', d: 0.2 }); at(0.48, () => play('equip', 0.7, 0.8));
+        FX(0.22, { k: 'lob', x: ax - 6, y: ay - 28, x1: ax + 16, y1: ay - 4, ton: 'brass', d: 0.26, arc: 22, r: 3 }); FX(0.48, { k: 'dust', x: ax + 16, y: ay, ton: 'dust', d: 0.3 }); FX(0.48, { k: 'castflash', x: ax + 16, y: ay - 8, ton: 'brass', d: 0.2 }); at(0.48, () => play('gears', 0.7, 1, 0.8));
         for (let i = 0; i < 3; i++) FX(0.5 + i * 0.05, { k: 'gear', x: ax + 16, y: ay - 8, r: 2, vx: (i - 1) * 40, vy: -70, g: 240, d: 0.45, ton: 'brass', sp: 20 });
         PR.forEach((x) => { if (x.e === 'buff') { x.quiet = true; T.set(x, 0.5); } }); ps(vu, 0.7, 0);
         return 0.85;
@@ -691,7 +696,7 @@ function playEvents(B, evs, w, snap = B.units) {
     if ((cls === 'mage' || cls === 'cleric' || cls === 'bard') && id === 'attack') {   // stavklasserna står kvar och skjuter en kula i klassens färg (rapporten a101)
       if (need()) return 0.3;
       const ton = cls === 'mage' ? 'fire' : cls === 'cleric' ? 'holy' : 'water', [tx, ty] = tip(actor), [cx, cy] = C(tg0), CH = 0.24, FL = 0.17;
-      ps(vu, 0, 4); FX(0.02, { k: 'charge', x: tx, y: ty, ton, d: CH - 0.02, r: 10, n: 6, g: 2 }); at(0.02, () => play('zap', 0.3, cls === 'bard' ? 1.8 : 1.5));
+      ps(vu, 0, 4); FX(0.02, { k: 'charge', x: tx, y: ty, ton, d: CH - 0.02, r: 10, n: 6, g: 2 }); at(0.02, () => (cls === 'bard' ? play('song', 0.4, 1.1, 1.8) : play('zap', 0.3, 1.5)));
       ps(vu, CH, 3); FX(CH, { k: 'castflash', x: tx, y: ty, ton, d: 0.14 });
       FX(CH, cls === 'bard' ? { k: 'tone', x: tx - 2, y: ty, x1: cx + 4, y1: cy, d: FL, ton } : { k: 'ball', x: tx - 2, y: ty, x1: cx + 4, y1: cy, d: FL, ton, arc: 5, r: 3 });
       T.set(h0, CH + FL); ps(vu, CH + FL + 0.2, 0);
@@ -700,9 +705,9 @@ function playEvents(B, evs, w, snap = B.units) {
     }
     if (cls === 'guardian' && id === 'wall') {   // sköldmuren: skölden i marken, och en sköld reser sig framför var och en (rapporten a103)
       const bs = pre(rest).filter((x) => x.e === 'buff');
-      ps(vu, 0, 7); mv(vu, 0, 0.1, -5, 0, { e: 2 }); at(0.1, () => { play('equip', 0.6, 0.8); Vs.shake = Math.max(Vs.shake || 0, 0.1); });
+      ps(vu, 0, 7); mv(vu, 0, 0.1, -5, 0, { e: 2 }); at(0.1, () => { play('block', 0.6, 0.9, 0.8); Vs.shake = Math.max(Vs.shake || 0, 0.1); });
       FX(0.1, { k: 'shock', x: ax - 12, y: ay + 1, ton: 'steel', d: 0.4, r: 34 });
-      bs.forEach((x, i) => { const f = F(U(x.u)), ts = 0.2 + i * 0.1; x.quiet = true; FX(ts, { k: 'shieldwall', x: f[0] - 17, y: f[1] + 1, ton: 'steel', d: 0.85 }); at(ts + 0.08, () => play('equip', 0.4, 1.1 + i * 0.12)); T.set(x, ts + 0.1); });
+      bs.forEach((x, i) => { const f = F(U(x.u)), ts = 0.2 + i * 0.1; x.quiet = true; FX(ts, { k: 'shieldwall', x: f[0] - 17, y: f[1] + 1, ton: 'steel', d: 0.85 }); at(ts + 0.08, () => play('block', 0.4, 1.05 + i * 0.06, 1.1 + i * 0.12)); T.set(x, ts + 0.1); });
       mv(vu, 0.75, 0.15, 0, 0); ps(vu, 0.85, 0);
       return 0.2 + bs.length * 0.1 + 0.75;
     }
@@ -711,8 +716,8 @@ function playEvents(B, evs, w, snap = B.units) {
       const [cx, cy] = C(tg), ox = ax - 13, oy = ay - 20, miss = x0.e === 'miss', land = 0.43;
       ps(vu, 0, 3); FX(0.06, { k: 'charge', x: ox - 5, y: oy, ton: 'blood', d: 0.22, r: 9, n: 5, g: 1 });
       ps(vu, 0.3, 14); at(0.3, () => play('arrow', 0.5, 1.3)); FX(0.3, { k: 'arrow', x: ox, y: oy, x1: cx + 4, y1: cy, d: 0.13 });
-      FX(land, { k: 'target', x: cx, y: cy, ton: 'blood', d: miss ? 0.45 : 0.8, miss }); at(land, () => play(miss ? 'arrow' : 'equip', 0.5, miss ? 0.6 : 1.5));
-      if (!miss) { x0.quiet = true; at(land + 0.3, () => { const m = Vs.u[x0.u]; if (m) m.mark = true; }); }
+      FX(land, { k: 'target', x: cx, y: cy, ton: 'blood', d: miss ? 0.45 : 0.8, miss }); at(land, () => (miss ? play('miss', 0.5, 1, 0.6) : play('equip', 0.5, 1.5)));
+      x0.quiet = true; if (!miss) at(land + 0.3, () => { const m = Vs.u[x0.u]; if (m) m.mark = true; });
       T.set(x0, land + 0.3); ps(vu, land + 0.2, 0);
       return land + 0.75;
     }
@@ -731,7 +736,7 @@ function playEvents(B, evs, w, snap = B.units) {
     }
     if (cls === 'berserker' && id === 'reckless') {   // vilt slag: två tunga svingar med rött ljusspår (rapporten a102)
       if (need()) return 0.3; const f0 = F(tg0), sx = Math.round(Math.min(f0[0] + mhalf(tg0) + 12, ax - 4)), sy = f0[1] + 1, RUN = 0.2;
-      ps(vu, 0, 8); FX(0, { k: 'shout', x: ax - 4, y: ay - 26, ton: 'blood', d: 0.3, r: 16 }); at(0, () => play('hit', 0.3, 0.6));
+      ps(vu, 0, 8); FX(0, { k: 'shout', x: ax - 4, y: ay - 26, ton: 'blood', d: 0.3, r: 16 }); at(0, () => play('shout', 0.45, 1, 0.6));
       ps(vu, 0.14, 9, { run: true }); mv(vu, 0.14, RUN, sx - ax, sy - ay, { e: 2 }); FX(0.14, { k: 'dust', x: ax + 5, y: ay, ton: 'dust', d: 0.3 }); at(0.14, () => { vu.ghost = true; });
       const A1 = 0.14 + RUN + 0.05, A2 = A1 + 0.26;
       ps(vu, 0.14 + RUN, 11);
@@ -786,7 +791,7 @@ function playEvents(B, evs, w, snap = B.units) {
       if (id === 'smoke') {
         const ls = pre(rest).filter((x) => x.e === 'buff' || x.e === 'miss'), cs = ls.map((x) => C(U(x.u))), n = cs.length || 1, gx = cs.reduce((a, p) => a + p[0], 0) / n || w * 0.3, gy = cs.reduce((a, p) => a + p[1], 0) / n || ay - 20;
         const land = K.lob(0, [gx, gy + 6], 'smoke', { arc: 36, big: 1 });
-        FX(land, { k: 'smokepuff', x: gx, y: gy, ton: 'smoke', d: 1.2, r: 22, n: 10 }); at(land, () => play('hit', 0.5, 0.5));
+        FX(land, { k: 'smokepuff', x: gx, y: gy, ton: 'smoke', d: 1.2, r: 22, n: 10 }); at(land, () => play('explosion', 0.45, 1.2, 0.5));
         ls.forEach((x, i) => { FX(land + 0.08 + i * 0.05, { k: 'smokepuff', x: cs[i][0], y: cs[i][1], ton: 'smoke', d: 0.9, r: 11, seed: i }); T.set(x, land + 0.2 + i * 0.06); });
         ps(vu, land + 0.15, 0); return land + 0.95;
       }
@@ -796,12 +801,12 @@ function playEvents(B, evs, w, snap = B.units) {
         const land = K.lob(0.12, [cx, cy], 'fire', { arc: 38, big: 1 });
         FX(land, { k: 'explode', x: cx, y: cy, ton: 'fire', d: 0.6 }); FX(land, { k: 'shock', x: cx, y: F(tg0)[1] + 1, ton: 'fire', d: 0.45, r: 38 }); at(land, () => { Vs.shake = 0.22; });
         T.set(h0, land); hits.slice(1).forEach((h, i) => { const p = C(U(h.u)); FX(land + 0.06 + i * 0.04, { k: 'burn', x: p[0], y: p[1], ton: 'fire', d: 0.55 }); T.set(h, land + 0.1 + i * 0.04); });
-        ps(vu, land + 0.15, 0); plan = { quiet: true, snd: 'hit' }; return land + 0.6;
+        ps(vu, land + 0.15, 0); plan = { quiet: true, snd: 'explosion' }; return land + 0.6;
       }
       if (id === 'acid') {
         const land = K.lob(0, [cx, cy], 'acid', { arc: 30 });
         FX(land, { k: 'splat', x: cx, y: cy, ton: 'acid', d: 0.75 }); FX(land + 0.05, { k: 'smokepuff', x: cx, y: cy - 2, ton: 'acid', d: 0.8, r: 9 }); FX(land + 0.1, { k: 'burn', x: cx, y: cy + 4, ton: 'acid', d: 0.6 });
-        T.set(h0, land); ps(vu, land + 0.15, 0); plan = { quiet: true, snd: 'hit' }; return land + 0.6;
+        T.set(h0, land); ps(vu, land + 0.15, 0); plan = { quiet: true, snd: 'poison', alt: 'hit' }; return land + 0.6;
       }
       if (id === 'attack') {
         const land = K.lob(0, [cx, cy], 'water', { arc: 20, fl: 0.26 });
@@ -826,7 +831,7 @@ function playEvents(B, evs, w, snap = B.units) {
       }
       if (id === 'reel') {
         const mvu = Vs.u[h0.u], land = K.hurl(0, p0), pull = Math.round(Math.max(0, ax - 30 - mhalf(tg0) - f0[0]) * (tg0.boss ? 0.3 : 0.75)), py = Math.round((ay - f0[1]) * (tg0.boss ? 0.3 : 0.75));
-        FX(land, { k: 'hit', x: cx + 2, y: cy, ton: 'steel', d: 0.3 }); at(land, () => play('hit', 0.4, 1.3));
+        FX(land, { k: 'hit', x: cx + 2, y: cy, ton: 'steel', d: 0.3 }); at(land, () => { play('hit', 0.4, 1.3); play('chain', 0.45, 1.1, 1, null); });
         FX(land, { k: 'rope', x: ax - 12, y: ay - 22, fn: () => [cx + (mvu.ox || 0) + 4, cy + (mvu.oy || 0)], d: 0.5, sag: 5 });
         ps(vu, land + 0.05, 7); mv(vu, land + 0.1, 0.2, 5, 0); mv(mvu, land + 0.12, 0.24, pull, py, { e: 2 }); FX(land + 0.14, { k: 'dust', x: f0[0] + 6, y: f0[1], ton: 'dust', d: 0.3 });
         const S = land + 0.4; mv(vu, S - 0.04, 0.06, -4, 0); ps(vu, S - 0.04, 12); ps(vu, S + 0.02, 13); at(S, () => play('arrow', 0.3, 1.2));
@@ -837,15 +842,15 @@ function playEvents(B, evs, w, snap = B.units) {
       if (id === 'tide') {
         const fs2 = hits.map((h) => F(U(h.u))), gy = Math.round(fs2.reduce((a, p) => a + p[1], 0) / fs2.length) + 2, xa = ax - 24, xb = -50, W0 = 0.4, WD = 0.75;
         ps(vu, 0, 8); FX(0, { k: 'circle', x: ax, y: ay + 1, ton: 'water', d: 0.9, under: 1 }); FX(0.05, { k: 'charge', x: ax - 6, y: ay - 44, ton: 'water', d: 0.3 }); at(0.05, () => play('zap', 0.4, 0.7));
-        ps(vu, W0 - 0.05, 13); FX(W0, { k: 'wave', x: xa, y: gy, x1: xb, ton: 'water', d: WD, h: 38 }); at(W0, () => { Vs.shake = 0.15; play('hit', 0.5, 0.5); });
+        ps(vu, W0 - 0.05, 13); FX(W0, { k: 'wave', x: xa, y: gy, x1: xb, ton: 'water', d: WD, h: 38 }); at(W0, () => { Vs.shake = 0.15; play('water', 0.7, 1, 0.5, 'hit'); });
         hits.forEach((h) => { const [px, py] = C(U(h.u)), tl = W0 + WD * cl01((xa - px - 8) / (xa - xb)); T.set(h, tl); FX(tl, { k: 'iceshatter', x: px, y: py, ton: 'ice', d: 0.45 }); });
-        ps(vu, W0 + 0.4, 0); plan = { quiet: true, snd: 'zap' }; return W0 + WD + 0.25;
+        ps(vu, W0 + 0.4, 0); plan = { quiet: true, snd: 'water' }; return W0 + WD + 0.25;
       }
       return null;
     }
     if (cls === 'shadow') {
       if (id === 'vanish') {
-        ps(vu, 0, 7); FX(0.1, { k: 'smokepuff', x: ax, y: ay - 16, ton: 'shade', d: 0.8, r: 15, n: 9 }); at(0.1, () => play('arrow', 0.5, 0.5));
+        ps(vu, 0, 7); FX(0.1, { k: 'smokepuff', x: ax, y: ay - 16, ton: 'shade', d: 0.8, r: 15, n: 9 }); at(0.1, () => play('shadow', 0.5, 0.85, 0.5));
         pre(rest).forEach((x) => { if (x.e === 'buff') T.set(x, 0.22); }); ps(vu, 0.6, 0); return 0.8;
       }
       if (need()) return 0.3;
@@ -881,7 +886,7 @@ function playEvents(B, evs, w, snap = B.units) {
       if (id === 'trap') {   // saxen kastas fram, ligger gapande och smäller igen om benen
         ps(vu, 0, 4); ps(vu, 0.14, 12); ps(vu, 0.18, 13); at(0.16, () => play('arrow', 0.4, 0.7));
         FX(0.16, { k: 'lob', x: ax - 10, y: ay - 26, x1: f0[0], y1: f0[1] - 2, ton: 'steel', d: 0.3, arc: 28, r: 3 });
-        FX(0.46, { k: 'trap', x: f0[0], y: f0[1], ton: 'steel', snap: 0.24, d: 0.95 }); at(0.7, () => play('equip', 0.7, 0.7));
+        FX(0.46, { k: 'trap', x: f0[0], y: f0[1], ton: 'steel', snap: 0.24, d: 0.95 }); at(0.7, () => play('trap', 0.7, 1, 0.7));
         T.set(h0, 0.7); ps(vu, 0.6, 0); plan = stdHit('steel', 0.07); return 1.15;
       }
       if (id === 'spread') {   // en solfjäder av bultar på en gång
@@ -891,7 +896,7 @@ function playEvents(B, evs, w, snap = B.units) {
       }
       if (id === 'gizmo') {   // urverksfågeln flyger fram och hackar tre gånger
         const n = hits.length, FL = 0.3, PK = 0.2, D = FL + n * PK + 0.3;
-        ps(vu, 0, 4); FX(0.02, { k: 'gear', x: ax - 8, y: ay - 40, r: 3, d: 0.2, ton: 'brass', sp: 20 }); at(0.15, () => play('equip', 0.5, 1.6));
+        ps(vu, 0, 4); FX(0.02, { k: 'gear', x: ax - 8, y: ay - 40, r: 3, d: 0.2, ton: 'brass', sp: 20 }); at(0.15, () => play('gears', 0.5, 1.2, 1.6));
         FX(0.15, { k: 'bird', x: ax - 10, y: ay - 38, x1: cx, y1: cy, fly: FL, peck: PK, d: D, ton: 'brass' });
         hits.forEach((h, i) => T.set(h, 0.15 + FL + i * PK + 0.07)); ps(vu, 0.5, 0);
         plan = stdHit('brass', 0.03); return 0.15 + D;
@@ -905,7 +910,7 @@ function playEvents(B, evs, w, snap = B.units) {
     const vu = Vs.u[actor.id], [ax, ay] = F(actor), CAST = 0.4, bard = actor.cls === 'bard';
     const ton = s.k === 'heal' || s.k === 'revive' ? 'heal' : s.k === 'debuff' ? 'dark' : BUFF_TON[s.buff] || 'gold';
     let from = tip(actor);
-    if (id === 'roar' || id === 'taunt') { ps(vu, 0, id === 'roar' ? 8 : 7); FX(0.06, { k: 'shout', x: ax - 4, y: ay - 26, ton, d: 0.55, full: id === 'roar', r: 30 }); at(0.06, () => { play('hit', 0.5, 0.6); if (id === 'roar') Vs.shake = 0.18; }); }
+    if (id === 'roar' || id === 'taunt') { ps(vu, 0, id === 'roar' ? 8 : 7); FX(0.06, { k: 'shout', x: ax - 4, y: ay - 26, ton, d: 0.55, full: id === 'roar', r: 30 }); at(0.06, () => { play('shout', 0.6, id === 'roar' ? 0.95 : 1.1, 0.6); if (id === 'roar') Vs.shake = 0.18; }); }
     else from = casting(vu, ton, CAST);
     const seen = new Map(); let last = CAST;
     for (const x of rest) {
@@ -941,7 +946,7 @@ function playEvents(B, evs, w, snap = B.units) {
     const vu = Vs.u[actor.id], [mx, my] = mouth(actor), ton = el || 'dark';
     mv(vu, 0, 0.3, 0, 0, { hop: 5 }); FX(0, { k: 'charge', x: mx, y: my, ton, d: 0.3, r: 12, g: 2 }); at(0.02, () => play('zap', 0.4, 0.8));
     let last = 0.3; hits.forEach((h, i) => { last = Math.max(last, elem(el, [mx, my], U(h.u), 0.3 + i * 0.08, h, i)); });
-    plan = { quiet: true, snd: 'zap' };
+    plan = { quiet: true, snd: EL_SND[el] || 'zap' };
     return last + 0.3;
   };
   // ---------- monstrens specialare: var och en med sin egen effekt ----------
@@ -973,13 +978,13 @@ function playEvents(B, evs, w, snap = B.units) {
         T.set(h, 0.28); plan = { stop: 0.05, hitFx: () => [{ k: 'hit', x: cx - 2, y: cy, ton: 'rose', d: 0.36 }] };
         return 0.8;
       }
-      case 'flame': return mcast(hits, 'fire');
+      case 'flame': { const r = mcast(hits, 'fire'); plan = { quiet: true, snd: 'fire' }; return r; }   // eldsprutan: eldens ljud i träffen
       case 'chill': {
         const h = hits[0]; if (!h) return 0.3; const [cx, cy] = C(tgs[0]);
-        mv(vu, 0, 0.3, 0, 0, { hop: 4 }); FX(0, { k: 'charge', x: mx, y: my, ton: 'ice', d: 0.26, r: 12, g: 2 }); at(0.02, () => play('zap', 0.4, 1.4));
+        mv(vu, 0, 0.3, 0, 0, { hop: 4 }); FX(0, { k: 'charge', x: mx, y: my, ton: 'ice', d: 0.26, r: 12, g: 2 }); at(0.02, () => play('ice', 0.45, 1.1, 1.4));
         FX(0.22, { k: 'frostwind', x: mx, y: my, x1: cx, y1: cy, ton: 'ice', d: 0.5 });
         FX(0.46, { k: 'iceform', x: cx, y: cy, ton: 'ice', d: 0.22 }); FX(0.68, { k: 'iceshatter', x: cx, y: cy, ton: 'ice', d: 0.5 });
-        T.set(h, 0.68); plan = { quiet: true, snd: 'zap' };
+        T.set(h, 0.68); plan = { quiet: true, snd: 'ice' };
         return 1.0;
       }
       case 'zap': {
@@ -987,7 +992,7 @@ function playEvents(B, evs, w, snap = B.units) {
         mv(vu, 0, 0.3, 0, 0, { hop: 4 }); FX(0, { k: 'crackle', x: acx, y: acy, ton: 'bolt', d: 0.32, r: mhalf(actor) }); at(0.02, () => play('zap', 0.4, 1.5));
         FX(0.32, { k: 'zapline', x: mx, y: my, x1: cx, y1: cy, ton: 'bolt', d: 0.3, seed: 3 }); FX(0.34, { k: 'crackle', x: cx, y: cy, ton: 'bolt', d: 0.4, r: 12 });
         at(0.32, () => { Vs.flash = 0.1; });
-        T.set(h, 0.35); plan = { snd: 'zap', hitFx: () => [{ k: 'hit', x: cx, y: cy, ton: 'bolt', big: 1, d: 0.36 }] };
+        T.set(h, 0.35); plan = { snd: 'thunder', hitFx: () => [{ k: 'hit', x: cx, y: cy, ton: 'bolt', big: 1, d: 0.36 }] };
         return 0.8;
       }
       case 'roots': {
@@ -1006,24 +1011,24 @@ function playEvents(B, evs, w, snap = B.units) {
         const ink = id === 'ink', ton = ink ? 'ink' : 'venom';
         lean(0.02, 0.6); at(0.2, () => play('arrow', 0.5, 0.7));
         hits.forEach((h, i) => { const [cx, cy] = C(tgs[i]), ts = 0.22 + i * 0.07; FX(ts, { k: 'lob', x: mx, y: my, x1: cx, y1: cy, ton, d: 0.34, arc: 36, r: ink ? 4 : 3 }); FX(ts + 0.34, ink ? { k: 'inkcloud', x: cx, y: cy, ton, d: 0.85 } : { k: 'splat', x: cx, y: cy, ton, d: 0.55 }); T.set(h, ts + 0.34); });
-        plan = { quiet: true, snd: 'hit' };
+        plan = ink ? { quiet: true, snd: 'hit' } : { quiet: true, snd: 'poison', alt: 'hit' };
         return 0.22 + hits.length * 0.07 + 0.34 + 0.55;
       }
       case 'breath': {
         const cs = tgs.map(C), n = cs.length || 1, fx1 = Math.max(...cs.map((p) => p[0]), w * 0.7) + 14, fy1 = cs.reduce((a, p) => a + p[1], 0) / n || my;
-        lean(0.02, 0.95); at(0.2, () => play('zap', 0.6, 0.6));
+        lean(0.02, 0.95); at(0.2, () => play('fire', 0.7, 0.9, 0.6));
         FX(0.2, { k: 'breath', x: mx, y: my, x1: fx1, y1: fy1, ton: 'fire', d: 0.95 });
         hits.map((h, i) => [h, cs[i]]).sort((a, b) => a[1][0] - b[1][0]).forEach(([h, p], i) => { const ts = 0.46 + i * 0.09; T.set(h, ts); FX(ts, { k: 'burn', x: p[0], y: p[1], ton: 'fire', d: 0.55 }); });
-        plan = { quiet: true, snd: 'zap' };
+        plan = { quiet: true, snd: 'fire' };
         return 1.3;
       }
       case 'beam': {
         const cs = tgs.map(C), n = cs.length || 1, fy1 = cs.reduce((a, p) => a + p[1], 0) / n || my;
         FX(0, { k: 'charge', x: mx, y: my, ton: 'holy', d: 0.42, r: 20, n: 12, g: 5 }); at(0.02, () => play('zap', 0.5, 0.5));
         mv(vu, 0.42, 0.08, -4, 0); mv(vu, 1.0, 0.2, 0, 0);
-        FX(0.42, { k: 'beam', x: mx, y: my, x1: w + 10, y1: fy1, ton: 'holy', d: 0.6, w: 16 }); at(0.42, () => { Vs.flash = 0.18; Vs.shake = 0.25; play('zap', 0.8, 0.7); });
+        FX(0.42, { k: 'beam', x: mx, y: my, x1: w + 10, y1: fy1, ton: 'holy', d: 0.6, w: 16 }); at(0.42, () => { Vs.flash = 0.18; Vs.shake = 0.25; play('holy', 0.8, 0.9, 0.7); });
         hits.forEach((h, i) => T.set(h, 0.5 + i * 0.06));
-        plan = { snd: 'zap', hitFx: (e, tg, cx, cy) => [{ k: 'hit', x: cx, y: cy, ton: 'holy', big: 1, d: 0.36 }] };
+        plan = { snd: 'holy', hitFx: (e, tg, cx, cy) => [{ k: 'hit', x: cx, y: cy, ton: 'holy', big: 1, d: 0.36 }] };
         return 1.25;
       }
     }
@@ -1068,7 +1073,7 @@ function playEvents(B, evs, w, snap = B.units) {
         const ids = [...new Set(sup.map((x) => x.u))];
         ids.forEach((uid, i) => { const u = U(uid), f = F(u), ts = CUT + i * 0.14, dead = Vs.u[uid]?.ko; FX(ts, { k: 'pillar', x: f[0] - (dead ? 12 : 0), y: f[1] + 2, ton: 'holy', d: 1.1, w: 20 }); FX(ts + 0.1, { k: 'halo', x: f[0], y: f[1] - 46, ton: 'holy', d: 1.0 }); for (let k = 0; k < 3; k++) FX(ts + 0.15 + k * 0.18, { k: 'feather', x: f[0] - 12 + k * 12, y: f[1] - 60, ton: 'holy', d: 0.9, seed: i * 3 + k }); FX(ts + 0.3, { k: 'healglow', x: f[0], y: f[1] - 20, ton: 'heal', d: 0.8 }); });
         sup.forEach((x) => { const i = ids.indexOf(x.u), ts = CUT + i * 0.14; T.set(x, ts + (x.e === 'heal' ? 0.42 : x.e === 'revive' ? 0.5 : 0.8)); });
-        at(CUT, () => { Vs.flash = 0.2; play('heal', 0.8, 0.8); });
+        at(CUT, () => { Vs.flash = 0.2; play('holy', 0.8, 0.95, 0.8, 'heal'); });
         const END = CUT + ids.length * 0.14 + 1.0; mv(vu, END - 0.25, 0.25, 0, 0, { lift: 0 }); ps(vu, END, 0);
         return start(END + 0.15);
       }
@@ -1078,7 +1083,7 @@ function playEvents(B, evs, w, snap = B.units) {
         FX(CUT, { k: 'ghost', u: actor, pose: 7, x: ax, y: ay, col: SHADE[2], d: 0.3 });
         hits.forEach((h, i) => {
           const tg = U(h.u), f = F(tg), [cx, cy] = C(tg), left = i % 2 === 1, ts = CUT + 0.12 + i * 0.17, qx = Math.round(left ? f[0] - mhalf(tg) - 10 : f[0] + mhalf(tg) + 10), qy = f[1] + 1;
-          at(ts - 0.06, () => { vu.tw = null; vu.ox = qx - ax; vu.oy = qy - ay; vu.pose = 12; vu.run = false; vu.flip = left; play('arrow', 0.4, 1.5 + i * 0.1); });
+          at(ts - 0.06, () => { vu.tw = null; vu.ox = qx - ax; vu.oy = qy - ay; vu.pose = 12; vu.run = false; vu.flip = left; play('shadow', 0.4, 1.05 + i * 0.05, 1.5 + i * 0.1); });
           ps(vu, ts, 13, { flip: left });
           FX(ts - 0.06, { k: 'streak', x: px, y: py - 8, x1: qx, y1: qy, d: 0.16, T: SHADE, len: 30 });
           FX(ts - 0.02, { k: 'xslash', x: cx, y: cy, T: SHADE, d: 0.32, flip: left, len: 30 }); FX(ts + 0.07, { k: 'ghost', u: actor, pose: 13, flip: left, x: qx, y: qy, col: SHADE[2], d: 0.3 });
@@ -1116,7 +1121,7 @@ function playEvents(B, evs, w, snap = B.units) {
         return start(S1 + 1.05);
       }
       case 'anthem': {   // noter virvlar ut, ringar av ljud går över scenen: läker och stärker alla
-        ps(vu, 0, 4); mv(vu, 0.2, 0.4, 0, 0, { lift: 5 }); const bx = ax - 4, by = ay - 24;
+        ps(vu, 0, 4); mv(vu, 0.2, 0.4, 0, 0, { lift: 5 }); const bx = ax - 4, by = ay - 24; at(CUT - 0.3, () => play('song', 0.6, 1, 1, null));
         for (let i = 0; i < 14; i++) FX(CUT - 0.3 + i * 0.09, { k: 'bignote', x: bx, y: by, a: i * 2.4, i, ton: i % 2 ? 'water' : 'gold', d: 1.0 });
         ['water', 'gold', 'blood', 'water'].forEach((ton, i) => { FX(CUT + i * 0.28, { k: 'ringwave', x: bx, y: by, ton, d: 0.75, r: 150 }); at(CUT + i * 0.28, () => play('heal', 0.5, 0.9 + i * 0.15)); });
         const ids = [...new Set(sup.map((x) => x.u))], nb = {};
@@ -1135,7 +1140,7 @@ function playEvents(B, evs, w, snap = B.units) {
           const m = ms[i % ms.length], ts = CUT + i * 0.11, ton = tons[i % 3], tx = m[0] + ((i * 17) % 20) - 10, ty = m[1] + ((i * 11) % 12) - 6;
           ps(vu, ts - 0.05, 12); ps(vu, ts, 14); at(ts, () => play('arrow', 0.4, 0.8 + i * 0.08));
           FX(ts, { k: 'flask', x: ax - 8, y: ay - 36, x1: tx, y1: ty, d: 0.34, arc: 34 + (i % 3) * 8, ton, big: i % 2 });
-          FX(ts + 0.34, { k: 'explode', x: tx, y: ty, ton, d: 0.5 }); at(ts + 0.34, () => { Vs.shake = Math.max(Vs.shake || 0, 0.15); play('hit', 0.5, 0.8 + (i % 3) * 0.15); });
+          FX(ts + 0.34, { k: 'explode', x: tx, y: ty, ton, d: 0.5 }); at(ts + 0.34, () => { Vs.shake = Math.max(Vs.shake || 0, 0.15); play('explosion', 0.5, 0.95 + (i % 3) * 0.08, 0.8 + (i % 3) * 0.15); });
         }
         const END = CUT + N * 0.11 + 0.4;
         tgs.forEach((m) => { const [cx, cy] = C(m); FX(END, { k: 'explode', x: cx, y: cy, ton: 'acid', d: 0.7 }); FX(END + 0.05, { k: 'smokepuff', x: cx, y: cy - 4, ton: 'acid', r: 14, d: 1.0, n: 8 }); });
@@ -1154,7 +1159,7 @@ function playEvents(B, evs, w, snap = B.units) {
         bang(S1, 0.5, 0.25); FX(S1, { k: 'bigimpact', x: cx, y: cy, ton: 'water', d: 0.5 });
         FX(S1, { k: 'rope', x: ax - 12, y: ay - 22, fn: () => [cx + 2, cy - (mvu.hop || 0)], d: 0.9, sag: 8 });
         FX(S1 + 0.08, { k: 'geyser', x: f[0], y: f[1] + 2, ton: 'water', d: 1.0, h: 110, w: Math.max(22, mhalf(tg) * 2) }); FX(S1 + 0.08, { k: 'shock', x: f[0], y: f[1] + 1, ton: 'water', d: 0.6, r: 80 }); FX(S1 + 0.2, { k: 'ringwave', x: f[0], y: f[1], ton: 'water', d: 0.7, r: 120 });
-        mv(mvu, S1 + 0.08, 0.7, 0, 0, { hop: tg.boss ? 14 : 44 }); at(S1 + 0.08, () => { Vs.shake = 0.4; play('zap', 0.7, 0.5); });
+        mv(mvu, S1 + 0.08, 0.7, 0, 0, { hop: tg.boss ? 14 : 44 }); at(S1 + 0.08, () => { Vs.shake = 0.4; play('water', 0.8, 0.9, 0.5); });
         const END = S1 + 0.72; T.set(h, END); bang(END, 0.35, 0.15); FX(END, { k: 'shock', x: f[0], y: f[1] + 1, ton: 'water', d: 0.5, r: 50 });
         ps(vu, S1 + 0.2, 7); ps(vu, END + 0.25, 0);
         plan = { stop: 0.06, split: [[-0.72, 0.3], [-0.5, 0.2], [0, 0.5]], hitFx: (e, t2, x, y, last) => last ? [{ k: 'hit', x, y, ton: 'water', big: 1, seed: e.n, d: 0.36 }] : [] };
@@ -1175,7 +1180,7 @@ function playEvents(B, evs, w, snap = B.units) {
         if (!hits.length) break;
         const K = kit(), n = hits.length, D = CUT + n * 0.1 + 0.6;
         ps(vu, 0, 3); FX(0.1, { k: 'gear', x: ax + 12, y: ay - 30, r: 13, d: D, ton: 'brass', sp: 9, under: 1 }); FX(0.2, { k: 'gear', x: ax + 27, y: ay - 13, r: 8, d: D - 0.1, ton: 'brass', sp: -14, under: 1 }); FX(0.3, { k: 'gear', x: ax + 26, y: ay - 44, r: 6, d: D - 0.2, ton: 'steel', sp: -18, under: 1 });
-        at(0.2, () => play('equip', 0.6, 0.6));
+        at(0.2, () => play('gears', 0.6, 1, 0.6));
         hits.forEach((h, i) => {
           const [cx, cy] = C(U(h.u)), ts = CUT + i * 0.1, land = K.fire(ts, cx + 4 + ((i * 7) % 9) - 4, cy + ((i * 5) % 11) - 5, { i, fl: 0.07, ton: 'gold' }); T.set(h, land);
           FX(ts, { k: 'gear', x: ax - 6, y: ay - 24, r: 2, vx: 30 + (i % 3) * 22, vy: -70, g: 240, d: 0.5, ton: 'brass', sp: 20 });
@@ -1232,7 +1237,7 @@ function playEvents(B, evs, w, snap = B.units) {
     if (actor.side === 'm') return e.k === 'special' ? special(e.id, rest, hits) : MONSTERS[actor.type]?.magic ? mcast(hits, '') : mlunge(hits);
     const bow = ITEM[actor.gear?.w]?.f === 'bow';
     if (e.k === 'attack') { const own = klass(e, rest, hits); return own != null ? own : !hits.length ? 0.3 : bow ? shot(hits) : melee(hits); }
-    if (e.k === 'defend') { ps(vu, 0, 7); FX(0.02, { k: 'guardup', x: ax - 15, y: ay - 20, ton: 'steel', d: 0.5 }); at(0.02, () => play('equip', 0.5, 1.2)); rest.forEach((x, i) => { if (!POST.has(x.e)) T.set(x, 0.1 + i * 0.12); }); ps(vu, 0.5, 0); return 0.55; }
+    if (e.k === 'defend') { ps(vu, 0, 7); FX(0.02, { k: 'guardup', x: ax - 15, y: ay - 20, ton: 'steel', d: 0.5 }); at(0.02, () => play('block', 0.5, 1.05, 1.2)); rest.forEach((x, i) => { if (!POST.has(x.e)) T.set(x, 0.1 + i * 0.12); }); ps(vu, 0.5, 0); return 0.55; }
     if (e.k === 'item') {
       const tg = U(e.tgt) || actor, [cx, cy] = C(tg), f = F(tg), self = tg.id === actor.id;
       ps(vu, 0, 4); FX(0.1, { k: 'potion', x: ax - 8, y: ay - 34, x1: cx, y1: cy - (self ? 26 : 8), d: 0.3, arc: self ? 10 : 22 }); ps(vu, 0.4, 0);
@@ -1278,7 +1283,11 @@ function playEvents(B, evs, w, snap = B.units) {
           const fxs = P.hitFx ? P.hitFx(e, tg, cx, cy, last) : P.quiet ? [] : [{ k: 'hit', x: cx, y: cy, ton: 'gold', big: e.crit, seed: e.n, d: 0.36 }];
           for (const f of fxs) Vs.fx.push({ ...f, t: 0 });
           if (P.stop) Vs.stop = e.crit ? P.stop * 1.7 : P.stop;
-          play(P.snd || (e.el ? 'zap' : 'hit'), e.crit ? 0.9 : 0.6, e.crit ? 0.85 : 1 + Math.random() * 0.2);
+          // träffens ljud: färdighetens eget, annars elementets eller slaget. En kritisk träff med vapen har ett eget
+          // tyngre ljud och väktaren som tar slaget åt en vän ett sköldklang; saknas filen hörs det som spelades förut.
+          const s0 = P.snd || (e.el ? EL_SND[e.el] || 'zap' : 'hit'), s = e.tag === 'cover' ? 'block' : e.crit && s0 === 'hit' ? 'crit' : s0;
+          play(s, e.crit ? 0.9 : 0.6, s === 'crit' ? 1 : e.crit ? 0.85 : 1 + Math.random() * 0.2, e.crit ? 0.85 : undefined, s === s0 ? P.alt : s0);
+          if (tg.side === 'm' && !aux) play('monster_hit', e.crit ? 0.55 : 0.4, 1, 1, null);   // monstret kvider till (bara om filen finns)
           if (last && (e.crit || e.weak || P.shake)) Vs.shake = Math.max(Vs.shake || 0, P.shake || 0.22);
         });
       });
@@ -1292,8 +1301,9 @@ function playEvents(B, evs, w, snap = B.units) {
       at(tt, () => {
         const tg = U(e.u), vu = Vs.u[e.u], [cx, cy] = C(tg), good = ['protect', 'brave', 'haste', 'regen', 'taunt', 'guard', 'shadow', 'cover', 'angel', 'clone', 'turret'].includes(e.b);
         vu.bv[e.b] = 1; (vu.bf ||= {})[e.b] = G.t; if (e.b === 'slow') delete vu.bv.haste; if (e.b === 'haste') delete vu.bv.slow;
-        if (e.quiet) play(good ? 'heal' : 'zap', 0.25, good ? 1.4 : 0.6);   // effekten är redan visad av färdigheten (sköldmuren, jägarmärket)
-        else if (e.b !== 'guard') { Vs.fx.push({ k: 'buffburst', b: e.b, x: cx, y: cy, ton: BUFF_TON[e.b] || 'gold', t: 0, d: 0.6 }); play(good ? 'heal' : 'zap', 0.35, good ? 1.4 : 0.6); }
+        // förstärkningar har ett eget ljud (reserv: heal i fart 1,4 som förut), försvagningar behåller zap
+        if (e.quiet) { if (good) play('buff', 0.25, 1.1, 1.4); else play('zap', 0.25, 0.6); }   // effekten är redan visad av färdigheten (sköldmuren, jägarmärket)
+        else if (e.b !== 'guard') { Vs.fx.push({ k: 'buffburst', b: e.b, x: cx, y: cy, ton: BUFF_TON[e.b] || 'gold', t: 0, d: 0.6 }); if (good) play('buff', 0.4, 1, 1.4, 'heal'); else play('zap', 0.35, 0.6); }
         addNum(Vs, { x: cx, y: cy - 14, s: L(BUFFS[e.b]), col: good ? PAL.kri0 : PAL.lila0, t: 0, small: true });
       });
     } else if (e.e === 'unbuff') {
@@ -1301,7 +1311,7 @@ function playEvents(B, evs, w, snap = B.units) {
     } else if (e.e === 'dodge') {   // skuggdansaren väjer: ett sidosteg, en efterbild där slaget går, och «Undan!»
       const tg = U(e.u), vu = Vs.u[e.u], f = F(tg), [cx, cy] = C(tg), t0 = Math.max(0, tt - 0.07);
       FX(t0, { k: 'ghost', u: tg, pose: 0, x: f[0], y: f[1], col: SHADE[2], d: 0.4 }); FX(t0, { k: 'smokepuff', x: f[0], y: f[1] - 6, ton: 'shade', d: 0.35, r: 6 });
-      at(t0, () => { vu.tw = { x0: vu.ox, y0: vu.oy, l0: vu.lift || 0, x1: 15, y1: -4, l1: vu.lift || 0, t: 0, d: 0.08, hop: 4, e: 2 }; vu.pose = 7; play('arrow', 0.4, 1.7); });
+      at(t0, () => { vu.tw = { x0: vu.ox, y0: vu.oy, l0: vu.lift || 0, x1: 15, y1: -4, l1: vu.lift || 0, t: 0, d: 0.08, hop: 4, e: 2 }; vu.pose = 7; play('miss', 0.45, 1.1, 1.7); });
       at(tt + 0.02, () => addNum(Vs, { x: cx + 12, y: cy - 10, s: L(['Dodge!', 'Undan!']), col: PAL.kri0, t: 0, small: true }));
       at(tt + 0.3, () => { vu.tw = { x0: vu.ox, y0: vu.oy, l0: vu.lift || 0, x1: 0, y1: 0, l1: vu.lift || 0, t: 0, d: 0.14, hop: 0, e: 1 }; vu.pose = 0; });
     } else if (e.e === 'saved') {   // skyddsängeln tar det dödliga slaget: glorian brister och hjälten står kvar med 1 liv
@@ -1311,10 +1321,10 @@ function playEvents(B, evs, w, snap = B.units) {
       at(tt, () => { const tg = U(e.u), [cx, cy] = C(tg); Vs.fx.push({ k: 'twinkle', x: cx, y: cy, ton: 'gold', t: 0, d: 0.7 }); addNum(Vs, { x: cx, y: cy - 22, s: L(['Again!', 'En gång till!']), col: PAL.gul0, t: 0, small: true }); play('success', 0.4, 1.6); });
     } else if (e.e === 'turret') {   // urverkstornet skjuter sin bult i slutet av skyttens tur
       const who = U(e.u), tg = U(e.tgt), f = F(who), [cx, cy] = C(tg);
-      FX(tt, { k: 'bult', x: f[0] + 7, y: f[1] - 8, x1: cx + 4, y1: cy, d: 0.1, ton: 'gold' }); FX(tt, { k: 'castflash', x: f[0] + 7, y: f[1] - 8, ton: 'gold', d: 0.1 }); at(tt, () => play('arrow', 0.45, 1.6));
+      FX(tt, { k: 'bult', x: f[0] + 7, y: f[1] - 8, x1: cx + 4, y1: cy, d: 0.1, ton: 'gold' }); FX(tt, { k: 'castflash', x: f[0] + 7, y: f[1] - 8, ton: 'gold', d: 0.1 }); at(tt, () => play('bolt', 0.45, 1.15, 1.6));
       t = tt + 0.1;
     } else if (e.e === 'miss') {
-      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); addNum(Vs, { x: cx, y: cy - 8, s: L(['Miss', 'Miss']), col: PAL.sten0, t: 0, small: true }); });
+      at(tt, () => { const tg = U(e.u); const [cx, cy] = C(tg); addNum(Vs, { x: cx, y: cy - 8, s: L(['Miss', 'Miss']), col: PAL.sten0, t: 0, small: true }); if (!e.quiet) play('miss', 0.4, 1, 1.4); });
     } else if (e.e === 'ko') {
       at(tt + 0.12, () => {
         const vu = Vs.u[e.u], tg = U(e.u); vu.ko = true; vu.hp = 0; vu.bv = {}; vu.pose = 0; vu.run = false;
@@ -1325,9 +1335,9 @@ function playEvents(B, evs, w, snap = B.units) {
         } else {   // hjälten faller: knäna viker sig, kroppen slår i marken med en dammpuff, och figuren blinkar rött (rapporten a105)
           const f = F(tg); vu.fallT = 0; vu.ox = 0; vu.oy = 0; vu.hop = 0; vu.lift = 0; vu.tw = null; vu.hide = false;
           Vs.fx.push({ k: 'dust', x: f[0] - 10, y: f[1], ton: 'dust', t: -FALL * 4, d: 0.4 }, { k: 'dust', x: f[0] - 22, y: f[1] + 1, ton: 'dust', t: -FALL * 4 - 0.03, d: 0.4, dir: -1 }, { k: 'smokepuff', x: f[0] - 16, y: f[1] - 2, ton: 'dust', t: -FALL * 4, d: 0.45, r: 7, n: 5 });
-          Vs.q.push({ t: Vs.t + FALL * 4, fn: () => { play('hit', 0.4, 0.5); Vs.shake = Math.max(Vs.shake || 0, 0.08); } });
+          Vs.q.push({ t: Vs.t + FALL * 4, fn: () => { play('hero_down', 0.6, 1, 0.5); Vs.shake = Math.max(Vs.shake || 0, 0.08); } });
         }
-        play(tg.side === 'm' ? 'hit' : 'fail', 0.5, 0.7);
+        if (tg.side === 'm') play('monster_die', tg.boss ? 0.8 : 0.55, tg.boss ? 0.8 : 1, 0.7); else play('fail', 0.5, 0.7);
       });
       t += 0.2;
     } else if (e.e === 'revive') {
@@ -1353,7 +1363,8 @@ function playEvents(B, evs, w, snap = B.units) {
       if (boss) {
         const land = t + 0.15 + DROP, f = F(boss), hw = Math.round(monSize(boss.type).w / 2);
         at(t, () => play('arrow', 0.4, 0.5));
-        at(land, () => { Vs.shake = 0.3; play('hit', 0.9, 0.45); play('fail', 0.6); Vs.banner = { s: L(MONSTERS[boss.type].n), sub: hasChest(B) ? L(['The boss has the chest!', 'Bossen har kistan!']) : '', t: 0, boss: true, d: ENTRE - 0.15 - DROP }; });
+        // bossen landar och ryter; saknas rytet hörs bara landningen och fanfaren som förut
+        at(land, () => { Vs.shake = 0.3; play('hit', 0.9, 0.45); play('boss_roar', 0.85, 1, 0.45); play('fail', 0.6); Vs.banner = { s: L(MONSTERS[boss.type].n), sub: hasChest(B) ? L(['The boss has the chest!', 'Bossen har kistan!']) : '', t: 0, boss: true, d: ENTRE - 0.15 - DROP }; });
         FX(land, { k: 'shock', x: f[0], y: f[1] + 1, ton: 'dust', d: 0.5, r: hw + 26 });
         FX(land, { k: 'dust', x: f[0] - hw, y: f[1], ton: 'dust', d: 0.45, dir: -1 }); FX(land, { k: 'dust', x: f[0] + hw, y: f[1], ton: 'dust', d: 0.45 });
         FX(land + 0.05, { k: 'smokepuff', x: f[0] - hw * 0.5, y: f[1] - 3, ton: 'dust', d: 0.5, r: 8 }); FX(land + 0.05, { k: 'smokepuff', x: f[0] + hw * 0.5, y: f[1] - 3, ton: 'dust', d: 0.5, r: 8 });
