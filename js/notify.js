@@ -6,7 +6,7 @@
 // - Pushkoden går till servern via vanner.reg({ token }) – servern skickar tack när en kompis lånat din hjälte.
 import { L, LANG } from './i18n.js';
 import { S, streakNow, today, nick, nextUnlock } from './state.js';
-import { REGIONS } from './data.js';
+import { REGIONS, SKILLS } from './data.js';
 import { vanner } from './vanner.js';
 import { QUESTS, CHAINS } from './data.js';
 
@@ -16,7 +16,8 @@ const TESTN = (() => { try { return new URLSearchParams(location.search).has('te
 const LN = () => plugins().LocalNotifications || (TESTN ? { checkPermissions: async () => ({ display: 'prompt' }), requestPermissions: async () => ({ display: 'granted' }) } : null);
 const PN = () => plugins().PushNotifications || null;
 const DAY = 864e5;
-const IDS = { knock: 401, streak: 402, back3: 403, back7: 404, home: 410 };
+const IDS = { knock: 401, streak: 402, back3: 403, back7: 404, home: 410, train: 420 };
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
 function read() { try { return { asked: false, token: '', hour: 18, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { asked: false, token: '', hour: 18 }; } }
 const N = read();
@@ -43,6 +44,9 @@ export function plan(t = Date.now()) {
   // varje grupp som är ute: en notis när den är hemma (de räknas inte mot taket på två per dag)
   const home = S.parties.filter((p) => p.t1 > t + 30e3).sort((a, b) => a.t1 - b.t1).slice(0, 4);
   home.forEach((p, i) => out.push({ id: IDS.home + i, prio: -1, free: true, t: p.t1, body: L(['Your party has rested after «{0}» and is ready for the next battle!', 'Gruppen har vilat klart efter «{0}» och är redo för nästa strid!'], qName(p.q)) }));
+  // träningen är klar (rapporten s112): «Pip har lärt sig Isstorm II». Högst två, och de räknas mot dagens tak.
+  const tr = S.heroes.filter((x) => x.train && SKILLS[x.train.id] && x.train.t1 > t + 30e3).sort((a, b) => a.train.t1 - b.train.t1).slice(0, 2);
+  tr.forEach((x, i) => out.push({ id: IDS.train + i, prio: 0.5, t: x.train.t1, body: L(['{0} has learned {1} {2}. Come and try it out!', '{0} har lärt sig {1} {2}. Kom och prova!'], x.name, L(SKILLS[x.train.id].n), ROMAN[Math.min(5, ((x.skr && x.skr[x.train.id]) | 0) + 1)]) }));
   if (sn >= 2) out.push({ id: IDS.streak, prio: 0, t: at(solved ? 1 : 0, 20, 15), body: L(['Your guild has sent out a party {0} days in a row. Send one tonight to keep your streak.', 'Gillet har skickat ut en grupp {0} dagar i rad. Skicka en i kväll så håller sviten.'], sn) });
   out.push({ id: IDS.knock, prio: 1, t: at(1, h, 5), body: L(KNOCKS[(dayNo + 1) % KNOCKS.length]) });
   const nu = nextUnlock();
@@ -54,7 +58,7 @@ export function plan(t = Date.now()) {
   return keep.filter((n) => n.t > t && n.t < t + 14 * DAY).sort((a, b) => a.t - b.t);
 }
 async function granted() { const ln = LN(); if (!ln) return false; try { return (await ln.checkPermissions())?.display === 'granted'; } catch { return false; } }
-async function clearLocal() { const ln = LN(); if (!ln?.cancel) return; try { await ln.cancel({ notifications: [...Object.values(IDS), IDS.home + 1, IDS.home + 2, IDS.home + 3].map((id) => ({ id })) }); } catch { /* ok */ } }
+async function clearLocal() { const ln = LN(); if (!ln?.cancel) return; try { await ln.cancel({ notifications: [...Object.values(IDS), IDS.home + 1, IDS.home + 2, IDS.home + 3, IDS.train + 1].map((id) => ({ id })) }); } catch { /* ok */ } }
 async function schedule() {
   const ln = LN(); if (!ln?.schedule || N.on === false || !(await granted())) return;
   try {
