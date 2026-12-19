@@ -188,36 +188,36 @@ M.legend = (c) => {
   const age = G.t - (d.t0 ?? (d.t0 = G.t));
   const close = () => { rateNow(d); G.close(); };
   const mw = Math.min(214, V.cw - 8) - 16, dl = wrap(L(sk.d), mw).length, need = h ? trainNeedText(h, sc.id) : '', nl = h ? Math.max(1, wrap(need, mw - 31).length) : 0;
-  const r = modal(c, 214, 162 + dl * LINE + (h ? 19 + nl * LINE : 0), L(['A Legendary scroll!', 'En legendarisk rulle!']), age > 1.4 ? close : null);
+  const r = modal(c, 214, 162 + dl * LINE + (h ? 19 + nl * LINE : 0), L(['A Legendary scroll!', 'En legendarisk rulle!']), age > 1.6 ? close : null);
   let y = r.y + 2;
   const cx = Math.round(r.x + r.w / 2), scy = y + 32;
   // scenen bakom rullen: natt, strålar och regn
   c.save(); c.beginPath(); c.rect(r.x - 4, y, r.w + 8, 64); c.clip();
   rect(c, r.x - 4, y, r.w + 8, 64, '#1c2240'); rect(c, r.x - 4, y, r.w + 8, 1, '#141830'); rect(c, r.x - 4, y + 63, r.w + 8, 1, '#3c4a7a');
-  const op = cl01((age - 0.15) / 0.6);
+  const op = cl01((age - 0.2) / 0.8);
   if (op > 0) rays(c, cx, scy, G.t, Q.lite, Q.col, 14, 10, Math.round(18 + 34 * op));
   bigScroll(c, cx, scy, 'legendary', op);
-  if (age > 0.3 && age < 1.8) goldRain(c, r.x - 4, y - 6, r.w + 8, 72, age, Math.round(30 * Math.min(1, (1.8 - age) * 2)));
+  if (age > 0.35 && age < 2.0) goldRain(c, r.x - 4, y - 6, r.w + 8, 72, age, Math.round(30 * Math.min(1, (2.0 - age) * 2)));
   c.restore();
   if (!d.ljud && age > 0.2) { d.ljud = 1; play('levelup', 0.6, 0.8); }
   y += 68;
   if (op >= 1) { const tw = textW(L(Q.n)) + 6; rarTag(c, Math.round(cx - tw / 2), y, 'legendary'); }
   y += 15;
   const nm = L(sk.n), big = textW(nm, 2) <= r.w, ns = big ? nm : fit(nm, r.w), sc2 = big ? 2 : 1;
-  if (age > 0.75) {
+  if (age > 0.95) {
     text(c, ns, cx, y, { align: 'c', scale: sc2, color: PAL.gul0, shadow: PAL.kontur });
-    shine(c, ns, cx, y, sc2, (age - 0.9) / 0.6);
+    shine(c, ns, cx, y, sc2, (age - 1.05) / 0.6);
   }
   y += big ? 20 : 13;
-  if (age > 0.9) y += para(c, L(sk.d), r.x, y, r.w, { color: PAL.ink, align: 'c' }) * LINE + 4;
+  if (age > 1.05) y += para(c, L(sk.d), r.x, y, r.w, { color: PAL.ink, align: 'c' }) * LINE + 4;
   else y += dl * LINE + 4;
-  if (h && age > 1.0) {
+  if (h && age > 1.15) {
     heroBust(c, h, r.x, y, 26, 26);
     text(c, fit(h.name, r.w - 32), r.x + 31, y + 1, { color: PAL.ink });
     para(c, need, r.x + 31, y + 12, r.w - 31, { color: PAL.ink2 });
   }
   // knapparna glider upp sist och går att trycka på först när de står still
-  const ka = cl01((age - 1.4) / 0.25); if (ka <= 0) return;
+  const ka = cl01((age - 1.6) / 0.25); if (ka <= 0) return;
   const by = r.y + r.h - 28 + Math.round((1 - (1 - (1 - ka) * (1 - ka))) * 14), bw = Math.floor((r.w - 6) / 2), live = ka >= 1;
   c.save(); c.globalAlpha = ka < 0.34 ? 0.33 : ka < 0.67 ? 0.66 : 1;
   button(c, r.x, by, bw, 26, L(['Share', 'Dela']), live ? async () => {
