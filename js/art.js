@@ -383,6 +383,7 @@ const BAN = {
   frost: { c: [ICE[1], ICE[2], ICE[3]], em(P, x, y) { const c = VIT[0]; P.rect(x + 12, y + 3, 2, 15, c); P.rect(x + 5, y + 10, 16, 2, c); for (let i = 0; i < 5; i++) { P.px(x + 8 + i, y + 6 + i, c); P.px(x + 17 - i, y + 6 + i, c); P.px(x + 8 + i, y + 15 - i, c); P.px(x + 17 - i, y + 15 - i, c); } } },
   lantern: { c: [PLUM[0], PLUM[1], PLUM[2]], em(P, x, y) { P.rect(x + 10, y + 3, 6, 2, ROD[2]); P.rect(x + 9, y + 5, 8, 10, GUL[1]); P.rect(x + 10, y + 6, 3, 8, GUL[0]); P.rect(x + 9, y + 15, 8, 2, ROD[2]); P.rect(x + 12, y + 1, 2, 2, STEN[3]); } },
   star: { c: [BLA[2], BLA[3], 0x1e3060], em(P, x, y) { P.ellips(x + 16, y + 7, 4, 4, GUL[0]); P.ellips(x + 18, y + 6, 3, 3, BLA[3]); for (const [sx, sy] of [[6, 5], [9, 13], [14, 16], [19, 14], [7, 18]]) { P.px(x + sx, y + sy, GUL[0]); P.px(x + sx + 1, y + sy, VIT[0]); } } },
+  scroll: { c: [0xb48ad8, 0x8a5cb8, 0x5e3a8a], em(P, x, y) { P.rect(x + 8, y + 5, 10, 2, 0xe0c890); P.rect(x + 9, y + 7, 8, 9, 0xfff4dc); P.rect(x + 15, y + 7, 2, 9, 0xe0c890); P.rect(x + 8, y + 16, 10, 2, 0xc8a468); for (let i = 0; i < 3; i++) P.rect(x + 10, y + 9 + i * 2, 5 - (i % 2) * 2, 1, 0x5e3a8a); P.px(x + 7, y + 6, 0xf6d050); P.px(x + 18, y + 17, 0xf6d050); } },
   gold: { c: [GUL[0], GUL[1], GUL[2]], em(P, x, y) { P.rect(x + 8, y + 4, 10, 9, ROD[1]); P.rect(x + 9, y + 13, 8, 2, ROD[1]); P.rect(x + 11, y + 15, 4, 2, ROD[2]); P.rect(x + 8, y + 4, 10, 1, ROD[0]); P.rect(x + 12, y + 6, 2, 7, GUL[0]); P.rect(x + 10, y + 8, 6, 2, GUL[0]); } },
 };
 export function bannerSpr(id) {
@@ -402,7 +403,7 @@ export function bannerIcon(id) {
     const col = id === 'teal' ? [KRI[1], KRI[2], KRI[3]] : BAN[id].c;
     P.rect(1, 1, 12, 10, col[1]); P.rect(1, 1, 2, 10, col[0]); P.rect(11, 1, 2, 10, col[2]);
     for (let i = 0; i < 4; i++) P.rect(2 + i, 11 + i, 10 - i * 2, 1, col[1]);
-    const acc = { teal: GLOD[2], crimson: LILA[2], frost: VIT[0], lantern: GUL[0], star: GUL[0], gold: ROD[1] }[id];
+    const acc = { teal: GLOD[2], crimson: LILA[2], frost: VIT[0], lantern: GUL[0], star: GUL[0], gold: ROD[1], scroll: 0xfff4dc }[id];
     P.rect(5, 4, 4, 5, acc); P.px(5, 4, VIT[0]);
   });
 }

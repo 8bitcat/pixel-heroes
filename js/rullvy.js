@@ -9,13 +9,13 @@ import { G, say1 } from './app.js';
 import { S, today, heroById } from './state.js';
 import { M } from './modals.js';
 import { L } from './i18n.js';
-import { SKILLS, REGIONS } from './data.js';
+import { SKILLS, REGIONS, CLS_ORDER } from './data.js';
 import { fit, fmtN, clsName } from './screens.js';
 import { drawFx } from './stridfx.js';
 import { play } from './sound.js';
 import { RARITY, skillRank, roman } from './traning.js';
 import { scrollSpr, drawScroll, rarTag, skillIcon } from './traningsvy.js';
-import { RARS, classOf, scrollMarket, buyScroll, slot2Open, lanternIn, SLOT2_REGION, allScrolls, rarIx, LOAD_MAX, knownSkills, classSkills, loadout, autoLoad, setLoad, setAutoLoad, skillRar } from './rullar.js';
+import { RARS, classOf, scrollMarket, buyScroll, slot2Open, lanternIn, SLOT2_REGION, allScrolls, rarIx, LOAD_MAX, knownSkills, classSkills, loadout, autoLoad, setLoad, setAutoLoad, skillRar, ALBUM_GOLD, RAR_FROM, newScrolls, seenScrolls, classScrolls, classFound, classDone, pennant, albumCount, albumTotal, spare, sellSpare, scrollSell, scrollPrice } from './rullar.js';
 
 const cl01 = (v) => Math.max(0, Math.min(1, v));
 const Q = (rar) => RARITY[rar] || RARITY.common;
@@ -153,4 +153,72 @@ M.loadout = (c) => {
   G.rects.loadauto = { x: r.x + 4, y: by, w: bw, h: 25 };
   button(c, r.x + 4, by + 28, bw, 25, L(['Done', 'Klar']), () => G.close(), { kind: 'go' });
   G.rects.loaddone = { x: r.x + 4, y: by + 28, w: bw, h: 25 };
+};
+
+// ---------- rullalbumet (s113) ----------
+// En rad per klass med klassens rullar: funna i färg, saknade som gråa skuggor. Ett tryck på en rulle visar var den
+// finns. Hel klass ger en vimpel och 500 guld, hela albumet ger fanan Rullmästaren (reglerna i rullar.js albumCheck).
+function pennantAt(c, x, y, on) {
+  rect(c, x, y, 1, 12, on ? '#8a5a3c' : PAL.nat4);
+  for (let i = 0; i < 5; i++) rect(c, x + 1, y + 1 + i, 9 - i * 2, 1, on ? (i < 2 ? '#fff0a0' : '#f6d050') : PAL.nat4);
+  if (on) rect(c, x + 2, y + 2, 2, 1, '#fff8ec');
+}
+G.albumNews = (n) => {
+  play('levelup', 0.8);
+  if (n.t === 'album') say1(L(['Album: every {0} scroll found! A pennant and +{1} gold', 'Albumet: alla rullar för {0} funna! En vimpel och +{1} guld'], clsName(n.cls), n.gold));
+  else say1(L(['The Scroll Album is full! The Scroll Master banner is yours.', 'Rullalbumet är fullt! Fanan Rullmästaren är din.']));
+  G.st8(n.t === 'album' ? 'album_klass' : 'album_fullt');
+};
+const A_ROW = 46, A_CELL = 27;
+M.album = (c) => {
+  const d = G.mdata || (G.mdata = {});
+  if (!d.init) { d.init = 1; d.nya = newScrolls(); seenScrolls(); }
+  const cls = CLS_ORDER.filter((k) => classScrolls(k).length), total = cls.length * A_ROW, FOOT = 62;
+  const r = modal(c, 228, Math.min(18 + 28 + total + FOOT, V.H - V.top - V.bot - 30), L(['Scroll Album', 'Rullalbumet']), () => G.close());
+  const n = albumCount(), all = albumTotal();
+  text(c, L(['{0} of {1} scrolls found', '{0} av {1} rullar funna'], n, all), r.x, r.y, { color: PAL.pap0 });
+  text(c, fit(L(['A full class: a pennant and {0} gold', 'Hel klass: en vimpel och {0} guld'], ALBUM_GOLD), r.w), r.x, r.y + 11, { color: PAL.kri0, raw: true });
+  rect(c, r.x + r.w - 62, r.y + 1, 62, 7, '#10122a'); rect(c, r.x + r.w - 61, r.y + 2, Math.round(60 * n / Math.max(1, all)), 5, PAL.gul1);
+  const ly = r.y + 25, lh = r.h - 25 - FOOT;
+  for (const k of Object.keys(G.rects)) if (k.startsWith('album_')) delete G.rects[k];
+  const off = scroll(c, 'album', r.x - 2, ly, r.w + 4, lh, total);
+  let y = ly - off;
+  for (const k of cls) {
+    const ids = classScrolls(k), found = classFound(k), done = classDone(k);
+    if (y + A_ROW > ly - 4 && y < ly + lh + 4) {
+      panel(c, r.x, y, r.w, A_ROW - 3, done ? 'teal' : 'dark');
+      A.icon(c, A.CLS_ICON[k], r.x + 3, y + 1);
+      text(c, fit(clsName(k), r.w - 70), r.x + 21, y + 4, { color: PAL.pap0 });
+      text(c, `${found}/${ids.length}`, r.x + r.w - 17, y + 4, { align: 'r', color: done ? PAL.gul0 : PAL.pap1, raw: true });
+      pennantAt(c, r.x + r.w - 13, y + 2, pennant(k));
+      ids.forEach((id, i) => {
+        const cx = r.x + 4 + i * A_CELL, cy = y + 16, have = (S.scrolls[id] | 0) > 0, sel = d.sel === id;
+        if (i * A_CELL + A_CELL > r.w) return;
+        if (sel) { rect(c, cx - 1, cy - 1, 26, 26, PAL.gul0); rect(c, cx, cy, 24, 24, '#1c2240'); }
+        drawScroll(c, cx, cy, skillRar(id), !have);
+        if (have && spare(id) > 0) { const s2 = '×' + (S.scrolls[id] | 0), sw = textW(s2); rect(c, cx + 23 - sw, cy + 15, sw + 2, 9, '#10122a'); text(c, s2, cx + 24 - sw, cy + 16, { color: PAL.gul0, raw: true }); }
+        if (d.nya.includes(id)) { rect(c, cx + 18, cy, 6, 6, PAL.kontur); rect(c, cx + 19, cy + 1, 4, 4, PAL.rod1); }
+        hit(cx - 1, cy - 1, A_CELL, 26, () => { d.sel = id; play('tap'); }, { quiet: true });
+        G.rects['album_' + id] = { x: cx, y: Math.max(cy, ly), w: 24, h: Math.max(0, Math.min(cy + 24, ly + lh) - Math.max(cy, ly)) };
+      });
+    }
+    y += A_ROW;
+  }
+  endScroll(c);
+  // den valda rullen: vad den är och var den finns
+  const fy = r.y + r.h - FOOT + 4, id = d.sel && SKILLS[d.sel] ? d.sel : '';
+  panel(c, r.x, fy, r.w, FOOT - 4, 'note');
+  delete G.rects.albumsell;
+  if (!id) { para(c, L(['Tap a scroll to see where it is found. The whole album gives the Scroll Master banner.', 'Tryck på en rulle för att se var den finns. Hela albumet ger fanan Rullmästaren.']), r.x + 5, fy + 5, r.w - 10, { color: PAL.ink2 }); return; }
+  const rar = skillRar(id), have = S.scrolls[id] | 0, sp = spare(id);
+  drawScroll(c, r.x + 4, fy + 4, rar, !have);
+  text(c, fit(L(SKILLS[id].n), r.w - 36), r.x + 32, fy + 4, { color: PAL.ink });
+  const tw = rarTag(c, r.x + 32, fy + 15, rar);
+  text(c, fit(clsName(classOf(id)), r.w - 40 - tw), r.x + 36 + tw, fy + 16, { color: PAL.pap1, raw: true });
+  if (sp > 0) {
+    const lab = L(['Sell spare', 'Sälj extra']) + ' +' + fmtN(scrollSell(id)), bw = Math.min(r.w - 8, textW(lab) + 30);
+    text(c, fit(L(['{0} spare', '{0} extra'], sp), r.w - bw - 12), r.x + 5, fy + 38, { color: PAL.ink2 });
+    button(c, r.x + r.w - bw - 3, fy + 30, bw, 25, lab, () => { const g = sellSpare(id); if (g) { play('coins'); say1(L(['Sold for {0} gold.', 'Såld för {0} guld.'], fmtN(g))); } }, { kind: 'wood', icon: 'coin' });
+    G.rects.albumsell = { x: r.x + r.w - bw - 3, y: fy + 30, w: bw, h: 25 };
+  } else para(c, have ? L(SKILLS[id].d) : L(['Missing. Chests in {0}, or the scroll trader for {1} gold.', 'Saknas. Kistor i {0}, eller rullhandlaren för {1} guld.'], L(REGIONS[RAR_FROM[rar]].name), fmtN(scrollPrice(id))), r.x + 5, fy + 31, r.w - 10, { color: have ? PAL.ink2 : PAL.gul1 });
 };

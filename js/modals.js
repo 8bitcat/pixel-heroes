@@ -687,7 +687,8 @@ function cellLabel(c, s, x, y, cw, own) {
 }
 M.decor = (c) => {
   if (!S.seen.decor) { S.seen.decor = 1; persist(); }
-  const r = modal(c, 228, 330, L(['Guild looks', 'Gillets utseende']), close);
+  const bRows = Math.ceil(BANNERS.length / 3);   // tre rader sedan fanan Rullmästaren kom (rullalbumet)
+  const r = modal(c, 228, 230 + bRows * 50, L(['Guild looks', 'Gillets utseende']), close);
   text(c, L(['Banner over the fire', 'Fanan över brasan']), r.x, r.y + 2, { color: PAL.ink });
   const cw = Math.floor(r.w / 3);
   BANNERS.forEach((b, i) => {
@@ -697,7 +698,7 @@ M.decor = (c) => {
     cellLabel(c, own ? L(b.n) : L(HOW[b.how]), x, y, cw, own);
     hit(x + 1, y, cw - 3, 46, () => { if (setBanner(b.id)) { play('equip', 0.6); G.st8('fana_' + b.id); } else say1(L(HOW[b.how]), 'bad'); });
   });
-  const py = r.y + 120;
+  const py = r.y + 20 + bRows * 50;
   text(c, L(['A pet by the fire', 'Ett husdjur vid brasan']), r.x, py, { color: PAL.ink });
   PETS.forEach((pp, i) => {
     const x = r.x + (i % 3) * cw, y = py + 12 + Math.floor(i / 3) * 50, own = petOwned(pp.id), on = pet() === pp.id;

@@ -413,6 +413,7 @@ export const BANNERS = [
   { id: 'lantern', n: ['Festival Lantern', 'Festlyktan'], how: 'festival' },
   { id: 'star', n: ['Starry Night', 'Stjärnnatten'], how: 'lyktpaket' },
   { id: 'gold', n: ['Golden Crown', 'Guldkronan'], how: 'guldnyckel' },
+  { id: 'scroll', n: ['Scroll Master', 'Rullmästaren'], how: 'album' },
 ];
 export const PETS = [
   { id: 'cat', n: ['Guild Cat', 'Gilleskatten'], how: 'quests25' },
@@ -432,6 +433,7 @@ export const HOW = {
   days7: ['Play on 7 different days', 'Spela 7 olika dagar'],
   frost10: ['10 quests in the Skyreach Ruins', '10 uppdrag i Himlaruinerna'],
   curios: ['Fill the Curio Shelf', 'Fyll kuriosahyllan'],
+  album: ['Fill the Scroll Album', 'Fyll rullalbumet'],
 };
 
 // ---------- dagens uppgifter: tre om dagen, 60 guld var och en dryck + 100 guld för alla tre ----------

@@ -453,6 +453,7 @@ const BANNER = {
   frost: [0x6c9cc8, (F) => { const c = 0xfff8ec; for (let i = -5; i <= 5; i++) F.pxs(c, 13, 13 + i, 13 + i, 13); for (let i = -3; i <= 3; i++) F.pxs(c, 13 + i, 13 + i, 13 + i, 13 - i); }],
   lantern: [0x54405a, (F) => { F.rect(10, 7, 6, 2, WINE, { l: 0.3 }); F.rect(9, 9, 8, 9, GOLD, { l: 0.6, bev: 0.25 }); F.rect(9, 18, 8, 2, WINE, { l: 0 }); F.pxs(0xfff8ec, 12, 12, 12, 13, 13, 14); }],
   star: [0x284a88, (F) => { F.ell(15, 10, 3.6, 3.6, GOLD, { flat: 0.5 }); F.ell(16.6, 9, 3, 3, ramp(0x284a88, 5), { flat: 1, dl: -0.1 }); F.pxs(0xfff0a0, 8, 9, 10, 16, 14, 19, 18, 16, 8, 20); }],
+  scroll: [0x7a52a8, (F) => { F.rect(8, 7, 10, 2, GOLD, { l: 0.5 }); F.rect(9, 9, 8, 8, ramp(0xf2e0b8, 5), { l: 0.5, bev: 0.2 }); F.rect(8, 17, 10, 2, GOLD, { l: 0.1 }); F.pxs(0x5e3a8a, 11, 11, 12, 11, 13, 11, 14, 11, 11, 13, 12, 13, 11, 15, 12, 15, 13, 15, 14, 15); }],   // Rullmästaren (rullalbumet, js/rullar.js)
   gold: [0xcda448, (F) => { F.poly([[8, 7], [18, 7], [18, 14], [13, 19], [8, 14]], WINE, { l: 0.3, bev: 0.3 }); F.pxs(0xfff0a0, 13, 9, 13, 10, 13, 11, 13, 12, 13, 13, 11, 11, 12, 11, 14, 11, 15, 11); }],
 };
 const bannerSpr = (id) => spr('fana:' + id, 26, 34, (F) => {

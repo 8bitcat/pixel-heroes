@@ -473,6 +473,7 @@ function howOk(how) {
     case 'days7': return S.days.length >= 7;
     case 'frost10': return (S.stats.frost | 0) >= 10;
     case 'curios': return CURIOS.every((x) => S.curios[x.id]);
+    case 'album': return !!(S.rull && S.rull.all);
     default: return false;
   }
 }
