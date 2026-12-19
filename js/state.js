@@ -364,6 +364,7 @@ export const upCost = (k) => UPGRADES[k].cost[S.up[k]] ?? null;
 export function upgrade(k) {
   const c = upCost(k); if (c == null || S.gold < c) return false;
   S.gold -= c; S.up[k]++;
+  if (UPGRADES[k].place) try { window.stats8?.h('plats_niva'); window.stats8?.h('plats_niva_' + S.up[k]); } catch { /* ingen statistik */ }   // rapporten p101
   // en bättre sjukstuga hjälper också dem som vilar nu: vilan som är kvar halveras
   if (k === 'infirmary') { const n = now(); for (const h of S.heroes) if (h.hurt > n) h.hurt = n + Math.round((h.hurt - n) / 2); }
   persist(); if (k === 'board') refreshBoard(); return true;

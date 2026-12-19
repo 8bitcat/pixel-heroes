@@ -490,7 +490,7 @@ SCR.shop = (c) => {
   const list = SHOP_ORDER.filter(hasProduct).sort((p, q) => own1(p) - own1(q));
   const tw2 = Math.floor((w - 4) / 2);
   [['kista', L(['Treasure chest', 'Skattkistan'])], ['marknad', L(['Market (gold)', 'Marknaden (guld)'])]].forEach(([id, lab], i) => {
-    button(c, x + i * (tw2 + 4), a.y + 5, tw2, 24, fit(lab, tw2 - 8), () => { G.shopTab = id; }, { kind: tab === id ? 'on' : 'wood' });
+    button(c, x + i * (tw2 + 4), a.y + 5, tw2, 24, fit(lab, tw2 - 8), () => { G.shopTab = id; if (id === 'marknad') G.st8('marknad_oppnad'); }, { kind: tab === id ? 'on' : 'wood' });
     R('tab_shop_' + id, x + i * (tw2 + 4), a.y + 3, tw2, 26);
   });
   const top = a.y + 33;

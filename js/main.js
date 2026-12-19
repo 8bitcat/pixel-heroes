@@ -31,6 +31,16 @@ import { VERSION, STATS_APP, SERVER } from './config.js';
 
 try { window.stats8?.start(STATS_APP, { version: VERSION, befintlig: false }); } catch { /* ingen statistik */ }
 startaAppuppdatering();
+// mätningen (rapporten p101): varje fel räknas, och var det hände (fil och rad) som en egen händelse. Högst fem per start.
+let felN = 0;
+function felHandelse(src, line) {
+  if (felN++ >= 5) return;
+  G.st8('fel');
+  const f = String(src || '').split(/[\\/]/).pop().split('?')[0].replace(/[^a-z0-9.]/gi, '').toLowerCase().slice(0, 24);
+  if (f) G.st8('fel:' + f + (line ? ':' + (line | 0) : ''));
+}
+window.addEventListener('error', (e) => felHandelse(e?.filename, e?.lineno));
+window.addEventListener('unhandledrejection', (e) => { const m = /([\w.-]+\.js)[^:]*:(\d+)/.exec(String(e?.reason?.stack || '')); felHandelse(m ? m[1] : 'promise', m ? +m[2] : 0); });
 const visaInfo = () => appinfo().then((i) => { G.appinfo = [i.app && `app ${i.app}`, i.vantar && `→ ${i.vantar}`].filter(Boolean).join(' '); }).catch(() => {});
 visaInfo(); vidAppinfo(visaInfo);
 
@@ -49,7 +59,7 @@ G.setLend = (id) => {
   vanner.lana(h ? { namn: h.name, klass: h.cls, niva: h.lvl } : null);
   if (h) { say1(L(['{0} is now on loan to your friends.', '{0} är nu utlånad till dina vänner.'], h.name)); G.st8('lana_ut'); }
 };
-G.onSent = () => { tipStep(2); };
+G.onSent = (B) => { tipStep(2); G.st8('strid_start'); if (B?.q?.mode) G.st8('strid_start_' + B.q.mode); };
 // hemfärdsrullen: en sparad rulle används direkt, annars visas köpet
 G.hurry = () => {
   if (!partiesOut().length) return;
@@ -64,6 +74,9 @@ G.onBattleDone = (e) => {
   G.show('result', { e });
   if (first) { G.st8('intro_klar'); if (e.res !== 'fail') G.st8('forsta_vinst'); }
   G.st8(e.res === 'great' ? 'uppdrag_storartat' : e.res === 'ok' ? 'uppdrag_klart' : 'uppdrag_misslyckat');
+  // mätningen (rapporten p101): varje strid som tar slut, hur den slutade, och varje rulle ur en kista
+  G.st8('strid_slut'); G.st8(e.fled ? 'strid_slut_flykt' : e.res === 'fail' ? 'strid_slut_forlust' : 'strid_slut_vinst');
+  for (const sc of [e.scroll, e.swarm && e.swarm.scroll]) if (sc) { G.st8('rulle_hittad'); G.st8('rulle_hittad_' + sc.rar); }
   if (e.chainDone) G.st8('veckouppdrag_klart');
   if (e.curio) G.st8(e.curiosDone ? 'kuriosa_alla' : 'kuriosa');
   if (e.festN) G.st8('festlapp_' + Math.min(e.festN, 5));
