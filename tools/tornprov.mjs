@@ -1,6 +1,6 @@
 // Tornprovet (rapporten 19 dec, grupp B2): tornet och veckans boss i en riktig webbläsare.
 //   node tools/tornprov.mjs [port] [delar]   delar = rutor,torn,vecka (standard alla)   bilder i shots/torn-*.png
-// rutor: kartan låst och öppen, veckans boss på sv/de/fi, tornets ruta, lappen för båda lägena.
+// rutor: kartan låst och öppen (tornet och fanan lockar när det finns försök kvar), veckans boss på sv/de/fi, tornets ruta, lappen för båda lägena.
 // torn:  klättrar 12 våningar på Auto (trappan mellan våningarna, salen för varje tiotal) och faller.
 // vecka: ett försök på veckans boss (entrén, skademätaren som passerar målet, draken som flyger bort när tiden är ute).
 // Inga sidfel får finnas: exit 1 vid pageerror.
@@ -50,6 +50,10 @@ if (DELAR.includes('rutor')) {
   await shot('karta-last-text', 200);
   await setup(12, 9);
   await ev(() => window.__sh.G.go('map')); await shot('karta-oppen', 900);
+  // a212: tornets fönster lyser och fanorna vajar när det finns försök kvar, stilla när de är slut
+  await shot('karta-lockar-2', 130); await shot('karta-lockar-3', 130);
+  await ev(() => { const { S } = window.__sh; S.torn.got = [5, 10, 15]; S.vecka.tries = 3; }); await shot('karta-slut', 400);
+  await ev(() => { const { S } = window.__sh; S.torn.got = []; S.vecka.tries = 0; });
   for (const l of ['sv', 'de', 'fi']) {
     if (l !== lang) { await open(l); await setup(12, 9); }
     await ev(() => window.__sh.G.show('veckoboss')); await shot('veckoboss', 600);

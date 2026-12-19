@@ -75,8 +75,11 @@ export function miniMon(type, k = 0.5) {
 
 // ---------- bilderna på kartan: ett stentorn som försvinner upp i ett moln, och bossens röda fana ----------
 const ST = [0xd8d4e4, 0xb4b0c8, 0x8c8aa4, 0x66647e, 0x46445c, 0x2e2c40];
-function towerSpr(dim) {
-  return A.spr('torn:' + (dim ? 1 : 0), 20, 36, (P) => {
+// lit = det finns tornkistor kvar i dag: fönstren lyser (två bildrutor som fladdrar) och vimpeln vajar (f 0–2);
+// annars är fönstren släckta och vimpeln hänger stilla (a212). dim = tornet är låst (grått).
+const VIMPEL = [['LRRR', 'RRRD', 'DD'], ['LRR', 'RRRR', 'DD.D'], ['LRRRR', 'RRRD', 'D']];
+function towerSpr(dim, lit = !dim, f = 0) {
+  return A.spr('torn:' + (dim ? 1 : 0) + (lit ? 1 : 0) + f, 20, 36, (P) => {
     const T = dim ? [0x9a98aa, 0x82809a, 0x6a6884, 0x54526c, 0x403e56, 0x2e2c40] : ST;
     // kroppen: ljus från vänster, tre toner över bredden och en mörk fot
     for (let y = 9; y <= 34; y++) for (let x = 6; x <= 13; x++) P.px(x, y, x <= 7 ? T[1] : x <= 10 ? T[2] : x <= 12 ? T[3] : T[4]);
@@ -86,29 +89,39 @@ function towerSpr(dim) {
     // krönet med tinnar
     P.rect(4, 6, 12, 3, T[2]); P.rect(4, 6, 12, 1, T[0]); P.rect(4, 6, 2, 3, T[1]); P.rect(13, 7, 3, 2, T[4]); P.rect(5, 9, 10, 1, T[4]);
     for (const x of [4, 8, 12]) { P.rect(x, 4, 3, 2, T[1]); P.px(x, 4, T[0]); P.px(x + 2, 5, T[3]); }
-    // gluggar med ljus, och porten
-    if (!dim) { P.rect(9, 14, 2, 3, 0xf6d050); P.px(9, 14, 0xfff0a0); P.rect(9, 23, 2, 3, 0xf6d050); P.px(9, 23, 0xfff0a0); }
-    else { P.rect(9, 14, 2, 3, T[5]); P.rect(9, 23, 2, 3, T[5]); }
+    // gluggar: tända och fladdrande, eller släckta
+    for (const wy of [14, 23]) {
+      if (lit) { const fl = (f + (wy === 23 ? 1 : 0)) % 2; P.rect(9, wy, 2, 3, fl ? 0xf6d050 : 0xe8a83c); P.px(9, wy, 0xfff0a0); if (fl) P.px(10, wy + 1, 0xfff0a0); P.px(10, wy + 2, 0xc8783a); }
+      else { P.rect(9, wy, 2, 3, T[5]); P.px(9, wy, T[4]); }
+    }
     P.rect(8, 30, 4, 5, 0x3a2620); P.rect(9, 29, 2, 1, 0x3a2620); P.rect(8, 31, 1, 4, 0x6e4418);
     // vimpeln
-    P.rect(10, 0, 1, 4, 0x6e4418); if (!dim) { P.rect(11, 0, 4, 2, 0xe8604c); P.px(11, 0, 0xff9a84); P.rect(11, 2, 2, 1, 0xc23e3a); }
+    P.rect(10, 0, 1, 4, 0x6e4418);
+    if (!dim) {
+      const C = { L: 0xff9a84, R: 0xe8604c, D: 0xc23e3a };
+      const rows = lit ? VIMPEL[f % 3] : ['L', 'R', 'RD', 'D'];   // stilla: hänger längs stången
+      rows.forEach((r, y) => [...r].forEach((ch, x) => { if (C[ch]) P.px(11 + x, y, C[ch]); }));
+    }
   });
 }
+// f 0–3 = fanan vajar (det finns försök kvar), f -1 = slak och blek (veckans tre försök är gjorda), dim = låst (a212)
 function bannerSpr(dim, f = 0) {
   return A.spr('bossfana:' + (dim ? 1 : 0) + f, 20, 26, (P) => {
-    const R = dim ? [0x8a8a9c, 0x6e6e84, 0x56566c, 0x403e56] : [0xff9a84, 0xe8604c, 0xc23e3a, 0x8c2636];
-    P.rect(3, 1, 2, 24, 0x7c4a2a); P.rect(3, 1, 1, 24, 0xa87848); P.rect(2, 0, 4, 2, dim ? 0x9a98aa : 0xf6d050); P.px(2, 0, dim ? 0xb4b0c8 : 0xfff0a0);
-    const sw = f ? 1 : 0;
+    const slak = !dim && f < 0, mx = (c) => (slak ? window.ARK.mix(c, 0x8a8494, 0.5) : c);
+    const R = (dim ? [0x8a8a9c, 0x6e6e84, 0x56566c, 0x403e56] : [0xff9a84, 0xe8604c, 0xc23e3a, 0x8c2636]).map(mx);
+    P.rect(3, 1, 2, 24, 0x7c4a2a); P.rect(3, 1, 1, 24, 0xa87848); P.rect(2, 0, 4, 2, dim || slak ? 0x9a98aa : 0xf6d050); P.px(2, 0, dim || slak ? 0xb4b0c8 : 0xfff0a0);
+    // vågen: varje kolumn förskjuts av en sinus som vandrar utåt; slak = tyget hänger nedåt mot spetsen
+    const off = (x) => (x <= 6 ? 0 : slak ? Math.floor((x - 5) / 4) : dim ? 0 : Math.round(Math.sin(x * 0.7 - f * 1.57) * (x - 5) / 7));
     for (let y = 3; y <= 16; y++) for (let x = 5; x <= 16; x++) {
-      const yy = y + (x > 11 ? sw : 0); if (yy > 16) continue;
+      const yy = y + off(x); if (yy > 18) continue;
       if (y >= 14 && Math.abs(x - 10.5) < (y - 13) * 1.5) continue;   // svalstjärt nertill
       P.px(x, yy, x <= 6 ? R[0] : x <= 12 ? R[1] : x <= 15 ? R[2] : R[3]);
     }
-    P.rect(5, 3, 12, 1, R[0]);
+    for (let x = 5; x <= 16; x++) P.px(x, 3 + off(x), R[0]);
     // skallen i grädde
-    const B0 = dim ? 0xb4b0c8 : 0xfff8ec, B1 = dim ? 0x82809a : 0xe0c890, K = 0x2a1c1e;
-    P.rect(8, 5, 6, 4, B0); P.rect(9, 9, 4, 2, B0); P.rect(12, 6, 2, 3, B1); P.px(12, 10, B1);
-    P.px(9, 7, K); P.px(12, 7, K); P.px(10, 9, K); P.px(11, 9, K); P.px(9, 10, K); P.px(11, 10, K);
+    const B0 = mx(dim ? 0xb4b0c8 : 0xfff8ec), B1 = mx(dim ? 0x82809a : 0xe0c890), K = 0x2a1c1e, o = off(10);
+    P.rect(8, 5 + o, 6, 4, B0); P.rect(9, 9 + o, 4, 2, B0); P.rect(12, 6 + o, 2, 3, B1); P.px(12, 10 + o, B1);
+    P.px(9, 7 + o, K); P.px(12, 7 + o, K); P.px(10, 9 + o, K); P.px(11, 9 + o, K); P.px(9, 10 + o, K); P.px(11, 10 + o, K);
     // benen vid foten
     P.rect(6, 23, 5, 1, B0); P.px(6, 22, B0); P.px(10, 24, B1); P.rect(8, 24, 2, 1, B1);
   });
@@ -125,9 +138,13 @@ G.mapExtras = (c, o) => {
   };
   // tornet
   {
-    const x = o.X(TOWER_AT[0]), y = o.Y(TOWER_AT[1]), open = towerOpen(), t = tower();
+    const x = o.X(TOWER_AT[0]), y = o.Y(TOWER_AT[1]), open = towerOpen(), t = tower(), lit = open && towerChestsLeft() > 0;
     rect(c, x - 7, y, 15, 2, 'rgba(20,24,48,0.35)');
-    blit(c, towerSpr(!open), x - 10, y - 35);
+    blit(c, towerSpr(!open, lit, lit ? Math.floor(G.t * 5) % 6 : 0), x - 10, y - 35);
+    if (lit) {   // fönstrens sken ut i kvällen: en ring som andas runt varje glugg
+      const a = 0.22 + 0.12 * Math.sin(G.t * 2.4);
+      for (const wy of [14, 23]) { rect(c, x - 2, y - 35 + wy - 1, 4, 1, `rgba(246,208,80,${a})`); rect(c, x - 2, y - 35 + wy + 3, 4, 1, `rgba(246,208,80,${a})`); rect(c, x - 2, y - 35 + wy, 1, 3, `rgba(246,208,80,${a})`); rect(c, x + 1, y - 35 + wy, 1, 3, `rgba(246,208,80,${a})`); }
+    }
     if (open) { const d = Math.round(Math.sin(G.t * 0.7) * 2); rect(c, x - 9 + d, y - 31, 9, 2, '#f0f4f6'); rect(c, x - 7 + d, y - 32, 5, 1, '#ffffff'); rect(c, x + 2 - d, y - 27, 8, 2, '#d8e4ee'); }
     const s = sign(x + 4, y + 3, L(['Tower', 'Tornet']), open && t.best ? String(t.best) : '', !open);
     const R = { x: Math.min(s.x, x - 12) - 2, y: y - 37, w: Math.max(s.w, 26) + 4, h: 56 };
@@ -138,7 +155,7 @@ G.mapExtras = (c, o) => {
   {
     const x = o.X(BOSS_AT[0]), y = o.Y(BOSS_AT[1]), open = weeklyOpen(), left = open ? weeklyLeft() : 0;
     rect(c, x - 8, y, 13, 2, 'rgba(20,24,48,0.35)');
-    blit(c, bannerSpr(!open, open ? Math.floor(G.t * 2) % 2 : 0), x - 10, y - 25);
+    blit(c, bannerSpr(!open, !open ? 0 : left ? Math.floor(G.t * 6) % 4 : -1), x - 10, y - 25);
     const s = sign(x + 9, y - 13, L(['Week boss', 'Veckoboss']), open && left ? String(left) : '', !open, true);
     const R = { x: x - 12, y: y - 28, w: s.x + s.w - (x - 12) + 2, h: 32 };
     hit(R.x, R.y, R.w, R.h, () => (open ? G.show('veckoboss') : say1(L(['The Boss of the Week comes after {0} quests ({1} of {0} done).', 'Veckans boss kommer efter {0} uppdrag ({1} av {0} klara).'], WEEKLY_OPEN, Math.min(WEEKLY_OPEN, S.stats.quests | 0)), 'bad')));
