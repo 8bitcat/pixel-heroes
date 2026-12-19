@@ -169,8 +169,9 @@ koll(tak.ny === 4, `nya rullar är märkta som nya (${tak.ny})`);
 // platsens kort bygger nivå för nivå, med fyra prickar
 await ev(() => { const { S, G } = window.__sh; S.up.library = 1; S.gold = 10000; G.queue.length = 0; G.close(); G.show('place', { pl: 'library' }); }); await clear(); await wait(300); await shot('plats-niva-1');
 for (const [lv, pris] of [[2, 900], [3, 2400], [4, 6000]]) {
-  const g = await ev(() => window.__sh.S.gold); await tap('placebuild'); const [l2, g2] = await ev(() => [window.__sh.S.up.library, window.__sh.S.gold]);
+  const g = await ev(() => window.__sh.S.gold); await tap('placebuild'); const [l2, g2, m2] = await ev(() => [window.__sh.S.up.library, window.__sh.S.gold, window.__sh.G.modal]);
   koll(l2 === lv && g - g2 === pris, `platsens kort bygger nivå ${lv} för ${pris} guld`);
+  koll(m2 === 'reward', `rutan säger vad nivå ${lv} öppnar (m213)`); await ev(() => { if (window.__sh.G.modal === 'reward') window.__sh.G.close(); }); await wait(300);
 }
 await clear(); await wait(300);
 koll(await ev(() => !window.__sh.G.rects.placebuild && !!window.__sh.G.rects.placedots), 'nivå 4 är högst: ingen byggknapp kvar, fyra prickar'); await shot('plats-niva-4');
