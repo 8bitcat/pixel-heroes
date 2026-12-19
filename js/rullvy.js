@@ -275,6 +275,7 @@ M.album = (c) => {
   if (!d.init) { d.init = 1; d.nya = newScrolls(); seenScrolls(); }
   const cls = CLS_ORDER.filter((k) => classScrolls(k).length), total = cls.length * A_ROW, FOOT = 62;
   const r = modal(c, 228, Math.min(18 + 28 + total + FOOT, V.H - V.top - V.bot - 30), L(['Scroll Album', 'Rullalbumet']), () => G.close());
+  G.forgeBtn?.(c, r);   // rullsmedjan (js/smedja.js): knappen Smid i ramen
   const n = albumCount(), all = albumTotal();
   text(c, L(['{0} of {1} scrolls found', '{0} av {1} rullar funna'], n, all), r.x, r.y, { color: PAL.pap0 });
   text(c, fit(L(['A full class: a pennant and {0} gold', 'Hel klass: en vimpel och {0} guld'], ALBUM_GOLD), r.w), r.x, r.y + 11, { color: PAL.kri0, raw: true });

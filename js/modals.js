@@ -96,6 +96,7 @@ M.quest = (c) => {
   else text(c, '–', r.x + 40, y + 1, { color: PAL.ink2 });
   if (!q.mode) { A.icon(c, 'clock', r.x + r.w - 66, y - 3); text(c, fmtMin(travelMin(q)), r.x + r.w, y + 1, { align: 'r', color: PAL.ink2 }); }
   y += 14;
+  if (G.bandRow) y += G.bandRow(c, r.x, y, r.w, d.ids.map(heroById).filter(Boolean).map((h) => h.cls).concat(d.guest ? [d.guest.klass] : []));   // gillets band (bandvy.js, s205)
   // hjältar hemma att välja bland (och vänners utlånade)
   const avail = S.heroes.filter((h) => !d.ids.includes(h.id));
   const guests = (friends.list || vanner.cachad?.()?.vanner || []).filter((f) => f.lanad && CLASSES[f.lanad.klass] && !guestUsed(f.kod));
@@ -670,6 +671,7 @@ M.daily = (c) => {
 M.curios = (c) => {
   S.seen.curio = curioCount();
   const r = modal(c, 226, 296, L(['The Curio Shelf', 'Kuriosahyllan']), close);
+  G.bestBtn?.(c, r);   // bestiariet (bestiarium.js, s206)
   para(c, L(['Odd treasures turn up on quests, two in each region. Fill the shelf for {0} gold and the Snow Fox.', 'Konstiga skatter dyker upp på uppdragen, två i varje område. Fyll hyllan så får du {0} guld och snöräven.'], CURIO_REWARD), r.x, r.y + 2, r.w, { color: PAL.ink2, align: 'c' });
   const cw = Math.floor(r.w / 2);
   CURIOS.forEach((cu, i) => {
@@ -695,16 +697,16 @@ function cellLabel(c, s, x, y, cw, own) {
 }
 M.decor = (c) => {
   if (!S.seen.decor) { S.seen.decor = 1; persist(); }
-  const bRows = Math.ceil(BANNERS.length / 3);   // tre rader sedan fanan Rullmästaren kom (rullalbumet)
-  const r = modal(c, 228, 230 + bRows * 50, L(['Guild looks', 'Gillets utseende']), close);
+  const bCols = BANNERS.length > 9 ? 4 : 3, bRows = Math.ceil(BANNERS.length / bCols);   // fyra i bredd när fanorna är fler än nio (smedjan och bestiariet)
+  const r = modal(c, 228, 230 + bRows * 50 - Math.max(0, bRows - 3) * 30, L(['Guild looks', 'Gillets utseende']), close);   // fjärde raden fanor tar luften under husdjuren
   text(c, L(['Banner over the fire', 'Fanan över brasan']), r.x, r.y + 2, { color: PAL.ink });
-  const cw = Math.floor(r.w / 3);
+  const cw = Math.floor(r.w / 3), bw = Math.floor(r.w / bCols);
   BANNERS.forEach((b, i) => {
-    const x = r.x + (i % 3) * cw, y = r.y + 14 + Math.floor(i / 3) * 50, own = bannerOwned(b.id), on = banner() === b.id;
-    panel(c, x + 1, y, cw - 3, 46, on ? 'gold' : own ? 'pap' : 'note');
-    if (own) blit(c, A.bannerIcon(b.id), x + cw / 2 - 8, y + 4); else { c.save(); c.globalAlpha = 0.35; blit(c, A.bannerIcon(b.id), x + cw / 2 - 8, y + 4); c.restore(); A.icon(c, 'lock', x + cw / 2 - 8, y + 6, { alpha: 0.8 }); }
-    cellLabel(c, own ? L(b.n) : L(HOW[b.how]), x, y, cw, own);
-    hit(x + 1, y, cw - 3, 46, () => { if (setBanner(b.id)) { play('equip', 0.6); G.st8('fana_' + b.id); } else say1(L(HOW[b.how]), 'bad'); });
+    const x = r.x + (i % bCols) * bw, y = r.y + 14 + Math.floor(i / bCols) * 50, own = bannerOwned(b.id), on = banner() === b.id;
+    panel(c, x + 1, y, bw - 3, 46, on ? 'gold' : own ? 'pap' : 'note');
+    if (own) blit(c, A.bannerIcon(b.id), x + bw / 2 - 8, y + 4); else { c.save(); c.globalAlpha = 0.35; blit(c, A.bannerIcon(b.id), x + bw / 2 - 8, y + 4); c.restore(); A.icon(c, 'lock', x + bw / 2 - 8, y + 6, { alpha: 0.8 }); }
+    cellLabel(c, own ? L(b.n) : L(HOW[b.how]), x, y, bw, own);
+    hit(x + 1, y, bw - 3, 46, () => { if (setBanner(b.id)) { play('equip', 0.6); G.st8('fana_' + b.id); } else say1(L(HOW[b.how]), 'bad'); });
   });
   const py = r.y + 20 + bRows * 50;
   text(c, L(['A pet by the fire', 'Ett husdjur vid brasan']), r.x, py, { color: PAL.ink });

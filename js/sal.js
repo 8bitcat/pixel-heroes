@@ -456,6 +456,7 @@ const BANNER = {
   scroll: [0x7a52a8, (F) => { F.rect(8, 7, 10, 2, GOLD, { l: 0.5 }); F.rect(9, 9, 8, 8, ramp(0xf2e0b8, 5), { l: 0.5, bev: 0.2 }); F.rect(8, 17, 10, 2, GOLD, { l: 0.1 }); F.pxs(0x5e3a8a, 11, 11, 12, 11, 13, 11, 14, 11, 11, 13, 12, 13, 11, 15, 12, 15, 13, 15, 14, 15); }],   // Rullmästaren (rullalbumet, js/rullar.js)
   gold: [0xcda448, (F) => { F.poly([[8, 7], [18, 7], [18, 14], [13, 19], [8, 14]], WINE, { l: 0.3, bev: 0.3 }); F.pxs(0xfff0a0, 13, 9, 13, 10, 13, 11, 13, 12, 13, 13, 11, 11, 12, 11, 14, 11, 15, 11); }],
 };
+export const HALL_BANNER = BANNER;   // fler fanor läggs till från egna filer (smedja.js, bestiarium.js): id: [färg, (F) => emblem]
 const bannerSpr = (id) => spr('fana:' + id, 26, 34, (F) => {
   const [col, em] = BANNER[id] || BANNER.teal, C = ramp(col, 5);
   F.part(); F.poly([[1, 0], [25, 0], [25, 26], [13, 33], [1, 26]], C, { l: 0.3, bev: 0.25, f: (x) => [0.18, 0, -0.22, 0.04, 0.1, -0.1][(x + 2) % 6] });
@@ -673,6 +674,7 @@ function drawRoom(c, lay, vx, y0, vw, ox, dt, live) {
     } else if (s.kind === 'door') {
       CURIOS.forEach((cu, i) => { const [x, y] = s.curio(i), has = !!S.curios[cu.id]; if (has) blit(c, A.curioSpr(cu.id), sx + x, y0 + y); else { c.save(); c.globalAlpha = 0.28; blit(c, A.curioSpr(cu.id, true), sx + x, y0 + y); c.restore(); } });
       tap(s, 1, 8, 78, 38, () => G.show('curios'));
+      G.bookOnShelf?.(c, sx, y0, live);   // bestiariet står på hyllan (bestiarium.js, s206)
       if (goldKey()) A.icon(c, 'crown', sx + 32, y0 + 44);
     } else if (s.kind === 'trophy') {
       S.trophies.slice(-24).forEach((k, i) => { const [x, y] = s.slot(i); c.drawImage(trophySpr(k), sx + x, y0 + y); });

@@ -93,6 +93,14 @@ export function gesStjarna(h, id) {
   persist();
   return true;
 }
+// rullsmedjan (js/smedja.js): tar bort extra rullar, t.ex. tre av samma sällsynthet. Samma id får stå flera gånger.
+// Allt eller inget: räcker inte de extra rullarna för någon av dem tas ingen bort. Ger true om de togs.
+export function takeSpares(ids) {
+  const need = {}; for (const id of ids) need[id] = (need[id] | 0) + 1;
+  if (!ids.length || Object.keys(need).some((id) => spare(id) < need[id])) return false;
+  for (const id of ids) S.scrolls[id]--;
+  return true;
+}
 
 // ---------- vad hjälten kan, och vad den tar med i striden ----------
 const rankOf = (h, id) => (h && h.skr && h.skr[id]) | 0;
