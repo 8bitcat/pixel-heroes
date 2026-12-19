@@ -7,7 +7,7 @@
 // En rulle låser upp färdigheten för träning i hela gillet och förbrukas inte. Klassens första färdighet kan hjälten
 // från start. En färdighet kan användas i striden när den har tränats till rang I (eller stod i h.kan).
 // Systemet läser bara SKILLS[id].rar (och .lv, .cls om de finns) och CLASSES[k].sk, så nya färdigheter kommer med av sig själva.
-import { S, persist, pending } from './state.js';
+import { S, persist, pending, today, setRewardHook } from './state.js';
 import { CLASSES, CLS_ORDER, SKILLS } from './data.js';
 import { setLoadout } from './battle.js';
 
@@ -115,3 +115,61 @@ function albumCheck() {
   }
   if (!S.rull.all && CLS_ORDER.every((c) => S.rull.album[c])) { S.rull.all = 1; S.cos.banner = 'scroll'; pending.push({ t: 'albumAll' }); }
 }
+
+// ---------- rullar ur kistorna (rapporten s105) ----------
+// Bosskistan: chansen följer uppdragets stjärnor, sällsyntheten området. 4–5 stjärnor slår sällsyntheten två gånger och
+// behåller den bästa. Dagens första bosskista ger alltid en rulle. Svärmkistan (4–5 stjärnor) ger 15 % Common/Rare,
+// annars en dryck eller lite guld. Belöningen i state.js frågar här genom setRewardHook.
+export const CHEST_P = [0.2, 0.2, 0.25, 0.3, 0.4, 0.5];                 // per stjärna (1–5)
+export const CHEST_RAR = [[90, 10, 0, 0], [75, 22, 3, 0], [60, 30, 9, 1], [45, 35, 16, 4], [30, 38, 24, 8]];   // per område
+export const PITY = 15, SWARM_P = 0.15;
+export const rarTable = (reg) => CHEST_RAR[Math.max(0, Math.min(CHEST_RAR.length - 1, reg | 0))];
+export function rollRar(r, reg, twice) {
+  const T = rarTable(reg), one = () => { let v = r() * 100; for (let i = 0; i < 4; i++) { v -= T[i]; if (v < 0) return i; } return 0; };
+  return twice ? Math.max(one(), one()) : one();
+}
+// välj färdigheten: 70 % en klass gillet har en hjälte av, 30 % vilken som helst. Finns ingen rulle i den sällsyntheten
+// tas närmaste lägre. Högst var tredje rulle är en dubblett, så länge det finns något nytt att få.
+export function pickScroll(r, ri, o = {}) {
+  const own = [...new Set((S.heroes || []).map((h) => h.cls))], mine = o.classes || (r() < 0.7 ? own : null);
+  const all = allScrolls(), noDup = o.noDup || (S.rull.dup | 0) < 2;
+  for (let k = Math.max(0, Math.min(3, ri)); k >= 0; k--) {
+    const tier = all.filter((id) => rarIx(id) === k); if (!tier.length) continue;
+    const mineT = mine ? tier.filter((id) => mine.includes(classOf(id))) : tier;
+    if (noDup) for (const pool of [mineT, tier]) { const fresh = pool.filter((id) => !(S.scrolls[id] | 0)); if (fresh.length) return fresh[Math.floor(r() * fresh.length)]; }
+    const l = mineT.length ? mineT : tier;   // dubbletten är tillåten, eller så är allt på den nivån redan hittat
+    return l[Math.floor(r() * l.length)];
+  }
+  return '';
+}
+function give(id) { const g = addScroll(id); if (g) S.rull.dup = g.dup ? 0 : Math.min(9, (S.rull.dup | 0) + 1); return g; }
+// o: { q (uppdraget: d = stjärnor, r = område), boss, heroes, r (slump), day }. Ger { scroll, swarm } där
+// scroll = { id, rar, dup, src: 'boss' } och swarm = { scroll } | { potion: 1 } | { gold }.
+export function chestDrop(o) {
+  const q = o.q, r = o.r, d = Math.max(1, Math.min(5, q.d | 0)), reg = Math.max(0, Math.min(4, q.r | 0)), out = { scroll: null, swarm: null };
+  if (o.boss) {
+    const open = S.stats.quests > 0 && (S.seen.guide | 0) >= 10;   // träningen är öppen
+    if (open && !S.rull.first) {   // första rullen: en säker Common för en klass i gruppen
+      S.rull.first = 1; S.rull.day = o.day;
+      const id = pickScroll(r, 0, { classes: [...new Set(o.heroes.filter((h) => !h.guest).map((h) => h.cls))], noDup: true });
+      if (id) out.scroll = give(id);
+    } else if (open) {
+      const daily = S.rull.day !== o.day, pity = reg >= 2 && (S.rull.pity | 0) + 1 >= PITY;
+      if (daily) S.rull.day = o.day;
+      if (daily || pity || r() < CHEST_P[d]) {
+        let ri = rollRar(r, reg, d >= 4);
+        if (pity) ri = Math.max(ri, 2);
+        const id = pickScroll(r, ri);
+        if (id) out.scroll = give(id);
+      }
+      if (reg >= 2) S.rull.pity = pity || (out.scroll && RARS.indexOf(out.scroll.rar) >= 2) ? 0 : (S.rull.pity | 0) + 1;
+    }
+    if (out.scroll) out.scroll.src = 'boss';
+  }
+  if (d >= 4) {   // svärmkistan
+    if (r() < SWARM_P) { const id = pickScroll(r, r() < 0.7 ? 0 : 1); const g = id ? give(id) : null; out.swarm = g ? { scroll: { ...g, src: 'swarm' } } : { potion: 1 }; }
+    else out.swarm = r() < 0.5 ? { potion: 1 } : { gold: Math.max(5, Math.round((q.gold | 0) * 0.15)) };
+  }
+  return out;
+}
+setRewardHook((o) => chestDrop({ ...o, day: today() }));

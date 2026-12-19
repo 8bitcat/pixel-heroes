@@ -1209,7 +1209,7 @@ M.trainhall = (c) => {
 // ---------- det de andra filerna ritar genom G (så att ingen fil behöver importera den här) ----------
 // knappen i gillesalen
 G.trainBtn = (c, x, y, w = 52, lab = L(['Train', 'Träna'])) => {
-  button(c, x, y, w, 26, lab, () => G.show('trainhall'), { kind: 'wood', icon: '-', dot: !S.seen.train });   // ikonen (dockan) ritas här under
+  button(c, x, y, w, 26, lab, () => G.show('trainhall'), { kind: 'wood', icon: '-', dot: !S.seen.train || newScrolls().length > 0 });   // ikonen (dockan) ritas här under
   c.drawImage(icoSpr(), x + Math.round((w - textW(lab) - 18) / 2), y + 3);
   G.rects.train = { x, y, w, h: 26 };
 };
