@@ -618,7 +618,7 @@ export default {
   "Friends": "Ystävät",
   "QUESTS": "TEHTÄVÄT",
   "Daily": "Päivän",
-  "Curios": "Kuriositeetit",
+  "Curios": "Löydöt",
   "Looks": "Ulkoasu",
   "Feats": "Urotyöt",
   "Festival": "Juhla",
