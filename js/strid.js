@@ -1218,7 +1218,7 @@ function playEvents(B, evs, w, snap = B.units) {
     Vs.cut = { u: actor, t: 0, d: CUT_D, ton, name: L(SKILLS[e.id].n) };
     at(0, () => { Vs.flash = Math.max(Vs.flash || 0, 0.15); play('levelup', 0.5, 1.4); });
     FX(0.08, { k: 'charge', x: ax, y: ay - 22, ton: 'gold', d: lead, r: 32, n: 14, g: 0 }); FX(0.16, { k: 'charge', x: ax, y: ay - 22, ton: 'steel', d: lead - 0.1, r: 18, n: 10, g: 0 });
-    at(final + 0.002, () => { Vs.stop = Math.max(Vs.stop || 0, 0.1); Vs.gold = 0.3; Vs.shake = Math.max(Vs.shake || 0, 0.27); });
+    at(final + 0.002, () => { Vs.stop = Math.max(Vs.stop || 0, 0.1); Vs.gold = 0.2; Vs.shake = Math.max(Vs.shake || 0, 0.27); });
     FX(final, { k: 'emberfall', x: mx, y: my, ton, ton2: 'gold', n: 44, w: 150, d: 1.15 });
     const lastHit = dm.find((h) => T.get(h) === final && U(h.u).side !== actor.side); if (lastHit) lastHit.gold = true;
     if (!scarred) at(final, () => { Vs.fx = Vs.fx.filter((f) => f.k !== 'scar'); Vs.fx.push({ k: 'scar', s: 'light', x: mx, y: my + 2, r: 42, ton, under: 1, t: 0, d: 9999, until: B.turns + B.units.filter((u) => !u.ko).length, wave: B.wave }); });
@@ -1537,7 +1537,7 @@ export function drawBattle(c, dt) {
   if (Vs.tone) { const o = Vs.tone, k = o.t < 0.08 || o.d - o.t < 0.14 ? 0.5 : 1; rect(c, x, top0, w, SH + extra, `rgba(20,14,34,${(o.a * k).toFixed(2)})`); }   // sällsynta färdigheter tonar ner scenen (s111)
   const ENV = { top: top0, w, h: SC.h };
   G.toastY = top0 + 21;   // prestationer och dagens uppgifter visas under turordningen och färdighetens namn (rapporten a109)
-  if (window.__tl) window.__tl.scene = { top: top0, bot: pTop - 2 };   // för proven: var scenen ligger
+  if (window.__tl) { window.__tl.scene = { top: top0, bot: pTop - 2 }; window.__tl.cmd = (cmd) => doCmd(B, cmd, w); window.__tl.idle = !Vs.busy && !Vs.q.length; }   // för proven: var scenen ligger, och ett kommando utan tryck (tools/rullprov.mjs)
   for (const e of Vs.fx) if (e.under) drawFx(c, e, x + sh, sy, ENV);   // cirklar och sprickor ligger på marken, under figurerna
   // allt sorteras efter fötterna (där figuren står just nu) så att de främre ritas över de bakre
   const ents = B.units.filter((u) => Vs.u[u.id] && !(u.side === 'm' && Vs.u[u.id].ko)).map((u) => ({ u, f: feet(B, u, w) }));
@@ -1620,7 +1620,7 @@ export function drawBattle(c, dt) {
     if (n.sub) text(c, n.sub, x + sh + n.x, yy - 10, { align: 'c', color: PAL.gul0, outline: PAL.kontur });
   }
   if (Vs.flash > 0) rect(c, x, top0, w, SH + extra, Vs.lim ? limFlash(Vs.lim.id, Vs.flash) : `rgba(255,248,236,${Math.min(0.8, Vs.flash * 1.2).toFixed(2)})`);
-  if (Vs.gold > 0) rect(c, x, top0, w, SH + extra, `rgba(255,214,90,${Math.min(0.55, Vs.gold * 2.2).toFixed(2)})`);
+  if (Vs.gold > 0) rect(c, x, top0, w, SH + extra, `rgba(255,214,90,${Math.min(0.4, Vs.gold * 2.2).toFixed(2)})`);
   if (Vs.lim) { const me = list.find((e) => e.u.id === Vs.lim.u); if (me) cutIn(c, x, top0 + 22, w, Vs.lim.t, limT, me.u, L(LIMITS[Vs.lim.id].n)); }
   if (Vs.cut) cutIn(c, x, top0 + 22, w, Vs.cut.t * 0.92 / CUT_D, TON[Vs.cut.ton] || TON.gold, Vs.cut.u, Vs.cut.name);   // Legendary: hjältens bild glider in (s111)
   // namnet på det som görs

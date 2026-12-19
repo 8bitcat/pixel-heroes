@@ -8,7 +8,7 @@
 // från start. En färdighet kan användas i striden när den har tränats till rang I (eller stod i h.kan).
 // Systemet läser bara SKILLS[id].rar (och .lv, .cls om de finns) och CLASSES[k].sk, så nya färdigheter kommer med av sig själva.
 import { S, persist, pending, today, setRewardHook, regionOpen, bumpDaily } from './state.js';
-import { CLASSES, CLS_ORDER, SKILLS } from './data.js';
+import { CLASSES, CLS_ORDER, SKILLS, NEW_SKILLS } from './data.js';
 import { setLoadout } from './battle.js';
 
 export const RARS = ['common', 'rare', 'vrare', 'legendary'];
@@ -44,6 +44,7 @@ function init() {
   for (const h of S.heroes || []) {
     for (const [id, lv] of CLASSES[h.cls]?.sk || []) {
       const trained = ((h.skr && h.skr[id]) | 0) > 0;
+      if (NEW_SKILLS[id]) continue;   // rullarnas egna färdigheter (s102–s104) fanns inte före rullarna: de ska hittas, inte ärvas
       if (id === starterOf(h.cls) || !SKILLS[id] || !((h.lvl || 1) >= lv || trained)) continue;
       S.scrolls[id] = Math.max(1, S.scrolls[id] | 0);
       if (!Array.isArray(h.kan)) h.kan = [];
