@@ -1,8 +1,19 @@
-# Överlämning – Pixel Heroes (21 dec 2026)
+# Överlämning – Pixel Heroes (22 dec 2026)
+
+## Omritningen 22 dec (läs först)
+- Omritningen är klar på grenen `omritning` (pushad). Den är **inte** ihopslagen med master.
+- **TestFlight:** 1.0 (4) med omritningen, VALID och IN_BETA_TESTING, Carl INSTALLED (22 dec 15:31). **App Review:** 1.0 (3), WAITING_FOR_REVIEW, kollat 22 dec. Rör inte inskicket.
+- **När 1.0 är godkänd:** slå ihop `omritning` med master och släpp som självuppdatering 1.0.3 med `tools/slapp.mjs`.
+  Ta nya App Store-bilder i nästa appversion, eftersom kartorna, ikonerna och panelerna har ändrats.
+- Före och efter: https://kingensdator.taildec823.ts.net/rapport/pixel-heroes-omritning/
+  Bilderna tas med `node tools/omritning.mjs efter [regexp]` (72 vyer, en minut) och läggs ihop med `tools/omritning-ark.py`.
+- Proven: 22 av 25 går igenom (`utan-nat.mjs` är omskrivet). `kop-prov`, `simprov` och `miljo-prov` är trasiga och var
+  det redan på master: de anropar funktioner som inte finns i spelet längre. **Köpen har alltså inget fungerande prov.**
+  `spelprov` rapporterar tre saknade ytor (eye0, chest, result_ok), likadant på master.
 
 ## Läget nu
 - **Inget arbete pågår.** Inga loopar, vakter eller bakgrundsjobb i sessionen, och inget jobb i grafikkortets kö.
-- master = `7c5c017` (chore(release): 1.0.2), pushad till origin. Arbetskatalogen är ren.
+- (21 dec) master = `7c5c017` (chore(release): 1.0.2), pushad till origin. Arbetskatalogen är ren.
 - **App Store:** bygge 1.0 (3) är inskickat till App Review 19 dec 13:55, inskick `e2654148`, `AFTER_APPROVAL`.
   Det innehåller alla åtta köp, fem topplistor, 16 prestationer och Lyktfesten som In-App Event. Senaste kända läge är
   WAITING_FOR_REVIEW (19 dec). Läget har inte kollats sedan dess.
@@ -29,7 +40,6 @@
 
 ## Öppna frågor
 - Ska «pixelstilen» betyda Pixel Heroes-stilen i stället för Drömgården-stilen i det här spelet? Carl har inte svarat.
-- Kvar i gammal stil: kuriosaföremål, fanor, husdjur, troféer i rutorna och några ikoner.
 - Glödgruvorna har ingen egen musik och använder Sotödemarkens spår. Serverns push «En ny värld är öppen» nämner fortfarande Frostfjällen.
 - Kända småfel: föremålets namn hamnar bakom «Seger!», och knapptexterna i gillet klipps på sv, de och fi.
 - Worktreen `D:\GamesProjects\pixel-heroes-forslag` (forslag/rapport) är ihopslagen och kan städas bort. Har den en
