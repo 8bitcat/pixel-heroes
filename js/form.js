@@ -119,12 +119,20 @@ export function Form(w, h) {
     // färdig bild. o.into = rita in i en befintlig Pix vid (dx, dy). o.outline = false hoppar över ytterkonturen
     bake(o = {}) {
       const col = new Int32Array(N).fill(-1), occ = (i) => ri[i] >= 0 || fx[i] >= 0;
+      const fig = o.fig ?? (w >= 22 && h >= 22 && w <= 170 && h <= 170);   // figurer och möbler, inte ikoner och hela landskap
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
         const i = y * w + x; if (fx[i] >= 0) { col[i] = fx[i]; continue; } if (ri[i] < 0) continue;
         let l = lu[i];
         for (let k = 1; k <= 2; k++) { if (x - k < 0 || y - k < 0) break; const j = (y - k) * w + x - k; if (occ(j) && gr[j] > gr[i] && (flags[gr[j]] & 2)) { l -= k === 1 ? 0.45 : 0.22; break; } }
+        if (fig) for (let k = 1; k <= 3; k++) { if (y - k < 0) break; const j = (y - k) * w + x; if (occ(j) && gr[j] > gr[i] && (flags[gr[j]] & 2)) { l -= 0.26 - k * 0.06; break; } }   // kontaktskugga rakt under det som hänger över
         const R = ramps[ri[i]], n = R.length;
-        col[i] = R[Math.max(0, Math.min(n - 1, Math.floor((0.9 - l) / 1.5 * n)))];
+        const ti = Math.max(0, Math.min(n - 1, Math.floor((0.9 - l) / 1.5 * n)));
+        col[i] = R[ti];
+        // reflexljus: en kall rand innanför konturen på skuggsidan, så att formen lossnar från bakgrunden
+        if (fig && n >= 5 && ti >= n - 2 && x > 1 && y > 1 && occ(i - 1) && occ(i - 2) && occ(i - w) && occ(i - 2 * w)) {
+          const ut = x + 1 >= w || !occ(i + 1), ned = y + 1 < h && !occ(i + w);
+          if (ut) col[i] = A.mix(R[n - 3], 0x7c8cc8, 0.34); else if (ned && ti === n - 1) col[i] = A.mix(R[n - 2], 0x6474b0, 0.2);
+        }
       }
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {   // mörk linje på det bakre, intill det främre
         const i = y * w + x; if (ri[i] < 0 || fx[i] >= 0) continue;
@@ -141,7 +149,9 @@ export function Form(w, h) {
           const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
           const j = yy * w + xx; if (!occ(j)) continue;
           const b = fx[j] >= 0 ? fx[j] : ramps[ri[j]][ramps[ri[j]].length - 1];
-          P.px(x + ddx, y + ddy, A.mix(A.mul(b, 0.5), 0x160c14, 0.5)); break;
+          // konturen är varm och ljusare där ljuset träffar (uppe till vänster) och mörk på skuggsidan
+          const ljus = (dx === 1 || dy === 1) && !(x > 0 && occ(i - 1)) && !(y > 0 && occ(i - w));
+          P.px(x + ddx, y + ddy, ljus ? A.mix(A.mul(fx[j] >= 0 ? b : ramps[ri[j]][Math.max(0, ramps[ri[j]].length - 2)], 0.62), 0x2a1820, 0.42) : A.mix(A.mul(b, 0.5), 0x160c14, 0.5)); break;
         }
       }
       return P;
