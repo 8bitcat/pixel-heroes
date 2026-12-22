@@ -603,6 +603,7 @@ function drawActor(c, a, X, Y, t) {
 
 // ======================================================================= SCROLLNINGEN
 const SC = { x: null, v: 0, press: -1, drag: false, lx: 0, t: 0, nudged: false };
+export const salTill = (x) => { SC.x = x; SC.v = 0; SC.to = null; SC.nudged = true; };   // för bildverktygen (tools/omritning.mjs)
 function stepScroll(y0, vw, RW, lay, dt) {
   const max = Math.max(0, RW - vw), P = pointer;
   if (SC.x == null) SC.x = cl(lay.home - vw / 2, 0, max);
