@@ -76,7 +76,6 @@ const r6 = (c, o) => ramp(c, 6, { mid: 2, ...o }), r5 = (c, o) => ramp(c, 5, { m
 const STEEL = r6(0x8c96a6), IRON = r5(0x4a5068), DARK = r5(0x3a3448), WOOD = r5(0x8e6038), DARKW = r5(0x4e3828), GOLD = r5(0xcda448, { cool: 20, shift: 18 }), EMBER = r6(0xf0843c);
 // emblem: ett städ i guld med en gnista över
 HALL_BANNER.smith = [0x5a2e2a, (F) => { F.poly([[7, 12], [10, 11], [19, 11], [19, 14], [9, 14]], GOLD, { l: 0.5, bev: 0.3 }); F.rect(11, 14, 6, 3, GOLD, { l: 0.15 }); F.rect(9, 17, 10, 2, GOLD, { l: 0.3 }); F.pxs(0xfff0a0, 14, 6, 13, 7, 15, 7, 14, 8, 12, 5, 16, 9); }];
-A.BAN_ADD.smith = { c: [0x8a4a3c, 0x5a2e2a, 0x3a1c1c], acc: 0xf6d050, em(P, x, y) { P.rect(x + 7, y + 9, 12, 3, 0xf6d050); P.rect(x + 4, y + 9, 3, 2, 0xd8a030); P.rect(x + 10, y + 12, 6, 3, 0xd8a030); P.rect(x + 8, y + 15, 10, 2, 0xa87020); P.px(x + 13, y + 5, 0xfff8ec); P.px(x + 12, y + 6, 0xfff0a0); P.px(x + 14, y + 6, 0xfff0a0); } };
 
 // ---------- grafiken ----------
 // ikonen (16×16): städet

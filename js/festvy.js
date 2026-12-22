@@ -46,9 +46,9 @@ G.festBanners = {
   sun: [0x2e4a88, (F) => { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; F.cap(13 + Math.cos(a) * 4.6, 12.5 + Math.sin(a) * 4.6, 13 + Math.cos(a) * 7, 12.5 + Math.sin(a) * 7, 0.7, 0.4, SUN); } F.ell(13, 12.5, 3.8, 3.8, SUN, { flat: 0.4 }); F.pxs(0xfff0a0, 12, 11, 11, 12, 12, 12); F.pxs(0x9ad0f0, 7, 21, 9, 22, 17, 21, 19, 22); }],
   wheat: [0x9a4a2a, (F) => { F.cap(13, 21, 9, 10, 0.5, 0.4, WHEAT); F.cap(13, 21, 13, 8, 0.5, 0.4, WHEAT); F.cap(13, 21, 17, 10, 0.5, 0.4, WHEAT); F.ell(9.4, 9, 1.7, 3.8, GOLD, { rot: -0.35 }); F.ell(13, 7, 1.7, 4.2, GOLD); F.ell(16.6, 9, 1.7, 3.8, GOLD, { rot: 0.35, dl: -0.15 }); F.pxs(GOLD[3], 9, 8, 9, 10, 13, 6, 13, 8, 17, 8, 17, 10); F.rect(11, 15, 4, 2, RUST, { l: 0.3 }); }],
 };
-A.BAN.blossom = { c: [0x6aa874, 0x4f8a5a, 0x34623c], acc: 0xe88aa8, em() {} };
-A.BAN.sun = { c: [0x4a68a8, 0x2e4a88, 0x1c3060], acc: 0xf0b840, em() {} };
-A.BAN.wheat = { c: [0xc06a3c, 0x9a4a2a, 0x6c3018], acc: 0xd8b050, em() {} };
+A.BAN.blossom = { c: [0x6aa874, 0x4f8a5a, 0x34623c] };
+A.BAN.sun = { c: [0x4a68a8, 0x2e4a88, 0x1c3060] };
+A.BAN.wheat = { c: [0xc06a3c, 0x9a4a2a, 0x6c3018] };
 
 // ---------- husdjuren vid elden (17×13, två bilder: blinkar) ----------
 const petBake = (draw) => (P, f) => { const F = Form(17, 13); draw(F, f); F.bake({ into: P }); };

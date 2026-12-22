@@ -135,8 +135,20 @@ const PAINT = {
   rad(P, w, h) { fill(P, w, h, 1, (x, y, d, s) => (d === 0 ? KS : d === 1 ? rim(s, G2, G3, G3) : stone(x, y, 2, h, S3, S2, S4, w * 3 + h))); P.px(1, 1, G0); },
   // vald: ljusare sten i bred guldram
   vald(P, w, h) { fill(P, w, h, 1, (x, y, d, s) => (d === 0 ? KS : d === 1 ? rim(s, G0, G1, G2) : d === 2 ? rim(s, G2, G2, G3) : stone(x, y, 3, h, 0x4a5a94, S1, S3, w + h * 5))); },
-  // guldplatta
-  guld(P, w, h) { fill(P, w, h, 1, (x, y, d, s) => (d === 0 ? KG : d === 1 ? rim(s, G0, G0, G3) : stone(x, y, 2, h, G1, G0, G2, w + h * 2))); },
+  // guldplatta: gulnat pergament i en gjuten guldram med mörk innerlinje och nitar
+  guld(P, w, h) {
+    const big = h >= 20, B = [0xfff2c4, 0xf8e2a0, 0xf0d288, 0xe4bc6c, 0xc8964c];
+    fill(P, w, h, 1, (x, y, d, s) => {
+      if (d === 0) return KG;
+      if (d === 1) return rim(s, G0, G1, G3);
+      if (d === 2 && big) return s === 'T' || s === 'L' ? G2 : G1;
+      if (d === 3 && big) return s === 'T' || s === 'L' ? B[4] : B[1];
+      const k = big ? 4 : 2, v = (y - k) / Math.max(1, h - 2 * k - 1), n = ARK.hash(Math.floor((x + (y * 5) % 6) / 6), y, w + h);
+      const t = 1 + v * 1.5 + (n < 0.1 ? 0.8 : n > 0.9 ? -0.7 : 0);
+      return B[Math.max(0, Math.min(3, Math.floor(t + ARK.bayer(x, y) * 0.8)))];
+    });
+    if (big && w > 30) for (const [x, y] of [[2, 2], [w - 4, 2], [2, h - 4], [w - 4, h - 4]]) { P.rect(x, y, 2, 2, G1); P.px(x, y, 0xfff8ec); P.px(x + 1, y + 1, G4); }
+  },
   // nedsänkt mörk sten
   mork(P, w, h) { fill(P, w, h, 1, (x, y, d, s) => (d === 0 ? KS : d === 1 ? (s === 'T' || s === 'L' ? S6 : s === 'M' ? S5 : S3) : y === 2 ? S6 : stone(x, y, 2, h, S5, S5, S6, w + h * 7))); },
   // slät sten utan guld
@@ -233,6 +245,21 @@ export function frame(c, x, y, w, h) {
   rect(c, x - 2, y + h + 4, w + 4, 2, 'rgba(8,8,26,0.45)');
   c.drawImage(std('ruta', w + 8, h + 8), x - 4, y - 4);
   surface(x - 4, y - 4, w + 8, h + 8, 0);
+}
+// väggen bakom listorna: murad nattblå sten i svag kontrast, ljusast upptill, så att korten ligger framför något
+export function wall(c, y, h) {
+  y = Math.round(y); h = Math.round(h); if (h < 1) return;
+  const w = V.W;
+  c.drawImage(plate('vagg:' + w + ':' + h, w, h, (P) => {
+    const T = [0x323d68, 0x2d3760, 0x283156, 0x232b4c, 0x1e2543];
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
+      const row = Math.floor(yy / 15), my = yy % 15, len = 30, off = (row % 2) * 15 + Math.floor(ARK.hash(row, 3, 7) * 6), k = Math.floor((xx + off) / len), mx = (xx + off) % len, edge = Math.min(xx, w - 1 - xx) / 40;
+      let t = 0.7 + yy / h * 2 + (ARK.hash(k, row, 9) - 0.5) * 0.9 + Math.max(0, 1 - edge) * 0.9;
+      if (my === 0 || mx === 0) t += 1.3; else if (my === 1 || mx === 1) t -= 0.55; else if (my === 14 || mx === len - 1) t += 0.5;
+      else { const n = ARK.hash(xx, yy, 21); if (n < 0.02) t += 1; else if (n > 0.985) t -= 0.8; }
+      P.px(xx, yy, T[Math.max(0, Math.min(4, Math.floor(t + ARK.bayer(xx, yy) * 0.6)))]);
+    }
+  }), 0, y);
 }
 // nedsänkt fack för porträtt och ikoner
 export function well(c, x, y, w, h, o = {}) { c.drawImage(std(o.dim ? 'fackGra' : o.gold ? 'fackGuld' : 'fack', Math.round(w), Math.round(h)), Math.round(x), Math.round(y)); }

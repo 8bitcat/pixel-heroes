@@ -501,12 +501,22 @@ export function frostMapBg(w, h) {
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = Math.pow(y / h, 0.9) * (n - 1), i = Math.floor(v), fr = v - i; P.px(x, y, fr > 0.72 || (fr > 0.42 && (x + y) % 2 === 0) ? T[Math.min(n - 1, i + 1)] : T[i]); } }
     // solen uppe till vänster
     { const sx = X(0.13), sy = Y(0.09); for (let y = -16; y <= 16; y++) for (let x = -16; x <= 16; x++) { const d = Math.hypot(x, y); if (d < 16 && ARK.bayer(sx + x, sy + y) < (1 - d / 16) * 0.9) P.px(sx + x, sy + y, 0xfff4c8); } P.ellips(sx, sy, 6, 6, 0xfff0b0); P.ellips(sx - 1, sy - 1, 4, 4, 0xfffbe0); }
-    // slöjmoln
-    for (let y = 4; y < h * 0.92; y++) for (let x = 0; x < w; x++) { const n = N(x + y * 2, y * 6, 38, 5) * 0.6 + N(x + y * 2, y * 6, 17, 6) * 0.4; if (n > 0.68) P.px(x, y, 0xeef4f8); else if (n > 0.63 && ARK.bayer(x, y) < 0.5) P.px(x, y, 0xd4e6f2); }
+    const cum = (C, x, y, k, dl, f) => { for (const [dx, dy, rr] of [[-13, 0, 4.5], [-7, -3, 6.5], [1, -6, 8.5], [8, -2.5, 6.5], [14, 0, 4]]) { C.part({ line: false, shadow: false }); C.ell(x + dx * k, y + dy * k, rr * k, rr * k * 0.82, f || MOLN, { dl, f: brus(0.16, 3, 3, 2) }); } };
+    // strålar från solen och tunna slöjor
+    for (let y = 0; y < h * 0.7; y++) for (let x = 0; x < w; x++) { const dx = x - X(0.13), dy = y - Y(0.09), a = Math.atan2(dy, dx), d = Math.hypot(dx, dy) / h; if (d > 0.03 && a > 0.05 && a < 1.6 && Math.sin(a * 21) > 0.35 && ARK.bayer(x, y) < 0.42 - d * 0.6) P.px(x, y, ARK.mix(P.get(x, y), 0xfff4c8, 0.45)); }
+    for (let y = 4; y < h * 0.4; y++) for (let x = 0; x < w; x++) { const n = N(x + y * 3, y * 9, 46, 5) * 0.65 + N(x + y * 3, y * 9, 19, 6) * 0.35; if (n > 0.7) P.px(x, y, ARK.mix(P.get(x, y), 0xffffff, 0.5)); else if (n > 0.65 && ARK.bayer(x, y) < 0.5) P.px(x, y, ARK.mix(P.get(x, y), 0xffffff, 0.35)); }
+    // stora stackmoln långt bort, blåare ju längre bort
+    { const C = Form(w, h), F1 = [0xdcebf6, 0xc8deee, 0xb4d0e8, 0xa2c2e0, 0x94b6da], F2 = [0xf6fafc, 0xe4eff6, 0xcfe0ee, 0xb8d0e6, 0xa4c0de];
+      for (const [u, v, k] of [[0.62, 0.2, 1.3], [0.05, 0.36, 1.5], [0.96, 0.46, 1.6], [0.45, 0.52, 1.2], [0.1, 0.62, 1.3], [0.85, 0.72, 1.5]]) cum(C, X(u), Y(v), k, 0.1, F1);
+      for (const [u, v, k] of [[0.36, 0.14, 0.8], [0.88, 0.11, 1], [0.5, 0.44, 0.7], [0.32, 0.72, 0.9], [0.7, 0.68, 0.8]]) cum(C, X(u), Y(v), k, 0.16, F2);
+      C.bake({ into: P, outline: false }); }
+    // små öar i diset långt bort
+    { const C = Form(w, h), G1 = [0xa8c4c0, 0x98b8bc, 0x88aab8, 0x7c9cb4], S1 = [0xa4b8d4, 0x94aacc, 0x849cc2, 0x788fb8];
+      for (const [u, v, r] of [[0.35, 0.2, 9], [0.66, 0.42, 8], [0.48, 0.6, 7], [0.06, 0.48, 7], [0.95, 0.62, 8]]) { const x = X(u), y = Y(v); C.part({ line: false, shadow: false }); C.kedja([[x, y + 1, r * 0.6], [x + 1, y + r * 1.3, 0.6]], S1, { f: strimma(0.3, 4, 4, true) }); C.part({ line: false, shadow: false }); C.ell(x, y, r, r * 0.3, G1, { flat: 0.5, dl: 0.1 }); C.rect(x - 3, y - 5, 2, 5, S1, { l: 0.7, bev: 0 }); C.rect(x + 1, y - 4, 2, 4, S1, { l: 0.6, bev: 0 }); }
+      C.bake({ into: P, outline: false }); }
     // molnhavet längst ned
     { const C = Form(w, h), r = ARK.rng(5);
-      for (let row = 0; row < 3; row++) for (let x = -6 + row * 5; x < w + 10; x += 11) { C.part({ line: false }); C.ell(x + r() * 4, h - 20 + row * 8 + r() * 3, 9 + r() * 3, 7 + r() * 2, MOLN, { dl: 0.2 - row * 0.05, f: brus(0.1, 5, 3, 2) }); }
-      for (const [u, v, s] of [[0.36, 0.13, 1], [0.8, 0.1, 1.2], [0.05, 0.5, 0.9], [0.95, 0.44, 1], [0.42, 0.47, 0.8], [0.62, 0.67, 0.8], [0.3, 0.72, 0.7]]) { const x = X(u), y = Y(v); C.clip = (xx, yy) => yy <= y + 2; for (const [dx, rr] of [[-7, 4], [0, 6], [7, 4.5]]) { C.part({ line: false }); C.ell(x + dx * s, y - rr * s * 0.4, rr * s, rr * s * 0.75, MOLN, { dl: 0.2, f: brus(0.1, 3, 3, 2) }); } C.clip = null; }
+      for (let row = 0; row < 3; row++) for (let x = -8 + row * 7; x < w + 14; x += 15) { C.part({ line: false }); C.ell(x + r() * 5, h - 22 + row * 9 + r() * 4, 10 + r() * 5, 7 + r() * 4, MOLN, { dl: 0.12 - row * 0.03, f: brus(0.14, 5, 3, 2) }); }
       C.bake({ into: P, outline: false }); }
     const top = ISL.map(([u, v, ru, rv]) => [X(u), Y(v), X(ru), Y(rv)]);
     // repbroar mellan öarna
@@ -525,6 +535,9 @@ export function frostMapBg(w, h) {
       for (let k = 0; k < 4; k++) { const rxk = cx - rx + 4 + Math.round(r() * (rx * 2 - 8)), l = 3 + Math.round(r() * 5); for (let j = 0; j < l; j++) F.t(rxk + Math.round(Math.sin(j / 2 + k)), cy + ry + 2 + j, MOSS, j % 3 ? 3 : 2); }
       F.part({ line: false, shadow: false }); F.ell(cx, cy + 2, rx, ry, HJORD, { flat: 0.6, dl: -0.1, f: strimma(0.3, i, 3, true) });
       F.part({ shadow: false }); F.ell(cx, cy, rx, ry, HGRAS, { flat: 0.55, dl: 0.14, f: brus(0.3, i, 2, 1) });
+      // grästorven hänger ut över kanten i tofsar, blommor och tuvor uppe på ön
+      for (let x = -rx + 1; x < rx; x++) { const e = Math.sqrt(1 - (x / rx) ** 2) * ry, l = Math.round(ARK.hash(x + i * 31, 5, 2) * 3.4); for (let k = 0; k <= l; k++) F.t(cx + x, cy + e + k, HGRAS, k === l ? 4 : 3 - (ARK.hash(x, k, i) > 0.6 ? 1 : 0)); }
+      for (let k = 0; k < rx * 1.1; k++) { const a = r() * 6.28, q = 0.5 + r() * 0.42, x = cx + Math.cos(a) * rx * q, y = cy + Math.sin(a) * ry * q; if (r() < 0.42) { F.px(x, y, [0xfff8ec, 0xf6d050, 0xf0a0c0, 0xb8c8ff][k % 4]); } else { F.t(x, y, HGRAS, 1); F.t(x, y + 1, HGRAS, 4); } }
       // stenläggning mitt på ön, där lapparna sitter
       F.part({ line: false, shadow: false }); F.ell(cx, cy + 1, rx * 0.42, ry * 0.42, MARM, { flat: 0.8, dl: 0.05, f: brus(0.2, i, 3, 2) });
       if (i === 1) {   // templet på den stora ön

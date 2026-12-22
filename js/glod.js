@@ -6,7 +6,7 @@ import * as ART from './art.js';
 import { Form, ramp, brus, strimma } from './form.js';
 import { MW, TAU, wrap3, vn, himmel, lager } from './land.js';
 import { KRIS, kristall, lykta } from './glodmonster.js';
-import { V, PAL, rect, panel, blit, shadow, text, textW } from './gfx.js';
+import { V, PAL, rect, panel, blit, shadow, text, textW, wall } from './gfx.js';
 import { para } from './font.js';
 import { hit } from './ui.js';
 import { G } from './app.js';
@@ -141,29 +141,63 @@ const HYLLOR = [[0.22, 0.29, 0.15], [0.5, 0.27, 0.16], [0.8, 0.3, 0.14], [0.3, 0
 export function glodMapBg(w, h) {
   return ART.spr(`gkarta:${w}:${h}`, w, h, (P) => {
     const X = (f) => Math.round(f * w), Y = (f) => Math.round(f * h);
-    // berget: mörkt, med skikt och ådror
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const n = vn(x % MW, y * 1.4, 24, 41) * 0.6 + vn(x % MW, y * 1.4, 12, 42) * 0.4; P.px(x, y, (y + Math.round(n * 10)) % 13 === 0 ? MORK[4] : n > 0.64 ? MORK[1] : n < 0.34 ? MORK[3] : MORK[2]); }
-    // grottrummen: håligheter runt avsatserna (luft = mörkare men varmare)
-    const room = (x, y) => { let m = 0; for (const [u, v, rr] of HYLLOR) { const d = ((x / w - u) / (rr * 1.15)) ** 2 + ((y / h - v + 0.07) / 0.11) ** 2; m = Math.max(m, 1 - d); } return m; };
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const m = room(x, y) + (vn(x % MW, y, 12, 43) - 0.5) * 0.2; if (m > 0) P.px(x, y, m > 0.5 ? 0x2a1e26 : m > 0.2 ? 0x241a24 : (ARK.bayer(x, y) < 0.5 ? 0x241a24 : MORK[3])); }
-    // schaktet ner från staden, med stege
-    { const cx = X(GLOD_ENTRY[0]); for (let y = 4; y < Y(0.2); y++) for (let x = cx - 6; x <= cx + 6; x++) P.px(x, y, Math.abs(x - cx) > 4 ? MORK[4] : 0x1e161e); for (let y = 6; y < Y(0.2); y += 3) { for (let x = cx - 3; x <= cx + 3; x++) P.px(x, y, TIMMER[2]); } for (let y = 4; y < Y(0.2); y++) { P.px(cx - 4, y, TIMMER[1]); P.px(cx + 4, y, TIMMER[3]); } }
-    // den underjordiska sjön längst ned
-    for (let y = Y(0.88); y < h; y++) for (let x = 0; x < w; x++) { const d = y - Y(0.88); if (vn(x % MW, 0, 24, 44) * 6 > d) continue; P.px(x, y, d < 3 ? 0x2a3a5a : ((x + y * 3) % 11 === 0 ? 0x6a8ab0 : 0x1e2840)); }
-    // gångar mellan avsatserna (räls) och stegar
-    const gang = (a, b) => { const [u0, v0] = HYLLOR[a], [u1, v1] = HYLLOR[b], n = Math.max(Math.abs(X(u1) - X(u0)), Math.abs(Y(v1) - Y(v0))); for (let i = 0; i <= n; i++) { const t = i / n, x = Math.round(X(u0) + (X(u1) - X(u0)) * t), y = Math.round(Y(v0) + (Y(v1) - Y(v0)) * t); for (let k = -3; k <= 1; k++) P.px(x, y + k, k === 1 ? MORK[4] : 0x221820); P.px(x, y, STAL[2]); if (i % 4 === 0) P.px(x, y + 1, TIMMER[2]); } };
-    gang(0, 1); gang(1, 2); gang(0, 3); gang(2, 4); gang(3, 4); gang(3, 5); gang(4, 7); gang(5, 6); gang(6, 7); gang(1, 6);
-    // lyktornas sken i varje rum
-    for (const [u, v, rr] of HYLLOR) { const cx = X(u), cy = Y(v) - 12, R = X(rr) * 0.9; for (let y = Math.round(cy - R * 0.6); y < cy + R * 0.6; y++) for (let x = Math.round(cx - R); x < cx + R; x++) { const d = Math.hypot((x - cx) / R, (y - cy) / (R * 0.6)); if (d < 1 && ARK.bayer(x, y) < (1 - d) * 0.6) P.px(x, y, d < 0.4 ? 0x7a4a34 : 0x4a3030); } }
-    const F = Form(w, h);
+    const nz = (x, y) => vn(x % MW, y * 1.3, 24, 41) * 0.5 + vn(x % MW, y * 1.3, 12, 42) * 0.32 + vn(x % MW, y * 1.3, 6, 45) * 0.18, SJO = Y(0.875);
+    // rummen: m > 0 är luft. Avståndet till rummets lykta ger ljuset på väggarna.
+    const room = (x, y) => { let m = -1; for (const [u, v, rr] of HYLLOR) { const d = Math.abs((x / w - u) / (rr * 1.12)) ** 2.6 + Math.abs((y / h - v + 0.062) / 0.088) ** 2.4; m = Math.max(m, 1 - d); } return m + (vn(x % MW, y, 12, 43) - 0.5) * 0.5; };
+    const ljus = (x, y) => { let l = 0; for (const [u, v, rr] of HYLLOR) l = Math.max(l, 1 - Math.hypot((x - X(u)) / (X(rr) * 1.5), (y - Y(v) + 13) / 34)); return l; };
+    const VARM = [0xc8844c, 0x98603e, 0x704638, 0x4e3436, 0x382a34, 0x2a222e], KALL = [0x625c74, 0x4e4a62, 0x403c54, 0x332f46, 0x282538, 0x1e1c2c];
+    const M = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) M[y * w + x] = room(x, y);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const m = M[y * w + x], b = ARK.bayer(x, y), l = ljus(x, y), n = nz(x, y);
+      if (m > 0) {   // bakväggen i rummet: varm nära lyktan, med skikt i berget
+        const t = 4.7 - l * 3.4 + (n - 0.5) * 2.4 + ((y + Math.round(n * 9)) % 7 === 0 ? 0.7 : 0);
+        P.px(x, y, VARM[Math.max(1, Math.min(5, Math.floor(t + b * 0.8)))]);
+      } else {   // berget: block med ljus ovankant, sprickor och en lyst kant mot rummen
+        const cx = Math.floor((x + n * 14) / 19), cy = Math.floor((y + n * 12 + (cx % 2) * 6) / 13), fx = (x + n * 14) % 19, fy = (y + n * 12 + (cx % 2) * 6) % 13;
+        let t = 2.5 + (ARK.hash(cx, cy, 3) - 0.5) * 1.5 + (n - 0.5) * 1.6 + y / h * 0.7; if (fy < 1.2 || fx < 1.1) t += 1.8; else if (fy < 2.6) t -= 1; else if (fy > 11) t += 0.6;
+        const kant = m > -0.34 && y > 0; if (kant) { const under = M[Math.max(0, y - 3) * w + x] > 0; P.px(x, y, (under ? VARM : KALL)[Math.max(0, Math.min(5, Math.floor((under ? 1.6 : 0.8) + (m < -0.18 ? 1.3 : 0) + (0.7 - l) * 1.6 + b)))]); continue; }
+        P.px(x, y, KALL[Math.max(0, Math.min(5, Math.floor(t + b * 0.5)))]);
+      }
+    }
+    // glödådror i berget, med sken
+    { const r = ARK.rng(77); for (let k = 0; k < 15; k++) { let x = r() * w, y = Y(0.12) + r() * Y(0.72), a = r() * 6.28; const L = 9 + r() * 18; for (let i = 0; i < L; i++) { const xi = Math.round(x), yi = Math.round(y); if (xi > 3 && yi > 3 && xi < w - 4 && yi < SJO && M[yi * w + xi] < -0.1) { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const d = Math.hypot(dx, dy); if (d > 0.5 && d < 3.4 && ARK.bayer(xi + dx, yi + dy) < 0.5 - d * 0.13) P.px(xi + dx, yi + dy, 0x7c3c2c); } P.px(xi, yi, i % 5 ? GLO[3] : GLO[1]); P.px(xi, yi + 1, GLO[4]); } a += (r() - 0.5) * 1.1; x += Math.cos(a); y += Math.sin(a) * 0.8; } } }
+    // schaktet ner från staden: ljus uppifrån, stolpar och stege
+    { const cx = X(GLOD_ENTRY[0]); for (let y = 4; y < Y(0.2); y++) for (let x = cx - 8; x <= cx + 8; x++) { const e = Math.abs(x - cx); P.px(x, y, e > 6 ? KALL[y % 9 === 0 ? 4 : 1] : ARK.bayer(x, y) < 0.75 - y / Y(0.2) ? 0x6c7aa8 : 0x2a2638); } for (let y = 6; y < Y(0.2); y += 3) { P.rect(cx - 3, y, 7, 1, TIMMER[1]); P.rect(cx - 3, y + 1, 7, 1, TIMMER[4]); } for (let y = 4; y < Y(0.2); y++) { P.px(cx - 4, y, TIMMER[1]); P.px(cx - 3, y, TIMMER[3]); P.px(cx + 4, y, TIMMER[3]); } }
+    // glödsjön längst ned: ljus strand, mörka flak av slagg och strimmor av ljus
+    for (let y = SJO - 14; y < h; y++) for (let x = 0; x < w; x++) {
+      const d = y - SJO - Math.round(vn(x % MW, 0, 24, 44) * 6); if (d < 0) { if (ARK.bayer(x, y) < (d + 15) / 26) P.px(x, y, ARK.mix(P.get(x, y), 0xd8642c, 0.4)); continue; }
+      const n = vn((x + d * 2) % MW, y * 3.4, 24, 46) * 0.6 + vn(x % MW, y * 3.4, 12, 47) * 0.4, q = d / (h - SJO);
+      P.px(x, y, d < 1 ? GLO[0] : d < 2 ? GLO[1] : n > 0.64 ? (n < 0.67 ? GLO[4] : 0x4a2a2e) : GLO[Math.max(1, Math.min(4, Math.floor(1.4 + q * 1.8 + (n - 0.3) * 2.6 + ARK.bayer(x, y) * 0.8)))]);
+    }
+    const F = Form(w, h), JARN = ramp(0x5c6074, 5), KOP = ramp(0xb8703c, 5, { cool: 330 }), SVAMP = ramp(0x5cb0a8, 5), KRI2 = ramp(0x8a6ce0, 5, { cool: 280 }), VIT2 = ramp(0xe0d4bc, 5);
+    // plankbroar och trappor mellan avsatserna
+    const gang = (a, b) => { const [u0, v0, r0] = HYLLOR[a], [u1, v1, r1] = HYLLOR[b], sg = Math.sign(u1 - u0) || 1, plan = Math.abs(v1 - v0) < 0.06, ax = X(u0) + (plan ? sg * (X(r0) - 3) : sg * X(r0) * 0.45), bx = X(u1) - (plan ? sg * (X(r1) - 3) : sg * X(r1) * 0.1), ay = Y(v0) + (plan ? 1 : 5), by = Y(v1) - (plan ? -1 : 19), n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
+      F.part(); for (let i = 0; i <= n; i += plan ? 1 : 0.5) { const t = i / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t + (plan ? Math.sin(t * Math.PI) * 4 : 0); if (plan) F.rect(Math.round(x), Math.round(y), 1, 2, TIMMER, { l: Math.round(i) % 3 ? 0.4 : -0.2, bev: 0 }); else if (Math.round(i * 2) % 8 === 0) F.rect(Math.round(x) - 4, Math.round(y), 8, 2, TIMMER, { l: 0.35, bev: 0.3 }); }
+      F.part({ shadow: false }); for (let i = 0; i <= n; i++) { const t = i / n, x = Math.round(ax + (bx - ax) * t), y = Math.round(ay + (by - ay) * t + (plan ? Math.sin(t * Math.PI) * 4 : 0)); if (plan) { F.t(x, y - 4, TIMMER, 1); if (i % 6 === 0) for (let k = 1; k < 4; k++) F.t(x, y - k, TIMMER, 3); } } };
+    gang(0, 1); gang(1, 2); gang(3, 4); gang(5, 6); gang(6, 7); gang(0, 3); gang(2, 4); gang(3, 5); gang(4, 7);
+    // en vagn på räls, full av glödsten
+    const vagn = (x, y) => { F.part(); for (const dx of [2, 9]) F.ell(x + dx, y - 1, 1.6, 1.6, JARN); F.part(); F.poly([[x - 1, y - 9], [x + 13, y - 9], [x + 11, y - 2], [x + 1, y - 2]], RAST, { l: 0.25, bev: 0.4 }); F.part({ shadow: false }); F.rect(x - 1, y - 9, 14, 1, JARN, { l: 0.5, bev: 0 }); F.part(); for (const [dx, dy, r] of [[2, -10, 2], [6, -11, 2.6], [10, -10, 2]]) F.ell(x + dx, y + dy, r, r, [GLO[0], GLO[1], GLO[2], GLO[3], GLO[4]]); };
+    const svamp = (x, y, k) => { F.part(); F.cap(x, y - 4 * k, x, y, 0.9 * k, 1.1 * k, VIT2); F.part(); F.ell(x, y - 5 * k, 3.6 * k, 2.2 * k, SVAMP); F.px(x - 1, y - 6 * k, 0xe0fff8); };
     for (const [i, [u, v, rr]] of HYLLOR.entries()) {
       const cx = X(u), cy = Y(v), rx = X(rr), r = ARK.rng(i * 17 + 5);
-      F.part(); F.ell(cx, cy + 2, rx, 5, BERG, { flat: 0.6, f: brus(0.25, i, 2, 2) });
-      F.part({ shadow: false }); F.ell(cx, cy, rx * 0.9, 3, ramp(0x6a5a5a, 5, { cool: 270 }), { flat: 0.8, dl: 0.1, f: brus(0.2, i, 3, 1) });
-      // stöttor och kristaller vid varje avsats
-      F.part(); F.rect(cx - rx + 3, cy - 16, 3, 16, TIMMER, { rund: 'x' }); F.rect(cx + rx - 6, cy - 16, 3, 16, TIMMER, { rund: 'x', dl: -0.1 }); F.part(); F.rect(cx - rx + 1, cy - 18, rx * 2 - 2, 3, TIMMER, { rund: 'y' });
-      F.part({ shadow: false }); lykta(F, cx, cy - 15, 1, 0);
-      F.part({ shadow: false }); kristall(F, cx + rx - 12 + Math.round(r() * 4), cy, -2, -9 - Math.round(r() * 5), 2.2); kristall(F, cx - rx + 10, cy, 2, -7, 1.8);
+      // klippan under avsatsen, i flera block, och den trampade ytan
+      F.part(); for (let k = 0; k < 6; k++) { const q = (k + 0.5) / 6 * 2 - 1; F.poly([[cx + q * rx - rx * 0.2, cy + 2], [cx + q * rx + rx * 0.2, cy + 2], [cx + q * rx * 0.86 + 3, cy + 9 + (1 - q * q) * 5 + r() * 3], [cx + q * rx * 0.86 - 4, cy + 7 + (1 - q * q) * 5]], BERG, { l: 0.12 - q * 0.12, bev: 0.35, f: brus(0.25, i + k, 2, 2) }); }
+      F.part({ shadow: false }); F.ell(cx, cy + 1, rx, 3.6, ramp(0x8a7264, 6, { cool: 275 }), { flat: 0.7, dl: 0.12, f: brus(0.24, i, 3, 1) });
+      // stöttor och bjälke
+      const L0 = cx - rx + 3, R0 = cx + rx - 6;
+      F.part(); F.rect(L0, cy - 18, 3, 18, TIMMER, { rund: 'x', f: strimma(0.3, i, 4, true) }); F.rect(R0, cy - 18, 3, 18, TIMMER, { rund: 'x', dl: -0.1, f: strimma(0.3, i + 1, 4, true) });
+      F.part(); F.cap(L0 + 2, cy - 11, L0 + 8, cy - 17, 0.8, 0.8, TIMMER); F.cap(R0, cy - 11, R0 - 6, cy - 17, 0.8, 0.8, TIMMER, { dl: -0.1 });
+      F.part(); F.rect(cx - rx + 1, cy - 21, rx * 2 - 2, 4, TIMMER, { rund: 'y', f: strimma(0.3, i, 6) }); for (const x of [L0 + 1, R0 + 1]) F.pxs(0xb0b8cc, x, cy - 20);
+      F.part({ shadow: false }); lykta(F, cx, cy - 16, 1, 0);
+      const l = cx - rx + 12, h1 = cx + rx - 13;
+      if (i === 0) { F.part(); F.rect(l - 3, cy - 12, 12, 12, BERG, { l: 0.3, bev: 0.4, f: (x, y) => ((y - cy) % 4 === 0 ? -0.4 : 0) }); F.part(); F.rect(l + 1, cy - 17, 4, 5, BERG, { rund: 'x' }); F.part({ shadow: false }); F.ell(l + 2.5, cy - 4, 3, 3.4, [GLO[0], GLO[1], GLO[2], GLO[3]], { flat: 0.3 }); kristall(F, h1 + 3, cy, -2, -8, 2); }
+      else if (i === 1) { vagn(l - 2, cy); F.part(); F.cap(h1, cy - 1, h1 + 5, cy - 13, 0.8, 0.8, TIMMER); F.kedja([[h1 + 1, cy - 11, 0.5], [h1 + 5, cy - 13, 1], [h1 + 9, cy - 10, 0.5]], JARN); }
+      else if (i === 2) { kristall(F, h1, cy, 3, -12, 2.6); kristall(F, h1 - 5, cy, -2, -8, 2); F.part(); F.poly([[l - 4, cy], [l - 3, cy - 9], [l, cy - 12], [l + 3, cy - 8], [l + 3, cy]], KRI2, { l: 0.3, bev: 0.45 }); }
+      else if (i === 3) { F.part(); F.rect(l - 4, cy - 7, 8, 7, TIMMER, { l: 0.3, bev: 0.4 }); F.rect(l + 4, cy - 6, 6, 6, TIMMER, { l: 0.15, bev: 0.4 }); F.part(); F.rect(l - 2, cy - 12, 6, 5, KOP, { rund: 'x' }); kristall(F, h1 + 2, cy, 1, -10, 2.4); }
+      else if (i === 4) { vagn(h1 - 9, cy); kristall(F, l - 2, cy, -1, -9, 2.2); }
+      else if (i === 5) { svamp(l, cy, 1.4); svamp(l - 5, cy + 1, 0.9); svamp(h1 + 2, cy, 1); }
+      else if (i === 6) { kristall(F, l - 3, cy, -3, -13, 3); kristall(F, l + 3, cy + 1, 2, -9, 2.4); kristall(F, h1 + 4, cy, 3, -13, 3); kristall(F, h1 - 3, cy + 1, -1, -8, 2); }
+      else { svamp(h1 + 1, cy, 1.2); F.part(); F.ell(l, cy - 4, 5, 4.4, KOP); F.part({ shadow: false }); F.ell(l, cy - 8, 3.6, 1, JARN, { dl: 0.2 }); F.px(l - 2, cy - 6, 0xffe0b0); }
     }
     // Lyktormens bo: ett hål med ben och en stor kristall
     { const cx = X(0.52), cy = Y(0.94); F.part({ shadow: false }); F.ell(cx, cy, 16, 4, ramp(0x2a1a24, 4), { flat: 0.8, dl: -0.4 }); kristall(F, cx - 18, cy + 2, -3, -14, 3); kristall(F, cx + 19, cy + 1, 4, -10, 2.4); }
@@ -199,7 +233,7 @@ G.glodMapBg = glodMapBg;
 G.glodGate = (c, x, y) => { shadow(c, x, y + 1, 9, 1); c.drawImage(glodPort(), Math.round(x - 10), Math.round(y - 15)); };
 G.glodPage = (c, H) => {
   const a = H.area();
-  rect(c, 0, a.y, V.W, a.h, PAL.nat3);
+  wall(c, a.y, a.h);
   const { mw, mh, my, X, Y } = H.mapGeom(a), open = regionOpen(GLOD);
   blit(c, glodMapBg(mw, mh), 0, my);
   glodLive(c, 0, my, mw, mh, G.t);

@@ -36,7 +36,7 @@ ark('40-ark-ikoner', `(()=>{${ram}return A.iconNames().map(n=>box(18,18,c=>A.ico
 ark('41-ark-foremal', `(()=>{${ram}return [...new Set(A.itemNames(D.ITEMS))].map(n=>box(18,18,c=>A.icon(c,n,1,1)));})()`);
 ark('42-ark-kuriosa', `D.CURIOS.map(k=>A.curioSpr(k.id)).concat(D.CURIOS.map(k=>A.curioSpr(k.id,true)))`);
 ark('43-ark-husdjur', `D.PETS.flatMap(k=>[A.petSpr(k.id,0),A.petSpr(k.id,1)])`);
-ark('44-ark-fanor', `D.BANNERS.map(k=>A.bannerSpr(k.id)).filter(Boolean).concat(D.BANNERS.map(k=>A.bannerIcon(k.id)))`);
+ark('44-ark-fanor', `D.BANNERS.map(k=>A.bannerIcon(k.id))`);
 ark('45-ark-trofeer', `['beast','ghost','sneak','hunt','sea','fire','escort','fetch','slime','goblin','bug','golem','plant','crab','bird','machine','star'].map(k=>SAL.trophySpr(k)).concat([A.chestSpr(false),A.chestSpr(true),A.noteSpr(3,false),A.noteSpr(4,true)],['common','uncommon','rare','veryrare','legendary'].map(r=>{try{return T.scrollSpr(r)}catch{return null}}).filter(Boolean))`);
 ark('46-ark-fardigheter', `Object.keys(D.SKILLS).map(k=>T.skillIcon(k))`);
 ark('47-ark-hjaltar', `Object.keys(D.CLASSES).flatMap((k,i)=>[0,1,2].map(s=>A.hero({cls:k,skin:(i+s)%5,hair:(i+s)%6,gear:{w:'',a:'',t:''}},s)))`);
@@ -50,7 +50,7 @@ async function arbeta() {
   await ctx.addInitScript(() => { let s = 12345; window.__fro = () => { s = 12345; }; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; });
   const pg = await ctx.newPage(); let namn = 'start';
   pg.on('pageerror', (e) => fel.push(`${namn}: ${e.message} ${(e.stack || '').split('\n')[1]?.trim()}`));
-  await pg.goto(`http://127.0.0.1:${PORT}/?lang=sv&notch=1`); await pg.waitForFunction(() => window.__sh?.ready, null, { timeout: 60000 });
+  await pg.goto(`http://127.0.0.1:${PORT}/?lang=sv&notch=1`); await pg.waitForFunction(() => window.__sh?.ready, null, { timeout: 12000 });
   await pg.evaluate(() => {
     const { S, ST, refreshBoard } = window.__sh; S.seen.guide = 99; S.seen.shop11 = S.seen.towerNews = S.seen.weeklyNews = S.seen.frost = 1; S.stats.quests = 40; S.rep = 820; S.gold = 2450; S.potions = 4;
     for (const [k, l] of [['berserker', 20], ['ranger', 14], ['bard', 9]]) if (S.heroes.length < 6) ST.addHero(k, l); S.heroes.forEach((h, i) => { h.lvl = 24 - i * 3; });

@@ -12,6 +12,8 @@ import { hit, button, iconButton, modal, scroll, endScroll, resetScroll, scrollT
 import { G, say1 } from './app.js';
 import { L } from './i18n.js';
 import * as A from './art.js';
+import { rulle } from './smasaker.js';
+import { ritaFardighet } from './fardighetsikoner.js';
 import { Form, ramp, brus, strimma } from './form.js';
 import { drawHeroAt } from './stridshjalte.js';
 import { drawFx, auraBack, auraFront, TON } from './stridfx.js';
@@ -848,38 +850,20 @@ M.trainscene = (c) => {
   }
 };
 
-// färdighetens ikon (16×16): en bild per sorts färdighet (SKX.type) i färdighetens färger (TON)
+// färdighetens ikon (16×16): ett eget motiv per färdighet i färdighetens färger (js/fardighetsikoner.js)
 const N6 = (s) => parseInt(s.slice(1), 16);
-export const skillIcon = (id) => A.spr('skik:' + id, 16, 16, (P) => {
-  const sk = SKX[id] || SKX.ember, T = (TON[sk.ton] || TON.gold).map(N6), ty = sk.type;
-  if (ty === 'cast') { P.ellips(8, 9, 4, 4, T[3]); P.ellips(8, 9, 3, 3, T[2]); P.ellips(7, 8, 1, 1, T[1]); P.px(7, 7, T[0]); P.rect(8, 2, 1, 2, T[1]); P.px(3, 4, T[1]); P.px(13, 5, T[1]); P.px(12, 3, T[2]); P.px(4, 13, T[2]); }
-  else if (ty === 'song') { P.rect(6, 3, 1, 9, T[2]); P.rect(11, 2, 1, 9, T[2]); P.rect(6, 2, 6, 2, T[1]); P.ellips(5, 12, 2, 1, T[2]); P.ellips(10, 11, 2, 1, T[2]); P.px(4, 11, T[0]); P.px(9, 10, T[0]); P.px(13, 5, T[1]); P.px(2, 5, T[1]); }
-  else if (ty === 'melee') { for (let i = 0; i < 8; i++) { P.px(5 + i, 11 - i, 0xe4ecf8); P.px(6 + i, 11 - i, 0xa8bcd8); } P.px(13, 3, 0xffffff); P.linje(3, 10, 6, 13, 0xd8a030); P.px(3, 13, 0x7c4a2a); P.px(2, 14, 0x7c4a2a); for (let i = 0; i < 6; i++) P.px(3 + i, 3 + Math.round(i * i * 0.12), T[2]); P.px(2, 3, T[1]); P.px(9, 7, T[2]); }
-  else if (ty === 'guard') { P.rect(4, 3, 9, 6, T[3]); P.rect(5, 9, 7, 2, T[3]); P.rect(6, 11, 5, 1, T[4]); P.rect(7, 12, 3, 1, T[4]); P.px(8, 13, T[4]); P.rect(4, 3, 9, 1, T[1]); P.rect(4, 4, 1, 5, T[2]); P.rect(8, 4, 1, 8, 0xf6d050); P.rect(5, 6, 7, 1, 0xf6d050); P.px(8, 6, 0xfff0a0); }
-  else if (ty === 'shout') { P.rect(2, 6, 2, 4, T[1]); P.rect(4, 5, 1, 6, T[2]); for (const [x, hh] of [[7, 4], [10, 8], [13, 12]]) { P.rect(x, 8 - hh / 2, 1, hh, T[2]); P.px(x - 1, 8 - hh / 2 - 1, T[2]); P.px(x - 1, 8 + hh / 2, T[2]); P.px(x, 8 - hh / 2, T[1]); } }
-  else if (ty === 'shot') { P.linje(3, 12, 11, 4, 0xc98e52); P.linje(3, 13, 4, 12, 0x7c4a2a); P.rect(10, 2, 4, 1, T[1]); P.rect(13, 2, 1, 4, T[2]); P.px(12, 3, T[1]); P.px(11, 3, T[2]); P.px(12, 4, T[2]); P.px(2, 11, 0xe8604c); P.px(4, 13, 0xe8604c); P.px(2, 13, 0xff9a84); P.px(6, 4, T[1]); P.px(4, 6, T[2]); }
-  else if (ty === 'throw') { P.rect(7, 2, 2, 1, 0x8e6038); P.rect(7, 3, 2, 3, 0xbfe4dc); P.ellips(8, 10, 4, 4, 0xbfe4dc); P.ellips(8, 11, 3, 3, T[2]); P.rect(5, 9, 7, 1, T[1]); P.px(6, 8, 0xffffff); P.px(10, 12, T[3]); P.px(12, 4, T[1]); P.px(3, 5, T[2]); }
-  else { P.ellips(6, 11, 4, 3, T[4]); P.ellips(5, 10, 2, 1, T[3]); P.ellips(11, 12, 2, 2, T[4]); for (let i = 0; i < 6; i++) P.px(7 + i, 8 - i, 0xe4ecf8); P.px(12, 2, 0xffffff); P.linje(5, 8, 8, 10, T[2]); P.px(5, 10, 0x7c4a2a); P.px(3, 5, T[1]); P.px(13, 8, T[2]); }
-});
+const skik = new Map();
+export function skillIcon(id) {
+  let c = skik.get(id);
+  if (!c) { const T = (TON[(SKX[id] || SKX.ember).ton] || TON.gold).map(N6); c = (ritaFardighet(id, T) || ritaFardighet('ember', T)).canvas(); skik.set(id, c); }
+  return c;
+}
 // ---------- rullarna och sällsyntheten som man ser dem ----------
 // rullen (24×24): pergament mellan två rullar, tecken och sigill i sällsynthetens färg. Very rare har glöd bakom sig,
 // Legendary har gnistor. dim = en grå skugga (rullen saknas i samlingen).
 const RAR_INK = { common: '#1c2240', rare: '#fff8ec', vrare: '#fff8ec', legendary: '#3a2620' };
 export const scrollSpr = (rar, dim) => A.spr('rulle:' + rar + (dim ? ':d' : ''), 24, 24, (P) => {
-  const Q = RARITY[rar] || RARITY.common, lv = Math.max(0, RARITY_ORDER.indexOf(rar)) + 1, c0 = N6(Q.lite), c1 = N6(Q.col), c2 = N6(Q.dark), PA = [0xfff4dc, 0xf2e0b8, 0xe0c890, 0xc8a468, 0x9c7a48];
-  if (lv >= 3 && !dim) for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) { const d = Math.hypot(x - 11.5, y - 11.5); if (d < 12 && ARK.bayer(x, y) < (1 - d / 12) * (lv === 4 ? 0.9 : 0.6)) P.px(x, y, ARK.mix(0x1c2240, c1, 0.6)); }
-  for (let y = 5; y < 19; y++) for (let x = 5; x < 19; x++) P.px(x, y, x < 7 ? PA[0] : x > 16 ? PA[3] : y > 16 ? PA[2] : PA[1]);
-  for (const yy of [3, 18]) { P.rect(3, yy, 18, 3, PA[2]); P.rect(3, yy, 18, 1, PA[0]); P.rect(3, yy + 2, 18, 1, PA[4]); P.rect(2, yy, 1, 3, c1); P.rect(21, yy, 1, 3, c2); P.px(1, yy + 1, c0); P.px(22, yy + 1, c2); }
-  const ink = lv === 1 ? 0x6c5a48 : c2;
-  for (let i = 0; i < 3 + (lv > 1 ? 1 : 0); i++) P.rect(7, 8 + i * 2 + (lv > 1 ? 0 : 1), lv === 1 ? 8 - (i % 2) * 3 : 3, 1, ink);
-  if (lv >= 2) { P.ellips(14, 11, 2, 2, c1); P.px(14, 11, c0); }
-  if (lv >= 3) { P.px(14, 8, c1); P.px(14, 14, c1); P.px(11, 11, c1); P.px(17, 11, c1); }
-  if (lv === 4) { for (const [dx, dy] of [[12, 9], [16, 9], [12, 13], [16, 13]]) P.px(dx, dy, 0xf0843c); P.px(14, 11, 0xffffff); }
-  P.rect(10, 16, 4, 6, c2); P.rect(10, 16, 1, 6, c1); P.ellips(12, 17, 2, 2, c1); P.px(11, 16, c0);
-  P.kontur(0, 0, 24, 24);
-  if (dim) { for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) { const v = P.get(x, y); if (v < 0) continue; const g = Math.round((((v >> 16) & 255) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) * 0.5); P.px(x, y, ARK.mix((g << 16) | (g << 8) | g, 0x2a3358, 0.45)); } return; }
-  if (lv === 4) for (const [dx, dy] of [[2, 1], [21, 7], [3, 21], [20, 22]]) { P.px(dx, dy, 0xfff0a0); P.px(dx - 1, dy, 0xf6d050); P.px(dx + 1, dy, 0xf6d050); P.px(dx, dy - 1, 0xf6d050); P.px(dx, dy + 1, 0xf6d050); }
-  if (lv === 3) for (const [dx, dy] of [[2, 2], [21, 21]]) P.px(dx, dy, 0xe0b8f0);
+  const Q = RARITY[rar] || RARITY.common; rulle(P, Math.max(0, RARITY_ORDER.indexOf(rar)) + 1, [N6(Q.lite), N6(Q.col), N6(Q.dark)], dim);
 }, false);
 // rullen ritad med liv: Legendary gnistrar, Very rare pulserar svagt
 export function drawScroll(c, x, y, rar, dim) {

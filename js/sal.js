@@ -726,7 +726,9 @@ G.hall = (c, y0, dt) => {
   stepActors(lay, dt);
   const ox = stepScroll(y0, vw, lay.w, lay, dt), max = Math.max(0, lay.w - vw);
   drawRoom(c, lay, 0, y0, vw, ox, dt, true);
-  if (festActive()) blit(c, G.festGarland?.(vw, Math.floor(G.t * 1.5) % 4) || A.garlandSpr(vw, Math.floor(G.t * 1.5) % 4), 0, y0 + 2);   // varje fest har sin girlang (js/festvy.js)
+  // girlangen hänger bakom tavlans skylt
+  const skx = lay.board ? Math.round(lay.board.cx - ox) : -999;
+  if (festActive()) { c.save(); c.beginPath(); c.rect(0, y0, vw, 30); c.rect(skx - 28, y0, 56, 30); c.clip('evenodd'); blit(c, G.festGarland?.(vw, Math.floor(G.t * 1.5) % 4) || A.garlandSpr(vw, Math.floor(G.t * 1.5) % 4), 0, y0 + 2); c.restore(); }   // varje fest har sin girlang (js/festvy.js)
   // pratbubblan från en hjälte som kommit hem
   if (G.bark && !G.modal && G.t >= G.bark.t && G.t - G.bark.t < 3.5) {
     const a = AC.get(G.bark.id);

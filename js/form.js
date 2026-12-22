@@ -109,6 +109,8 @@ export function Form(w, h) {
       x += F.ox; y += F.oy; if (x < 0 || y < 0 || x >= w || y >= h) return F;
       const i = y * w + x; if (ri[i] < 0 && fx[i] < 0) gr[i] = g; fx[i] = c; return F;
     },
+    // tar bort det som ritats i en bildpunkt (månskäror och hål)
+    bort(x, y) { x = Math.round(x) + F.ox; y = Math.round(y) + F.oy; if (x < 0 || y < 0 || x >= w || y >= h) return F; const i = y * w + x; ri[i] = -1; fx[i] = -1; return F; },
     t(x, y, R, i) { return F.px(x, y, R[Math.max(0, Math.min(R.length - 1, i))]); },
     pxs(c, ...pts) { for (let i = 0; i < pts.length; i += 2) F.px(pts[i], pts[i + 1], c); return F; },
     // ljusare/mörkare på det som redan finns

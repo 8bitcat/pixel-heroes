@@ -6,6 +6,7 @@ import { hit, button, iconButton, modal, scroll, endScroll, focusOnly, MBOX } fr
 import { G, say1 } from './app.js';
 import { L, LANG, LANGS, langName, setLang } from './i18n.js';
 import * as A from './art.js';
+import { trophySpr } from './sal.js';
 import { gcAvailable, gcShow } from './gamecenter.js';
 import { drawHeroAt } from './stridshjalte.js';
 import { monSpr, monSize } from './monster.js';
@@ -255,7 +256,7 @@ M.result = (c) => {
   y += 32;
   if (e.item) { const it = ITEM[e.item]; panel(c, r.x, y - 4, r.w, 16, 'teal'); A.icon(c, itemIcon(e.item), r.x + 2, y - 4); text(c, fit(L(['New: {0} +{1}', 'Ny: {0} +{1}'], L(it.n), it.p), r.w - 24), r.x + 20, y, { color: PAL.ink }); y += 18; }
   if (G.resultScroll) y += G.resultScroll(c, r, y, e);   // rullar ur kistorna (js/rullvy.js)
-  if (e.trophy) { blit(c, A.trophySpr(e.trophy), r.x + 2, y - 2); text(c, L(['A new trophy for the shelf!', 'En ny trofé till hyllan!']), r.x + 18, y + 1, { color: PAL.glod2 }); y += 16; }
+  if (e.trophy) { blit(c, trophySpr(e.trophy), r.x + 2, y - 2); text(c, L(['A new trophy for the shelf!', 'En ny trofé till hyllan!']), r.x + 18, y + 1, { color: PAL.glod2 }); y += 16; }
   for (const id of e.ups) { const h = heroById(id); if (h) { A.icon(c, 'up', r.x, y - 3); text(c, fit(L(['{0} reached level {1}!', '{0} nådde nivå {1}!'], h.name, h.lvl), r.w - 20), r.x + 18, y + 1, { color: PAL.gras4 }); y += 14; } }
   if (e.chainDone) { text(c, L(['The week quest is complete!', 'Veckouppdraget är klart!']), r.x, y + 1, { color: PAL.glod2 }); y += 14; }
   if (e.story?.mantle && G.storyMantle) y += G.storyMantle(c, e, r.x, y, r.w);   // berättelsens mantel (js/vagvy.js)

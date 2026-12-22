@@ -1,6 +1,6 @@
 // Skärmarna i Pixel Heroes: gillesalen med uppdragstavlan och grupperna ute, hjältarna, kartan, butiken och
 // vännerna – plus överraden (rykte, guld) och flikraden. Rutorna (uppdrag, hemkomst, hjälte …) ligger i modals.js.
-import { V, PAL, rect, panel, band, meter, shadow, blit, text, textW, well, tag, plate, surface, STEN, GULD } from './gfx.js';
+import { V, PAL, rect, panel, band, meter, shadow, blit, text, textW, well, tag, plate, surface, STEN, GULD, wall } from './gfx.js';
 import { para, wrap, LINE } from './font.js';
 import { hit, button, iconButton, scroll, endScroll, dot as pearl } from './ui.js';
 import { G, say1 } from './app.js';
@@ -163,7 +163,7 @@ function drawHallBar(c, y) {
   const items = [
     ['tasks', `${3 - dailyLeft()}/3`, () => G.show('daily'), dailyLeft() > 0 && S.stats.quests > 0, 'daily', ['Daily', 'Dagens']],
     ['curio', `${curioCount()}/${CURIOS.length}`, () => G.show('curios'), (S.seen.curio | 0) < curioCount(), 'curios', ['Curios', 'Kuriosa']],
-    ['banner', '', () => G.show('decor'), !S.seen.decor && S.stats.quests >= 3, 'decor', ['Looks', 'Utseende']],
+    ['banner', '', () => G.show('decor'), !S.seen.decor && S.stats.quests >= 3, 'decor', ['Looks', 'Stil']],
     ['medal', `${achCount()}/${ACHS.length}`, () => G.show('ach'), achUnseen() > 0, 'ach', ['Feats', 'Bragder']],
   ];
   // rullalbumet (js/rullar.js, js/rullvy.js): syns när träningen är öppen eller första rullen är hittad
@@ -184,7 +184,7 @@ function drawHallBar(c, y) {
 }
 function drawList(c, a, ly) {
   const lh = a.y + a.h - ly, x = a.x + 3, w = a.w - 6;
-  rect(c, 0, ly, V.W, lh, PAL.nat3);
+  wall(c, ly, lh);
   rect(c, 0, ly, V.W, 1, PAL.kontur);
   const out = S.parties.slice().sort((p, q) => p.t1 - q.t1), notes = specialNotes().concat(S.board.notes);
   const rows = [];
@@ -286,7 +286,7 @@ export function openQuest(q) {
 // ======================================================================= HJÄLTARNA
 SCR.heroes = (c) => {
   const a = area();
-  rect(c, 0, a.y, V.W, a.h, PAL.nat3);
+  wall(c, a.y, a.h);
   const x = a.x + 4, w = a.w - 8;
   let y = a.y + 6;
   text(c, L(['Heroes {0}/{1}', 'Hjältar {0}/{1}'], S.heroes.length, maxHeroes()), x + 2, y + 5, { color: PAL.pap0 });
@@ -303,7 +303,7 @@ SCR.heroes = (c) => {
     text(c, fit(h.name, w - 126), x + 35, yy + 4, { color: PAL.pap0, shadow: '#141830' });
     text(c, fit(clsName(h.cls), 70), x + 35, yy + 14, { color: PAL.tra3 });
     text(c, L(['Lv {0}', 'Nv {0}'], h.lvl), x + 35, yy + 23, { color: PAL.ink2 });
-    meter(c, x + 57, yy + 24, 32, 5, h.xp / xpNeed(h.lvl), 'gul');
+    { const mx = x + 38 + textW(L(['Lv {0}', 'Nv {0}'], h.lvl)); meter(c, mx, yy + 24, x + 89 - mx, 5, h.xp / xpNeed(h.lvl), 'gul'); }
     if (h.lvl > (h.seenLvl || 1)) A.icon(c, 'up', x + 90, yy + 15);
     const gx = x + w - 104;
     ['w', 'a', 't'].forEach((s, k) => { well(c, gx + k * 18, yy + 3, 17, 18, { dim: !h.gear[s] }); A.icon(c, itemIcon(h.gear[s], s), gx + k * 18, yy + 4, h.gear[s] ? {} : { alpha: 0.3 }); });
@@ -403,7 +403,7 @@ SCR.map = (c) => {
   if (G.mapPage === 'frost') return frostPage(c);
   if (G.mapPage === 'glod' && G.glodPage) return G.glodPage(c, { area, mapGeom, mapSign, noteFlag, partyWalk, plaque, lockMark, repPanel });   // Glödgruvorna (js/glod.js)
   const a = area();
-  rect(c, 0, a.y, V.W, a.h, PAL.nat3);
+  wall(c, a.y, a.h);
   const { mw, mh, my, X, Y } = mapGeom(a);
   blit(c, KM.mapBg(mw, mh), 0, my);
   KM.mapLive(c, 0, my, mw, mh, G.t, { fen: regionOpen(1), coast: regionOpen(2), cinder: regionOpen(3) });
@@ -457,7 +457,7 @@ SCR.map = (c) => {
 };
 function frostPage(c) {
   const a = area();
-  rect(c, 0, a.y, V.W, a.h, PAL.nat3);
+  wall(c, a.y, a.h);
   const { mw, mh, my, X, Y } = mapGeom(a), open = regionOpen(FROST);
   blit(c, KM.frostMapBg(mw, mh), 0, my);
   KM.frostLive(c, 0, my, mw, mh, G.t);
@@ -505,7 +505,7 @@ export async function doBuy(k) {
 }
 SCR.shop = (c) => {
   const a = area();
-  rect(c, 0, a.y, V.W, a.h, PAL.nat3);
+  wall(c, a.y, a.h);
   // två flikar: skattkistan (köpen) och marknaden (utrustning för guld). Köpen i den ordning som hjälper
   // en ny spelare mest, och det som redan är köpt sist (rapporten u6). ORDER (köpens id) ändras inte.
   const x = a.x + 4, w = a.w - 8, mk = market(), tab = G.shopTab || 'kista';
@@ -561,7 +561,7 @@ const fr = { t: -99, busy: false, list: null, entering: false, code: '' };
 export const friends = fr;
 SCR.friends = (c) => {
   const a = area();
-  rect(c, 0, a.y, V.W, a.h, PAL.nat3);
+  wall(c, a.y, a.h);
   if (G.t - fr.t > 20 && !fr.busy) { fr.t = G.t; fr.busy = true; G.tellServer?.(); vanner.lista(today()).then((l) => { fr.list = l?.vanner || vanner.cachad?.()?.vanner || fr.list || []; }).catch(() => {}).finally(() => { fr.busy = false; }); }
   const x = a.x + 4, w = a.w - 8, kod = vanner.kod();
   let y = a.y + 6;

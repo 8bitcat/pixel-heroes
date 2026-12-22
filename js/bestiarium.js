@@ -136,27 +136,13 @@ const EMB = [
     F.ell(13, 20, 6, 1.8, ROCKB, { flat: 0.5 }); F.pxs(0xfff8ec, 12, 9, 12, 10, 9, 13, 15, 14);
   },
 ];
-// ikonen (16×16) i gillets utseende: samma emblem, platt i ARK.Pix
-const EMI = [
-  (P, x, y) => { P.rect(x + 10, y + 5, 6, 14, 0x86c04a); P.rect(x + 8, y + 8, 10, 8, 0x86c04a); P.rect(x + 12, y + 6, 2, 12, 0x386c2e); },
-  (P, x, y) => { P.rect(x + 9, y + 6, 8, 5, 0x9ad06a); P.rect(x + 9, y + 13, 8, 5, 0x9ad06a); P.rect(x + 11, y + 8, 4, 2, 0x3e5a4a); P.px(x + 9, y + 18, 0xc23e3a); },
-  (P, x, y) => { P.rect(x + 9, y + 14, 4, 5, 0xb87ad0); P.rect(x + 11, y + 11, 3, 4, 0xb87ad0); P.rect(x + 13, y + 8, 3, 4, 0xb87ad0); P.px(x + 10, y + 16, 0xfff8ec); },
-  (P, x, y) => { P.rect(x + 9, y + 7, 8, 11, 0xf0843c); P.rect(x + 8, y + 9, 10, 7, 0xf0843c); P.rect(x + 9, y + 12, 8, 1, 0x9a3420); P.px(x + 10, y + 8, 0xfff0a0); },
-  (P, x, y) => { P.rect(x + 7, y + 10, 12, 6, 0xb8d8ff); P.rect(x + 9, y + 9, 8, 8, 0xb8d8ff); P.rect(x + 11, y + 11, 4, 4, 0xcda448); P.rect(x + 12, y + 12, 2, 2, 0x2a1c26); },
-  (P, x, y) => {
-    P.rect(x + 8, y + 10, 3, 7, 0xffc048); P.px(x + 9, y + 9, 0xffe08a); P.rect(x + 10, y + 10, 1, 7, 0xe8902c);
-    P.rect(x + 15, y + 11, 3, 6, 0xffc048); P.px(x + 16, y + 10, 0xffe08a); P.rect(x + 17, y + 11, 1, 6, 0xe8902c);
-    P.rect(x + 11, y + 6, 4, 11, 0xffc048); P.rect(x + 12, y + 5, 2, 1, 0xffe08a); P.rect(x + 11, y + 6, 1, 11, 0xffe08a); P.rect(x + 14, y + 6, 1, 11, 0xe8902c);
-    P.rect(x + 7, y + 17, 12, 2, 0x5e5868); P.rect(x + 7, y + 18, 12, 1, 0x3e3a4a); P.px(x + 12, y + 8, 0xfff8ec);
-  },
-];
 BAN.forEach((b, i) => {
   BANNERS.push({ id: b.id, n: b.n, how: b.id });
   HOW[b.id] = b.how;
   setHowHook(b.id, () => regionDone(i));
   HALL_BANNER[b.id] = [b.col, EMB[i]];
   const C = ramp(b.col, 5);
-  A.BAN_ADD[b.id] = { c: [C[1], C[2], C[3]], acc: b.acc, em: EMI[i] };
+  A.BAN_ADD[b.id] = { c: [C[1], C[2], C[3]] };
 });
 export const bannerOf = (r) => BAN[r];
 
