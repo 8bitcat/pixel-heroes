@@ -11,13 +11,14 @@
   det redan på master: de anropar funktioner som inte finns i spelet längre. **Köpen har alltså inget fungerande prov.**
   `spelprov` rapporterar tre saknade ytor (eye0, chest, result_ok), likadant på master.
 
-## Läget nu
-- **Inget arbete pågår.** Inga loopar, vakter eller bakgrundsjobb i sessionen, och inget jobb i grafikkortets kö.
-- (21 dec) master = `7c5c017` (chore(release): 1.0.2), pushad till origin. Arbetskatalogen är ren.
-- **App Store:** bygge 1.0 (3) är inskickat till App Review 19 dec 13:55, inskick `e2654148`, `AFTER_APPROVAL`.
-  Det innehåller alla åtta köp, fem topplistor, 16 prestationer och Lyktfesten som In-App Event. Senaste kända läge är
-  WAITING_FOR_REVIEW (19 dec). Läget har inte kollats sedan dess.
-- **TestFlight:** 1.0 (3) VALID och IN_BETA_TESTING, Carl INSTALLED.
+## Läget nu (22 dec 15:35)
+- **Inget arbete pågår.** Inga vakter eller bakgrundsjobb. Byggjobbet job-000406 är klart och stängt i kön.
+- Utcheckad gren: `omritning`, pushad och ren. master = `7c5c017` (1.0.2) är orörd.
+- **App Store:** 1.0 (3) är inskickat 19 dec 13:55, inskick `e2654148`, `AFTER_APPROVAL`, WAITING_FOR_REVIEW 22 dec 15:34.
+  Det innehåller alla åtta köp, fem topplistor, 16 prestationer och Lyktfesten som In-App Event.
+- Byggskriptet kan säga STOPP i steg 7/8 fast bygget gick bra: Apple behövde mer än skriptets 25 minuter för 1.0 (4).
+  Kör `node asc/asc-testflight.mjs --bundle io.eightbitcat.pixelheroes` innan du bygger om.
+- Rad 157 i byggkön (job-000215, pausad) är gammal, från före bygge 2. Starta den inte.
 - **Självuppdatering:** 1.0.2 är ute (`version.json`, `app-paket/pixelheroes-1.0.2.zip`). Den innehåller alla AI-ljud,
   som turas om (1.0.1), och ett eget dödsljud per monster (1.0.2).
 - **Servern** är driftsatt med `/fester`.
@@ -33,7 +34,7 @@
      före första släppet (409 NO_RELEASED_LOCALIZATION, se BLOCKERAT-A.md). Skicka sedan in sidorna till granskning.
    - starta PPO-testet av ikonerna AppIcon-Rulle och AppIcon-Hjalte.
    - kolla att Lyktfestens In-App Event syns (20/12–10/1).
-2. **Godkänns inte versionen:** läs Apples avslag, rätta, bygg 1.0 (4) hemma (`ios-linux/`) och skicka in igen utan att fråga.
+2. **Godkänns inte versionen:** läs Apples avslag, rätta på grenen `omritning`, bygg 1.0 (5) hemma (`ios-linux/`) och skicka in igen utan att fråga.
 3. **Carls val på ljudsidan:** https://kingensdator.taildec823.ts.net/rapport/pixel-heroes-ljud/
    Valen kommer via `/api/rapport/val` (slug `pixel-heroes-ljud`). Koda med `ai-ljud/ph_valj.py koda namn=k …` och släpp
    en ny självuppdatering. Tryck på «Ingen passar» betyder att ljudet ska göras om.
